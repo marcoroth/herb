@@ -1,0 +1,69 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbValidSlotNamesRule > flags a dynamic name 1`] = `
+"
+\`data-herb-name\` on \`<p>\` must be a static, non-empty value. Write the name out, since a slot name is an address client code resolves and cannot be computed. (herb-valid-slot-names)
+
+template.html.erb:1:3
+
+  →   1 │ <p data-herb-name="<%= field %>"><%= message.body %></p>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbValidSlotNamesRule > flags a name colliding with an attribute slot 1`] = `
+"
+The name \`id\` collides with the \`id\` attribute slot in the same scope. Pick another name, since the attribute is already addressable as \`id\`. (herb-valid-slot-names)
+
+template.html.erb:2:3
+
+      1 │ <li id="<%= dom_id(message) %>">item</li>
+  →   2 │ <p data-herb-name="id"><%= message.body %></p>
+        │    ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbValidSlotNamesRule > flags a name on an element holding nothing dynamic 1`] = `
+"
+\`data-herb-name="body"\` on \`<p>\` names no slot, because the element holds nothing dynamic. Remove the name, or move it onto the element that renders the value. (herb-valid-slot-names)
+
+template.html.erb:1:3
+
+  →   1 │ <p data-herb-name="body">just static text</p>
+        │    ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbValidSlotNamesRule > flags a named element claiming the slot another one names 1`] = `
+"
+\`data-herb-name="inner"\` claims the slot already named \`outer\`. Keep one name or wrap what each should address, since both elements hold the same slot. (herb-valid-slot-names)
+
+template.html.erb:1:34
+
+  →   1 │ <div data-herb-name="outer"><span data-herb-name="inner"><%= body %></span></div>
+        │                                   ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbValidSlotNamesRule > flags an empty name 1`] = `
+"
+\`data-herb-name\` on \`<p>\` must be a static, non-empty value. Write the name out, since a slot name is an address client code resolves and cannot be computed. (herb-valid-slot-names)
+
+template.html.erb:1:3
+
+  →   1 │ <p data-herb-name=""><%= message.body %></p>
+        │    ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbValidSlotNamesRule > flags two slots sharing a name in one scope 1`] = `
+"
+Two slots in the same scope are both named \`body\`. Rename one of them, since \`body\` has to resolve to a single slot. (herb-valid-slot-names)
+
+template.html.erb:2:3
+
+      1 │ <p data-herb-name="body"><%= @intro %></p>
+  →   2 │ <p data-herb-name="body"><%= @outro %></p>
+        │    ~~~~~~~~~~~~~~~~~~~~~
+"
+`;

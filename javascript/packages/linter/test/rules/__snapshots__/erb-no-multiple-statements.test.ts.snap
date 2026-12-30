@@ -1,0 +1,209 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-multiple-statements > fails for multiple statements in a template context 1`] = `
+"
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:2:26
+
+      1 │ <div>
+  →   2 │   <% user = User.find(1); post = user.posts.first %>
+        │                           ~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`erb-no-multiple-statements > fails for multiple statements inside a block 1`] = `
+"
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:2:25
+
+      1 │ <% posts.each do |post| %>
+  →   2 │   <% title = post.title; author = post.author %>
+        │                          ~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > fails for multiple statements inside a conditional branch 1`] = `
+"
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:4:23
+
+      2 │   <span>Admin</span>
+      3 │ <% else %>
+  →   4 │   <% name = user.name; role = user.role %>
+        │                        ~~~~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > fails for three statements separated by semicolons 1`] = `
+"
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:1:10
+
+  →   1 │ <% a = 1; b = 2; c = 3 %>
+        │           ~~~~~
+
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:1:17
+
+  →   1 │ <% a = 1; b = 2; c = 3 %>
+        │                  ~~~~~
+"
+`;
+
+exports[`erb-no-multiple-statements > fails for two statements in an output ERB tag 1`] = `
+"
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:1:25
+
+  →   1 │ <%= user = User.find(1); user.name %>
+        │                          ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-multiple-statements > fails for two statements separated by a semicolon 1`] = `
+"
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:1:24
+
+  →   1 │ <% user = User.find(1); post = user.posts.first %>
+        │                         ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-multiple-statements > reports a statement sharing a single-line tag with else 1`] = `
+"
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:3:9
+
+      1 │ <% if admin? %>
+      2 │   <span>Admin</span>
+  →   3 │ <% else; raise ArgumentError %>
+        │          ~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > reports a statement sharing a tag with else 1`] = `
+"
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:4:2
+
+      2 │   <span>Admin</span>
+      3 │ <% else
+  →   4 │   raise ArgumentError %>
+        │   ~~~~~~~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > reports a statement sharing a tag with elsif 1`] = `
+"
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:3:19
+
+      1 │ <% if a %>
+      2 │   <span>A</span>
+  →   3 │ <% elsif (b && c); d = 1 %>
+        │                    ~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > reports a statement sharing a tag with ensure 1`] = `
+"
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:4:2
+
+      2 │   <span>Body</span>
+      3 │ <% ensure
+  →   4 │   cleanup %>
+        │   ~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > reports a statement sharing a tag with rescue 1`] = `
+"
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:4:2
+
+      2 │   <span>Body</span>
+      3 │ <% rescue => error
+  →   4 │   report(error) %>
+        │   ~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > reports a statement sharing a tag with when 1`] = `
+"
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:3:2
+
+      1 │ <% case status %>
+      2 │ <% when "ok"
+  →   3 │   logged = true %>
+        │   ~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > reports every statement sharing a tag with a control-flow keyword 1`] = `
+"
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:3:9
+
+      1 │ <% if admin? %>
+      2 │   <span>Admin</span>
+  →   3 │ <% else; a = 1; b = 2 %>
+        │          ~~~~~
+      4 │ <% end %>
+
+Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:3:16
+
+      1 │ <% if admin? %>
+      2 │   <span>Admin</span>
+  →   3 │ <% else; a = 1; b = 2 %>
+        │                 ~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`erb-no-multiple-statements > reports multiple offenses for multiple single-line ERB tags with multiple statements 1`] = `
+"
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:1:10
+
+  →   1 │ <% a = 1; b = 2 %>
+        │           ~~~~~
+      2 │ <% c = 3; d = 4 %>
+
+Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability. (erb-no-multiple-statements)
+
+template.html.erb:2:10
+
+      1 │ <% a = 1; b = 2 %>
+  →   2 │ <% c = 3; d = 4 %>
+        │           ~~~~~
+"
+`;

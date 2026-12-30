@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { HerbStateNoShadowedStatesRule } from "../../src/rules/herb-state-no-shadowed-states.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbStateNoShadowedStatesRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HerbStateNoShadowedStatesRule)
 
 describe("HerbStateNoShadowedStatesRule", () => {
   test("a block argument named like a state is an offense", () => {
-    expectError("Block argument `track` shadows the state `track`, so reads inside this block reach the argument and never the state. Rename the argument.")
+    expectOffense("Block argument `track` shadows the state `track`, so reads inside this block reach the argument and never the state. Rename the argument.")
 
     assertOffenses(dedent`
       <%# herb:state (track: "") %>
@@ -18,7 +18,7 @@ describe("HerbStateNoShadowedStatesRule", () => {
   })
 
   test("a block argument with its own name passes", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (track: "") %>
       <% songs.each do |entry| %>
         <p><%= entry %></p>
@@ -27,7 +27,7 @@ describe("HerbStateNoShadowedStatesRule", () => {
   })
 
   test("a for loop variable named like a state is an offense", () => {
-    expectError("Block argument `item` shadows the state `item`, so reads inside this block reach the argument and never the state. Rename the argument.")
+    expectOffense("Block argument `item` shadows the state `item`, so reads inside this block reach the argument and never the state. Rename the argument.")
 
     assertOffenses(dedent`
       <%# herb:state (item: "") %>
@@ -38,7 +38,7 @@ describe("HerbStateNoShadowedStatesRule", () => {
   })
 
   test("a render block argument named like a state is an offense", () => {
-    expectError("Block argument `card` shadows the state `card`, so reads inside this block reach the argument and never the state. Rename the argument.")
+    expectOffense("Block argument `card` shadows the state `card`, so reads inside this block reach the argument and never the state. Rename the argument.")
 
     assertOffenses(dedent`
       <%# herb:state (card: "") %>
@@ -49,8 +49,8 @@ describe("HerbStateNoShadowedStatesRule", () => {
   })
 
   test("each argument reports on its own", () => {
-    expectError("Block argument `track` shadows the state `track`, so reads inside this block reach the argument and never the state. Rename the argument.")
-    expectError("Block argument `number` shadows the state `number`, so reads inside this block reach the argument and never the state. Rename the argument.")
+    expectOffense("Block argument `track` shadows the state `track`, so reads inside this block reach the argument and never the state. Rename the argument.")
+    expectOffense("Block argument `number` shadows the state `number`, so reads inside this block reach the argument and never the state. Rename the argument.")
 
     assertOffenses(dedent`
       <%# herb:state (track: "", number: 0) %>
@@ -61,7 +61,7 @@ describe("HerbStateNoShadowedStatesRule", () => {
   })
 
   test("a template without a state directive says nothing", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% songs.each do |track| %>
         <p><%= track %></p>
       <% end %>
@@ -69,7 +69,7 @@ describe("HerbStateNoShadowedStatesRule", () => {
   })
 
   test("a name declared by an item directive counts too", () => {
-    expectError("Block argument `starred` shadows the state `starred`, so reads inside this block reach the argument and never the state. Rename the argument.")
+    expectOffense("Block argument `starred` shadows the state `starred`, so reads inside this block reach the argument and never the state. Rename the argument.")
 
     assertOffenses(dedent`
       <%# herb:state (open: false) %>

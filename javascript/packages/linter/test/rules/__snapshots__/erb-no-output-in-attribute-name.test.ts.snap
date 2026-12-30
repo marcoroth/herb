@@ -1,0 +1,32 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoOutputInAttributeNameRule > not allowed > ERB output in attribute name 1`] = `
+"
+Avoid ERB output in attribute names. Use static attribute names with dynamic values instead. (erb-no-output-in-attribute-name)
+
+template.html.erb:1:10
+
+  →   1 │ <div data-<%= key %>="value"></div>
+        │           ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributeNameRule > not allowed > multiple ERB outputs in attribute names across elements 1`] = `
+"
+Avoid ERB output in attribute names. Use static attribute names with dynamic values instead. (erb-no-output-in-attribute-name)
+
+template.html.erb:1:10
+
+  →   1 │ <div data-<%= key1 %>="value1"></div>
+        │           ~~~~~~~~~~~
+      2 │ <span data-<%= key2 %>="value2"></span>
+
+Avoid ERB output in attribute names. Use static attribute names with dynamic values instead. (erb-no-output-in-attribute-name)
+
+template.html.erb:2:11
+
+      1 │ <div data-<%= key1 %>="value1"></div>
+  →   2 │ <span data-<%= key2 %>="value2"></span>
+        │            ~~~~~~~~~~~
+"
+`;

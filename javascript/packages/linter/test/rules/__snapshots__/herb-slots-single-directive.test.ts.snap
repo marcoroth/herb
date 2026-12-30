@@ -1,0 +1,51 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-slots-single-directive > flags a duplicate even when both name the same mode 1`] = `
+"
+This template already declares \`herb:slots server\` on line 1, and the engine reads only the first directive, so this one does nothing. Remove it, and put the mode the template should use on the first directive. (herb-slots-single-directive)
+
+template.html.erb:2:0
+
+      1 │ <%# herb:slots server %>
+  →   2 │ <%# herb:slots server %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <div><%= @title %></div>
+"
+`;
+
+exports[`herb-slots-single-directive > flags a second directive, naming the one that wins 1`] = `
+"
+This template already declares \`herb:slots client\` on line 1, and the engine reads only the first directive, so this one does nothing. Remove it, and put the mode the template should use on the first directive. (herb-slots-single-directive)
+
+template.html.erb:3:0
+
+      1 │ <%# herb:slots client %>
+      2 │ <div><%= @title %></div>
+  →   3 │ <%# herb:slots server %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-slots-single-directive > flags every directive after the first 1`] = `
+"
+This template already declares \`herb:slots client\` on line 1, and the engine reads only the first directive, so this one does nothing. Remove it, and put the mode the template should use on the first directive. (herb-slots-single-directive)
+
+template.html.erb:2:0
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <%# herb:slots server %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <%# herb:slots client %>
+      4 │ <div><%= @title %></div>
+
+This template already declares \`herb:slots client\` on line 1, and the engine reads only the first directive, so this one does nothing. Remove it, and put the mode the template should use on the first directive. (herb-slots-single-directive)
+
+template.html.erb:3:0
+
+      1 │ <%# herb:slots client %>
+      2 │ <%# herb:slots server %>
+  →   3 │ <%# herb:slots client %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <div><%= @title %></div>
+"
+`;

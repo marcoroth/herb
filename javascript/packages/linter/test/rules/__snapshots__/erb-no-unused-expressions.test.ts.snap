@@ -1,0 +1,513 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails for an expression before the last statement of the same tag 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% data = fetch do %>
+  →   2 │   <% stats.summary; stats.total %>
+        │      ~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails for an expression that isn't last in the block 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% data = fetch do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │   <% stats.total %>
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails for the last expression of \`items.each do |item|\`, which ignores the block's value 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails for the last expression of \`result = 3.times do\`, which ignores the block's value 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% result = 3.times do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails for the last expression of \`result = items.each do |item|\`, which ignores the block's value 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% result = items.each do |item| %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails for the last expression of \`result = items.each_with_index do |item, index|\`, which ignores the block's value 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% result = items.each_with_index do |item, index| %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails when \`<%= stats.total %>\` follows the expression on its own line 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% data = fetch do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │   <%= stats.total %>
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails when \`<p></p>\` follows the expression on its own line 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% data = fetch do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │   <p></p>
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails when \`\` follows the expression on its own line 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% data = fetch do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │   
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails when \`Text\` follows the expression on its own line 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% data = fetch do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │   Text
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails when Ruby precedes the closing keyword 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% data = fetch do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │ <% stats.total; end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > block return values > fails when the result of the block call isn't used 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% custom_helper do %>
+  →   2 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      3 │ <% end %>
+      4 │ <% custom_helper do %>
+
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:5:5
+
+      3 │ <% end %>
+      4 │ <% custom_helper do %>
+  →   5 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      6 │ <% end if visible? %>
+      7 │ <%= custom_helper do %>
+
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:8:5
+
+      6 │ <% end if visible? %>
+      7 │ <%= custom_helper do %>
+  →   8 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+      9 │ <% end %>
+     10 │ <% visible? && custom_helper do %>
+
+Avoid unused expressions in silent ERB tags. \`<% stats.summary %>\` is evaluated but its return value is discarded. Use \`<%= stats.summary %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:11:5
+
+      9 │ <% end %>
+     10 │ <% visible? && custom_helper do %>
+  →  11 │   <% stats.summary %>
+        │      ~~~~~~~~~~~~~
+     12 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > collapses newlines in the suggestion for multi-line expressions 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% helper_method( arg ) %>\` is evaluated but its return value is discarded. Use \`<%= helper_method( arg ) %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:2
+
+      1 │ <%
+  →   2 │   helper_method(
+        │   ~~~~~~~~~~~~~~
+  →   3 │     arg
+        │     ~~~
+  →   4 │   )
+        │   ~
+      5 │ %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare class variable read 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% @@count %>\` is evaluated but its return value is discarded. Use \`<%= @@count %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% @@count %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare constant path 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% Foo::Bar %>\` is evaluated but its return value is discarded. Use \`<%= Foo::Bar %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% Foo::Bar %>
+        │    ~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare constant read 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% CONSTANT %>\` is evaluated but its return value is discarded. Use \`<%= CONSTANT %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% CONSTANT %>
+        │    ~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare global variable read 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% $global %>\` is evaluated but its return value is discarded. Use \`<%= $global %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% $global %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare instance variable read 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% @user %>\` is evaluated but its return value is discarded. Use \`<%= @user %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% @user %>
+        │    ~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare method call on instance variable 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% @user.name %>\` is evaluated but its return value is discarded. Use \`<%= @user.name %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% @user.name %>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare method call with arguments 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% helper_method(arg) %>\` is evaluated but its return value is discarded. Use \`<%= helper_method(arg) %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% helper_method(arg) %>
+        │    ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for bare method call without receiver 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% some_method %>\` is evaluated but its return value is discarded. Use \`<%= some_method %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% some_method %>
+        │    ~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for chained method calls 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% foo.bar.baz %>\` is evaluated but its return value is discarded. Use \`<%= foo.bar.baz %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% foo.bar.baz %>
+        │    ~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for comparison operators that end in an equals sign 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% @user.role == "admin" %>\` is evaluated but its return value is discarded. Use \`<%= @user.role == "admin" %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% @user.role == "admin" %>
+        │    ~~~~~~~~~~~~~~~~~~~~~
+      2 │ <% @count <= 10 %>
+      3 │ <% @name =~ /admin/ %>
+
+Avoid unused expressions in silent ERB tags. \`<% @count <= 10 %>\` is evaluated but its return value is discarded. Use \`<%= @count <= 10 %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:3
+
+      1 │ <% @user.role == "admin" %>
+  →   2 │ <% @count <= 10 %>
+        │    ~~~~~~~~~~~~
+      3 │ <% @name =~ /admin/ %>
+
+Avoid unused expressions in silent ERB tags. \`<% @name =~ /admin/ %>\` is evaluated but its return value is discarded. Use \`<%= @name =~ /admin/ %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:3:3
+
+      1 │ <% @user.role == "admin" %>
+      2 │ <% @count <= 10 %>
+  →   3 │ <% @name =~ /admin/ %>
+        │    ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for method call on constant 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% User.count %>\` is evaluated but its return value is discarded. Use \`<%= User.count %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% User.count %>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > fails for multiple unused expressions 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% @user.name %>\` is evaluated but its return value is discarded. Use \`<%= @user.name %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% @user.name %>
+        │    ~~~~~~~~~~
+      2 │ <% @title %>
+
+Avoid unused expressions in silent ERB tags. \`<% @title %>\` is evaluated but its return value is discarded. Use \`<%= @title %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:3
+
+      1 │ <% @user.name %>
+  →   2 │ <% @title %>
+        │    ~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > reports the correct message and location when preceded by a multi-byte character 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% helper_method(arg) %>\` is evaluated but its return value is discarded. Use \`<%= helper_method(arg) %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:3
+
+      1 │ <%# é %>
+  →   2 │ <% helper_method(arg) %>
+        │    ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > reports the correct message and location when the multi-byte character is on the same line 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% link_to('→ next', path) %>\` is evaluated but its return value is discarded. Use \`<%= link_to('→ next', path) %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:6
+
+  →   1 │ <p><% link_to('→ next', path) %></p>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > still fails for a bare block local read inside a wrapper helper block 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% card %>\` is evaluated but its return value is discarded. Use \`<%= card %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <%= card_component do |card| %>
+  →   2 │   <% card %>
+        │      ~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > still fails for bare block local read inside render block 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% component %>\` is evaluated but its return value is discarded. Use \`<%= component %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <%= render BlogComponent.new do |component| %>
+  →   2 │   <% component %>
+        │      ~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > still fails for calls on a receiver other than a slot builder inside a slot block 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% other_receiver.slot_setter("c") %>\` is evaluated but its return value is discarded. Use \`<%= other_receiver.slot_setter("c") %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:3:7
+
+      1 │ <%= render Outer.new do |outer| %>
+      2 │   <% outer.with_item do |item| %>
+  →   3 │     <% other_receiver.slot_setter("c") %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > still fails for calls on an arbitrary (non-slot) block local 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% x.slot_setter("d") %>\` is evaluated but its return value is discarded. Use \`<%= x.slot_setter("d") %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <% plain_method do |x| %>
+  →   2 │   <% x.slot_setter("d") %>
+        │      ~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > still fails for non-block-local calls inside render block 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% @user.name %>\` is evaluated but its return value is discarded. Use \`<%= @user.name %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <%= render BlogComponent.new do |component| %>
+  →   2 │   <% @user.name %>
+        │      ~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > still fails for slot setters on a block local outside its block 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% card.with_title("Title") %>\` is evaluated but its return value is discarded. Use \`<%= card.with_title("Title") %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:5:3
+
+      3 │ <% end %>
+      4 │ 
+  →   5 │ <% card.with_title("Title") %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > still fails for slot setters on a receiver that is not a block local inside a wrapper helper block 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% @card.with_title("Title") %>\` is evaluated but its return value is discarded. Use \`<%= @card.with_title("Title") %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:2:5
+
+      1 │ <%= card_component do |card| %>
+  →   2 │   <% @card.with_title("Title") %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > invalid cases > suggests the expression with the original tag closing 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% helper_method(arg) -%>\` is evaluated but its return value is discarded. Use \`<%= helper_method(arg) -%>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:1:3
+
+  →   1 │ <% helper_method(arg) -%>
+        │    ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnusedExpressionsRule > still flags a state name outside its declaring scope 1`] = `
+"
+Avoid unused expressions in silent ERB tags. \`<% selected %>\` is evaluated but its return value is discarded. Use \`<%= selected %>\` to output the value or remove the expression. (erb-no-unused-expressions)
+
+template.html.erb:5:3
+
+      3 │   <input type="checkbox" checked="<%= selected %>">
+      4 │ <% end %>
+  →   5 │ <% selected %>
+        │    ~~~~~~~~
+"
+`;

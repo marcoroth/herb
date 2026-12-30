@@ -1,0 +1,167 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`svg-tag-name-capitalization > across call sites > reports miscased SVG tags when every call site renders the file inside an svg 1`] = `
+"
+Opening SVG tag name \`lineargradient\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+app/views/shared/_icon.html.erb:1:1
+
+  →   1 │ <lineargradient id="g"></lineargradient>
+        │  ~~~~~~~~~~~~~~
+
+Closing SVG tag name \`lineargradient\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+app/views/shared/_icon.html.erb:1:25
+
+  →   1 │ <lineargradient id="g"></lineargradient>
+        │                          ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`svg-tag-name-capitalization > fails for incorrectly cased SVG elements 1`] = `
+"
+Opening SVG tag name \`LINEARGRADIENT\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:3:9
+
+      1 │ 
+      2 │       <svg>
+  →   3 │         <LINEARGRADIENT id="grad1">
+        │          ~~~~~~~~~~~~~~
+      4 │           <stop offset="0%" />
+      5 │         </LINEARGRADIENT>
+
+Closing SVG tag name \`LINEARGRADIENT\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:5:10
+
+      3 │         <LINEARGRADIENT id="grad1">
+      4 │           <stop offset="0%" />
+  →   5 │         </LINEARGRADIENT>
+        │           ~~~~~~~~~~~~~~
+      6 │         <lineargradient id="grad2">
+      7 │           <stop offset="100%" />
+
+Opening SVG tag name \`lineargradient\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:6:9
+
+      4 │           <stop offset="0%" />
+      5 │         </LINEARGRADIENT>
+  →   6 │         <lineargradient id="grad2">
+        │          ~~~~~~~~~~~~~~
+      7 │           <stop offset="100%" />
+      8 │         </lineargradient>
+
+Closing SVG tag name \`lineargradient\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:8:10
+
+      6 │         <lineargradient id="grad2">
+      7 │           <stop offset="100%" />
+  →   8 │         </lineargradient>
+        │           ~~~~~~~~~~~~~~
+      9 │         <CLIPPATH id="clip">
+     10 │           <rect x="0" y="0" width="100" height="100" />
+
+Opening SVG tag name \`CLIPPATH\` should use proper capitalization. Use \`clipPath\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:9:9
+
+      7 │           <stop offset="100%" />
+      8 │         </lineargradient>
+  →   9 │         <CLIPPATH id="clip">
+        │          ~~~~~~~~
+     10 │           <rect x="0" y="0" width="100" height="100" />
+     11 │         </CLIPPATH>
+
+Closing SVG tag name \`CLIPPATH\` should use proper capitalization. Use \`clipPath\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:11:10
+
+      9 │         <CLIPPATH id="clip">
+     10 │           <rect x="0" y="0" width="100" height="100" />
+  →  11 │         </CLIPPATH>
+        │           ~~~~~~~~
+     12 │       </svg>
+     13 │
+"
+`;
+
+exports[`svg-tag-name-capitalization > fails for incorrectly cased content_tag helpers inside SVG 1`] = `
+"
+ERB opening SVG tag name \`lineargradient\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:3:12
+
+      1 │ 
+      2 │       <svg>
+  →   3 │         <%= content_tag :lineargradient, id: "grad1" do %>
+        │             ~~~~~~~~~~~
+      4 │           <stop offset="0%" />
+      5 │         <% end %>
+
+ERB opening SVG tag name \`foreignobject\` should use proper capitalization. Use \`foreignObject\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:6:12
+
+      4 │           <stop offset="0%" />
+      5 │         <% end %>
+  →   6 │         <%= content_tag :foreignobject do %>
+        │             ~~~~~~~~~~~
+      7 │           <div>HTML content</div>
+      8 │         <% end %>
+"
+`;
+
+exports[`svg-tag-name-capitalization > fails for incorrectly cased tag.* helpers inside SVG 1`] = `
+"
+ERB opening SVG tag name \`lineargradient\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:3:16
+
+      1 │ 
+      2 │       <svg>
+  →   3 │         <%= tag.lineargradient id: "grad1" do %>
+        │                 ~~~~~~~~~~~~~~
+      4 │           <stop offset="0%" />
+      5 │         <% end %>
+
+ERB opening SVG tag name \`clippath\` should use proper capitalization. Use \`clipPath\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:6:16
+
+      4 │           <stop offset="0%" />
+      5 │         <% end %>
+  →   6 │         <%= tag.clippath id: "clip" do %>
+        │                 ~~~~~~~~
+      7 │           <rect x="0" y="0" width="100" height="100" />
+      8 │         <% end %>
+"
+`;
+
+exports[`svg-tag-name-capitalization > only checks elements within SVG context 1`] = `
+"
+Opening SVG tag name \`LINEARGRADIENT\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:6:11
+
+      4 │         <svg>
+      5 │           <linearGradient>Valid SVG</linearGradient>
+  →   6 │           <LINEARGRADIENT>Invalid SVG</LINEARGRADIENT>
+        │            ~~~~~~~~~~~~~~
+      7 │         </svg>
+      8 │         <P>Outside SVG again</P>
+
+Closing SVG tag name \`LINEARGRADIENT\` should use proper capitalization. Use \`linearGradient\` instead. (svg-tag-name-capitalization)
+
+template.html.erb:6:39
+
+      4 │         <svg>
+      5 │           <linearGradient>Valid SVG</linearGradient>
+  →   6 │           <LINEARGRADIENT>Invalid SVG</LINEARGRADIENT>
+        │                                        ~~~~~~~~~~~~~~
+      7 │         </svg>
+      8 │         <P>Outside SVG again</P>
+"
+`;

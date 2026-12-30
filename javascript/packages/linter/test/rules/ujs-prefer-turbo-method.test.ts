@@ -7,31 +7,28 @@ import { UJSPreferTurboMethodRule } from "../../src/rules/ujs-prefer-turbo-metho
 import { Linter } from "../../src/linter.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(UJSPreferTurboMethodRule)
-
-const ATTRIBUTE_MESSAGE = "`data-method` is a deprecated `@rails/ujs` attribute. Use `data-turbo-method` instead, which only works once the app has migrated from `@rails/ujs` to Turbo."
-const OPTION_MESSAGE = "This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo."
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(UJSPreferTurboMethodRule)
 
 describe("ujs-prefer-turbo-method", () => {
   describe("HTML attributes", () => {
     test("passes for elements without deprecated attributes", () => {
-      expectNoOffenses(`<a href="/posts/1">Delete</a>`)
+      assertNoOffenses(`<a href="/posts/1">Delete</a>`)
     })
 
     test("passes for the Turbo equivalent", () => {
-      expectNoOffenses(`<a href="/posts/1" data-turbo-method="delete">Delete</a>`)
+      assertNoOffenses(`<a href="/posts/1" data-turbo-method="delete">Delete</a>`)
     })
 
     test("passes for a near-miss attribute name", () => {
-      expectNoOffenses(`<a href="/posts/1" data-methods="delete" data-controller="confirm">Delete</a>`)
+      assertNoOffenses(`<a href="/posts/1" data-methods="delete" data-controller="confirm">Delete</a>`)
     })
 
     test("passes for the attributes owned by the sibling rules", () => {
-      expectNoOffenses(`<a href="/posts/1" data-confirm="Sure?" data-disable-with="Saving..." data-remote="true">Delete</a>`)
+      assertNoOffenses(`<a href="/posts/1" data-confirm="Sure?" data-disable-with="Saving..." data-remote="true">Delete</a>`)
     })
 
     test("fails for `data-method`", () => {
-      expectWarning(ATTRIBUTE_MESSAGE, { line: 1, column: 19 })
+      expectOffense("`data-method` is a deprecated `@rails/ujs` attribute. Use `data-turbo-method` instead, which only works once the app has migrated from `@rails/ujs` to Turbo.", { line: 1, column: 19 })
 
       assertOffenses(`<a href="/posts/1" data-method="delete">Delete</a>`)
     })
@@ -39,35 +36,35 @@ describe("ujs-prefer-turbo-method", () => {
 
   describe("`link_to` helper", () => {
     test("passes for the Turbo equivalent", () => {
-      expectNoOffenses(`<%= link_to "Delete", post_path(@post), data: { turbo_method: :delete } %>`)
+      assertNoOffenses(`<%= link_to "Delete", post_path(@post), data: { turbo_method: :delete } %>`)
     })
 
     test("fails for the `method:` option", () => {
-      expectWarning(OPTION_MESSAGE, { line: 1, column: 40 })
+      expectOffense("This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo.", { line: 1, column: 40 })
 
       assertOffenses(`<%= link_to "Delete", post_path(@post), method: :delete %>`)
     })
 
     test("fails for the `data: { method: ... }` option", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= link_to "Delete", post_path(@post), data: { method: :delete } %>`)
     })
 
     test("fails for the block form", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= link_to post_path(@post), method: :delete do %>Delete<% end %>`)
     })
 
     test("fails for `link_to_if`", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= link_to_if cond, "Delete", post_path(@post), method: :delete %>`)
     })
 
     test("fails for `mail_to`", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= mail_to "support@example.com", "Mail", method: :post %>`)
     })
@@ -76,13 +73,13 @@ describe("ujs-prefer-turbo-method", () => {
     // registry rather than hardcoding it. They pass `html_options` straight through
     // to `link_to`, so a `method:` option on them renders `data-method` too.
     test("fails for `phone_to`", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= phone_to "555-1234", "Call", method: :post %>`)
     })
 
     test("fails for `sms_to`", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-method`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_method: ... }` instead, which renders `data-turbo-method` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= sms_to "555-1234", "Text", method: :post %>`)
     })
@@ -90,19 +87,19 @@ describe("ujs-prefer-turbo-method", () => {
 
   describe("other Action View helpers", () => {
     test("passes for the `method:` option on `button_to`, which renders a real form", () => {
-      expectNoOffenses(`<%= button_to "Delete", post_path(@post), method: :delete %>`)
+      assertNoOffenses(`<%= button_to "Delete", post_path(@post), method: :delete %>`)
     })
 
     test("passes for the `method:` option on `form_with`", () => {
-      expectNoOffenses(`<%= form_with model: @post, method: :patch do |f| %><% end %>`)
+      assertNoOffenses(`<%= form_with model: @post, method: :patch do |f| %><% end %>`)
     })
 
     test("passes for a `method:` keyword on a non-helper call", () => {
-      expectNoOffenses(`<%= presenter.build(method: :delete) %>`)
+      assertNoOffenses(`<%= presenter.build(method: :delete) %>`)
     })
 
     test("passes for a `data:` hash nested in another option", () => {
-      expectNoOffenses(`<%= render "form", locals: { data: { method: :delete } } %>`)
+      assertNoOffenses(`<%= render "form", locals: { data: { method: :delete } } %>`)
     })
   })
 

@@ -1,0 +1,265 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-unused-local-variable > does not treat a mention inside a string as a use 1`] = `
+"
+Local variable \`number\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_number\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% number = posts.count %>
+        │    ~~~~~~
+      2 │ 
+      3 │ <p>number</p>
+"
+`;
+
+exports[`erb-no-unused-local-variable > does not treat a mention inside an ERB comment as a use 1`] = `
+"
+Local variable \`number\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_number\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% number = posts.count %>
+        │    ~~~~~~
+      2 │ <%# number is rendered by the layout %>
+"
+`;
+
+exports[`erb-no-unused-local-variable > does not treat a method with the same name as a use 1`] = `
+"
+Local variable \`count\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_count\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% count = posts.size %>
+        │    ~~~~~
+      2 │ 
+      3 │ <%= posts.count %>
+"
+`;
+
+exports[`erb-no-unused-local-variable > does not treat an instance variable with the same name as a use 1`] = `
+"
+Local variable \`number\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_number\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% number = posts.count %>
+        │    ~~~~~~
+      2 │ 
+      3 │ <%= @number %>
+"
+`;
+
+exports[`erb-no-unused-local-variable > does not use the argument list advice for an assignment nested inside an argument 1`] = `
+"
+Local variable \`total\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_total\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:31
+
+  →   1 │ <%= summary(items.map { |item| total = item.amount }) %>
+        │                                ~~~~~
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags a block-local variable that is only used in a sibling block 1`] = `
+"
+Local variable \`label\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_label\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:2:5
+
+      1 │ <% tags.each do |tag| %>
+  →   2 │   <% label = tag.name %>
+        │      ~~~~~
+      3 │   <span>Tag</span>
+      4 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags a local variable assigned inside a \`<script>\` tag 1`] = `
+"
+Local variable \`endpoint\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_endpoint\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:2:5
+
+      1 │ <script>
+  →   2 │   <% endpoint = posts_path %>
+        │      ~~~~~~~~
+      3 │   window.endpoint = "/posts";
+      4 │ </script>
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags a local variable assigned inside a block 1`] = `
+"
+Local variable \`label\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_label\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:2:5
+
+      1 │ <% tags.each do |tag| %>
+  →   2 │   <% label = tag.name %>
+        │      ~~~~~
+      3 │   <span>Tag</span>
+      4 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags a local variable assigned inside a conditional branch 1`] = `
+"
+Local variable \`title\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_title\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:2:5
+
+      1 │ <% if signed_in? %>
+  →   2 │   <% title = "Dashboard" %>
+        │      ~~~~~
+      3 │ <% end %>
+      4 │
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags a local variable assigned inside an output tag 1`] = `
+"
+Local variable \`number\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_number\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:4
+
+  →   1 │ <%= number = posts.count %>
+        │     ~~~~~~
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags a local variable that is never used 1`] = `
+"
+Local variable \`number\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_number\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% number = posts.count %>
+        │    ~~~~~~
+      2 │ 
+      3 │ New posts today: -
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags a local variable that is only shadowed by a block argument 1`] = `
+"
+Local variable \`post\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_post\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% post = posts.first %>
+        │    ~~~~
+      2 │ 
+      3 │ <% posts.each do |post| %>
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags an assignment in an argument list 1`] = `
+"
+Local variable \`size\` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write \`size:\` if you meant a keyword argument, or drop the \`size =\`. (erb-no-unused-local-variable)
+
+template.html.erb:1:23
+
+  →   1 │ <%= avatar_image(user, size = 40) %>
+        │                        ~~~~
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags an assignment used only as a condition 1`] = `
+"
+Local variable \`visible\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_visible\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:6
+
+  →   1 │ <% if visible = post.published? %>
+        │       ~~~~~~~
+      2 │   <p>Published</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags every assignment in an argument list 1`] = `
+"
+Local variable \`style\` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write \`style:\` if you meant a keyword argument, or drop the \`style =\`. (erb-no-unused-local-variable)
+
+template.html.erb:1:25
+
+  →   1 │ <%= follow_button(actor, style = "", classes = "w-100") %>
+        │                          ~~~~~
+
+Local variable \`classes\` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write \`classes:\` if you meant a keyword argument, or drop the \`classes =\`. (erb-no-unused-local-variable)
+
+template.html.erb:1:37
+
+  →   1 │ <%= follow_button(actor, style = "", classes = "w-100") %>
+        │                                      ~~~~~~~
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags every assignment to the same unused local variable 1`] = `
+"
+Local variable \`title\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_title\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% title = "Posts" %>
+        │    ~~~~~
+      2 │ <% title = "Articles" %>
+
+Local variable \`title\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_title\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:2:3
+
+      1 │ <% title = "Posts" %>
+  →   2 │ <% title = "Articles" %>
+        │    ~~~~~
+"
+`;
+
+exports[`erb-no-unused-local-variable > flags every unused local variable 1`] = `
+"
+Local variable \`title\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_title\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% title = "Posts" %>
+        │    ~~~~~
+      2 │ <% subtitle = "All of them" %>
+      3 │
+
+Local variable \`subtitle\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_subtitle\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:2:3
+
+      1 │ <% title = "Posts" %>
+  →   2 │ <% subtitle = "All of them" %>
+        │    ~~~~~~~~
+      3 │ 
+      4 │ <h1>Posts</h1>
+"
+`;
+
+exports[`erb-no-unused-local-variable > reports the offense on the name of an assignment in an argument list 1`] = `
+"
+Local variable \`size\` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write \`size:\` if you meant a keyword argument, or drop the \`size =\`. (erb-no-unused-local-variable)
+
+template.html.erb:1:23
+
+  →   1 │ <%= avatar_image(user, size = 40) %>
+        │                        ~~~~
+"
+`;
+
+exports[`erb-no-unused-local-variable > reports the offense on the variable name 1`] = `
+"
+Local variable \`number\` is assigned but never used. Remove the assignment, or prefix it with an underscore as \`_number\` to show it is intentionally unused. (erb-no-unused-local-variable)
+
+template.html.erb:1:3
+
+  →   1 │ <% number = posts.count %>
+        │    ~~~~~~
+      2 │ 
+      3 │ New posts today: -
+"
+`;

@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { HerbStateNoSilentReadsRule } from "../../src/rules/herb-state-no-silent-reads.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbStateNoSilentReadsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HerbStateNoSilentReadsRule)
 
 describe("HerbStateNoSilentReadsRule", () => {
   test("allows every read that does something", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (pending: false, draft: "") %>
       <p><%= draft %></p>
@@ -17,7 +17,7 @@ describe("HerbStateNoSilentReadsRule", () => {
   })
 
   test("allows silent tags that are not bare reads", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "") %>
       <% copy = draft %>
       <% draft.upcase %>
@@ -26,7 +26,7 @@ describe("HerbStateNoSilentReadsRule", () => {
   })
 
   test("allows a bare silent expression that is not a state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "") %>
       <% helper_call %>
       <p><%= draft %></p>
@@ -34,7 +34,7 @@ describe("HerbStateNoSilentReadsRule", () => {
   })
 
   test("stays quiet outside the declaring scope", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <% @rows.each do |row| %>
         <%# herb:state (selected: false) %>
@@ -45,7 +45,7 @@ describe("HerbStateNoSilentReadsRule", () => {
   })
 
   test("flags a bare state read in a silent tag", () => {
-    expectError("`<% draft %>` reads the state `draft` and discards the value, so it renders nothing and changes nothing. Show it with `<%= draft %>`, or write it from markup with `data-herb-set`.")
+    expectOffense("`<% draft %>` reads the state `draft` and discards the value, so it renders nothing and changes nothing. Show it with `<%= draft %>`, or write it from markup with `data-herb-set`.")
 
     assertOffenses(dedent`
       <%# herb:slots client %>
@@ -56,7 +56,7 @@ describe("HerbStateNoSilentReadsRule", () => {
   })
 
   test("flags a predicate spelling too", () => {
-    expectError("`<% pending? %>` reads the state `pending` and discards the value, so it renders nothing and changes nothing. Show it with `<%= pending %>`, or write it from markup with `data-herb-set`.")
+    expectOffense("`<% pending? %>` reads the state `pending` and discards the value, so it renders nothing and changes nothing. Show it with `<%= pending %>`, or write it from markup with `data-herb-set`.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false) %>
@@ -66,7 +66,7 @@ describe("HerbStateNoSilentReadsRule", () => {
   })
 
   test("flags an item state read inside its loop", () => {
-    expectError("`<% selected %>` reads the state `selected` and discards the value, so it renders nothing and changes nothing. Show it with `<%= selected %>`, or write it from markup with `data-herb-set`.")
+    expectOffense("`<% selected %>` reads the state `selected` and discards the value, so it renders nothing and changes nothing. Show it with `<%= selected %>`, or write it from markup with `data-herb-set`.")
 
     assertOffenses(dedent`
       <%# herb:slots client %>

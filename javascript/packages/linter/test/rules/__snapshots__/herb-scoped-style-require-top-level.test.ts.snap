@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-scoped-style-require-top-level > fails on a nested scoped block 1`] = `
+"
+A \`<style scoped>\` block styles the whole file it was written in, not the element it is nested in. Move it to the top level of the file, so where it sits reads like what it applies to. (herb-scoped-style-require-top-level)
+
+template.html.erb:2:2
+
+      1 │ <div class="card">
+  →   2 │   <style scoped>.a { color: red; }</style>
+        │   ~~~~~~~~~~~~~~
+      3 │   <h1>Hi</h1>
+      4 │ </div>
+"
+`;

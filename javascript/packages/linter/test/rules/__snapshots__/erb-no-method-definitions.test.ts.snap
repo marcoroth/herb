@@ -1,0 +1,84 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoMethodDefinitionsRule > reports a method definition across ERB tags at the def keyword 1`] = `
+"
+Avoid defining methods in ERB templates. Move \`format_date\` to a helper, presenter, or view component. (erb-no-method-definitions)
+
+template.html.erb:1:3
+
+  →   1 │ <% def format_date(date) %>
+        │    ~~~
+      2 │   <%= date.strftime("%B %d") %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoMethodDefinitionsRule > reports a singleton method definition 1`] = `
+"
+Avoid defining methods in ERB templates. Move \`format_date\` to a helper, presenter, or view component. (erb-no-method-definitions)
+
+template.html.erb:1:3
+
+  →   1 │ <% def self.format_date(date) %>
+        │    ~~~
+      2 │   date.strftime("%B %d")
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoMethodDefinitionsRule > reports an endless method definition 1`] = `
+"
+Avoid defining methods in ERB templates. Move \`format_date\` to a helper, presenter, or view component. (erb-no-method-definitions)
+
+template.html.erb:1:3
+
+  →   1 │ <% def format_date(date) = date.strftime("%B %d") %>
+        │    ~~~
+"
+`;
+
+exports[`ERBNoMethodDefinitionsRule > reports define_method calls at the call name 1`] = `
+"
+Avoid defining methods in ERB templates. Move this \`define_method\` call to a helper, presenter, or view component. (erb-no-method-definitions)
+
+template.html.erb:1:3
+
+  →   1 │ <% define_method(:format_date) { |date| date.strftime("%B %d") } %>
+        │    ~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoMethodDefinitionsRule > reports every method definition 1`] = `
+"
+Avoid defining methods in ERB templates. Move \`format_date\` to a helper, presenter, or view component. (erb-no-method-definitions)
+
+template.html.erb:1:3
+
+  →   1 │ <% def format_date(date) %>
+        │    ~~~
+      2 │   date.strftime("%B %d")
+      3 │ <% end %>
+
+Avoid defining methods in ERB templates. Move \`admin?\` to a helper, presenter, or view component. (erb-no-method-definitions)
+
+template.html.erb:5:3
+
+      3 │ <% end %>
+      4 │ 
+  →   5 │ <% def admin? %>
+        │    ~~~
+      6 │   current_user.admin?
+      7 │ <% end %>
+"
+`;
+
+exports[`ERBNoMethodDefinitionsRule > reports qualified define_method calls 1`] = `
+"
+Avoid defining methods in ERB templates. Move this \`define_method\` call to a helper, presenter, or view component. (erb-no-method-definitions)
+
+template.html.erb:1:14
+
+  →   1 │ <% self.class.define_method(:format_date) { |date| date.strftime("%B %d") } %>
+        │               ~~~~~~~~~~~~~
+"
+`;

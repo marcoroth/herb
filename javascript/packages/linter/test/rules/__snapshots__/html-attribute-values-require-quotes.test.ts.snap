@@ -1,0 +1,63 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-attribute-values-require-quotes > fails for unquoted attribute values 1`] = `
+"
+Attribute value should be quoted: \`id="hello"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes)
+
+template.html.erb:1:8
+
+  →   1 │ <div id=hello class=container></div>
+        │         ~~~~~
+
+Attribute value should be quoted: \`class="container"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes)
+
+template.html.erb:1:20
+
+  →   1 │ <div id=hello class=container></div>
+        │                     ~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-values-require-quotes > handles ERB in unquoted attributes 1`] = `
+"
+Attribute value should be quoted: \`class="<%= classes %>"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes)
+
+template.html.erb:1:11
+
+  →   1 │ <div class=<%= classes %>></div>
+        │            ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-values-require-quotes > handles complex attribute values 1`] = `
+"
+Attribute value should be quoted: \`title="User"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes)
+
+template.html.erb:1:25
+
+  →   1 │ <a href="/profile" title=User></a>
+        │                          ~~~~
+"
+`;
+
+exports[`html-attribute-values-require-quotes > handles mixed quoted and unquoted 1`] = `
+"
+Attribute value should be quoted: \`name="username"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes)
+
+template.html.erb:1:24
+
+  →   1 │ <input type="text" name=username value="test" />
+        │                         ~~~~~~~~
+"
+`;
+
+exports[`html-attribute-values-require-quotes > handles self-closing tags 1`] = `
+"
+Attribute value should be quoted: \`src="photo"\`. Always wrap attribute values in quotes. (html-attribute-values-require-quotes)
+
+template.html.erb:1:9
+
+  →   1 │ <img src=photo alt="Photo" />
+        │          ~~~~~
+"
+`;

@@ -1,24 +1,24 @@
-import { describe, it } from "vitest"
+import { describe, test } from "vitest"
 import dedent from "dedent";
 
 import { ERBNoConditionalHTMLElementRule } from "../../src/rules/erb-no-conditional-html-element.js";
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoConditionalHTMLElementRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoConditionalHTMLElementRule)
 
 describe("erb-no-conditional-html-element", () => {
   describe("valid cases - no conditional elements", () => {
-    it("should allow normal if statements", () => {
+    test("should allow normal if statements", () => {
       const html = dedent`
         <% if true %>
           <div>Text1</div>
         <% end %>
       `
 
-      expectNoOffenses(html)
+      assertNoOffenses(html)
     })
 
-    it("should allow if/else with complete elements in each branch", () => {
+    test("should allow if/else with complete elements in each branch", () => {
       const html = dedent`
         <% if some_condition %>
           <div class="a">Content</div>
@@ -27,20 +27,20 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectNoOffenses(html)
+      assertNoOffenses(html)
     })
 
-    it("should allow conditional classes using ternary", () => {
+    test("should allow conditional classes using ternary", () => {
       const html = dedent`
         <div class="<%= some_condition ? "a" : "b" %>">
           Content
         </div>
       `
 
-      expectNoOffenses(html)
+      assertNoOffenses(html)
     })
 
-    it("should allow using capture block pattern", () => {
+    test("should allow using capture block pattern", () => {
       const html = dedent`
         <% content = capture do %>
           <div>Stuff</div>
@@ -49,10 +49,10 @@ describe("erb-no-conditional-html-element", () => {
         <%= wrap_in_dialog? ? content_tag(:dialog, content) : content %>
       `
 
-      expectNoOffenses(html)
+      assertNoOffenses(html)
     })
 
-    it("should allow unless with complete element", () => {
+    test("should allow unless with complete element", () => {
       const html = dedent`
         <% unless hide_icon? %>
           <div class="icon">
@@ -61,12 +61,12 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectNoOffenses(html)
+      assertNoOffenses(html)
     })
   })
 
   describe("GitHub issue #84 - opening/closing element in separate contexts", () => {
-    it("should report conditional element with if blocks", () => {
+    test("should report conditional element with if blocks", () => {
       const html = dedent`
         <% if @with_icon %>
           <h1>
@@ -79,7 +79,7 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<h1>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -87,7 +87,7 @@ describe("erb-no-conditional-html-element", () => {
   })
 
   describe("GitHub issue #399 - formatter issue with conditional tags", () => {
-    it("should report conditional dialog element", () => {
+    test("should report conditional dialog element", () => {
       const html = dedent`
         <% if wrap_in_dialog? %>
           <dialog>
@@ -100,7 +100,7 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<dialog>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -108,7 +108,7 @@ describe("erb-no-conditional-html-element", () => {
   })
 
   describe("GitHub issue #856 - incorrect MissingClosingTagError", () => {
-    it("should report conditional div element (primer/view_components example)", () => {
+    test("should report conditional div element (primer/view_components example)", () => {
       const html = dedent`
         <% if @with_icon %>
           <div class="icon">
@@ -119,7 +119,7 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -127,7 +127,7 @@ describe("erb-no-conditional-html-element", () => {
   })
 
   describe("GitHub issue #1033 - question about conditional wrapping", () => {
-    it("should report conditional div wrapper", () => {
+    test("should report conditional div wrapper", () => {
       const html = dedent`
         <% if wrap_in_div %>
           <div>
@@ -138,7 +138,7 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -146,7 +146,7 @@ describe("erb-no-conditional-html-element", () => {
   })
 
   describe("GitHub issue #779 - conditional HTML open tag in if/else", () => {
-    it("should report conditional div with attributes in if/else", () => {
+    test("should report conditional div with attributes in if/else", () => {
       const html = dedent`
         <% if @show_wrapper %>
           <div class="wrapper">
@@ -157,7 +157,7 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -165,7 +165,7 @@ describe("erb-no-conditional-html-element", () => {
   })
 
   describe("unless conditionals", () => {
-    it("should report conditional element with unless blocks", () => {
+    test("should report conditional element with unless blocks", () => {
       const html = dedent`
         <% unless hide_wrapper? %>
           <section>
@@ -176,7 +176,7 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<section>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -184,7 +184,7 @@ describe("erb-no-conditional-html-element", () => {
   })
 
   describe("nested conditional elements", () => {
-    it("should report multiple nested conditional elements", () => {
+    test("should report multiple nested conditional elements", () => {
       const html = dedent`
         <% if @outer %>
           <div class="outer">
@@ -201,10 +201,10 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<span>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -222,8 +222,8 @@ describe("erb-no-conditional-html-element", () => {
       <% end %>
     `
 
-    it("offers the `capture` block on Action View", () => {
-      expectError(dedent`
+    test("offers the `capture` block on Action View", () => {
+      expectOffense(dedent`
         Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
 
         <% content = capture do %>
@@ -235,15 +235,15 @@ describe("erb-no-conditional-html-element", () => {
       assertOffenses(html, { framework: "actionview" })
     })
 
-    it("offers the shapes that work anywhere on every other framework", () => {
-      expectError(dedent`
+    test("offers the shapes that work anywhere on every other framework", () => {
+      expectOffense(dedent`
         Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html, { framework: "sinatra" })
     })
 
-    it("assumes plain Ruby when no framework is set", () => {
-      expectError(dedent`
+    test("assumes plain Ruby when no framework is set", () => {
+      expectOffense(dedent`
         Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
@@ -251,7 +251,7 @@ describe("erb-no-conditional-html-element", () => {
   })
 
   describe("conditional element with body content", () => {
-    it("should report conditional element containing other elements", () => {
+    test("should report conditional element containing other elements", () => {
       const html = dedent`
         <% if @use_wrapper %>
           <main>
@@ -264,7 +264,7 @@ describe("erb-no-conditional-html-element", () => {
         <% end %>
       `
 
-      expectError(dedent`
+      expectOffense(dedent`
         Avoid opening and closing \`<main>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)

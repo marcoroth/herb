@@ -1,30 +1,33 @@
 import { afterEach, expect } from "vitest"
 import dedent from "dedent"
+import { resolveSeverity } from "@herb-tools/config/schema"
 
 import { dom, resetDOM } from "./dom.js"
 import { createBrowserLinter } from "./browser-linter.js"
 
 import type { Config } from "@herb-tools/config"
-import type { LintOffense, LintSeverity, RuleClass } from "../../../src/types.js"
+import type { FullRuleConfig, LintOffense, LintSeverity, RuleClass } from "../../../src/types.js"
 
 interface BrowserRuleTestOptions {
   config?: Config
 }
 
 interface BrowserLinterTestHelpers {
-  expectNoOffenses: (markup: string) => void
+  /** Expects an offense at whichever severity the rule is configured with. */
+  expectOffense: (message: string) => void
   expectError: (message: string) => void
   expectWarning: (message: string) => void
   expectInfo: (message: string) => void
   expectHint: (message: string) => void
   assertOffenses: (markup: string) => void
+  assertNoOffenses: (markup: string) => void
 }
 
 /**
  * A test helper for asking one rule about a rendered page, shaped the same way `createLinterTest`
  * is, so a rule reads the same whichever side it is being tested from.
  *
- * An expectation is a message and a severity. A location is left out, because markup written in a
+ * An expectation is a message, and a severity where a rule reports at more than one. A location is left out, because markup written in a
  * test carries no stamp saying which template it came from.
  *
  * Works for a `BrowserRule` too, which is handed a real attached DOM instead of a string, since a
@@ -43,14 +46,14 @@ interface BrowserLinterTestHelpers {
  *
  * @example
  * ```ts
- * const { expectNoOffenses, expectWarning, assertOffenses } = createBrowserRuleTest(MyRule)
+ * const { assertNoOffenses, expectOffense, assertOffenses } = createBrowserRuleTest(MyRule)
  *
  * test("valid case", () => {
- *   expectNoOffenses(`<img src="/a.png" alt="a">`)
+ *   assertNoOffenses(`<img src="/a.png" alt="a">`)
  * })
  *
  * test("invalid case", () => {
- *   expectWarning("Missing required `alt` attribute on `<img>` tag.")
+ *   expectOffense("Missing required `alt` attribute on `<img>` tag.")
  *
  *   assertOffenses(`<img src="/a.png">`)
  * })
@@ -82,7 +85,7 @@ export function createBrowserRuleTest(ruleClass: RuleClass, { config }: BrowserR
     if (!hasAsserted && pending() > 0) {
       throw new Error(
         `Test has ${pending()} pending expectation(s) that were never asserted. ` +
-        `Did you forget to call assertOffenses() or expectNoOffenses()?`
+        `Did you forget to call assertOffenses() or assertNoOffenses()?`
       )
     }
 
@@ -91,14 +94,22 @@ export function createBrowserRuleTest(ruleClass: RuleClass, { config }: BrowserR
     hasAsserted = false
   })
 
+  const configuredSeverity = () => {
+    const { defaultConfig } = new ruleClass() as { defaultConfig?: FullRuleConfig }
+
+    const configured = config?.linter?.rules?.[ruleClass.ruleName]?.severity
+
+    return resolveSeverity(configured ?? defaultConfig?.severity ?? "error", "cli")
+  }
+
   const expectSeverity = (severity: LintSeverity) => (message: string) => {
     expected[severity].push(message)
   }
 
   return {
-    expectNoOffenses: (markup) => {
+    assertNoOffenses: (markup) => {
       if (pending() > 0) {
-        throw new Error("Cannot call expectNoOffenses() after registering expectations with expectWarning(), expectError(), expectInfo() or expectHint()")
+        throw new Error("Cannot call assertNoOffenses() after registering expectations with an expect*() function")
       }
 
       hasAsserted = true
@@ -106,6 +117,7 @@ export function createBrowserRuleTest(ruleClass: RuleClass, { config }: BrowserR
       expect(lint(markup).map((offense) => offense.message)).toEqual([])
     },
 
+    expectOffense: (message) => expectSeverity(configuredSeverity())(message),
     expectError: expectSeverity("error"),
     expectWarning: expectSeverity("warning"),
     expectInfo: expectSeverity("info"),
@@ -113,7 +125,7 @@ export function createBrowserRuleTest(ruleClass: RuleClass, { config }: BrowserR
 
     assertOffenses: (markup) => {
       if (pending() === 0) {
-        throw new Error("Cannot call assertOffenses() with no expectations. Use expectNoOffenses() instead.")
+        throw new Error("Cannot call assertOffenses() with no expectations. Use assertNoOffenses() instead.")
       }
 
       hasAsserted = true

@@ -1,0 +1,160 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-obsolete-tags > foreign content is left to the SVG rules > still fails after the SVG element closes 1`] = `
+"
+\`<font>\` is an obsolete HTML element. Set the font with CSS instead. (html-no-obsolete-tags)
+
+template.html.erb:2:1
+
+      1 │ <svg></svg>
+  →   2 │ <font color="red">Warning</font>
+        │  ~~~~
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails for a font element 1`] = `
+"
+\`<font>\` is an obsolete HTML element. Set the font with CSS instead. (html-no-obsolete-tags)
+
+template.html.erb:1:1
+
+  →   1 │ <font color="red">Warning</font>
+        │  ~~~~
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails for a frame set 1`] = `
+"
+\`<frameset>\` is an obsolete HTML element. Lay the page out with CSS and use \`<iframe>\` for embedded documents instead. (html-no-obsolete-tags)
+
+template.html.erb:1:1
+
+  →   1 │ <frameset>
+        │  ~~~~~~~~
+      2 │   <frame src="menu.html">
+      3 │   <noframes>Frames are required.</noframes>
+
+\`<frame>\` is an obsolete HTML element. Use \`<iframe>\` instead. (html-no-obsolete-tags)
+
+template.html.erb:2:3
+
+      1 │ <frameset>
+  →   2 │   <frame src="menu.html">
+        │    ~~~~~
+      3 │   <noframes>Frames are required.</noframes>
+      4 │ </frameset>
+
+\`<noframes>\` is an obsolete HTML element. Remove it together with the surrounding \`<frameset>\`. (html-no-obsolete-tags)
+
+template.html.erb:3:3
+
+      1 │ <frameset>
+      2 │   <frame src="menu.html">
+  →   3 │   <noframes>Frames are required.</noframes>
+        │    ~~~~~~~~
+      4 │ </frameset>
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails for a presentational element 1`] = `
+"
+\`<center>\` is an obsolete HTML element. Center the content with CSS instead. (html-no-obsolete-tags)
+
+template.html.erb:1:1
+
+  →   1 │ <center>Welcome</center>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails for an Action View tag helper 1`] = `
+"
+\`<center>\` is an obsolete HTML element. Center the content with CSS instead. (html-no-obsolete-tags)
+
+template.html.erb:1:8
+
+  →   1 │ <%= tag.center do %>Welcome<% end %>
+        │         ~~~~~~
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails for an animated element 1`] = `
+"
+\`<marquee>\` is an obsolete HTML element. Use CSS animations instead. (html-no-obsolete-tags)
+
+template.html.erb:1:1
+
+  →   1 │ <marquee>Breaking news</marquee>
+        │  ~~~~~~~
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails for an element with no replacement 1`] = `
+"
+\`<nextid>\` is an obsolete HTML element. Remove it, it has no replacement. (html-no-obsolete-tags)
+
+template.html.erb:1:1
+
+  →   1 │ <nextid></nextid>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails for an uppercase tag name 1`] = `
+"
+\`<CENTER>\` is an obsolete HTML element. Center the content with CSS instead. (html-no-obsolete-tags)
+
+template.html.erb:1:1
+
+  →   1 │ <CENTER>Welcome</CENTER>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > fails inside ERB control flow 1`] = `
+"
+\`<blink>\` is an obsolete HTML element. Use CSS animations instead. (html-no-obsolete-tags)
+
+template.html.erb:2:3
+
+      1 │ <% if urgent? %>
+  →   2 │   <blink>Act now</blink>
+        │    ~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-obsolete-tags > obsolete elements are flagged > reports each occurrence 1`] = `
+"
+\`<big>\` is an obsolete HTML element. Set the size with the CSS \`font-size\` property instead. (html-no-obsolete-tags)
+
+template.html.erb:2:3
+
+      1 │ <p>
+  →   2 │   <big>large</big>
+        │    ~~~
+      3 │   <tt>monospace</tt>
+      4 │   <strike>struck</strike>
+
+\`<tt>\` is an obsolete HTML element. Use \`<code>\`, \`<kbd>\`, \`<samp>\` or \`<var>\` instead. (html-no-obsolete-tags)
+
+template.html.erb:3:3
+
+      1 │ <p>
+      2 │   <big>large</big>
+  →   3 │   <tt>monospace</tt>
+        │    ~~
+      4 │   <strike>struck</strike>
+      5 │ </p>
+
+\`<strike>\` is an obsolete HTML element. Use \`<del>\` for removed content or \`<s>\` for content that is no longer accurate instead. (html-no-obsolete-tags)
+
+template.html.erb:4:3
+
+      2 │   <big>large</big>
+      3 │   <tt>monospace</tt>
+  →   4 │   <strike>struck</strike>
+        │    ~~~~~~
+      5 │ </p>
+"
+`;

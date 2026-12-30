@@ -4,39 +4,39 @@ import { describe, test } from "vitest"
 import { ERBNoClassDefinitionsRule } from "../../src/rules/erb-no-class-definitions.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(
   ERBNoClassDefinitionsRule,
 )
 
 describe("ERBNoClassDefinitionsRule", () => {
   test("ignores class instantiations", () => {
-    expectNoOffenses('<%= BadgeComponent.new(label: "New").render %>')
+    assertNoOffenses('<%= BadgeComponent.new(label: "New").render %>')
   })
 
   test("ignores modules", () => {
-    expectNoOffenses(
+    assertNoOffenses(
       '<% module ViewHelpers; def title; "Dashboard"; end; end %>',
     )
   })
 
   test("ignores singleton classes", () => {
-    expectNoOffenses('<% class << self; def title; "Dashboard"; end; end %>')
+    assertNoOffenses('<% class << self; def title; "Dashboard"; end; end %>')
   })
 
   test("ignores comments", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# class BadgeComponent; end %>
     `)
   })
 
   test("ignores strings", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= "class BadgeComponent; end" %>
     `)
   })
 
   test("fails for basic class definition", () => {
-    expectError(
+    expectOffense(
       "Avoid defining classes in ERB templates. Move this class to a model, helper, or view object.",
       [1, 3],
     )
@@ -47,7 +47,7 @@ describe("ERBNoClassDefinitionsRule", () => {
   })
 
   test("fails for a multiline class definition", () => {
-    expectError(
+    expectOffense(
       "Avoid defining classes in ERB templates. Move this class to a model, helper, or view object.",
       [2, 2],
     )
@@ -64,11 +64,11 @@ describe("ERBNoClassDefinitionsRule", () => {
   })
 
   test("fails for every nested class definition", () => {
-    expectError(
+    expectOffense(
       "Avoid defining classes in ERB templates. Move this class to a model, helper, or view object.",
       [2, 2],
     )
-    expectError(
+    expectOffense(
       "Avoid defining classes in ERB templates. Move this class to a model, helper, or view object.",
       [3, 4],
     )

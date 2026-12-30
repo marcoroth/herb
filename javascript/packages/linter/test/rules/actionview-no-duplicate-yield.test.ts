@@ -5,12 +5,12 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 import { ActionViewNoDuplicateYieldRule } from "../../src/rules/actionview-no-duplicate-yield.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoDuplicateYieldRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoDuplicateYieldRule)
 
 describe("actionview-no-duplicate-yield", () => {
   describe("examples from the issue", () => {
     test("passes with a single yield in a layout", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <html>
           <body>
             <%= yield %>
@@ -20,7 +20,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with named yields alongside a single bare yield", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <head>
           <%= yield :head %>
         </head>
@@ -32,7 +32,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with yields in mutually exclusive if/else branches", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if sidebar? %>
           <div class="with-sidebar"><%= yield %></div>
         <% else %>
@@ -42,7 +42,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes when the yield result is assigned to a local and reused", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% content = yield %>
         <div class="desktop"><%= content %></div>
         <div class="mobile"><%= content %></div>
@@ -50,7 +50,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails with two bare yields in a layout", () => {
-      expectError("`yield` is already called on line 3. Calling it again renders the same content twice.", [4, 24])
+      expectOffense("`yield` is already called on line 3. Calling it again renders the same content twice.", [4, 24])
 
       assertOffenses(dedent`
         <html>
@@ -63,7 +63,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails with two bare yields after an unrelated conditional", () => {
-      expectError("`yield` is already called on line 4. Calling it again renders the same content twice.", [5, 8])
+      expectOffense("`yield` is already called on line 4. Calling it again renders the same content twice.", [5, 8])
 
       assertOffenses(dedent`
         <% if sidebar? %>
@@ -77,39 +77,39 @@ describe("actionview-no-duplicate-yield", () => {
 
   describe("what counts as a bare yield", () => {
     test("passes with no yield at all", () => {
-      expectNoOffenses(`<p>Hello</p>`)
+      assertNoOffenses(`<p>Hello</p>`)
     })
 
     test("passes with the same named yield twice", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= yield :title %>
         <title><%= yield :title %></title>
       `)
     })
 
     test("passes with parenthesized named yields", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= yield(:sidebar) %>
         <%= yield(:sidebar) %>
       `)
     })
 
     test("passes with yields that pass arguments to the block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= yield item %>
         <%= yield item %>
       `)
     })
 
     test("passes with one bare yield and one named yield", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= yield %>
         <%= yield :footer %>
       `)
     })
 
     test("passes when yield only appears in a string or comment", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= yield %>
         <%= "yield" %>
         <%# yield %>
@@ -117,7 +117,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for yield() with empty parentheses", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
 
       assertOffenses(dedent`
         <%= yield %>
@@ -126,7 +126,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails when one of the yields is assigned to a local", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
 
       assertOffenses(dedent`
         <% content = yield %>
@@ -135,7 +135,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield with a method call on the result", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
 
       assertOffenses(dedent`
         <%= yield %>
@@ -144,7 +144,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield guarded by a modifier if", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
 
       assertOffenses(dedent`
         <%= yield if block_given? %>
@@ -153,7 +153,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield passed to a helper in a trimmed tag", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
 
       assertOffenses(dedent`
         <%= yield %>
@@ -162,7 +162,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with a named yield interpolated in a string", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <title><%= content_for?(:title) ? "#{yield(:title)} - " : "" %>Site</title>
         <%= yield %>
       `)
@@ -171,8 +171,8 @@ describe("actionview-no-duplicate-yield", () => {
 
   describe("counting", () => {
     test("reports every extra yield, pointing at the first one", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [3, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [3, 0])
 
       assertOffenses(dedent`
         <%= yield %>
@@ -184,7 +184,7 @@ describe("actionview-no-duplicate-yield", () => {
 
   describe("control flow", () => {
     test("passes with yields in if/elsif/else branches", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if a? %>
           <%= yield %>
         <% elsif b? %>
@@ -196,7 +196,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with yields in unless/else branches", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% unless compact? %>
           <div class="wide"><%= yield %></div>
         <% else %>
@@ -206,7 +206,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with yields in case/when branches", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case layout %>
         <% when :wide %>
           <div class="wide"><%= yield %></div>
@@ -219,7 +219,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails when a yield inside an if is followed by a yield after it", () => {
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [4, 0])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [4, 0])
 
       assertOffenses(dedent`
         <% if sidebar? %>
@@ -230,7 +230,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails when a yield before an if is followed by a yield inside it", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [3, 2])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [3, 2])
 
       assertOffenses(dedent`
         <%= yield %>
@@ -241,7 +241,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails with two yields in the same branch", () => {
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [3, 2])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [3, 2])
 
       assertOffenses(dedent`
         <% if sidebar? %>
@@ -252,7 +252,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails with yields in two separate conditionals", () => {
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [5, 2])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [5, 2])
 
       assertOffenses(dedent`
         <% if a? %>
@@ -265,7 +265,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with yields in exclusive branches of a nested conditional", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if outer? %>
           <% if inner? %>
             <%= yield %>
@@ -277,7 +277,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails when a block wraps one yield and another is outside", () => {
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [4, 0])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [4, 0])
 
       assertOffenses(dedent`
         <%= tag.div class: "card" do %>
@@ -288,7 +288,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails when a nested conditional yields and its enclosing branch yields again", () => {
-      expectError("`yield` is already called on line 3. Calling it again renders the same content twice.", [5, 2])
+      expectOffense("`yield` is already called on line 3. Calling it again renders the same content twice.", [5, 2])
 
       assertOffenses(dedent`
         <% if outer? %>
@@ -301,7 +301,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails when an elsif branch yields twice", () => {
-      expectError("`yield` is already called on line 4. Calling it again renders the same content twice.", [5, 2])
+      expectOffense("`yield` is already called on line 4. Calling it again renders the same content twice.", [5, 2])
 
       assertOffenses(dedent`
         <% if a? %>
@@ -314,7 +314,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with yields in case/in branches", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case layout %>
         <% in :wide %>
           <div class="wide"><%= yield %></div>
@@ -325,7 +325,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with yields in the branches of a ternary inside one tag", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= wide? ? tag.div(yield, class: "wide") : yield %>
       `)
     })
@@ -333,7 +333,7 @@ describe("actionview-no-duplicate-yield", () => {
 
   describe("yields in conditions", () => {
     test("fails for a bare yield in an if condition after a yield", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
 
       assertOffenses(dedent`
         <%= yield %>
@@ -344,7 +344,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield in an unless condition after a yield", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 0])
 
       assertOffenses(dedent`
         <%= yield %>
@@ -355,7 +355,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield in an if condition and another in its branch", () => {
-      expectError("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 2])
+      expectOffense("`yield` is already called on line 1. Calling it again renders the same content twice.", [2, 2])
 
       assertOffenses(dedent`
         <% if yield.present? %>
@@ -365,7 +365,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield in an elsif condition and another in its branch", () => {
-      expectError("`yield` is already called on line 3. Calling it again renders the same content twice.", [4, 2])
+      expectOffense("`yield` is already called on line 3. Calling it again renders the same content twice.", [4, 2])
 
       assertOffenses(dedent`
         <% if compact? %>
@@ -377,7 +377,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield in an elsif condition and another in the following else", () => {
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [5, 2])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [5, 2])
 
       assertOffenses(dedent`
         <% if compact? %>
@@ -390,7 +390,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield in an elsif condition and another in a later elsif", () => {
-      expectError("`yield` is already called on line 3. Calling it again renders the same content twice.", [6, 2])
+      expectOffense("`yield` is already called on line 3. Calling it again renders the same content twice.", [6, 2])
 
       assertOffenses(dedent`
         <% if compact? %>
@@ -404,7 +404,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with a bare yield in an if body and another in a later elsif condition", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if compact? %>
           <%= yield %>
         <% elsif yield.present? %>
@@ -414,7 +414,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes with a named yield in an if condition", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if yield(:sidebar).present? %>
           <aside><%= yield :sidebar %></aside>
         <% end %>
@@ -425,7 +425,7 @@ describe("actionview-no-duplicate-yield", () => {
 
   describe("begin/rescue", () => {
     test("fails for a yield before a begin and another in its else inside a conditional", () => {
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [8, 4])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [8, 4])
 
       assertOffenses(dedent`
         <% if outer? %>
@@ -442,7 +442,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a yield in a begin body and another in its else", () => {
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [6, 2])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [6, 2])
 
       assertOffenses(dedent`
         <% begin %>
@@ -458,7 +458,7 @@ describe("actionview-no-duplicate-yield", () => {
 
   describe("loops", () => {
     test("fails for a bare yield inside an each loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
 
       assertOffenses(dedent`
         <% items.each do |item| %>
@@ -468,7 +468,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield inside a times loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
 
       assertOffenses(dedent`
         <% 3.times do %>
@@ -478,7 +478,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield inside a while loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
 
       assertOffenses(dedent`
         <% while more? %>
@@ -488,7 +488,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield inside an until loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
 
       assertOffenses(dedent`
         <% until done? %>
@@ -498,7 +498,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield inside a for loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
 
       assertOffenses(dedent`
         <% for item in items %>
@@ -508,7 +508,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a bare yield inside a conditional inside a loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [3, 4])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [3, 4])
 
       assertOffenses(dedent`
         <% items.each do |item| %>
@@ -520,8 +520,8 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for a loop that yields and a yield after the loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
-      expectError("`yield` is already called on line 2. Calling it again renders the same content twice.", [4, 0])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [2, 2])
+      expectOffense("`yield` is already called on line 2. Calling it again renders the same content twice.", [4, 0])
 
       assertOffenses(dedent`
         <% items.each do |item| %>
@@ -532,8 +532,8 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("fails for yields in both branches of a conditional inside a loop", () => {
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [3, 4])
-      expectError("`yield` is called inside a loop. It renders the same content on every iteration.", [5, 4])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [3, 4])
+      expectOffense("`yield` is called inside a loop. It renders the same content on every iteration.", [5, 4])
 
       assertOffenses(dedent`
         <% items.each do |item| %>
@@ -547,7 +547,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes for a bare yield inside a non-iterating block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= tag.div class: "card" do %>
           <%= yield %>
         <% end %>
@@ -555,7 +555,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes for a yield with arguments inside a loop", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% items.each do |item| %>
           <%= yield item %>
         <% end %>
@@ -563,7 +563,7 @@ describe("actionview-no-duplicate-yield", () => {
     })
 
     test("passes for a named yield inside a loop", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% items.each do |item| %>
           <%= yield :item %>
         <% end %>

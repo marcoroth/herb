@@ -3,13 +3,13 @@ import { SVGTagNameCapitalizationRule } from "../../src/rules/svg-tag-name-capit
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(SVGTagNameCapitalizationRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(SVGTagNameCapitalizationRule)
 
 const PARTIAL = "app/views/shared/_icon.html.erb"
 
 describe("svg-tag-name-capitalization", () => {
   test("passes for correctly cased SVG elements", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <svg>
         <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" style="stop-color:rgb(255,255,0);stop-opacity:1" />
@@ -33,7 +33,7 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("passes for SVG filter elements with correct camelCase", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <svg>
         <filter id="blur">
           <feGaussianBlur in="SourceGraphic" stdDeviation="5" />
@@ -49,12 +49,12 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("fails for incorrectly cased SVG elements", () => {
-    expectError('Opening SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
-    expectError('Closing SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
-    expectError('Opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
-    expectError('Closing SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
-    expectError('Opening SVG tag name `CLIPPATH` should use proper capitalization. Use `clipPath` instead.')
-    expectError('Closing SVG tag name `CLIPPATH` should use proper capitalization. Use `clipPath` instead.')
+    expectOffense('Opening SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('Closing SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('Opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('Closing SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('Opening SVG tag name `CLIPPATH` should use proper capitalization. Use `clipPath` instead.')
+    expectOffense('Closing SVG tag name `CLIPPATH` should use proper capitalization. Use `clipPath` instead.')
 
     assertOffenses(`
       <svg>
@@ -72,7 +72,7 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("passes for animateMotion and animateTransform", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <svg>
         <animateMotion dur="10s" repeatCount="indefinite">
           <mpath href="#path1" />
@@ -89,7 +89,7 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("ignores non-SVG elements", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <div>
         <LINEARGRADIENT id="grad1">
           <stop offset="0%" />
@@ -102,8 +102,8 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("fails for incorrectly cased tag.* helpers inside SVG", () => {
-    expectError('ERB opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
-    expectError('ERB opening SVG tag name `clippath` should use proper capitalization. Use `clipPath` instead.')
+    expectOffense('ERB opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('ERB opening SVG tag name `clippath` should use proper capitalization. Use `clipPath` instead.')
 
     assertOffenses(`
       <svg>
@@ -118,8 +118,8 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("fails for incorrectly cased content_tag helpers inside SVG", () => {
-    expectError('ERB opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
-    expectError('ERB opening SVG tag name `foreignobject` should use proper capitalization. Use `foreignObject` instead.')
+    expectOffense('ERB opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('ERB opening SVG tag name `foreignobject` should use proper capitalization. Use `foreignObject` instead.')
 
     assertOffenses(`
       <svg>
@@ -134,7 +134,7 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("passes for correctly cased tag.* helpers inside SVG", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <svg>
         <%= tag.linearGradient id: "grad1" do %>
           <stop offset="0%" />
@@ -147,7 +147,7 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("passes for correctly cased content_tag helpers inside SVG", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <svg>
         <%= content_tag :linearGradient, id: "grad1" do %>
           <stop offset="0%" />
@@ -157,7 +157,7 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("ignores ERB tag helpers outside SVG", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <div>
         <%= tag.lineargradient id: "grad1" do %>
           <stop offset="0%" />
@@ -170,8 +170,8 @@ describe("svg-tag-name-capitalization", () => {
   })
 
   test("only checks elements within SVG context", () => {
-    expectError('Opening SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
-    expectError('Closing SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('Opening SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
+    expectOffense('Closing SVG tag name `LINEARGRADIENT` should use proper capitalization. Use `linearGradient` instead.')
 
     assertOffenses(`
       <div>
@@ -187,18 +187,18 @@ describe("svg-tag-name-capitalization", () => {
 
   describe("across call sites", () => {
     test("reports miscased SVG tags when every call site renders the file inside an svg", () => {
-      expectError("Opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.")
-      expectError("Closing SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.")
+      expectOffense("Opening SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.")
+      expectOffense("Closing SVG tag name `lineargradient` should use proper capitalization. Use `linearGradient` instead.")
 
       assertOffenses(`<lineargradient id="g"></lineargradient>`, renderedFrom(PARTIAL, ["html", "body", "svg"]))
     })
 
     test("stays quiet when only some call sites supply an svg", () => {
-      expectNoOffenses(`<lineargradient id="g"></lineargradient>`, renderedFrom(PARTIAL, ["html", "body", "svg"], ["html", "body", "div"]))
+      assertNoOffenses(`<lineargradient id="g"></lineargradient>`, renderedFrom(PARTIAL, ["html", "body", "svg"], ["html", "body", "div"]))
     })
 
     test("stays quiet when nothing renders the file", () => {
-      expectNoOffenses(`<lineargradient id="g"></lineargradient>`, renderedFromNowhere(PARTIAL))
+      assertNoOffenses(`<lineargradient id="g"></lineargradient>`, renderedFromNowhere(PARTIAL))
     })
   })
 })

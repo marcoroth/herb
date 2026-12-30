@@ -1,0 +1,138 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-unused-strict-locals > does not treat HTML text as a usage 1`] = `
+"
+Strict local \`name\` is never used in this partial. Callers have to pass \`name:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (name:) %>
+        │              ~~~~~
+      2 │ 
+      3 │ <p>name</p>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > does not treat a String literal as a usage 1`] = `
+"
+Strict local \`name\` is never used in this partial. Callers have to pass \`name:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (name:) %>
+        │              ~~~~~
+      2 │ 
+      3 │ <%= "name" %>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > does not treat an ERB comment as a usage 1`] = `
+"
+Strict local \`name\` is never used in this partial. Callers have to pass \`name:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (name:) %>
+        │              ~~~~~
+      2 │ 
+      3 │ <%# TODO: render name %>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > does not treat the declaration itself as a usage 1`] = `
+"
+Strict local \`name\` is never used in this partial. Callers have to pass \`name:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (name:) %>
+        │              ~~~~~
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > flags a declared local that is never used 1`] = `
+"
+Strict local \`age\` is never used in this partial. Callers have to pass \`age:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:20
+
+  →   1 │ <%# locals: (name:, age:) %>
+        │                     ~~~~
+      2 │ 
+      3 │ <%= name %>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > flags a local that is not passed along to the nested render 1`] = `
+"
+Strict local \`size\` is never used in this partial. Callers have to pass \`size:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:20
+
+  →   1 │ <%# locals: (user:, size:) %>
+        │                     ~~~~~
+      2 │ 
+      3 │ <%= render "row", locals: { user: user } %>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > flags an unused local with a default value 1`] = `
+"
+Strict local \`size\` is never used in this partial. Callers can pass \`size:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:20
+
+  →   1 │ <%# locals: (name:, size: "large") %>
+        │                     ~~~~~~~~~~~~~
+      2 │ 
+      3 │ <%= name %>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > flags every unused local 1`] = `
+"
+Strict local \`name\` is never used in this partial. Callers have to pass \`name:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (name:, age:) %>
+        │              ~~~~~
+      2 │ 
+      3 │ <p>Hello</p>
+
+Strict local \`age\` is never used in this partial. Callers have to pass \`age:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:20
+
+  →   1 │ <%# locals: (name:, age:) %>
+        │                     ~~~~
+      2 │ 
+      3 │ <p>Hello</p>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > reports the offense on the local itself 1`] = `
+"
+Strict local \`age\` is never used in this partial. Callers have to pass \`age:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+template.html.erb:1:20
+
+  →   1 │ <%# locals: (name:, age:) %>
+        │                     ~~~~
+      2 │ 
+      3 │ <%= name %>
+"
+`;
+
+exports[`actionview-no-unused-strict-locals > runs for partial files 1`] = `
+"
+Strict local \`age\` is never used in this partial. Callers have to pass \`age:\` for a value the template never renders. Remove it from the \`locals:\` declaration and from the call sites. (actionview-no-unused-strict-locals)
+
+app/views/users/_card.html.erb:1:20
+
+  →   1 │ <%# locals: (name:, age:) %>
+        │                     ~~~~
+      2 │ 
+      3 │ <%= name %>
+"
+`;

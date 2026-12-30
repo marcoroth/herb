@@ -1,0 +1,157 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-wildcard-strict-locals > flags a declaration written without a space after the hash 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:12
+
+  →   1 │ <%#locals: (**) %>
+        │             ~~
+      2 │ 
+      3 │ <p>Static</p>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > flags a partial that checks for a single local with key? 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:25
+
+  →   1 │ <%# locals: (title: nil, **) %>
+        │                          ~~
+      2 │ 
+      3 │ <% if local_assigns.key?(:preview) %>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > flags a partial that digs into a single local 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (**) %>
+        │              ~~
+      2 │ 
+      3 │ <%= local_assigns.dig(:settings, :theme) %>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > flags a partial that reads a single local with [] 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (**) %>
+        │              ~~
+      2 │ 
+      3 │ <% if local_assigns[:title] %>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > flags a partial that reads a single local with fetch and a default 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (**) %>
+        │              ~~
+      2 │ 
+      3 │ <%= tag.div(data: local_assigns.fetch(:data, {})) %>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > flags an anonymous keyword rest as the only parameter 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (**) %>
+        │              ~~
+      2 │ 
+      3 │ <h1><%= title %></h1>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > flags an anonymous keyword rest next to named locals 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:25
+
+  →   1 │ <%# locals: (title: nil, **) %>
+        │                          ~~
+      2 │ 
+      3 │ <h1><%= title %></h1>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > flags an anonymous keyword rest next to required locals 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:34
+
+  →   1 │ <%# locals: (title:, footer: nil, **) %>
+        │                                   ~~
+      2 │ 
+      3 │ <h1><%= title %></h1>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > reports the offense on the keyword rest itself 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:25
+
+  →   1 │ <%# locals: (title: nil, **) %>
+        │                          ~~
+      2 │ 
+      3 │ <h1><%= title %></h1>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > still flags when local_assigns is called on a receiver 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (**) %>
+        │              ~~
+      2 │ 
+      3 │ <%= helper.local_assigns %>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > still flags when local_assigns only appears in HTML text 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (**) %>
+        │              ~~
+      2 │ 
+      3 │ <p>local_assigns</p>
+"
+`;
+
+exports[`actionview-no-wildcard-strict-locals > still flags when local_assigns only appears in an ERB comment 1`] = `
+"
+This strict locals declaration accepts any other local through an anonymous \`**\` without binding it to a name, so the declaration no longer says which locals this partial takes. Name the locals this partial needs and remove the \`**\`, or give it a name like \`**options\` if the partial forwards extra locals on purpose. (actionview-no-wildcard-strict-locals)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (**) %>
+        │              ~~
+      2 │ 
+      3 │ <%# TODO: use local_assigns here %>
+"
+`;

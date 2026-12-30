@@ -1,0 +1,410 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-duplicate-attributes > fails for content_tag with duplicate data attributes via hash and string key 1`] = `
+"
+Duplicate attribute \`data-controller\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:63
+
+  →   1 │ <%= content_tag :div, "content", data: { controller: "one" }, "data-controller": "two" %>
+        │                                                                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for duplicate attributes 1`] = `
+"
+Duplicate attribute \`type\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" type="password" name="username">
+        │                    ~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for duplicate attributes with attribute outside control flow and mutually exclusive case/when branches 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:6:4
+
+      4 │   <% case status %>
+      5 │   <% when 'active' %>
+  →   6 │     class="status-active"
+        │     ~~~~~
+      7 │   <% when 'inactive' %>
+      8 │     class="status-inactive"
+
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:8:4
+
+      6 │     class="status-active"
+      7 │   <% when 'inactive' %>
+  →   8 │     class="status-inactive"
+        │     ~~~~~
+      9 │   <% else %>
+     10 │     class="status-other"
+
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:10:4
+
+      8 │     class="status-inactive"
+      9 │   <% else %>
+  →  10 │     class="status-other"
+        │     ~~~~~
+     11 │   <% end %>
+     12 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for duplicate attributes within the same control flow branch 1`] = `
+"
+Duplicate attribute \`class\` in same branch. This branch will produce an element with duplicate attributes. Remove one or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:4:4
+
+      2 │   <% if condition %>
+      3 │     class="one"
+  →   4 │     class="two"
+        │     ~~~~~
+      5 │   <% end %>
+      6 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for duplicate attributes within the same loop iteration 1`] = `
+"
+Attribute \`class\` inside loop will appear multiple times on this element. Use a dynamic attribute name like \`class-<%= index %>\` or move the attribute outside the loop. (html-no-duplicate-attributes)
+
+template.html.erb:3:4
+
+      1 │ <div
+      2 │   <% while condition %>
+  →   3 │     class="one"
+        │     ~~~~~
+      4 │     class="two"
+      5 │   <% end %>
+
+Duplicate attribute \`class\` in same loop iteration. Each iteration will produce an element with duplicate attributes. Remove one or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:4:4
+
+      2 │   <% while condition %>
+      3 │     class="one"
+  →   4 │     class="two"
+        │     ~~~~~
+      5 │   <% end %>
+      6 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for for loop with duplicate attributes 1`] = `
+"
+Attribute \`data-index\` inside loop will appear multiple times on this element. Use a dynamic attribute name like \`data-index-<%= index %>\` or move the attribute outside the loop. (html-no-duplicate-attributes)
+
+template.html.erb:3:4
+
+      1 │ <div
+      2 │   <% for item in @items %>
+  →   3 │     data-index="1"
+        │     ~~~~~~~~~~
+      4 │     data-index="2"
+      5 │   <% end %>
+
+Duplicate attribute \`data-index\` in same loop iteration. Each iteration will produce an element with duplicate attributes. Remove one or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:4:4
+
+      2 │   <% for item in @items %>
+      3 │     data-index="1"
+  →   4 │     data-index="2"
+        │     ~~~~~~~~~~
+      5 │   <% end %>
+      6 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for image_tag helper with duplicate src from positional argument and keyword 1`] = `
+"
+Duplicate attribute \`src\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:14
+
+  →   1 │ <%= image_tag image_path("image.png"), src: "image-2.png" %>
+        │               ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for javascript_include_tag with duplicate src from positional argument and keyword 1`] = `
+"
+Duplicate attribute \`src\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:27
+
+  →   1 │ <%= javascript_include_tag "application", src: "other.js" %>
+        │                            ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for link_to with duplicate href from positional argument and keyword 1`] = `
+"
+Duplicate attribute \`href\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:26
+
+  →   1 │ <%= link_to "Click here", "/path", href: "/other-path" %>
+        │                           ~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for multiple duplicate attributes 1`] = `
+"
+Duplicate attribute \`type\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:22
+
+  →   1 │ <button type="submit" type="button" class="btn" class="primary"></button>
+        │                       ~~~~
+
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:48
+
+  →   1 │ <button type="submit" type="button" class="btn" class="primary"></button>
+        │                                                 ~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for nested control flow with duplicate in inner branch 1`] = `
+"
+Duplicate attribute \`class\` in same branch. This branch will produce an element with duplicate attributes. Remove one or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:5:6
+
+      3 │     <% if inner %>
+      4 │       class="one"
+  →   5 │       class="two"
+        │       ~~~~~
+      6 │     <% end %>
+      7 │   <% end %>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for static attribute name in loop 1`] = `
+"
+Attribute \`data-id\` inside loop will appear multiple times on this element. Use a dynamic attribute name like \`data-id-<%= index %>\` or move the attribute outside the loop. (html-no-duplicate-attributes)
+
+template.html.erb:3:4
+
+      1 │ <div
+      2 │   <% for item in @items %>
+  →   3 │     data-id="<%= item.id %>"
+        │     ~~~~~~~
+      4 │   <% end %>
+      5 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for tag helper with duplicate aria attributes via hash and string key 1`] = `
+"
+Duplicate attribute \`aria-label\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:43
+
+  →   1 │ <%= tag.div aria: { label: "Label one" }, "aria-label": "Label two" %>
+        │                                            ~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for tag helper with duplicate class attribute 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:26
+
+  →   1 │ <%= tag.div class: "one", class: "two" %>
+        │                           ~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for tag helper with duplicate data attributes from multiple nested hash keys 1`] = `
+"
+Duplicate attribute \`data-action\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:63
+
+  →   1 │ <%= tag.div data: { controller: "content", action: "click" }, "data-action": "hover" %>
+        │                                                                ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for tag helper with duplicate data attributes via hash and string key 1`] = `
+"
+Duplicate attribute \`data-value\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:43
+
+  →   1 │ <%= tag.div data: { value: "value-one" }, "data-value": "value-two" %>
+        │                                            ~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails for turbo_frame_tag with duplicate id from positional argument and keyword 1`] = `
+"
+Duplicate attribute \`id\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:20
+
+  →   1 │ <%= turbo_frame_tag "my-frame", id: "other-frame" %>
+        │                     ~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails when ERB control flow adds duplicate attributes on the same tag 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:5:4
+
+      3 │ 
+      4 │   <% if active? %>
+  →   5 │     class="active"
+        │     ~~~~~
+      6 │   <% end %>
+      7 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails when attribute appears after control flow that contained same attribute 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:5:2
+
+      3 │     class="active"
+      4 │   <% end %>
+  →   5 │   class="base"
+        │   ~~~~~
+      6 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails when attribute appears after if/else control flow 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:7:2
+
+      5 │     class="inactive"
+      6 │   <% end %>
+  →   7 │   class="base"
+        │   ~~~~~
+      8 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails when attribute before loop conflicts with attribute inside loop 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:5:4
+
+      3 │ 
+      4 │   <% @items.each do |item| %>
+  →   5 │     class="item"
+        │     ~~~~~
+      6 │   <% end %>
+      7 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails when attribute outside control flow and different branches create duplicates 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:5:4
+
+      3 │ 
+      4 │   <% if active? %>
+  →   5 │     class="active"
+        │     ~~~~~
+      6 │   <% else %>
+      7 │     class="inactive"
+
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:7:4
+
+      5 │     class="active"
+      6 │   <% else %>
+  →   7 │     class="inactive"
+        │     ~~~~~
+      8 │   <% end %>
+      9 │ ></div>
+"
+`;
+
+exports[`html-no-duplicate-attributes > fails when outer attribute conflicts with nested control flow attribute 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:5:6
+
+      3 │   <% if outer %>
+      4 │     <% if inner %>
+  →   5 │       class="nested"
+        │       ~~~~~
+      6 │     <% end %>
+      7 │   <% end %>
+"
+`;
+
+exports[`html-no-duplicate-attributes > handles case-insensitive duplicates 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:23
+
+  →   1 │ <div Class="container" class="active"></div>
+        │                        ~~~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > handles self-closing tags 1`] = `
+"
+Duplicate attribute \`src\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:1:21
+
+  →   1 │ <img src="/logo.png" src="/backup.png" alt="Logo">
+        │                      ~~~
+"
+`;
+
+exports[`html-no-duplicate-attributes > still reports an attribute repeated by a loop inside a repeated tag 1`] = `
+"
+Attribute \`data-id\` inside loop will appear multiple times on this element. Use a dynamic attribute name like \`data-id-<%= index %>\` or move the attribute outside the loop. (html-no-duplicate-attributes)
+
+template.html.erb:2:50
+
+      1 │ <% for account in accounts %>
+  →   2 │   <div class="account" <% for id in account.ids %>data-id="<%= id %>"<% end %>></div>
+        │                                                   ~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-attributes > still reports duplicate attributes on a tag rendered by a loop 1`] = `
+"
+Duplicate attribute \`class\`. Browsers only use the first occurrence and ignore duplicate attributes. Remove the duplicate or merge the values. (html-no-duplicate-attributes)
+
+template.html.erb:2:23
+
+      1 │ <% for account in accounts %>
+  →   2 │   <div class="account" class="active"></div>
+        │                        ~~~~~
+      3 │ <% end %>
+"
+`;

@@ -1,0 +1,52 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoRawOutputInAttributeValueRule > raw output tag even with to_json in JS attribute is not allowed 1`] = `
+"
+Avoid \`<%==\` in attribute values. Use \`<%= %>\` instead to ensure proper HTML escaping. (erb-no-raw-output-in-attribute-value)
+
+template.html.erb:1:19
+
+  →   1 │ <a onclick="method(<%== unsafe.to_json %>)"></a>
+        │                    ~~~~
+"
+`;
+
+exports[`ERBNoRawOutputInAttributeValueRule > raw output tag in attribute value is not allowed 1`] = `
+"
+Avoid \`<%==\` in attribute values. Use \`<%= %>\` instead to ensure proper HTML escaping. (erb-no-raw-output-in-attribute-value)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="<%== user_input %>"></div>
+        │             ~~~~
+"
+`;
+
+exports[`ERBNoRawOutputInAttributeValueRule > raw output tag in multiple attribute values 1`] = `
+"
+Avoid \`<%==\` in attribute values. Use \`<%= %>\` instead to ensure proper HTML escaping. (erb-no-raw-output-in-attribute-value)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="<%== class_name %>" id="<%== element_id %>"></div>
+        │             ~~~~
+
+Avoid \`<%==\` in attribute values. Use \`<%= %>\` instead to ensure proper HTML escaping. (erb-no-raw-output-in-attribute-value)
+
+template.html.erb:1:36
+
+  →   1 │ <div class="<%== class_name %>" id="<%== element_id %>"></div>
+        │                                     ~~~~
+"
+`;
+
+exports[`ERBNoRawOutputInAttributeValueRule > raw output tag in non-JS attribute is not allowed 1`] = `
+"
+Avoid \`<%==\` in attribute values. Use \`<%= %>\` instead to ensure proper HTML escaping. (erb-no-raw-output-in-attribute-value)
+
+template.html.erb:1:9
+
+  →   1 │ <a href="<%== unsafe %>">Link</a>
+        │          ~~~~
+"
+`;

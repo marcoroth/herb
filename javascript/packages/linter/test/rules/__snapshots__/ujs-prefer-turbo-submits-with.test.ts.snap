@@ -1,0 +1,47 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ujs-prefer-turbo-submits-with > Action View helpers > fails for \`data: { disable_with: ... }\` on \`button_tag\` 1`] = `
+"
+This option renders \`data-disable-with\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_submits_with: ... }\` instead, which renders \`data-turbo-submits-with\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-submits-with)
+
+template.html.erb:1:31
+
+  →   1 │ <%= button_tag "Save", data: { disable_with: "Saving..." } %>
+        │                                ~~~~~~~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-submits-with > Action View helpers > fails for \`data: { disable_with: ... }\` on \`submit_tag\` 1`] = `
+"
+This option renders \`data-disable-with\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_submits_with: ... }\` instead, which renders \`data-turbo-submits-with\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-submits-with)
+
+template.html.erb:1:31
+
+  →   1 │ <%= submit_tag "Save", data: { disable_with: "Saving..." } %>
+        │                                ~~~~~~~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-submits-with > Action View helpers > fails for \`data: { disable_with: ... }\` on a form builder 1`] = `
+"
+This option renders \`data-disable-with\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_submits_with: ... }\` instead, which renders \`data-turbo-submits-with\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-submits-with)
+
+template.html.erb:2:31
+
+      1 │ <%= form_with model: @post do |f| %>
+  →   2 │   <%= f.submit "Save", data: { disable_with: "Saving..." } %>
+        │                                ~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ujs-prefer-turbo-submits-with > HTML attributes > fails for \`data-disable-with\` 1`] = `
+"
+\`data-disable-with\` is a deprecated \`@rails/ujs\` attribute. Use \`data-turbo-submits-with\` instead, which only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-submits-with)
+
+template.html.erb:1:8
+
+  →   1 │ <button data-disable-with="Saving...">Save</button>
+        │         ~~~~~~~~~~~~~~~~~
+"
+`;

@@ -1,0 +1,107 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`SourceIndentationRule > fails ERB content with tab indentation 1`] = `
+"
+Indent with spaces instead of tabs. (source-indentation)
+
+template.html.erb:2:0
+
+      1 │ <div>
+  →   2 │ 	<%= hello %>
+        │ ~
+      3 │ </div>
+      4 │
+"
+`;
+
+exports[`SourceIndentationRule > fails with mixed indentation when indentStyle is tabs 1`] = `
+"
+Indent with tabs instead of spaces. (source-indentation)
+
+template.html.erb:1:0
+
+  →   1 │ 	  this is a line
+        │ ~~~
+      2 │
+"
+`;
+
+exports[`SourceIndentationRule > fails with space indentation when indentStyle is tabs 1`] = `
+"
+Indent with tabs instead of spaces. (source-indentation)
+
+template.html.erb:1:0
+
+  →   1 │   this is a line
+        │ ~~
+      2 │   another line
+      3 │
+
+Indent with tabs instead of spaces. (source-indentation)
+
+template.html.erb:2:0
+
+      1 │   this is a line
+  →   2 │   another line
+        │ ~~
+      3 │
+"
+`;
+
+exports[`SourceIndentationRule > fails with tab indentation 1`] = `
+"
+Indent with spaces instead of tabs. (source-indentation)
+
+template.html.erb:1:0
+
+  →   1 │ 		this is a line
+        │ ~~
+      2 │ 		another line
+      3 │
+
+Indent with spaces instead of tabs. (source-indentation)
+
+template.html.erb:2:0
+
+      1 │ 		this is a line
+  →   2 │ 		another line
+        │ ~~
+      3 │
+"
+`;
+
+exports[`SourceIndentationRule > handles html template with tabs 1`] = `
+"
+Indent with spaces instead of tabs. (source-indentation)
+
+template.html.erb:2:0
+
+      1 │ <div>
+  →   2 │ 	<p>hello</p>
+        │ ~
+      3 │ </div>
+      4 │
+"
+`;
+
+exports[`SourceIndentationRule > handles mixed indentation 1`] = `
+"
+Indent with spaces instead of tabs. (source-indentation)
+
+template.html.erb:1:0
+
+  →   1 │   	    this is a line
+        │ ~~~~~~~
+      2 │   	  another line
+      3 │
+
+Indent with spaces instead of tabs. (source-indentation)
+
+template.html.erb:2:0
+
+      1 │   	    this is a line
+  →   2 │   	  another line
+        │ ~~~~~
+      3 │
+"
+`;

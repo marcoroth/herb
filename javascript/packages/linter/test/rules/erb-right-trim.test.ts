@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { ERBRightTrimRule } from "../../src/rules/erb-right-trim.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBRightTrimRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBRightTrimRule)
 
 describe("ERBRightTrimRule", () => {
   test("when the erb tag close with %>", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <h1>
         <%= title %>
       </h1>
@@ -15,7 +15,7 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when output erb tag closes with -%>", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <h1>
         <%= title -%>
       </h1>
@@ -23,7 +23,7 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when non-output tag uses -%>", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if condition -%>
         <p>Content</p>
       <% elsif other_condition -%>
@@ -37,7 +37,7 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when the erb tag close with =%>", () => {
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
 
     assertOffenses(dedent`
       <h1>
@@ -47,8 +47,8 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when an if block uses =%>", () => {
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
 
     assertOffenses(dedent`
       <% if condition =%>
@@ -58,7 +58,7 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when a loop uses =%>", () => {
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
 
     assertOffenses(dedent`
       <% items.each do |item| =%>
@@ -68,9 +68,9 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when multiple lines use =%>", () => {
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
 
     assertOffenses(dedent`
       <%= first =%>
@@ -80,8 +80,8 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when mixed valid and invalid syntax is used", () => {
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
 
     assertOffenses(dedent`
       <%= valid %>
@@ -92,7 +92,7 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("when silent ERB uses =%>", () => {
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
 
     assertOffenses(dedent`
       <% silent_operation =%>
@@ -100,8 +100,8 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("handles =%> in nested structures", () => {
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
-    expectError("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
+    expectOffense("Use `-%>` instead of `=%>` for right-trimming. The `=%>` syntax is obscure and not well-supported in most ERB engines.")
 
     assertOffenses(dedent`
       <% if outer_condition =%>
@@ -113,13 +113,13 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("<%- with -%>", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%- something -%>
     `)
   })
 
   test("<%- with -%> in if/end", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%- if true -%>
         Something
       <%- end -%>
@@ -127,13 +127,13 @@ describe("ERBRightTrimRule", () => {
   })
 
   test("passes for yield with -%>", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= yield -%>
     `)
   })
 
   test("passes for block with -%>", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= content_for :content do -%>
         Content
       <%- end -%>

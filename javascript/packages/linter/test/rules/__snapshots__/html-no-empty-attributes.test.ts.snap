@@ -1,0 +1,320 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-empty-attributes > ActionView tag helpers > fails for an empty aria attribute, which has no valueless form in HTML either 1`] = `
+"
+Attribute \`aria-label\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:20
+
+  →   1 │ <%= tag.div aria: { label: "" } %>
+        │                     ~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > ActionView tag helpers > fails for content_tag with an empty attribute 1`] = `
+"
+Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:33
+
+  →   1 │ <%= content_tag :div, "content", class: "" %>
+        │                                  ~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > ActionView tag helpers > fails for tag.div with an empty attribute 1`] = `
+"
+Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div class: "" %>
+        │             ~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for aria-* attributes with empty values 1`] = `
+"
+Attribute \`aria-label\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:8
+
+  →   1 │ <button aria-label="" aria-describedby="">Button</button>
+        │         ~~~~~~~~~~~~~
+
+Attribute \`aria-describedby\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:22
+
+  →   1 │ <button aria-label="" aria-describedby="">Button</button>
+        │                       ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for attribute with ERB that doesn't output anything 1`] = `
+"
+Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div class="<% value %>"></div>
+        │      ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for class with ERB control flow containing only non-output tags 1`] = `
+"
+Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 class="<% if valid? %> <% no_op %> <% else %> <% no_op %> <% end %>">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │    Content
+      3 │ </h1>
+"
+`;
+
+exports[`html-no-empty-attributes > fails for data-* attributes with empty values 1`] = `
+"
+Data attribute \`data-value\` should not have an empty value. Either provide a meaningful value or use \`data-value\` instead of \`data-value=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-value="" data-config=""></div>
+        │      ~~~~~~~~~~~~~
+
+Data attribute \`data-config\` should not have an empty value. Either provide a meaningful value or use \`data-config\` instead of \`data-config=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:19
+
+  →   1 │ <div data-value="" data-config=""></div>
+        │                    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for data-* attributes with explicit empty string values 1`] = `
+"
+Data attribute \`data-test\` should not have an empty value. Either provide a meaningful value or use \`data-test\` instead of \`data-test=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-test="" data-value=""></div>
+        │      ~~~~~~~~~~~~
+
+Data attribute \`data-value\` should not have an empty value. Either provide a meaningful value or use \`data-value\` instead of \`data-value=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:18
+
+  →   1 │ <div data-test="" data-value=""></div>
+        │                   ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for data-turbo-permanent with explicit empty value 1`] = `
+"
+Data attribute \`data-turbo-permanent\` should not have an empty value. Either provide a meaningful value or use \`data-turbo-permanent\` instead of \`data-turbo-permanent=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-turbo-permanent="">Content</div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for dynamic aria-* attribute name with empty value 1`] = `
+"
+Attribute \`aria-<%= prop %>\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:8
+
+  →   1 │ <button aria-<%= prop %>=""></button>
+        │         ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for dynamic data-* attribute name with empty value 1`] = `
+"
+Data attribute \`data-<%= key %>\` should not have an empty value. Either provide a meaningful value or use \`data-<%= key %>\` instead of \`data-<%= key %>=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-<%= key %>=""></div>
+        │      ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for dynamic data-* attribute name with whitespace-only value 1`] = `
+"
+Data attribute \`data-<%= key %>\` should not have an empty value. Either provide a meaningful value or use \`data-<%= key %>\` instead of \`data-<%= key %>="   "\`. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-<%= key %>="   "></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for dynamic data-* composite name with empty value 1`] = `
+"
+Data attribute \`data-<%= key %>-id\` should not have an empty value. Either provide a meaningful value or use \`data-<%= key %>-id\` instead of \`data-<%= key %>-id=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-<%= key %>-id=""></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty class attribute 1`] = `
+"
+Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div class=""></div>
+        │      ~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty data attribute 1`] = `
+"
+Attribute \`data\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div data=""></div>
+        │      ~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty for attribute 1`] = `
+"
+Attribute \`for\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:7
+
+  →   1 │ <label for="">Label</label>
+        │        ~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty href attribute 1`] = `
+"
+Attribute \`href\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="">Link</a>
+        │    ~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty id attribute 1`] = `
+"
+Attribute \`id\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div id=""></div>
+        │      ~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty name attribute 1`] = `
+"
+Attribute \`name\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:7
+
+  →   1 │ <input name="">
+        │        ~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty src attribute 1`] = `
+"
+Attribute \`src\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="" alt="Image">
+        │      ~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for empty title attribute 1`] = `
+"
+Attribute \`title\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:30
+
+  →   1 │ <a href="https://example.com" title="">Link</a>
+        │                               ~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for multiple empty attributes 1`] = `
+"
+Attribute \`id\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div id="" class="" data-test=""></div>
+        │      ~~~~~
+
+Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:11
+
+  →   1 │ <div id="" class="" data-test=""></div>
+        │            ~~~~~~~~
+
+Data attribute \`data-test\` should not have an empty value. Either provide a meaningful value or use \`data-test\` instead of \`data-test=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:20
+
+  →   1 │ <div id="" class="" data-test=""></div>
+        │                     ~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for role attribute with empty value 1`] = `
+"
+Attribute \`role\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div role=""></div>
+        │      ~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > fails for whitespace-only values 1`] = `
+"
+Attribute \`id\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div id="   " class=""></div>
+        │      ~~~~~~~~
+
+Attribute \`class\` must not be empty. Either provide a meaningful value or remove the attribute entirely. (html-no-empty-attributes)
+
+template.html.erb:1:14
+
+  →   1 │ <div id="   " class=""></div>
+        │               ~~~~~~~~
+"
+`;
+
+exports[`html-no-empty-attributes > mixed data attributes: passes for implicit values, fails for explicit empty values 1`] = `
+"
+Data attribute \`data-config\` should not have an empty value. Either provide a meaningful value or use \`data-config\` instead of \`data-config=""\`. (html-no-empty-attributes)
+
+template.html.erb:1:15
+
+  →   1 │ <div data-test data-config="" data-value></div>
+        │                ~~~~~~~~~~~~~~
+"
+`;

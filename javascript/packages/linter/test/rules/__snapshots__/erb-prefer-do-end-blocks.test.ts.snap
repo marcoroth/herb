@@ -1,0 +1,115 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-prefer-do-end-blocks > flags a brace block in an output tag 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:28
+
+  →   1 │ <%= form_with(model: @user) { |form| %>
+        │                             ~
+      2 │   <%= form.submit %>
+      3 │ <% } %>
+"
+`;
+
+exports[`erb-prefer-do-end-blocks > flags a brace block that spans multiple ERB tags 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:15
+
+  →   1 │ <% @users.each { |user| %>
+        │                ~
+      2 │   <p><%= user.name %></p>
+      3 │ <% } %>
+"
+`;
+
+exports[`erb-prefer-do-end-blocks > flags a brace block whose opening tag spans multiple lines 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:15
+
+  →   1 │ <% @users.each { |user|
+        │                ~
+      2 │ %>
+      3 │   <p><%= user.name %></p>
+"
+`;
+
+exports[`erb-prefer-do-end-blocks > flags a brace block with a trimming tag closing 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:16
+
+  →   1 │ <%- @users.each { |user| -%>
+        │                 ~
+      2 │   <p><%= user.name %></p>
+      3 │ <%- } -%>
+"
+`;
+
+exports[`erb-prefer-do-end-blocks > flags a brace block without block arguments 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:15
+
+  →   1 │ <% @users.each { %>
+        │                ~
+      2 │   <p>Hello</p>
+      3 │ <% } %>
+"
+`;
+
+exports[`erb-prefer-do-end-blocks > flags nested brace blocks separately 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:15
+
+  →   1 │ <% @users.each { |user| %>
+        │                ~
+      2 │   <% user.posts.each { |post| %>
+      3 │     <p><%= post.title %></p>
+
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:2:21
+
+      1 │ <% @users.each { |user| %>
+  →   2 │   <% user.posts.each { |post| %>
+        │                      ~
+      3 │     <p><%= post.title %></p>
+      4 │   <% } %>
+"
+`;
+
+exports[`erb-prefer-do-end-blocks > reports the brace that opens the block, not one from an inner chained block 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:41
+
+  →   1 │ <% @users.map { |user| user.posts }.each { |posts| %>
+        │                                          ~
+      2 │   <p><%= posts.size %></p>
+      3 │ <% } %>
+"
+`;
+
+exports[`erb-prefer-do-end-blocks > reports the offense on the opening brace 1`] = `
+"
+Avoid using \`{ ... }\` for a block that spans multiple ERB tags. Use \`do ... end\` instead. (erb-prefer-do-end-blocks)
+
+template.html.erb:1:15
+
+  →   1 │ <% @users.each { |user| %>
+        │                ~
+      2 │   <p><%= user.name %></p>
+      3 │ <% } %>
+"
+`;

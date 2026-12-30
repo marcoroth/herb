@@ -5,12 +5,12 @@ import { describe, test } from "vitest"
 import { ERBNoCaseNodeChildrenRule } from "../../src/rules/erb-no-case-node-children.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoCaseNodeChildrenRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoCaseNodeChildrenRule)
 
 describe("ERBNoCaseNodeChildrenRule", () => {
   describe("case/when", () => {
     test("valid case/when with no children", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case count %>
         <% when 1 %>
           1
@@ -23,7 +23,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("valid case/when with only whitespace children", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case count %>
 
         <% when 1 %>
@@ -35,7 +35,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("valid case/when with newline", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case count %>
         <% when 1 %>
           One
@@ -44,7 +44,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("valid case/when with HTML comment", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case count %>
           <!-- This is a comment -->
         <% when 1 %>
@@ -54,7 +54,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("valid case/when with ERB comment", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case count %>
           <%# This is an ERB comment %>
         <% when 1 %>
@@ -64,7 +64,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("invalid case/when with HTML content", () => {
-      expectError("Do not place `<h1>Content</h1>` between `<% case count %>` and `<% when 1 %>`. Content here is not part of any branch and will not be rendered.")
+      expectOffense("Do not place `<h1>Content</h1>` between `<% case count %>` and `<% when 1 %>`. Content here is not part of any branch and will not be rendered.")
 
       assertOffenses(dedent`
         <% case count %>
@@ -80,7 +80,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("invalid case/when with text content", () => {
-      expectError("Do not place `This content is outside of any when/else block!` between `<% case variable %>` and `<% when \"a\" %>`. Content here is not part of any branch and will not be rendered.")
+      expectOffense("Do not place `This content is outside of any when/else block!` between `<% case variable %>` and `<% when \"a\" %>`. Content here is not part of any branch and will not be rendered.")
 
       assertOffenses(dedent`
         <% case variable %>
@@ -94,7 +94,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("invalid case/when with mixed content", () => {
-      expectError("Do not place `<div>Invalid</div>` between `<% case status %>` and `<% when :active %>`. Content here is not part of any branch and will not be rendered.")
+      expectOffense("Do not place `<div>Invalid</div>` between `<% case status %>` and `<% when :active %>`. Content here is not part of any branch and will not be rendered.")
 
       assertOffenses(dedent`
         <% case status %>
@@ -108,7 +108,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
 
   describe("case/in", () => {
     test("valid case/in with no children", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
         <% in 1 %>
           One
@@ -121,7 +121,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("valid case/in with only whitespace children", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
 
         <% in 1 %>
@@ -133,7 +133,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("valid case/in with HTML comment", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
           <!-- Comment -->
         <% in 1 %>
@@ -143,7 +143,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("valid case/in with ERB comment", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
           <%# Comment %>
         <% in 1 %>
@@ -153,7 +153,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("invalid case/in with HTML content", () => {
-      expectError("Do not place `<p>Should not be here</p>` between `<% case value %>` and `<% in 1 %>`. Content here is not part of any branch and will not be rendered.")
+      expectOffense("Do not place `<p>Should not be here</p>` between `<% case value %>` and `<% in 1 %>`. Content here is not part of any branch and will not be rendered.")
 
       assertOffenses(dedent`
         <% case value %>
@@ -167,7 +167,7 @@ describe("ERBNoCaseNodeChildrenRule", () => {
     })
 
     test("invalid case/in with text content", () => {
-      expectError("Do not place `Orphaned text` between `<% case value %>` and `<% in \"a\" %>`. Content here is not part of any branch and will not be rendered.")
+      expectOffense("Do not place `Orphaned text` between `<% case value %>` and `<% in \"a\" %>`. Content here is not part of any branch and will not be rendered.")
 
       assertOffenses(dedent`
         <% case value %>

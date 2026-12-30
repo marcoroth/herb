@@ -1,0 +1,603 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-empty-headings > fails for conditional open tags with content in only one branch 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:17
+
+  →   1 │ <% if compact %><h1>Text<% else %><h1><% end %></h1>
+        │                  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for conditional open tags with only hidden content in a branch 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:17
+
+  →   1 │ <% if compact %><h1><span aria-hidden="true">Text</span><% else %><h1 aria-label="B"><% end %></h1>
+        │                  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for div with role='heading' containing only whitespace 1`] = `
+"
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <div role="heading" aria-level="2">   </div>
+        │  ~~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty div with role='heading' 1`] = `
+"
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <div role="heading" aria-level="1"></div>
+        │  ~~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading outside template tag 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:6
+
+  →   1 │ <div><h1></h1></div><template><h2></h2></template>
+        │       ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading role after an unknown role 1`] = `
+"
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <div role="unknown heading" aria-level="1"></div>
+        │  ~~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading role in a different case 1`] = `
+"
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <div role="HEADING" aria-level="1"></div>
+        │  ~~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading role in conditional open tags 1`] = `
+"
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:17
+
+  →   1 │ <% if compact %><div role="heading"><% else %><div role="heading" class="a"><% end %></div>
+        │                  ~~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading role in one conditional open tag 1`] = `
+"
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:17
+
+  →   1 │ <% if compact %><div role="heading"><% else %><div><% end %></div>
+        │                  ~~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading with a label in only one conditional open tag 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:17
+
+  →   1 │ <% if compact %><h1 aria-label="A"><% else %><h1><% end %><svg></svg></h1>
+        │                  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading with a label on a hidden conditional open tag 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% if compact %><a hidden aria-label="Hidden"><% else %><a><% end %></a></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for empty heading with an aria-labelledby that only references itself 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1 id="title" aria-labelledby="title"></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with ERB if not containing any ERB output 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% if show_title %><% title %><% end %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with a blank aria-label 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1 aria-label=" "><svg></svg></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with a blank aria-labelledby 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1 aria-labelledby=""><svg></svg></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with a hidden image that has alt text 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><img src="logo.svg" alt="Acme" aria-hidden="true"></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with a presentational image that has a role-specific ARIA attribute 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><img src="logo.svg" alt="Logo" role="presentation" aria-expanded="true"></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with an empty child that only references itself 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><span id="title" aria-labelledby="title title"></span></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with an empty conditionally wrapped element 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% if link %><a href="/"><% end %><svg></svg><% if link %></a><% end %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with an empty element that has conditional open tags 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% if link %><a href="/"><% else %><a class="plain"><% end %><svg></svg></a></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with an image that has blank alt text 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><img src="logo.svg" alt=""></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with an image without alt text 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><img src="logo.svg"></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with case branches that have no output 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% case kind %><% when 1 %><% one %><% else %><% other %><% end %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with content hidden by an encoded aria-hidden value 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><span aria-hidden="&#116;rue">Text</span></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with mixed accessible and inaccessible content 1`] = `
+"
+Heading element \`<h2>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h2><span aria-hidden="true">Hidden</span><span aria-hidden="true">Also hidden</span></h2>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with non-output ERB and whitespace 1`] = `
+"
+Heading element \`<h2>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h2> <% some_method %> </h2>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only ERB comment 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><%# this is a comment %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only a non-breaking space 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1>&nbsp;</h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only a presentational image 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><img src="logo.svg" alt="Logo" role="presentation"></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only an image that has a none role 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><img src="logo.svg" alt="Logo" role="none"></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only aria-hidden content 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><span aria-hidden="true">Inaccessible text</span></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only content stored before a conditional open tag 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% if compact %><% content_for :head do %><%= title %><% end %><span><% else %><span><% end %></span></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only content stored by \`capture\` 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% label = capture do %>Title<% end %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only content stored by \`content_for\` 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% content_for :head do %><%= title %><% end %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only content stored by \`content_for\` in an output tag 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><%= content_for :head do %>Title<% end %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only content stored by \`content_for\` with braces 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% content_for(:head) { %>Title<% } %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only content stored by \`provide\` 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% provide :head do %>Title<% end %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only default values in block parameters 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:2:7
+
+      1 │ 
+  →   2 │       <h1><% items.each do |item = nil| %><% end %></h1>
+        │        ~~
+      3 │       <h1><% items.each do |item, label: "Title"| %><% end %></h1>
+      4 │
+
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:3:7
+
+      1 │ 
+      2 │       <h1><% items.each do |item = nil| %><% end %></h1>
+  →   3 │       <h1><% items.each do |item, label: "Title"| %><% end %></h1>
+        │        ~~
+      4 │
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only hidden content 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><span hidden>Text</span></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only non-output ERB (issue #847) 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% title %></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only whitespace 1`] = `
+"
+Heading element \`<h2>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h2>   
+        │  ~~
+      2 │ 	  </h2>
+"
+`;
+
+exports[`html-no-empty-headings > fails for heading with only whitespace before a conditional open tag 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1><% if compact %>  <span><% else %><span><% end %></span></h1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for self-closing div with role='heading' 1`] = `
+"
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <div role="heading" aria-level="3" />
+        │  ~~~
+"
+`;
+
+exports[`html-no-empty-headings > fails for self-closing heading 1`] = `
+"
+Heading element \`<h3>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h3 />
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > handles all heading levels h1-h6 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1></h1><h2></h2><h3></h3><h4></h4><h5></h5><h6></h6>
+        │  ~~
+
+Heading element \`<h2>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:10
+
+  →   1 │ <h1></h1><h2></h2><h3></h3><h4></h4><h5></h5><h6></h6>
+        │           ~~
+
+Heading element \`<h3>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:19
+
+  →   1 │ <h1></h1><h2></h2><h3></h3><h4></h4><h5></h5><h6></h6>
+        │                    ~~
+
+Heading element \`<h4>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:28
+
+  →   1 │ <h1></h1><h2></h2><h3></h3><h4></h4><h5></h5><h6></h6>
+        │                             ~~
+
+Heading element \`<h5>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:37
+
+  →   1 │ <h1></h1><h2></h2><h3></h3><h4></h4><h5></h5><h6></h6>
+        │                                      ~~
+
+Heading element \`<h6>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:46
+
+  →   1 │ <h1></h1><h2></h2><h3></h3><h4></h4><h5></h5><h6></h6>
+        │                                               ~~
+"
+`;
+
+exports[`html-no-empty-headings > handles mixed case heading tags 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <H1></H1>
+        │  ~~
+"
+`;
+
+exports[`html-no-empty-headings > handles mixed standard headings and ARIA headings 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1></h1><div role="heading">Valid</div><h2>Valid</h2><div role="heading"></div>
+        │  ~~
+
+Heading element \`<div role="heading">\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:55
+
+  →   1 │ <h1></h1><div role="heading">Valid</div><h2>Valid</h2><div role="heading"></div>
+        │                                                        ~~~
+"
+`;
+
+exports[`html-no-empty-headings > handles multiple empty headings 1`] = `
+"
+Heading element \`<h1>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:1
+
+  →   1 │ <h1></h1><h2>Valid</h2><h3></h3>
+        │  ~~
+
+Heading element \`<h3>\` must not be empty. Provide accessible text content for screen readers and SEO. (html-no-empty-headings)
+
+template.html.erb:1:24
+
+  →   1 │ <h1></h1><h2>Valid</h2><h3></h3>
+        │                         ~~
+"
+`;

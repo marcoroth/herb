@@ -1,0 +1,85 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-unescaped-entities > escapable raw text elements - textarea and title > flags bare & inside textarea text content 1`] = `
+"
+Text content contains an unescaped \`&\` character. Use \`&amp;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:14
+
+  →   1 │ <textarea>Tom & Jerry</textarea>
+        │               ~
+"
+`;
+
+exports[`html-no-unescaped-entities > escapable raw text elements - textarea and title > flags bare & inside title text content 1`] = `
+"
+Text content contains an unescaped \`&\` character. Use \`&amp;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:11
+
+  →   1 │ <title>Tom & Jerry</title>
+        │            ~
+"
+`;
+
+exports[`html-no-unescaped-entities > text content - unescaped & > flags bare & in text content 1`] = `
+"
+Text content contains an unescaped \`&\` character. Use \`&amp;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:9
+
+  →   1 │ <div>Tom & Jerry</div>
+        │          ~
+"
+`;
+
+exports[`html-no-unescaped-entities > text content - unescaped & > flags bare & in text with valid entities nearby 1`] = `
+"
+Text content contains an unescaped \`&\` character. Use \`&amp;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:15
+
+  →   1 │ <div>a &amp; b & c</div>
+        │                ~
+"
+`;
+
+exports[`html-no-unescaped-entities > text content - unescaped < and > > flags both < and > in text content 1`] = `
+"
+Text content contains an unescaped \`<\` character. Use \`&lt;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:5
+
+  →   1 │ <p>a < b > c</p>
+        │      ~
+
+Text content contains an unescaped \`>\` character. Use \`&gt;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:9
+
+  →   1 │ <p>a < b > c</p>
+        │          ~
+"
+`;
+
+exports[`html-no-unescaped-entities > text content - unescaped < and > > flags unescaped < in text content 1`] = `
+"
+Text content contains an unescaped \`<\` character. Use \`&lt;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:17
+
+  →   1 │ <p>Hello this is < content hello</p>
+        │                  ~
+"
+`;
+
+exports[`html-no-unescaped-entities > text content - unescaped < and > > flags unescaped > in text content 1`] = `
+"
+Text content contains an unescaped \`>\` character. Use \`&gt;\` instead. (html-no-unescaped-entities)
+
+template.html.erb:1:5
+
+  →   1 │ <p>a > b</p>
+        │      ~
+"
+`;

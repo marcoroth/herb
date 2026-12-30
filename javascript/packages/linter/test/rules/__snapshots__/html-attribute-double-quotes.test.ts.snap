@@ -1,0 +1,109 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-attribute-double-quotes > fails for mixed content with single quotes 1`] = `
+"
+Attribute \`href\` uses single quotes. Prefer double quotes for HTML attribute values: \`href="/profile"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:8
+
+  →   1 │ <a href='/profile' title='User Profile' data-controller='dropdown'>Profile</a>
+        │         ~~~~~~~~~~
+
+Attribute \`title\` uses single quotes. Prefer double quotes for HTML attribute values: \`title="User Profile"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:25
+
+  →   1 │ <a href='/profile' title='User Profile' data-controller='dropdown'>Profile</a>
+        │                          ~~~~~~~~~~~~~~
+
+Attribute \`data-controller\` uses single quotes. Prefer double quotes for HTML attribute values: \`data-controller="dropdown"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:56
+
+  →   1 │ <a href='/profile' title='User Profile' data-controller='dropdown'>Profile</a>
+        │                                                         ~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-double-quotes > fails for single quoted attributes 1`] = `
+"
+Attribute \`type\` uses single quotes. Prefer double quotes for HTML attribute values: \`type="text"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:12
+
+  →   1 │ <input type='text' value='Username'>
+        │             ~~~~~~
+
+Attribute \`value\` uses single quotes. Prefer double quotes for HTML attribute values: \`value="Username"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:25
+
+  →   1 │ <input type='text' value='Username'>
+        │                          ~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-double-quotes > handles ERB with single quoted attributes 1`] = `
+"
+Attribute \`data-controller\` uses single quotes. Prefer double quotes for HTML attribute values: \`data-controller="<%= controller_name %>"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:21
+
+  →   1 │ <div data-controller='<%= controller_name %>' data-action='click->toggle#action'>Content</div>
+        │                      ~~~~~~~~~~~~~~~~~~~~~~~~
+
+Attribute \`data-action\` uses single quotes. Prefer double quotes for HTML attribute values: \`data-action="click->toggle#action"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:58
+
+  →   1 │ <div data-controller='<%= controller_name %>' data-action='click->toggle#action'>Content</div>
+        │                                                           ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-double-quotes > handles mixed ERB with single quoted attributes 1`] = `
+"
+Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class="static <%= class_list %> another-static"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:11
+
+  →   1 │ <div class='static <%= class_list %> another-static'>Content</div>
+        │            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-double-quotes > handles self-closing tags with single quotes 1`] = `
+"
+Attribute \`src\` uses single quotes. Prefer double quotes for HTML attribute values: \`src="/image.jpg"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:9
+
+  →   1 │ <img src='/image.jpg' alt='Description' />
+        │          ~~~~~~~~~~~~
+
+Attribute \`alt\` uses single quotes. Prefer double quotes for HTML attribute values: \`alt="Description"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:26
+
+  →   1 │ <img src='/image.jpg' alt='Description' />
+        │                           ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-double-quotes > still fails for single quotes when value has no double quotes 1`] = `
+"
+Attribute \`id\` uses single quotes. Prefer double quotes for HTML attribute values: \`id="hello"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:8
+
+  →   1 │ <div id='hello' class='world'></div>
+        │         ~~~~~~~
+
+Attribute \`class\` uses single quotes. Prefer double quotes for HTML attribute values: \`class="world"\`. (html-attribute-double-quotes)
+
+template.html.erb:1:22
+
+  →   1 │ <div id='hello' class='world'></div>
+        │                       ~~~~~~~
+"
+`;

@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBStrictLocalsRequiredRule > does not flag strict locals in Ruby comment syntax (wrong syntax) 1`] = `
+"
+Partial is missing a strict locals declaration. Add \`<%# locals: (...) %>\` at the top of the file. (erb-strict-locals-required)
+
+_partial.html.erb:1:0
+
+  →   1 │ <% # locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <p>Content</p>
+"
+`;
+
+exports[`ERBStrictLocalsRequiredRule > flags partials with only regular comments 1`] = `
+"
+Partial is missing a strict locals declaration. Add \`<%# locals: (...) %>\` at the top of the file. (erb-strict-locals-required)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# This is just a regular comment %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <p>Content</p>
+"
+`;
+
+exports[`ERBStrictLocalsRequiredRule > flags partials without strict locals declaration 1`] = `
+"
+Partial is missing a strict locals declaration. Add \`<%# locals: (...) %>\` at the top of the file. (erb-strict-locals-required)
+
+_user_card.html.erb:1:0
+
+  →   1 │ <div class="user-card">
+        │ ~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <%= user.name %>
+      3 │ </div>
+"
+`;

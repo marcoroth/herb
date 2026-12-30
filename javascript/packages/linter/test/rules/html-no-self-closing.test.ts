@@ -7,7 +7,7 @@ import { Linter } from "../../src/linter.js"
 import { HTMLNoSelfClosingRule } from "../../src/rules/html-no-self-closing.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoSelfClosingRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLNoSelfClosingRule)
 
 function withPlatform(platform: NodeJS.Platform, callback: () => void) {
   const descriptor = Object.getOwnPropertyDescriptor(process, "platform")!
@@ -23,7 +23,7 @@ function withPlatform(platform: NodeJS.Platform, callback: () => void) {
 
 describe("html-no-self-closing", () => {
   test("passes for standard HTML tags", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <div></div>
       <span></span>
       <section></section>
@@ -36,11 +36,11 @@ describe("html-no-self-closing", () => {
   })
 
   test("fails for self-closing non-void elements", () => {
-    expectError('Use `<div></div>` instead of self-closing `<div />` for HTML compatibility.')
-    expectError('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
-    expectError('Use `<section></section>` instead of self-closing `<section />` for HTML compatibility.')
-    expectError('Use `<custom-element></custom-element>` instead of self-closing `<custom-element />` for HTML compatibility.')
-    expectError('Use `<svg></svg>` instead of self-closing `<svg />` for HTML compatibility.')
+    expectOffense('Use `<div></div>` instead of self-closing `<div />` for HTML compatibility.')
+    expectOffense('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
+    expectOffense('Use `<section></section>` instead of self-closing `<section />` for HTML compatibility.')
+    expectOffense('Use `<custom-element></custom-element>` instead of self-closing `<custom-element />` for HTML compatibility.')
+    expectOffense('Use `<svg></svg>` instead of self-closing `<svg />` for HTML compatibility.')
     assertOffenses(`
       <div />
       <span />
@@ -51,10 +51,10 @@ describe("html-no-self-closing", () => {
   })
 
   test("fails for self-closing void elements", () => {
-    expectError('Use `<img>` instead of self-closing `<img />` for HTML compatibility.')
-    expectError('Use `<input>` instead of self-closing `<input />` for HTML compatibility.')
-    expectError('Use `<br>` instead of self-closing `<br />` for HTML compatibility.')
-    expectError('Use `<hr>` instead of self-closing `<hr />` for HTML compatibility.')
+    expectOffense('Use `<img>` instead of self-closing `<img />` for HTML compatibility.')
+    expectOffense('Use `<input>` instead of self-closing `<input />` for HTML compatibility.')
+    expectOffense('Use `<br>` instead of self-closing `<br />` for HTML compatibility.')
+    expectOffense('Use `<hr>` instead of self-closing `<hr />` for HTML compatibility.')
     assertOffenses(`
       <img src="/logo.png" alt="Logo" />
       <input type="text" />
@@ -64,8 +64,8 @@ describe("html-no-self-closing", () => {
   })
 
   test("passes for mixed correct and incorrect tags", () => {
-    expectError('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
-    expectError('Use `<input>` instead of self-closing `<input />` for HTML compatibility.')
+    expectOffense('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
+    expectOffense('Use `<input>` instead of self-closing `<input />` for HTML compatibility.')
     assertOffenses(`
       <div></div>
       <span />
@@ -75,7 +75,7 @@ describe("html-no-self-closing", () => {
   })
 
   test("passes for nested non-self-closing tags", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <div>
         <span></span>
         <section></section>
@@ -84,8 +84,8 @@ describe("html-no-self-closing", () => {
   })
 
   test("fails for nested self-closing tags", () => {
-    expectError('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
-    expectError('Use `<section></section>` instead of self-closing `<section />` for HTML compatibility.')
+    expectOffense('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
+    expectOffense('Use `<section></section>` instead of self-closing `<section />` for HTML compatibility.')
     assertOffenses(`
       <div>
         <span />
@@ -95,15 +95,15 @@ describe("html-no-self-closing", () => {
   })
 
   test("passes for custom elements without self-closing", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <custom-element></custom-element>
       <another-custom></another-custom>
     `)
   })
 
   test("fails for custom elements with self-closing", () => {
-    expectError('Use `<custom-element></custom-element>` instead of self-closing `<custom-element />` for HTML compatibility.')
-    expectError('Use `<another-custom></another-custom>` instead of self-closing `<another-custom />` for HTML compatibility.')
+    expectOffense('Use `<custom-element></custom-element>` instead of self-closing `<custom-element />` for HTML compatibility.')
+    expectOffense('Use `<another-custom></another-custom>` instead of self-closing `<another-custom />` for HTML compatibility.')
     assertOffenses(`
       <custom-element />
       <another-custom />
@@ -111,7 +111,7 @@ describe("html-no-self-closing", () => {
   })
 
   test("passes for void elements without self-closing", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <img src="/logo.png" alt="Logo">
       <input type="text">
       <br>
@@ -120,7 +120,7 @@ describe("html-no-self-closing", () => {
   })
 
   test("passes for self-closing elements inside SVG", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <div class="flex items-center text-xs text-gray-500 mt-1">
         <svg class="w-3 h-3 mr-1 fill-gray-400" viewBox="0 0 24 24">
           <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
@@ -132,8 +132,8 @@ describe("html-no-self-closing", () => {
   })
 
   test("fails for self-closing elements outside SVG but passes inside SVG", () => {
-    expectError('Use `<div></div>` instead of self-closing `<div />` for HTML compatibility.')
-    expectError('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
+    expectOffense('Use `<div></div>` instead of self-closing `<div />` for HTML compatibility.')
+    expectOffense('Use `<span></span>` instead of self-closing `<span />` for HTML compatibility.')
     assertOffenses(`
       <div />
       <svg class="w-3 h-3" viewBox="0 0 24 24">
@@ -145,7 +145,7 @@ describe("html-no-self-closing", () => {
   })
 
   test("passes for self-closing elements inside tag.svg helper", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <%= tag.svg(height:, width:) do %>
         <path d="M29.396,2.303 L27.867,2.924 L25.13,18.045 L25.735,18.571 L27.167,18.045 L29.953,2.781 z" fill="currentColor" />
       <% end %>

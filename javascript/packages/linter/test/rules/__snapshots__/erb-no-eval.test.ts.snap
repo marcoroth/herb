@@ -1,0 +1,239 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-eval > flags ::Kernel.eval(code) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= ::Kernel.eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags @product&.instance_eval(code) 1`] = `
+"
+Avoid using \`instance_eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= @product&.instance_eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags @product.instance_eval(code) 1`] = `
+"
+Avoid using \`instance_eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= @product.instance_eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags Helpers.module_eval(code) 1`] = `
+"
+Avoid using \`module_eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= Helpers.module_eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags Kernel.binding.eval(code) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= Kernel.binding.eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags Kernel.eval(code) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= Kernel.eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags Kernel::eval(code) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= Kernel::eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags Product.class_eval(code) 1`] = `
+"
+Avoid using \`class_eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= Product.class_eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags TOPLEVEL_BINDING.eval(code) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= TOPLEVEL_BINDING.eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags a nested eval separately 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= eval(eval(code)) %>
+        │     ~~~~~~~~~~~~~~~~
+
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:9
+
+  →   1 │ <%= eval(eval(code)) %>
+        │          ~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags binding.eval(code) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= binding.eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags eval 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "Back", eval("#{controller_name}_path") %>
+        │                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags eval code 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= eval code %>
+        │     ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags eval in silent tags, control flow, blocks and attribute values 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:3
+
+  →   1 │ <% eval(code) %>
+        │    ~~~~~~~~~~
+      2 │ <% if eval(condition) %>
+      3 │   <p>Active</p>
+
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:2:6
+
+      1 │ <% eval(code) %>
+  →   2 │ <% if eval(condition) %>
+        │       ~~~~~~~~~~~~~~~
+      3 │   <p>Active</p>
+      4 │ <% end %>
+
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:6:6
+
+      4 │ <% end %>
+      5 │ <% products.each do |product| %>
+  →   6 │   <%= eval(product.template) %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~
+      7 │ <% end %>
+      8 │ <div class="<%= eval(name) %>"></div>
+
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:8:16
+
+      6 │   <%= eval(product.template) %>
+      7 │ <% end %>
+  →   8 │ <div class="<%= eval(name) %>"></div>
+        │                 ~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags eval(code, binding) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= eval(code, binding) %>
+        │     ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags instance_eval(code) 1`] = `
+"
+Avoid using \`instance_eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= instance_eval(code) %>
+        │     ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > flags self.eval(code) 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:1:4
+
+  →   1 │ <%= self.eval(code) %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-eval > reports the location after a multi-byte character 1`] = `
+"
+Avoid using \`eval\` in ERB templates. It runs a string as Ruby code, so user input that ends up in the string can run any code on the server. Write the code directly in the template or in a helper. (erb-no-eval)
+
+template.html.erb:2:8
+
+      1 │ <%# é %>
+  →   2 │ <p>é<%= eval(code) %></p>
+        │         ~~~~~~~~~~
+"
+`;

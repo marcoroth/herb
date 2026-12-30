@@ -3,31 +3,31 @@ import { describe, test } from "vitest"
 import { ERBNoMultipleStatementsRule } from "../../src/rules/erb-no-multiple-statements.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ERBNoMultipleStatementsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoMultipleStatementsRule)
 
 describe("erb-no-multiple-statements", () => {
   test("passes for a single statement in a silent ERB tag", () => {
-    expectNoOffenses('<% user = User.find(1) %>')
+    assertNoOffenses('<% user = User.find(1) %>')
   })
 
   test("passes for a single expression in an output ERB tag", () => {
-    expectNoOffenses('<%= user.name %>')
+    assertNoOffenses('<%= user.name %>')
   })
 
   test("passes for an empty ERB tag", () => {
-    expectNoOffenses('<%  %>')
+    assertNoOffenses('<%  %>')
   })
 
   test("passes for an ERB comment", () => {
-    expectNoOffenses('<%# this is a comment %>')
+    assertNoOffenses('<%# this is a comment %>')
   })
 
   test("passes for an ERB comment with a semicolon", () => {
-    expectNoOffenses('<%# this; is a; comment %>')
+    assertNoOffenses('<%# this; is a; comment %>')
   })
 
   test("passes for multiple statements on multiple lines", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%
         user = User.find(1)
         post = user.posts.first
@@ -36,30 +36,30 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for a single method call", () => {
-    expectNoOffenses('<%= render partial: "header" %>')
+    assertNoOffenses('<%= render partial: "header" %>')
   })
 
   test("passes for a single assignment", () => {
-    expectNoOffenses('<% @user = current_user %>')
+    assertNoOffenses('<% @user = current_user %>')
   })
 
   test("passes for a single method chain", () => {
-    expectNoOffenses('<%= user.posts.where(published: true).count %>')
+    assertNoOffenses('<%= user.posts.where(published: true).count %>')
   })
 
   test("passes for a ternary operator", () => {
-    expectNoOffenses('<%= user.admin? ? "Admin" : "User" %>')
+    assertNoOffenses('<%= user.admin? ? "Admin" : "User" %>')
   })
 
   test("passes for single-line ERB tags with single statements next to each other", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% user = User.find(1) %>
       <% post = user.posts.first %>
     `)
   })
 
   test("passes for ERB control flow on a single line", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if user.admin? %>
         <span>Admin</span>
       <% end %>
@@ -67,7 +67,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for a single statement inside a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% posts.each do |post| %>
         <% title = post.title %>
       <% end %>
@@ -75,15 +75,15 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for a self-contained conditional on a single line", () => {
-    expectNoOffenses('<% if user.admin?; role = "admin"; else; role = "user"; end %>')
+    assertNoOffenses('<% if user.admin?; role = "admin"; else; role = "user"; end %>')
   })
 
   test("passes for a block with multiple statements in its body", () => {
-    expectNoOffenses('<% [1, 2].each { |number| squared = number * number; total += squared } %>')
+    assertNoOffenses('<% [1, 2].each { |number| squared = number * number; total += squared } %>')
   })
 
   test("fails for multiple statements inside a block", () => {
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [2, 25],
     )
@@ -96,7 +96,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("fails for multiple statements inside a conditional branch", () => {
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [4, 23],
     )
@@ -111,7 +111,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("fails for two statements separated by a semicolon", () => {
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [1, 24],
     )
@@ -120,7 +120,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("fails for two statements in an output ERB tag", () => {
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [1, 25],
     )
@@ -129,12 +129,12 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("fails for three statements separated by semicolons", () => {
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [1, 10],
     )
 
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [1, 17],
     )
@@ -143,7 +143,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("fails for multiple statements in a template context", () => {
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [2, 26],
     )
@@ -156,12 +156,12 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports multiple offenses for multiple single-line ERB tags with multiple statements", () => {
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [1, 10],
     )
 
-    expectWarning(
+    expectOffense(
       "Avoid multiple Ruby statements in a single-line ERB tag. Move this statement into its own ERB tag for better readability.",
       [2, 10],
     )
@@ -172,7 +172,7 @@ describe("erb-no-multiple-statements", () => {
     `)
   })
   test("passes for a control-flow tag that only opens its branch", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if admin? %>
         <span>Admin</span>
       <% else %>
@@ -182,7 +182,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for a case with its conditions in their own tags", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% case status %>
       <% when "ok" %>
         <span>OK</span>
@@ -191,7 +191,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for a begin with rescue and ensure in their own tags", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% begin %>
         <span>Body</span>
       <% rescue %>
@@ -203,7 +203,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for parentheses in an if and an elsif condition", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if a || (b && c) %>
         <span>A</span>
       <% elsif b || (c && d) %>
@@ -215,7 +215,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for parentheses in an unless, when, in and rescue condition", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% unless (a && b) %>
         <span>A</span>
       <% end %>
@@ -236,7 +236,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("passes for a block in an elsif condition", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if a %>
         <span>A</span>
       <% elsif items.any? { |item| item.ready?; item.valid? } %>
@@ -246,7 +246,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports a statement sharing a tag with elsif", () => {
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 19])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 19])
 
     assertOffenses(dedent`
       <% if a %>
@@ -257,7 +257,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports a statement sharing a tag with else", () => {
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [4, 2])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [4, 2])
 
     assertOffenses(dedent`
       <% if admin? %>
@@ -269,7 +269,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports a statement sharing a single-line tag with else", () => {
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 9])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 9])
 
     assertOffenses(dedent`
       <% if admin? %>
@@ -280,7 +280,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports a statement sharing a tag with when", () => {
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 2])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 2])
 
     assertOffenses(dedent`
       <% case status %>
@@ -291,7 +291,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports a statement sharing a tag with rescue", () => {
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [4, 2])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [4, 2])
 
     assertOffenses(dedent`
       <% begin %>
@@ -303,7 +303,7 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports a statement sharing a tag with ensure", () => {
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [4, 2])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [4, 2])
 
     assertOffenses(dedent`
       <% begin %>
@@ -315,8 +315,8 @@ describe("erb-no-multiple-statements", () => {
   })
 
   test("reports every statement sharing a tag with a control-flow keyword", () => {
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 9])
-    expectWarning("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 16])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 9])
+    expectOffense("Avoid Ruby statements in a control-flow ERB tag. Move this statement into its own ERB tag for better readability.", [3, 16])
 
     assertOffenses(dedent`
       <% if admin? %>

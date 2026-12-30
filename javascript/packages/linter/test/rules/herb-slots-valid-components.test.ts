@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { HerbSlotsValidComponentsRule } from "../../src/rules/herb-slots-valid-components.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, expectWarning, assertOffenses } = createLinterTest(HerbSlotsValidComponentsRule)
+const { assertNoOffenses, expectError, expectWarning, assertOffenses } = createLinterTest(HerbSlotsValidComponentsRule)
 
 describe("herb-slots-valid-components", () => {
   test("passes for a fragment with one fallback", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <Fragment delay="0" hold="600" on="album">
         <p><%= @value %></p>
@@ -17,7 +17,7 @@ describe("herb-slots-valid-components", () => {
   })
 
   test("passes for a deferred block with poll and no fallback", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <Async poll="5000">
         <p><%= @stats %></p>
@@ -26,7 +26,7 @@ describe("herb-slots-valid-components", () => {
   })
 
   test("says nothing in a template without a slots directive", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <Fragment><p>x</p></Fragment>
     `)
   })
@@ -172,7 +172,7 @@ describe("herb-slots-valid-components", () => {
   })
 
   test("passes for a deferred block wrapping a collection", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <Lazy>
         <ul>

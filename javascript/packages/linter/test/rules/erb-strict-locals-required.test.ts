@@ -8,7 +8,7 @@ import { Linter } from "../../src/linter.js"
 import { ERBStrictLocalsRequiredRule } from "../../src/rules/erb-strict-locals-required.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBStrictLocalsRequiredRule, { enabled: true })
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBStrictLocalsRequiredRule, { enabled: true })
 
 const config = Config.fromObject({
   linter: {
@@ -20,23 +20,23 @@ const config = Config.fromObject({
 
 describe("ERBStrictLocalsRequiredRule", () => {
   test("allows partials with strict locals declaration", () => {
-    expectNoOffenses(`<%# locals: (user:) %>`, { fileName: "_partial.html.erb" })
-    expectNoOffenses(`<%# locals: (user:, admin: false) %>`, { fileName: "_card.html.erb" })
+    assertNoOffenses(`<%# locals: (user:) %>`, { fileName: "_partial.html.erb" })
+    assertNoOffenses(`<%# locals: (user:, admin: false) %>`, { fileName: "_card.html.erb" })
   })
 
   test("allows partials with empty strict locals declaration", () => {
-    expectNoOffenses(`<%# locals: () %>`, { fileName: "_partial.html.erb" })
+    assertNoOffenses(`<%# locals: () %>`, { fileName: "_partial.html.erb" })
   })
 
   test("allows partials with strict locals and content", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (title:) %>
       <h2><%= title %></h2>
     `, { fileName: "_heading.html.erb" })
   })
 
   test("allows strict locals anywhere in the file", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div class="card">
         <%# locals: (user:) %>
         <%= user.name %>
@@ -45,7 +45,7 @@ describe("ERBStrictLocalsRequiredRule", () => {
   })
 
   test("flags partials without strict locals declaration", () => {
-    expectError("Partial is missing a strict locals declaration. Add `<%# locals: (...) %>` at the top of the file.")
+    expectOffense("Partial is missing a strict locals declaration. Add `<%# locals: (...) %>` at the top of the file.")
 
     assertOffenses(dedent`
       <div class="user-card">
@@ -55,7 +55,7 @@ describe("ERBStrictLocalsRequiredRule", () => {
   })
 
   test("flags partials with only regular comments", () => {
-    expectError("Partial is missing a strict locals declaration. Add `<%# locals: (...) %>` at the top of the file.")
+    expectOffense("Partial is missing a strict locals declaration. Add `<%# locals: (...) %>` at the top of the file.")
 
     assertOffenses(dedent`
       <%# This is just a regular comment %>
@@ -64,7 +64,7 @@ describe("ERBStrictLocalsRequiredRule", () => {
   })
 
   test("does not flag non-partial files", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div class="user-card">
         <%= user.name %>
       </div>
@@ -72,7 +72,7 @@ describe("ERBStrictLocalsRequiredRule", () => {
   })
 
   test("does not flag layout files", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <!DOCTYPE html>
       <html>
         <body><%= yield %></body>
@@ -81,13 +81,13 @@ describe("ERBStrictLocalsRequiredRule", () => {
   })
 
   test("does not flag when filename is not provided", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>Content</div>
     `, { fileName: undefined })
   })
 
   test("does not flag strict locals in Ruby comment syntax (wrong syntax)", () => {
-    expectError("Partial is missing a strict locals declaration. Add `<%# locals: (...) %>` at the top of the file.")
+    expectOffense("Partial is missing a strict locals declaration. Add `<%# locals: (...) %>` at the top of the file.")
 
     assertOffenses(dedent`
       <% # locals: (user:) %>
@@ -96,12 +96,12 @@ describe("ERBStrictLocalsRequiredRule", () => {
   })
 
   test("allows strict locals with whitespace trimming marker", () => {
-    expectNoOffenses(`<%# locals: (user:) -%>`, { fileName: "_partial.html.erb" })
-    expectNoOffenses(`<%# locals: () -%>`, { fileName: "_partial.html.erb" })
+    assertNoOffenses(`<%# locals: (user:) -%>`, { fileName: "_partial.html.erb" })
+    assertNoOffenses(`<%# locals: () -%>`, { fileName: "_partial.html.erb" })
   })
 
   test("allows strict locals with no space after #", () => {
-    expectNoOffenses(`<%#locals: (user:) %>`, { fileName: "_partial.html.erb" })
+    assertNoOffenses(`<%#locals: (user:) %>`, { fileName: "_partial.html.erb" })
   })
 
   describe("offense location", () => {

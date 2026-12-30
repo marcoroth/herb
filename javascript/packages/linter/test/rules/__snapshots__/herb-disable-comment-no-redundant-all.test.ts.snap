@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbDisableCommentNoRedundantAllRule > warns when 'all' appears first with other rules 1`] = `
+"
+Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable all, html-attribute-double-quotes %>
+        │                                  ~~~
+"
+`;
+
+exports[`HerbDisableCommentNoRedundantAllRule > warns when 'all' appears last with other rules 1`] = `
+"
+Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
+
+template.html.erb:1:63
+
+  →   1 │ <div>test</div> <%# herb:disable html-attribute-double-quotes, all %>
+        │                                                                ~~~
+"
+`;
+
+exports[`HerbDisableCommentNoRedundantAllRule > warns when 'all' is used with multiple specific rule names 1`] = `
+"
+Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
+
+template.html.erb:1:58
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase, all, html-attribute-double-quotes %>
+        │                                                           ~~~
+"
+`;
+
+exports[`HerbDisableCommentNoRedundantAllRule > warns when 'all' is used with specific rule names 1`] = `
+"
+Using \`all\` with specific rules is redundant. Use \`herb:disable all\` by itself or list only specific rules. (herb-disable-comment-no-redundant-all)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable all, html-tag-name-lowercase %>
+        │                                  ~~~
+"
+`;

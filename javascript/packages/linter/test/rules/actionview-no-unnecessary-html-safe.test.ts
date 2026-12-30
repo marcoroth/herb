@@ -1,117 +1,117 @@
-import { describe, it } from "vitest"
+import { describe, test } from "vitest"
 import dedent from "dedent"
 
 import { ActionViewNoUnnecessaryHTMLSafeRule } from "../../src/rules/actionview-no-unnecessary-html-safe"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoUnnecessaryHTMLSafeRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoUnnecessaryHTMLSafeRule)
 
 describe("actionview-no-unnecessary-html-safe", () => {
-  it("flags a String literal marked as HTML-safe in attribute position", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `\'style="display: none;"\'`. Write the content directly in the template instead.', { line: 1, column: 9 })
+  test("flags a String literal marked as HTML-safe in attribute position", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `\'style="display: none;"\'`. Write the content directly in the template instead.', { line: 1, column: 9 })
 
     assertOffenses(`<div <%= 'style="display: none;"'.html_safe %>></div>`)
   })
 
-  it("flags a String literal marked as HTML-safe in content position", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `"<strong>Sale</strong>"`. Write the content directly in the template instead.')
+  test("flags a String literal marked as HTML-safe in content position", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `"<strong>Sale</strong>"`. Write the content directly in the template instead.')
 
     assertOffenses(`<p><%= "<strong>Sale</strong>".html_safe %></p>`)
   })
 
-  it("flags a String literal with an HTML entity", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `"&copy; 2026"`. Write the content directly in the template instead.')
+  test("flags a String literal with an HTML entity", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `"&copy; 2026"`. Write the content directly in the template instead.')
 
     assertOffenses(`<%= "&copy; 2026".html_safe %>`)
   })
 
-  it("flags a single-quoted String literal", () => {
-    expectError("Avoid calling `.html_safe` on the String literal `'Sale'`. Write the content directly in the template instead.")
+  test("flags a single-quoted String literal", () => {
+    expectOffense("Avoid calling `.html_safe` on the String literal `'Sale'`. Write the content directly in the template instead.")
 
     assertOffenses(`<%= 'Sale'.html_safe %>`)
   })
 
-  it("flags a percent-literal String", () => {
-    expectError("Avoid calling `.html_safe` on the String literal `%q(<b>Sale</b>)`. Write the content directly in the template instead.")
+  test("flags a percent-literal String", () => {
+    expectOffense("Avoid calling `.html_safe` on the String literal `%q(<b>Sale</b>)`. Write the content directly in the template instead.")
 
     assertOffenses(`<%= %q(<b>Sale</b>).html_safe %>`)
   })
 
-  it("flags a call with explicit parentheses", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `"Sale"`. Write the content directly in the template instead.')
+  test("flags a call with explicit parentheses", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `"Sale"`. Write the content directly in the template instead.')
 
     assertOffenses(`<%= "Sale".html_safe() %>`)
   })
 
-  it("flags a String literal in a raw output tag", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `"Sale"`. Write the content directly in the template instead.')
+  test("flags a String literal in a raw output tag", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `"Sale"`. Write the content directly in the template instead.')
 
     assertOffenses(`<%== "Sale".html_safe %>`)
   })
 
-  it("flags every occurrence in a template", () => {
+  test("flags every occurrence in a template", () => {
     const html = dedent`
       <div <%= 'style="display: none;"'.html_safe %>>
         <p><%= "<strong>Sale</strong>".html_safe %></p>
       </div>
     `
 
-    expectError('Avoid calling `.html_safe` on the String literal `\'style="display: none;"\'`. Write the content directly in the template instead.')
-    expectError('Avoid calling `.html_safe` on the String literal `"<strong>Sale</strong>"`. Write the content directly in the template instead.')
+    expectOffense('Avoid calling `.html_safe` on the String literal `\'style="display: none;"\'`. Write the content directly in the template instead.')
+    expectOffense('Avoid calling `.html_safe` on the String literal `"<strong>Sale</strong>"`. Write the content directly in the template instead.')
 
     assertOffenses(html)
   })
 
-  it("passes for `.html_safe` on a dynamic value", () => {
-    expectNoOffenses(`<p><%= description.html_safe %></p>`)
+  test("passes for `.html_safe` on a dynamic value", () => {
+    assertNoOffenses(`<p><%= description.html_safe %></p>`)
   })
 
-  it("passes for `.html_safe` on an interpolated String", () => {
-    expectNoOffenses(`<p><%= "<strong>#{name}</strong>".html_safe %></p>`)
+  test("passes for `.html_safe` on an interpolated String", () => {
+    assertNoOffenses(`<p><%= "<strong>#{name}</strong>".html_safe %></p>`)
   })
 
-  it("passes for `.html_safe` on a String literal with another call in between", () => {
-    expectNoOffenses(`<p><%= "Sale".freeze.html_safe %></p>`)
+  test("passes for `.html_safe` on a String literal with another call in between", () => {
+    assertNoOffenses(`<p><%= "Sale".freeze.html_safe %></p>`)
   })
 
-  it("passes when the result of `.html_safe` is used further", () => {
-    expectNoOffenses(`<p><%= "Sale".html_safe.strip %></p>`)
+  test("passes when the result of `.html_safe` is used further", () => {
+    assertNoOffenses(`<p><%= "Sale".html_safe.strip %></p>`)
   })
 
-  it("passes when the String literal is an argument of a helper", () => {
-    expectNoOffenses(`<p><%= link_to "Sale".html_safe, sale_path %></p>`)
+  test("passes when the String literal is an argument of a helper", () => {
+    assertNoOffenses(`<p><%= link_to "Sale".html_safe, sale_path %></p>`)
   })
 
-  it("passes for a String literal marked as HTML-safe in a silent tag", () => {
-    expectNoOffenses(`<% "Sale".html_safe %>`)
+  test("passes for a String literal marked as HTML-safe in a silent tag", () => {
+    assertNoOffenses(`<% "Sale".html_safe %>`)
   })
 
-  it("passes for `raw` with a String literal", () => {
-    expectNoOffenses(`<p><%= raw("<strong>Sale</strong>") %></p>`)
+  test("passes for `raw` with a String literal", () => {
+    assertNoOffenses(`<p><%= raw("<strong>Sale</strong>") %></p>`)
   })
 
-  it("passes for a String literal without `.html_safe`", () => {
-    expectNoOffenses(`<p><%= "Sale" %></p>`)
+  test("passes for a String literal without `.html_safe`", () => {
+    assertNoOffenses(`<p><%= "Sale" %></p>`)
   })
 
-  it("passes for plain HTML", () => {
-    expectNoOffenses(`<div style="display: none;"></div>`)
+  test("passes for plain HTML", () => {
+    assertNoOffenses(`<div style="display: none;"></div>`)
   })
 
-  it("flags a String literal in an unquoted attribute value", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `"a b"`. Write the content directly in the template instead.')
+  test("flags a String literal in an unquoted attribute value", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `"a b"`. Write the content directly in the template instead.')
 
     assertOffenses(`<div id=<%= "a b".html_safe %>>y</div>`)
   })
 
-  it("flags a String literal containing the enclosing double quote", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `"say \\"hi\\""`. Write the content directly in the template instead.')
+  test("flags a String literal containing the enclosing double quote", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `"say \\"hi\\""`. Write the content directly in the template instead.')
 
     assertOffenses(`<div title="<%= "say \\"hi\\"".html_safe %>">y</div>`)
   })
 
-  it("flags a String literal containing `&` in a quoted attribute value", () => {
-    expectError('Avoid calling `.html_safe` on the String literal `"a & b"`. Write the content directly in the template instead.')
+  test("flags a String literal containing `&` in a quoted attribute value", () => {
+    expectOffense('Avoid calling `.html_safe` on the String literal `"a & b"`. Write the content directly in the template instead.')
 
     assertOffenses(`<div title="<%= "a & b".html_safe %>">y</div>`)
   })

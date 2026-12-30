@@ -1,0 +1,250 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-svg-has-accessible-text > fails for content_tag :svg without accessible text 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:4
+
+  →   1 │ <%= content_tag :svg %>
+        │     ~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for empty svg without accessible text 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for focusable svg with role=presentation 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" tabindex="0"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for multiple svg elements without accessible text 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg></svg><svg></svg>
+        │  ~~~
+
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:12
+
+  →   1 │ <svg></svg><svg></svg>
+        │             ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg whose first role is not presentation 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="img presentation"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with aria-hidden=false 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg aria-hidden="false" height="100" width="100"><circle cx="50" cy="50" r="40" /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with dynamic role 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="<%= role %>"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=img 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="img"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=none and aria-hidden=false 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="none" aria-hidden="false"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation and ERB output in the open tag 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" <%= extra_attributes %>><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation and aria-describedby 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" aria-describedby="details"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation and conditional tabindex 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" <% if interactive %>tabindex="0"<% end %>><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation and dynamic ARIA attribute name 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" aria-<%= name %>="details"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation and dynamic focusable 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" focusable="<%= focusable %>"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation and focusable=true 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" focusable="true"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation and uppercase ARIA attribute 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation" ARIA-DESCRIBEDBY="details"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg with role=presentation separated from img by a non-breaking space 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg role="presentation img"><path d="..." /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for svg without accessible text 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg height="100" width="100"><circle cx="50" cy="50" r="40" /></svg>
+        │  ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for tag.svg with an underscored aria_label key 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:8
+
+  →   1 │ <%= tag.svg aria_label: "Icon" %>
+        │         ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for tag.svg with tag.title nested in tag.g 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:8
+
+  →   1 │ <%= tag.svg do %><%= tag.g do %><%= tag.title "Icon" %><% end %><% end %>
+        │         ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for tag.svg without accessible text 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:8
+
+  →   1 │ <%= tag.svg %>
+        │         ~~~
+"
+`;
+
+exports[`a11y-svg-has-accessible-text > fails for title nested inside a group 1`] = `
+"
+\`<svg>\` must have accessible text. Set \`aria-label\`, or \`aria-labelledby\`, or nest a \`<title>\` element. If the \`<svg>\` is decorative, hide it with \`aria-hidden="true"\`. (a11y-svg-has-accessible-text)
+
+template.html.erb:1:1
+
+  →   1 │ <svg><g><title>Nested title</title></g></svg>
+        │  ~~~
+"
+`;

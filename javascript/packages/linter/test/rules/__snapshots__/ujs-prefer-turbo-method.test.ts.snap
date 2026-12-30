@@ -1,0 +1,89 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ujs-prefer-turbo-method > \`link_to\` helper > fails for \`link_to_if\` 1`] = `
+"
+This option renders \`data-method\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_method: ... }\` instead, which renders \`data-turbo-method\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:49
+
+  →   1 │ <%= link_to_if cond, "Delete", post_path(@post), method: :delete %>
+        │                                                  ~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-method > \`link_to\` helper > fails for \`mail_to\` 1`] = `
+"
+This option renders \`data-method\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_method: ... }\` instead, which renders \`data-turbo-method\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:43
+
+  →   1 │ <%= mail_to "support@example.com", "Mail", method: :post %>
+        │                                            ~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-method > \`link_to\` helper > fails for \`phone_to\` 1`] = `
+"
+This option renders \`data-method\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_method: ... }\` instead, which renders \`data-turbo-method\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:33
+
+  →   1 │ <%= phone_to "555-1234", "Call", method: :post %>
+        │                                  ~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-method > \`link_to\` helper > fails for \`sms_to\` 1`] = `
+"
+This option renders \`data-method\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_method: ... }\` instead, which renders \`data-turbo-method\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:31
+
+  →   1 │ <%= sms_to "555-1234", "Text", method: :post %>
+        │                                ~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-method > \`link_to\` helper > fails for the \`data: { method: ... }\` option 1`] = `
+"
+This option renders \`data-method\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_method: ... }\` instead, which renders \`data-turbo-method\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:48
+
+  →   1 │ <%= link_to "Delete", post_path(@post), data: { method: :delete } %>
+        │                                                 ~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-method > \`link_to\` helper > fails for the \`method:\` option 1`] = `
+"
+This option renders \`data-method\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_method: ... }\` instead, which renders \`data-turbo-method\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:40
+
+  →   1 │ <%= link_to "Delete", post_path(@post), method: :delete %>
+        │                                         ~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-method > \`link_to\` helper > fails for the block form 1`] = `
+"
+This option renders \`data-method\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_method: ... }\` instead, which renders \`data-turbo-method\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:30
+
+  →   1 │ <%= link_to post_path(@post), method: :delete do %>Delete<% end %>
+        │                               ~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-method > HTML attributes > fails for \`data-method\` 1`] = `
+"
+\`data-method\` is a deprecated \`@rails/ujs\` attribute. Use \`data-turbo-method\` instead, which only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-method)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/posts/1" data-method="delete">Delete</a>
+        │                    ~~~~~~~~~~~
+"
+`;

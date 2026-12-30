@@ -1,0 +1,254 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`as:\` render option 1`] = `
+"
+\`as:\` is passed to the partial as a local, but \`as:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { as: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", as: value %>
+        │                    ~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`body:\` render option 1`] = `
+"
+\`body:\` is passed to the partial as a local, but \`body:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { body: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", body: value %>
+        │                    ~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`cached:\` render option 1`] = `
+"
+\`cached:\` is passed to the partial as a local, but \`cached:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { cached: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", cached: value %>
+        │                    ~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`collection:\` render option 1`] = `
+"
+\`collection:\` is passed to the partial as a local, but \`collection:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { collection: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", collection: value %>
+        │                    ~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`file:\` render option 1`] = `
+"
+\`file:\` is passed to the partial as a local, but \`file:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { file: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", file: value %>
+        │                    ~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`formats:\` render option 1`] = `
+"
+\`formats:\` is passed to the partial as a local, but \`formats:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { formats: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", formats: value %>
+        │                    ~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`handlers:\` render option 1`] = `
+"
+\`handlers:\` is passed to the partial as a local, but \`handlers:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { handlers: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", handlers: value %>
+        │                    ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`html:\` render option 1`] = `
+"
+\`html:\` is passed to the partial as a local, but \`html:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { html: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", html: value %>
+        │                    ~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`inline:\` render option 1`] = `
+"
+\`inline:\` is passed to the partial as a local, but \`inline:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { inline: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", inline: value %>
+        │                    ~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`layout:\` render option 1`] = `
+"
+\`layout:\` is passed to the partial as a local, but \`layout:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { layout: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", layout: value %>
+        │                    ~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`object:\` render option 1`] = `
+"
+\`object:\` is passed to the partial as a local, but \`object:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { object: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", object: value %>
+        │                    ~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`plain:\` render option 1`] = `
+"
+\`plain:\` is passed to the partial as a local, but \`plain:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { plain: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", plain: value %>
+        │                    ~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`renderable:\` render option 1`] = `
+"
+\`renderable:\` is passed to the partial as a local, but \`renderable:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { renderable: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", renderable: value %>
+        │                    ~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`spacer_template:\` render option 1`] = `
+"
+\`spacer_template:\` is passed to the partial as a local, but \`spacer_template:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { spacer_template: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", spacer_template: value %>
+        │                    ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`template:\` render option 1`] = `
+"
+\`template:\` is passed to the partial as a local, but \`template:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { template: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", template: value %>
+        │                    ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a local named after the \`variants:\` render option 1`] = `
+"
+\`variants:\` is passed to the partial as a local, but \`variants:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { variants: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", variants: value %>
+        │                    ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a render nested in markup 1`] = `
+"
+\`layout:\` is passed to the partial as a local, but \`layout:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { layout: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:2:21
+
+      1 │ <div class="page">
+  →   2 │   <%= render "card", layout: "wide" %>
+        │                      ~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a shadowing local alongside an ordinary one 1`] = `
+"
+\`body:\` is passed to the partial as a local, but \`body:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { body: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:34
+
+  →   1 │ <%= render "card", title: @title, body: "Hello" %>
+        │                                   ~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags a shadowing local in a silent render 1`] = `
+"
+\`layout:\` is passed to the partial as a local, but \`layout:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { layout: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:18
+
+  →   1 │ <% render "card", layout: "wide" %>
+        │                   ~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > flags every shadowing local in one call 1`] = `
+"
+\`spacer_template:\` is passed to the partial as a local, but \`spacer_template:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { spacer_template: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", spacer_template: "sep", formats: [:html] %>
+        │                    ~~~~~~~~~~~~~~~~
+
+\`formats:\` is passed to the partial as a local, but \`formats:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { formats: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:43
+
+  →   1 │ <%= render "card", spacer_template: "sep", formats: [:html] %>
+        │                                            ~~~~~~~~
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > points a render with a block at the \`layout:\` form 1`] = `
+"
+\`layout:\` is passed to the partial as a local, but \`layout:\` is also a \`render\` option. The shorthand \`render "partial", ... do\` form turns every keyword into a local, while \`render layout: "...", ... do\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { layout: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", layout: "wide" do %>
+        │                    ~~~~~~~
+      2 │   Hello
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-render-option-shadowing > reports the offense on the keyword 1`] = `
+"
+\`layout:\` is passed to the partial as a local, but \`layout:\` is also a \`render\` option. The shorthand \`render "partial", ...\` form turns every keyword into a local, while \`render partial: "...", ...\` reads the same keyword as the option, so the call means something different depending on how it is written. Pass it in an explicit \`locals: { layout: ... }\` hash so it can only be read as a local. (actionview-no-render-option-shadowing)
+
+template.html.erb:1:19
+
+  →   1 │ <%= render "card", layout: "wide" %>
+        │                    ~~~~~~~
+"
+`;

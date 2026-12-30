@@ -5,12 +5,12 @@ import { describe, test } from "vitest"
 import { ERBNoEmptyControlFlowRule } from "../../src/rules/erb-no-empty-control-flow.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectHint, assertOffenses } = createLinterTest(ERBNoEmptyControlFlowRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoEmptyControlFlowRule)
 
 describe("ERBNoEmptyControlFlowRule", () => {
   describe("if statements", () => {
     test("detects empty if block", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition %>
@@ -19,7 +19,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects if block with only whitespace", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition %>
@@ -30,7 +30,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag if block with content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if condition %>
           <p>Content</p>
         <% end %>
@@ -38,7 +38,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags empty if block even when else has content", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if true %>
@@ -50,7 +50,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags empty if block when elsif has content", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition1 %>
@@ -61,7 +61,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects completely empty if/elsif/else chain", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition1 %>
@@ -72,7 +72,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags only empty elsif when if and else have content", () => {
-      expectHint("Empty elsif block: this control flow statement has no content")
+      expectOffense("Empty elsif block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition1 %>
@@ -85,8 +85,8 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags multiple empty blocks in if/elsif/else chain", () => {
-      expectHint("Empty if block: this control flow statement has no content")
-      expectHint("Empty else block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
+      expectOffense("Empty else block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition1 %>
@@ -100,7 +100,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("else statements", () => {
     test("detects completely empty if/else block", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if true %>
@@ -112,7 +112,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags empty else when if has content", () => {
-      expectHint("Empty else block: this control flow statement has no content")
+      expectOffense("Empty else block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition %>
@@ -123,7 +123,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags empty else block with whitespace when if has content", () => {
-      expectHint("Empty else block: this control flow statement has no content")
+      expectOffense("Empty else block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if true %>
@@ -137,7 +137,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("unless statements", () => {
     test("detects empty unless block", () => {
-      expectHint("Empty unless block: this control flow statement has no content")
+      expectOffense("Empty unless block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% unless condition %>
@@ -146,7 +146,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag unless block with content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% unless condition %>
           <p>Content</p>
         <% end %>
@@ -154,7 +154,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags empty unless block even when else has content", () => {
-      expectHint("Empty unless block: this control flow statement has no content")
+      expectOffense("Empty unless block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% unless condition %>
@@ -165,7 +165,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects completely empty unless/else block", () => {
-      expectHint("Empty unless block: this control flow statement has no content")
+      expectOffense("Empty unless block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% unless condition %>
@@ -175,7 +175,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("flags empty else when unless has content", () => {
-      expectHint("Empty else block: this control flow statement has no content")
+      expectOffense("Empty else block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% unless true %>
@@ -189,7 +189,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("for loops", () => {
     test("detects empty for loop", () => {
-      expectHint("Empty for block: this control flow statement has no content")
+      expectOffense("Empty for block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% for item in items %>
@@ -198,7 +198,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag for loop with content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% for item in items %>
           <p><%= item %></p>
         <% end %>
@@ -208,7 +208,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("while loops", () => {
     test("detects empty while loop", () => {
-      expectHint("Empty while block: this control flow statement has no content")
+      expectOffense("Empty while block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% while condition %>
@@ -217,7 +217,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag while loop with content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% while condition %>
           <p>Looping</p>
         <% end %>
@@ -227,7 +227,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("until loops", () => {
     test("detects empty until loop", () => {
-      expectHint("Empty until block: this control flow statement has no content")
+      expectOffense("Empty until block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% until condition %>
@@ -238,7 +238,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("when statements", () => {
     test("detects empty when block", () => {
-      expectHint("Empty when block: this control flow statement has no content")
+      expectOffense("Empty when block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% case value %>
@@ -250,7 +250,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag when block with then keyword as empty", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% header_error = case %>
         <% when header.blank? then t(".required") %>
         <% when @form.headers.count(header) > 1 then t(".duplicate") %>
@@ -259,7 +259,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag inline when with then as empty", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case variable %>
         <% when String then "string" %>
         <% when Integer then "integer" %>
@@ -268,7 +268,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag when with then even if then appears in a string", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
         <% when "then" then "matched then" %>
         <% end %>
@@ -276,7 +276,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty when block with a ternary condition containing then in a string", () => {
-      expectHint("Empty when block: this control flow statement has no content")
+      expectOffense("Empty when block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% case value %>
@@ -290,7 +290,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("in statements", () => {
     test("detects empty in block", () => {
-      expectHint("Empty in block: this control flow statement has no content")
+      expectOffense("Empty in block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% case value %>
@@ -302,7 +302,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag in block with then keyword as empty", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
         <% in String then "string" %>
         <% in Integer then "integer" %>
@@ -311,7 +311,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag in with then even if then appears in pattern", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
         <% in { then: x } then x %>
         <% end %>
@@ -319,7 +319,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty in block with a ternary guard containing then in a string", () => {
-      expectHint("Empty in block: this control flow statement has no content")
+      expectOffense("Empty in block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% case value %>
@@ -333,7 +333,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("begin/rescue/ensure blocks", () => {
     test("detects empty begin block", () => {
-      expectHint("Empty begin block: this control flow statement has no content")
+      expectOffense("Empty begin block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% begin %>
@@ -342,7 +342,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty rescue block", () => {
-      expectHint("Empty rescue block: this control flow statement has no content")
+      expectOffense("Empty rescue block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% begin %>
@@ -353,7 +353,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty ensure block", () => {
-      expectHint("Empty ensure block: this control flow statement has no content")
+      expectOffense("Empty ensure block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% begin %>
@@ -366,7 +366,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("block statements", () => {
     test("detects empty block", () => {
-      expectHint("Empty do block: this control flow statement has no content")
+      expectOffense("Empty do block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% foo do %>
@@ -375,7 +375,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag block with content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% foo do %>
           <p>Content</p>
         <% end %>
@@ -383,7 +383,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty rescue in block", () => {
-      expectHint("Empty rescue block: this control flow statement has no content")
+      expectOffense("Empty rescue block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% 5.times do %>
@@ -394,7 +394,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty ensure in block", () => {
-      expectHint("Empty ensure block: this control flow statement has no content")
+      expectOffense("Empty ensure block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% 5.times do %>
@@ -405,7 +405,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty else in block with rescue", () => {
-      expectHint("Empty else block: this control flow statement has no content")
+      expectOffense("Empty else block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% 5.times do %>
@@ -418,8 +418,8 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty body and empty rescue in block", () => {
-      expectHint("Empty do block: this control flow statement has no content")
-      expectHint("Empty rescue block: this control flow statement has no content")
+      expectOffense("Empty do block: this control flow statement has no content")
+      expectOffense("Empty rescue block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% 5.times do %>
@@ -429,7 +429,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag block with rescue that has content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% 5.times do %>
           <p>Content</p>
         <% rescue %>
@@ -439,7 +439,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag block with rescue, else, and ensure that have content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% items.each do |item| %>
           <%= item %>
         <% rescue StandardError => e %>
@@ -455,8 +455,8 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("combined scenarios", () => {
     test("detects multiple empty blocks in same template", () => {
-      expectHint("Empty if block: this control flow statement has no content")
-      expectHint("Empty unless block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
+      expectOffense("Empty unless block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if condition %>
@@ -468,7 +468,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty nested blocks", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <% if outer %>
@@ -481,7 +481,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
 
   describe("escaped ERB tags", () => {
     test("detects empty escaped if block", () => {
-      expectHint("Empty if block: this control flow statement has no content")
+      expectOffense("Empty if block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <%% if condition %>
@@ -490,7 +490,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("detects empty escaped do block", () => {
-      expectHint("Empty do block: this control flow statement has no content")
+      expectOffense("Empty do block: this control flow statement has no content")
 
       assertOffenses(dedent`
         <%% items.each do |item| %>
@@ -499,7 +499,7 @@ describe("ERBNoEmptyControlFlowRule", () => {
     })
 
     test("does not flag escaped block with content", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%% items.each do |item| %>
           <p>Content</p>
         <%% end %>

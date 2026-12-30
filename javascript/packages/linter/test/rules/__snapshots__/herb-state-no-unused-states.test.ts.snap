@@ -1,0 +1,51 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateNoUnusedStatesRule > a mention inside a comment is not a use 1`] = `
+"
+The state \`open\` is never read or written in this template. Remove it, or disable this line when only app code uses it through \`stateFor\` or \`useState\`. (herb-state-no-unused-states)
+
+template.html.erb:1:16
+
+  →   1 │ <%# herb:state (open: false) %>
+        │                 ~~~~
+      2 │ <%# open drives the menu %>
+      3 │ <p>static</p>
+"
+`;
+
+exports[`HerbStateNoUnusedStatesRule > counts a derivation's sources as used 1`] = `
+"
+The state \`stray\` is never read or written in this template. Remove it, or disable this line when only app code uses it through \`stateFor\` or \`useState\`. (herb-state-no-unused-states)
+
+template.html.erb:1:47
+
+  →   1 │ <%# herb:state (pending: false, failed: false, stray: false, busy: pending || failed) %>
+        │                                                ~~~~~
+      2 │ <div><% if busy %>B<% end %></div>
+"
+`;
+
+exports[`HerbStateNoUnusedStatesRule > does not count an item-scoped use for a name outside its loop 1`] = `
+"
+The state \`starred\` is never read or written in this template. Remove it, or disable this line when only app code uses it through \`stateFor\` or \`useState\`. (herb-state-no-unused-states)
+
+template.html.erb:1:16
+
+  →   1 │ <%# herb:state (starred: false) %>
+        │                 ~~~~~~~
+      2 │ <% @rows.each do |row| %>
+      3 │   <%# herb:state (highlighted: false) %>
+"
+`;
+
+exports[`HerbStateNoUnusedStatesRule > flags a state nothing reads or writes 1`] = `
+"
+The state \`stale\` is never read or written in this template. Remove it, or disable this line when only app code uses it through \`stateFor\` or \`useState\`. (herb-state-no-unused-states)
+
+template.html.erb:1:29
+
+  →   1 │ <%# herb:state (open: false, stale: true) %>
+        │                              ~~~~~
+      2 │ <% if open? %>Open<% end %>
+"
+`;

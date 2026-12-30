@@ -5,23 +5,23 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 import { HTMLInputRequireAutocompleteRule } from "../../src/rules/html-input-require-autocomplete.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(HTMLInputRequireAutocompleteRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLInputRequireAutocompleteRule)
 
 describe("HTMLInputRequireAutocompleteRule", () => {
   test("when autocomplete is present on input types", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <input type="email" autocomplete="foo">
     `)
   })
 
   test("when input type does not require autocomplete attribute and it is not present", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <input type="bar">
     `)
   })
 
   test("when input type requires autocomplete attribute and it is not present", () => {
-    expectWarning("Add an `autocomplete` attribute to improve form accessibility. Use a specific value (e.g., `autocomplete=\"email\"`), `autocomplete=\"on\"` for defaults, or `autocomplete=\"off\"` to disable.")
+    expectOffense("Add an `autocomplete` attribute to improve form accessibility. Use a specific value (e.g., `autocomplete=\"email\"`), `autocomplete=\"on\"` for defaults, or `autocomplete=\"off\"` to disable.")
 
     assertOffenses(dedent`
       <input type="email">
@@ -29,19 +29,19 @@ describe("HTMLInputRequireAutocompleteRule", () => {
   })
 
   test("when input is disabled", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <input type="email" disabled>
     `)
   })
 
   test("when input is disabled with a value", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <input type="email" disabled="disabled">
     `)
   })
 
   test("when input is dynamically disabled", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <input type="email" disabled="<%= disabled? %>">
     `)
   })
@@ -65,15 +65,15 @@ describe("HTMLInputRequireAutocompleteRule", () => {
 
     formHelpersRequiringAutocomplete.forEach(formHelper => {
       test(`usage of "${formHelper}" helper with autocomplete value`, () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <%= text_field_tag 'foo', autocomplete: 'foo' %>
         `)
       })
 
       test(`usage of "${formHelper}" helper without autocomplete value`, () => {
-        expectWarning("Add an `autocomplete` attribute to improve form accessibility. Use a specific value (e.g., `autocomplete=\"email\"`), `autocomplete=\"on\"` for defaults, or `autocomplete=\"off\"` to disable.")
+        expectOffense("Add an `autocomplete` attribute to improve form accessibility. Use a specific value (e.g., `autocomplete=\"email\"`), `autocomplete=\"on\"` for defaults, or `autocomplete=\"off\"` to disable.")
 
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <%= ${formHelper} 'foo' autocomplete: 'foo' %>
         `)
       })

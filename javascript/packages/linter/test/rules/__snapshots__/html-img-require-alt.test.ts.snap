@@ -1,0 +1,85 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-img-require-alt > fails for image_tag helper with ruby expression and no alt 1`] = `
+"
+Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:4
+
+  →   1 │ <%= image_tag user.avatar %>
+        │     ~~~~~~~~~
+"
+`;
+
+exports[`html-img-require-alt > fails for image_tag helper without alt attribute 1`] = `
+"
+Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:4
+
+  →   1 │ <%= image_tag "logo.png" %>
+        │     ~~~~~~~~~
+"
+`;
+
+exports[`html-img-require-alt > fails for img with alt attribute without value 1`] = `
+"
+The \`alt\` attribute has no value. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:23
+
+  →   1 │ <img src="/avatar.jpg" alt>
+        │                        ~~~
+"
+`;
+
+exports[`html-img-require-alt > fails for img without alt attribute 1`] = `
+"
+Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:1
+
+  →   1 │ <img src="/logo.png">
+        │  ~~~
+"
+`;
+
+exports[`html-img-require-alt > fails for multiple img tags without alt 1`] = `
+"
+Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:1
+
+  →   1 │ <img src="/logo.png"><img src="/banner.jpg">
+        │  ~~~
+
+Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:22
+
+  →   1 │ <img src="/logo.png"><img src="/banner.jpg">
+        │                       ~~~
+"
+`;
+
+exports[`html-img-require-alt > handles mixed case img tags 1`] = `
+"
+Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:1
+
+  →   1 │ <IMG src="/logo.png">
+        │  ~~~
+"
+`;
+
+exports[`html-img-require-alt > handles self-closing img tags 1`] = `
+"
+Missing required \`alt\` attribute on \`<img>\` tag. Add \`alt=""\` for decorative images or \`alt="description"\` for informative images. (html-img-require-alt)
+
+template.html.erb:1:1
+
+  →   1 │ <img src="/logo.png" />
+        │  ~~~
+"
+`;

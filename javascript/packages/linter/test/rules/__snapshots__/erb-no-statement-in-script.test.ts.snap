@@ -1,0 +1,81 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoStatementInScriptRule > javascript_tag helper > ERB silent tag in javascript_tag ensure clause is not allowed 1`] = `
+"
+Avoid \`<% %>\` tags inside \`<script>\`. Use \`<%= %>\` to interpolate values into JavaScript. (erb-no-statement-in-script)
+
+template.html.erb:4:2
+
+      2 │   setup();
+      3 │ <% ensure %>
+  →   4 │   <% cleanup %>
+        │   ~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoStatementInScriptRule > javascript_tag helper > ERB silent tag inside HTML in javascript_tag block is not allowed 1`] = `
+"
+Avoid \`<% %>\` tags inside \`<script>\`. Use \`<%= %>\` to interpolate values into JavaScript. (erb-no-statement-in-script)
+
+template.html.erb:2:22
+
+      1 │ <%= javascript_tag do %>
+  →   2 │   const html = "<code><% prepare_value %></code>";
+        │                       ~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoStatementInScriptRule > javascript_tag helper > ERB silent tag inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`<% %>\` tags inside \`<script>\`. Use \`<%= %>\` to interpolate values into JavaScript. (erb-no-statement-in-script)
+
+template.html.erb:2:2
+
+      1 │ <%= javascript_tag nonce: true do %>
+  →   2 │   <% if foo? %>
+        │   ~~~~~~~~~~~~~
+      3 │     bla
+      4 │   <% end %>
+"
+`;
+
+exports[`ERBNoStatementInScriptRule > javascript_tag helper > script tag inside javascript_tag block reports each statement once 1`] = `
+"
+Avoid \`<% %>\` tags inside \`<script>\`. Use \`<%= %>\` to interpolate values into JavaScript. (erb-no-statement-in-script)
+
+template.html.erb:1:32
+
+  →   1 │ <%= javascript_tag do %><script><% prepare_value %></script><% end %>
+        │                                 ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoStatementInScriptRule > not allowed > ERB silent tag in script tag with type is not allowed 1`] = `
+"
+Avoid \`<% %>\` tags inside \`<script>\`. Use \`<%= %>\` to interpolate values into JavaScript. (erb-no-statement-in-script)
+
+template.html.erb:2:2
+
+      1 │ <script type="text/javascript">
+  →   2 │   <% if foo? %>
+        │   ~~~~~~~~~~~~~
+      3 │     bla
+      4 │   <% end %>
+"
+`;
+
+exports[`ERBNoStatementInScriptRule > not allowed > ERB silent tag in script without specified type is not allowed 1`] = `
+"
+Avoid \`<% %>\` tags inside \`<script>\`. Use \`<%= %>\` to interpolate values into JavaScript. (erb-no-statement-in-script)
+
+template.html.erb:2:2
+
+      1 │ <script>
+  →   2 │   <% if foo? %>
+        │   ~~~~~~~~~~~~~
+      3 │     bla
+      4 │   <% end %>
+"
+`;

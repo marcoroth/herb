@@ -1,0 +1,28 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-scoped-style-single-declaration > counts a nested scoped block toward the total 1`] = `
+"
+This file already declares its scoped styles in the \`<style scoped>\` block on line 1. A file declares its scoped styles once, so merge these rules into that block. (herb-scoped-style-single-declaration)
+
+template.html.erb:3:2
+
+      1 │ <style scoped>.a { color: red; }</style>
+      2 │ <div>
+  →   3 │   <style scoped>.b { color: blue; }</style>
+        │   ~~~~~~~~~~~~~~
+      4 │ </div>
+"
+`;
+
+exports[`herb-scoped-style-single-declaration > fails on a second scoped block 1`] = `
+"
+This file already declares its scoped styles in the \`<style scoped>\` block on line 1. A file declares its scoped styles once, so merge these rules into that block. (herb-scoped-style-single-declaration)
+
+template.html.erb:3:0
+
+      1 │ <style scoped>.a { color: red; }</style>
+      2 │ <div>Hi</div>
+  →   3 │ <style scoped>.b { color: blue; }</style>
+        │ ~~~~~~~~~~~~~~
+"
+`;

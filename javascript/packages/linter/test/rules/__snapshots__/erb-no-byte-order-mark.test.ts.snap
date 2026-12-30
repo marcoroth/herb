@@ -1,0 +1,61 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoByteOrderMarkRule > should report a single error for a file with two leading byte order marks 1`] = `
+"
+Remove the byte order mark from the start of the file. It is an encoding signature, not template content, so it renders as an invisible character ahead of everything else and can push browsers into quirks mode. Save the file as UTF-8 without a BOM. (erb-no-byte-order-mark)
+
+template.html.erb:1:0
+
+  →   1 │ ﻿﻿<div>hello</div>
+        │ ~
+      2 │
+"
+`;
+
+exports[`ERBNoByteOrderMarkRule > should report an error for a byte order mark ahead of a doctype 1`] = `
+"
+Remove the byte order mark from the start of the file. It is an encoding signature, not template content, so it renders as an invisible character ahead of everything else and can push browsers into quirks mode. Save the file as UTF-8 without a BOM. (erb-no-byte-order-mark)
+
+template.html.erb:1:0
+
+  →   1 │ ﻿<!DOCTYPE html>
+        │ ~
+      2 │ <html></html>
+      3 │
+"
+`;
+
+exports[`ERBNoByteOrderMarkRule > should report an error for a byte order mark ahead of an ERB tag 1`] = `
+"
+Remove the byte order mark from the start of the file. It is an encoding signature, not template content, so it renders as an invisible character ahead of everything else and can push browsers into quirks mode. Save the file as UTF-8 without a BOM. (erb-no-byte-order-mark)
+
+template.html.erb:1:0
+
+  →   1 │ ﻿<%= render "header" %>
+        │ ~
+      2 │
+"
+`;
+
+exports[`ERBNoByteOrderMarkRule > should report an error for a file containing only a byte order mark 1`] = `
+"
+Remove the byte order mark from the start of the file. It is an encoding signature, not template content, so it renders as an invisible character ahead of everything else and can push browsers into quirks mode. Save the file as UTF-8 without a BOM. (erb-no-byte-order-mark)
+
+template.html.erb:1:0
+
+  →   1 │ ﻿
+        │ ~
+"
+`;
+
+exports[`ERBNoByteOrderMarkRule > should report an error for a leading byte order mark 1`] = `
+"
+Remove the byte order mark from the start of the file. It is an encoding signature, not template content, so it renders as an invisible character ahead of everything else and can push browsers into quirks mode. Save the file as UTF-8 without a BOM. (erb-no-byte-order-mark)
+
+template.html.erb:1:0
+
+  →   1 │ ﻿<div>hello</div>
+        │ ~
+      2 │
+"
+`;

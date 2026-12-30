@@ -1,0 +1,139 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateValidBindingsRule > checks a binding built by a tag helper 1`] = `
+"
+\`value\` on \`<input>\` binds the Boolean state \`pending\`, and a \`value\` holds text. Declare it as a String, like \`(pending: "")\`. (herb-state-valid-bindings)
+
+template.html.erb:3:21
+
+      1 │ <%# herb:state (pending: false, draft: "") %>
+      2 │ <%= tag.input value: draft %>
+  →   3 │ <%= tag.input value: pending %>
+        │                      ~~~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags a control bound to a counted state 1`] = `
+"
+\`value\` binds the counted state \`total\`, and a binding writes back what the user changes. A counted state follows its items, so show the value outside a form control. (herb-state-valid-bindings)
+
+template.html.erb:3:28
+
+      1 │ <%# herb:state (total: 0) %>
+      2 │ <ul><% @items.each do |item| %><% total += 1 %><li><%= item %></li><% end %></ul>
+  →   3 │ <input type="number" value="<%= total %>">
+        │                             ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags a control bound to a derived state 1`] = `
+"
+\`checked\` binds the derived state \`busy\`, and a binding writes back what the user changes. A derived state cannot be written, so bind one of its sources, or show the value outside a form control. (herb-state-valid-bindings)
+
+template.html.erb:2:32
+
+      1 │ <%# herb:state (pending: false, failed: false, busy: pending || failed) %>
+  →   2 │ <input type="checkbox" checked="<%= busy %>">
+        │                                 ~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags a textarea binding a boolean state 1`] = `
+"
+\`<textarea>\` binds the Boolean state \`agreed\`, and a textarea holds text. Declare it as a String, like \`(agreed: "")\`. (herb-state-valid-bindings)
+
+template.html.erb:2:10
+
+      1 │ <%# herb:state (agreed: false) %>
+  →   2 │ <textarea><%= agreed %></textarea>
+        │           ~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags a textarea bound to a derived state 1`] = `
+"
+\`<textarea>\` binds the derived state \`copy\`, and a binding writes back what the user changes. A derived state cannot be written, so bind one of its sources, or show the value outside a form control. (herb-state-valid-bindings)
+
+template.html.erb:2:10
+
+      1 │ <%# herb:state (draft: "", copy: draft) %>
+  →   2 │ <textarea><%= copy %></textarea>
+        │           ~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags a value binding on a select 1`] = `
+"
+\`value\` on \`<select>\` binds the state \`order\`, and HTML has no \`value\` attribute on a \`<select>\`. The browser ignores it, so a server-rendered page shows the first option and not the current one. Write the choice with an action, like \`data-herb-set="order=$value"\`, and mark the rendered option with \`selected\` so a value other than the first option renders selected. (herb-state-valid-bindings)
+
+template.html.erb:2:8
+
+      1 │ <%# herb:state (order: "oldest") %>
+  →   2 │ <select value="<%= order %>">
+        │         ~~~~~
+      3 │   <option value="oldest">Oldest first</option>
+      4 │   <option value="newest">Newest first</option>
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags a value binding on a select ahead of the kind mismatch 1`] = `
+"
+\`value\` on \`<select>\` binds the state \`agreed\`, and HTML has no \`value\` attribute on a \`<select>\`. The browser ignores it, so a server-rendered page shows the first option and not the current one. Write the choice with an action, like \`data-herb-set="agreed=$value"\`, and mark the rendered option with \`selected\` so a value other than the first option renders selected. (herb-state-valid-bindings)
+
+template.html.erb:2:8
+
+      1 │ <%# herb:state (agreed: false) %>
+  →   2 │ <select value="<%= agreed %>"><option value="yes">Yes</option></select>
+        │         ~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags an item-scoped kind mismatch 1`] = `
+"
+\`checked\` binds the Integer state \`count\`, and \`checked\` holds a boolean. Declare it as one, like \`(count: false)\`, or bind a different state. (herb-state-valid-bindings)
+
+template.html.erb:3:34
+
+      1 │ <% @rows.each do |row| %>
+      2 │   <%# herb:state (count: 0) %>
+  →   3 │   <input type="checkbox" checked="<%= count %>">
+        │                                   ~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags checked binding a non-boolean state 1`] = `
+"
+\`checked\` binds the String state \`draft\`, and \`checked\` holds a boolean. Declare it as one, like \`(draft: false)\`, or bind a different state. (herb-state-valid-bindings)
+
+template.html.erb:2:32
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <input type="checkbox" checked="<%= draft %>">
+        │                                 ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags selected binding a non-boolean state 1`] = `
+"
+\`selected\` binds the Integer state \`attempts\`, and \`selected\` holds a boolean. Declare it as one, like \`(attempts: false)\`, or bind a different state. (herb-state-valid-bindings)
+
+template.html.erb:2:26
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <select><option selected="<%= attempts %>">One</option></select>
+        │                           ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidBindingsRule > flags value binding a boolean state 1`] = `
+"
+\`value\` on \`<input>\` binds the Boolean state \`agreed\`, and a \`value\` holds text. Declare it as a String, like \`(agreed: "")\`. (herb-state-valid-bindings)
+
+template.html.erb:2:14
+
+      1 │ <%# herb:state (agreed: false) %>
+  →   2 │ <input value="<%= agreed %>">
+        │               ~~~~~~~~~~~~~
+"
+`;

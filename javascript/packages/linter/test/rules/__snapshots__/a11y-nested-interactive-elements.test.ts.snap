@@ -1,0 +1,195 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-nested-interactive-elements > across call sites > fails when every call site renders the file inside a button 1`] = `
+"
+Found \`<a>\` nested inside of \`<button>\`. Every call site renders this file inside a \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+app/views/shared/_control.html.erb:1:1
+
+  →   1 │ <a href="/inner">Inner</a>
+        │  ~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > across call sites > fails when only some call sites render the file inside a button 1`] = `
+"
+Found \`<a>\` nested inside of \`<button>\`. At least one call site renders this file inside a \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+app/views/shared/_control.html.erb:1:1
+
+  →   1 │ <a href="/inner">Inner</a>
+        │  ~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > across call sites > reports the innermost interactive ancestor from the callers 1`] = `
+"
+Found \`<button>\` nested inside of \`<a>\`. Every call site renders this file inside a \`<a>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+app/views/shared/_control.html.erb:1:1
+
+  →   1 │ <button>Inner</button>
+        │  ~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for anchor deeply nested inside button 1`] = `
+"
+Found \`<a>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:15
+
+  →   1 │ <button><span><a href="#">Link</a></span></button>
+        │                ~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for anchor nested inside button 1`] = `
+"
+Found \`<a>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:9
+
+  →   1 │ <button><a href="https://github.com/">Go to GitHub</a></button>
+        │          ~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for button nested inside anchor 1`] = `
+"
+Found \`<button>\` nested inside of \`<a>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:18
+
+  →   1 │ <a href="/about"><button>Click</button></a>
+        │                   ~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for button with nested link_to 1`] = `
+"
+Found \`<a>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:12
+
+  →   1 │ <button><%= link_to "Click", "#" %></button>
+        │             ~~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for input deeply nested inside anchor 1`] = `
+"
+Found \`<input>\` nested inside of \`<a>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:18
+
+  →   1 │ <a href="#"><div><input type="text" /></div></a>
+        │                   ~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for input nested inside button 1`] = `
+"
+Found \`<input>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:9
+
+  →   1 │ <button><input type="text" /></button>
+        │          ~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for input with dynamic type inside button 1`] = `
+"
+Found \`<input>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:9
+
+  →   1 │ <button><input type="<%= type %>" /></button>
+        │          ~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for link_to block with nested button 1`] = `
+"
+Found \`<button>\` nested inside of \`<a>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:22
+
+  →   1 │ <%= link_to "#" do %><button>Click</button><% end %>
+        │                       ~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for link_to block with nested tag.button 1`] = `
+"
+Found \`<button>\` nested inside of \`<a>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:29
+
+  →   1 │ <%= link_to "#" do %><%= tag.button "Click" %><% end %>
+        │                              ~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for select nested inside button 1`] = `
+"
+Found \`<select>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:9
+
+  →   1 │ <button><select><option>A</option></select></button>
+        │          ~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for tag.a nested inside tag.button 1`] = `
+"
+Found \`<a>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:24
+
+  →   1 │ <%= tag.button do %><%= link_to "Click", "#" %><% end %>
+        │                         ~~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for tag.button with nested tag.select 1`] = `
+"
+Found \`<select>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:28
+
+  →   1 │ <%= tag.button do %><%= tag.select do %><option>A</option><% end %><% end %>
+        │                             ~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > fails for textarea nested inside anchor 1`] = `
+"
+Found \`<textarea>\` nested inside of \`<a>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:17
+
+  →   1 │ <a href="/edit"><textarea></textarea></a>
+        │                  ~~~~~~~~
+"
+`;
+
+exports[`a11y-nested-interactive-elements > reports multiple offenses for multiple nested interactive elements 1`] = `
+"
+Found \`<a>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:9
+
+  →   1 │ <button><a href="#">Link</a><input type="text" /></button>
+        │          ~
+
+Found \`<input>\` nested inside of \`<button>\`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls. (a11y-nested-interactive-elements)
+
+template.html.erb:1:29
+
+  →   1 │ <button><a href="#">Link</a><input type="text" /></button>
+        │                              ~~~~~
+"
+`;

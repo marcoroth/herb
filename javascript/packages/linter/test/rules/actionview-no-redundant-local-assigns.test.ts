@@ -4,11 +4,11 @@ import { describe, test } from "vitest"
 import { ActionViewNoRedundantLocalAssignsRule } from "../../src/rules/actionview-no-redundant-local-assigns.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoRedundantLocalAssignsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoRedundantLocalAssignsRule)
 
 describe("actionview-no-redundant-local-assigns", () => {
   test("flags reading a required local back out of local_assigns", () => {
-    expectError("Strict local `user` is already a local variable in this partial, so `local_assigns[:user]` reads back a value that is already in scope. Use `user` instead.")
+    expectOffense("Strict local `user` is already a local variable in this partial, so `local_assigns[:user]` reads back a value that is already in scope. Use `user` instead.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -18,7 +18,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("reports the offense on the lookup", () => {
-    expectError("Strict local `user` is already a local variable in this partial, so `local_assigns[:user]` reads back a value that is already in scope. Use `user` instead.", [3, 4])
+    expectOffense("Strict local `user` is already a local variable in this partial, so `local_assigns[:user]` reads back a value that is already in scope. Use `user` instead.", [3, 4])
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -28,7 +28,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("flags fetching a required local from local_assigns", () => {
-    expectError("Strict local `user` is already a local variable in this partial, so `local_assigns.fetch(:user)` reads back a value that is already in scope. Use `user` instead.")
+    expectOffense("Strict local `user` is already a local variable in this partial, so `local_assigns.fetch(:user)` reads back a value that is already in scope. Use `user` instead.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -38,7 +38,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("mentions the extra argument when fetching with a default", () => {
-    expectError("Strict local `user` is already a local variable in this partial, so `local_assigns.fetch(:user, ...)` reads back a value that is already in scope. Use `user` instead.")
+    expectOffense("Strict local `user` is already a local variable in this partial, so `local_assigns.fetch(:user, ...)` reads back a value that is already in scope. Use `user` instead.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -48,7 +48,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("flags digging a required local out of local_assigns", () => {
-    expectError("Strict local `user` is already a local variable in this partial, so `local_assigns.dig(:user)` reads back a value that is already in scope. Use `user` instead.")
+    expectOffense("Strict local `user` is already a local variable in this partial, so `local_assigns.dig(:user)` reads back a value that is already in scope. Use `user` instead.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -58,7 +58,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("flags a presence check for a required local", () => {
-    expectError("Strict local `user` is required, so `local_assigns.key?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
+    expectOffense("Strict local `user` is required, so `local_assigns.key?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -70,9 +70,9 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("flags every presence check alias", () => {
-    expectError("Strict local `user` is required, so `local_assigns.has_key?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
-    expectError("Strict local `user` is required, so `local_assigns.include?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
-    expectError("Strict local `user` is required, so `local_assigns.member?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
+    expectOffense("Strict local `user` is required, so `local_assigns.has_key?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
+    expectOffense("Strict local `user` is required, so `local_assigns.include?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
+    expectOffense("Strict local `user` is required, so `local_assigns.member?(:user)` is always `true`. Remove the condition, or give `user` a default value to make it optional.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -84,7 +84,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("flags a lookup for an undeclared local", () => {
-    expectError("`size` is not declared in the `locals:` declaration, so Rails raises if a caller passes it and `local_assigns.fetch(:size, ...)` can never find it. Declare `size:` in the declaration, or remove the lookup.")
+    expectOffense("`size` is not declared in the `locals:` declaration, so Rails raises if a caller passes it and `local_assigns.fetch(:size, ...)` can never find it. Declare `size:` in the declaration, or remove the lookup.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -94,7 +94,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("flags a presence check for an undeclared local", () => {
-    expectError("`size` is not declared in the `locals:` declaration, so Rails raises if a caller passes it and `local_assigns.key?(:size)` can never find it. Declare `size:` in the declaration, or remove the lookup.")
+    expectOffense("`size` is not declared in the `locals:` declaration, so Rails raises if a caller passes it and `local_assigns.key?(:size)` can never find it. Declare `size:` in the declaration, or remove the lookup.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>
@@ -106,7 +106,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("flags a lookup against an empty declaration", () => {
-    expectError("`user` is not declared in the `locals:` declaration, so Rails raises if a caller passes it and `local_assigns[:user]` can never find it. Declare `user:` in the declaration, or remove the lookup.")
+    expectOffense("`user` is not declared in the `locals:` declaration, so Rails raises if a caller passes it and `local_assigns[:user]` can never find it. Declare `user:` in the declaration, or remove the lookup.")
 
     assertOffenses(dedent`
       <%# locals: () %>
@@ -116,7 +116,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag a partial that reads its locals directly", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:) %>
 
       <%= user.name %>
@@ -124,7 +124,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag a presence check for an optional local", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, size: nil) %>
 
       <%= user.name %>
@@ -135,7 +135,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag reading an optional local from local_assigns", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, size: nil) %>
 
       <%= user.name %>
@@ -144,7 +144,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag forwarding every local", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:) %>
 
       <%= render "row", **local_assigns %>
@@ -152,7 +152,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag any lookup when the declaration has a keyword rest", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, **) %>
 
       <%= user.name %>
@@ -161,7 +161,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag any lookup when the declaration has a named keyword rest", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, **options) %>
 
       <%= user.name %>
@@ -170,7 +170,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag partials without a strict locals declaration", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= local_assigns[:user] %>
       <%= local_assigns.fetch(:size, "large") %>
       <% if local_assigns.key?(:user) %>
@@ -180,7 +180,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag a lookup with a non-symbol key", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, key:) %>
 
       <%= local_assigns[key] %>
@@ -189,7 +189,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag a nested dig through more than one key", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:) %>
 
       <%= user.name %>
@@ -198,7 +198,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not flag lookups on something other than local_assigns", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, options:) %>
 
       <%= user.name %>
@@ -208,7 +208,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("does not run for non-partial files", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:) %>
 
       <%= local_assigns[:user].name %>
@@ -216,7 +216,7 @@ describe("actionview-no-redundant-local-assigns", () => {
   })
 
   test("runs for partial files", () => {
-    expectError("Strict local `user` is already a local variable in this partial, so `local_assigns[:user]` reads back a value that is already in scope. Use `user` instead.")
+    expectOffense("Strict local `user` is already a local variable in this partial, so `local_assigns[:user]` reads back a value that is already in scope. Use `user` instead.")
 
     assertOffenses(dedent`
       <%# locals: (user:) %>

@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { HTMLNoDuplicateIdsRule } from "../../src/rules/html-no-duplicate-ids.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, expectHint, assertOffenses } = createLinterTest(HTMLNoDuplicateIdsRule)
+const { assertNoOffenses, expectError, expectHint, assertOffenses } = createLinterTest(HTMLNoDuplicateIdsRule)
 
 describe("html-no-duplicate-ids", () => {
   test("passes for unique IDs", () => {
-    expectNoOffenses(`<div id="unique1"></div><span id="unique2"></span>`)
+    assertNoOffenses(`<div id="unique1"></div><span id="unique2"></span>`)
   })
 
   test("fails for duplicate IDs", () => {
@@ -16,19 +16,19 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for missing IDs", () => {
-    expectNoOffenses(`<div></div><span></span>`)
+    assertNoOffenses(`<div></div><span></span>`)
   })
 
   test("passes for IDs without value", () => {
-    expectNoOffenses(`<div id=""></div><span id="  "></span>`)
+    assertNoOffenses(`<div id=""></div><span id="  "></span>`)
   })
 
   test("passes for other attributes with equal value", () => {
-    expectNoOffenses(`<div class="value"></div><div class="value"></div>`)
+    assertNoOffenses(`<div class="value"></div><div class="value"></div>`)
   })
 
   test("passes when using ERB in ID", () => {
-    expectNoOffenses(`<div id="<%= user.id %>"></div>`)
+    assertNoOffenses(`<div id="<%= user.id %>"></div>`)
   })
 
   test("hints for multiple duplicate IDs in ERB in the same context", () => {
@@ -38,7 +38,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for IDs in mutually exclusive if/else branches", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if some_condition? %>
         <span id="my-id">content1</span>
       <% else %>
@@ -48,7 +48,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for IDs in mutually exclusive unless/else branches", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% unless some_condition? %>
         <span id="my-id">content1</span>
       <% else %>
@@ -72,7 +72,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for IDs in mutually exclusive case/when branches", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% case status %>
       <% when 'active' %>
         <div id="status-indicator">Active</div>
@@ -176,7 +176,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for IDs duplicated in elsif and else", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if some_condition? %>
         <!-- empty -->
       <% elsif other_condition? %>
@@ -188,7 +188,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("handles nested control flow properly", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if outer_condition? %>
         <% if inner_condition? %>
           <div id="nested-id">inner true</div>
@@ -202,7 +202,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for ID tag.div (ERBBlockNode)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% tag.div do %>
         <div id="user">User</div>
       <% end %>
@@ -210,7 +210,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for output ERB IDs in separate block contexts (unique per iteration)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% users.each do |user| %>
         <div id="user-<%= user.id %>">User</div>
       <% end %>
@@ -234,7 +234,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for output ERB IDs in while loops", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% counter = 0 %>
       <% count = 0 %>
 
@@ -268,7 +268,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("handles output ERB IDs in conditional flow normally", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if condition %>
         <div id="user-<%= user.id %>">User A</div>
       <% else %>
@@ -289,21 +289,21 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for static ID conflicting with dynamic ID prefix", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div id="hello">Static</div>
       <div id="hello<%= suffix %>">Dynamic</div>
     `)
   })
 
   test("passes for dynamic ID conflicting with existing static ID", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div id="hello<%= suffix %>">Dynamic</div>
       <div id="hello">Static</div>
     `)
   })
 
   test("passes for non-conflicting static and dynamic IDs", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div id="hello">Static</div>
       <div id="goodbye<%= suffix %>">Dynamic</div>
     `)
@@ -320,7 +320,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for an ID built from a local assigned inside the loop", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% record = group.primary_record %>
         <div id="<%= dom_id(record) %>"></div>
@@ -329,7 +329,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for an ID built from a local assigned through another local", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% record = group.primary_record %>
         <% identifier = record.id %>
@@ -350,7 +350,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for a loop-derived assignment spanning multiple lines", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% record =
           group.primary_record %>
@@ -360,7 +360,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for loop-derived assignments in the same ERB tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% record = group.primary_record; identifier = record.id %>
         <div id="row-<%= identifier %>"></div>
@@ -369,7 +369,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for a local derived through a variable declared outside the loop", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% record = nil %>
       <% @groups.each do |group| %>
         <% record = group.primary_record %>
@@ -380,7 +380,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for a loop reference after a semicolon inside a string", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% identifier = prefix("row;", group.id) %>
         <div id="<%= identifier %>"></div>
@@ -389,7 +389,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for a nested loop-derived assignment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% identifier = (record = group.primary_record).id %>
         <div id="<%= dom_id(record) %>"></div>
@@ -398,7 +398,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test.each(["it", "_1"])("passes for a local derived from the implicit %s parameter", parameter => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do %>
         <% record = ${parameter}.primary_record %>
         <div id="<%= dom_id(record) %>"></div>
@@ -426,7 +426,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for a loop variable captured by a nested Ruby block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% identifier = @suffixes.map { |suffix| "#{group.id}-#{suffix}" }.join %>
         <div id="<%= identifier %>"></div>
@@ -462,7 +462,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for dynamic attribute in a ERBBlockNode each context", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @users.each do |user| %>
         <div id="<%= user.id %>"></div>
       <% end %>
@@ -470,7 +470,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for dynamic IDs with same pattern in separate each blocks (issue #388)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% first_options.each do |opt| %>
         <div id="option--<%= opt[:id] %>"></div>
       <% end %>
@@ -482,7 +482,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for bare output ERB ID reusing the same loop variable in separate each blocks (issue #481)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% good, bad = (1..10).partition { rand > 0.5 } %>
 
       <% good.each do |i| %>
@@ -496,7 +496,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for bare output ERB ID reusing the same variable in separate for loops (issue #481)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% for i in good %>
         <p id="<%= i %>"><%= i %></p>
       <% end %>
@@ -519,7 +519,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for three separate each blocks with same dynamic ID pattern", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% first.each do |item| %>
         <div id="item-<%= item.id %>"></div>
       <% end %>
@@ -535,7 +535,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for a dynamic ID in a block opened after an emoji on the same line", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <p>😀</p><% items.each do |item| %>
         <div id="item-<%= item.id %>"></div>
       <% end %>
@@ -543,7 +543,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for a dynamic ID after emojis on the same line", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% items.each do |item| %>
         <p>😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀</p><div id="item-<%= item %>"></div>
       <% end %>
@@ -575,7 +575,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for dynamic ID in an if branch and same dynamic ID in global scope", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div id="user-<%= user.id %>"></div>
 
       <% if condition %>
@@ -585,7 +585,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for nested each blocks with same dynamic ID pattern", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% groups.each do |group| %>
         <% group.items.each do |item| %>
           <div id="item-<%= item.id %>"></div>
@@ -595,7 +595,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for different dynamic ID patterns in separate blocks", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% users.each do |user| %>
         <div id="user-<%= user.id %>"></div>
       <% end %>
@@ -607,7 +607,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for dynamic IDs across map and each blocks", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% items.map do |item| %>
         <div id="item-<%= item.id %>"></div>
       <% end %>
@@ -633,7 +633,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for dynamic ID in each block nested inside if/else", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if condition %>
         <% items.each do |item| %>
           <div id="item-<%= item.id %>"></div>
@@ -647,7 +647,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for tag helper with unique id", () => {
-    expectNoOffenses('<%= tag.div id: "unique" %>')
+    assertNoOffenses('<%= tag.div id: "unique" %>')
   })
 
   test("fails for duplicate IDs between tag helper and HTML element", () => {
@@ -671,7 +671,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for IDs in mutually exclusive branches with HTML and tag helper", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if use_tag_helper? %>
         <%= tag.div id: "my-id" do %>
           content
@@ -705,7 +705,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for IDs in mutually exclusive branches with tag helpers on both sides", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if condition? %>
         <%= tag.div id: "shared-id" do %>
           branch one
@@ -729,7 +729,7 @@ describe("html-no-duplicate-ids", () => {
   })
 
   test("passes for turbo_frame_tag id in mutually exclusive branch with HTML id", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if turbo? %>
         <%= turbo_frame_tag "my-frame" do %>
           content
@@ -758,7 +758,7 @@ describe("html-no-duplicate-ids", () => {
 
   describe("Ruby interpolation in Action View helper attributes", () => {
     test("passes for interpolated helper IDs that only share a static suffix", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= link_to event["url"], id: "#{event["name"]}-pending" do %>
           <div></div>
         <% end %>
@@ -784,7 +784,7 @@ describe("html-no-duplicate-ids", () => {
     })
 
     test("passes for interpolated helper IDs in separate loops", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @with_video_link.each do |event| %>
           <%= link_to event["url"], id: "#{event["name"]}-published" do %>
             <div></div>
@@ -800,7 +800,7 @@ describe("html-no-duplicate-ids", () => {
     })
 
     test("passes for an interpolated helper ID and a static ID matching its literal part", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= tag.div id: "#{user.name}-pending" %>
         <div id="-pending"></div>
       `)
@@ -825,7 +825,7 @@ describe("html-no-duplicate-ids", () => {
     })
 
     test("passes for interpolated helper IDs in mutually exclusive branches", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if condition? %>
           <%= tag.div id: "#{user.id}-pending" %>
         <% else %>
@@ -847,7 +847,7 @@ describe("html-no-duplicate-ids", () => {
   describe("<template> elements (issue #1728)", () => {
     describe("isolation from the surrounding document", () => {
       test("passes for ID inside <template> matching an ID outside it", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <div id="thing">Rendered on load</div>
 
           <template id="thing-template">
@@ -857,7 +857,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for ID outside <template> matching an ID inside it (reverse order)", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id="thing">Re-added from template</div>
           </template>
@@ -867,7 +867,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for IDs shared across separate <template> elements", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id="item"></div>
           </template>
@@ -879,7 +879,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for the same ID across three separate <template> elements", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id="item"></div>
           </template>
@@ -895,7 +895,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for templated static ID string used once per <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id="my-thing-:templated-value"></div>
           </template>
@@ -907,7 +907,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a <template> nested deep inside other elements", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <div id="dup"></div>
 
           <div>
@@ -921,7 +921,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for deeply nested IDs inside a <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <div id="deep"></div>
 
           <template>
@@ -935,7 +935,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for an empty <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <div id="thing"></div>
           <template></template>
         `)
@@ -1037,7 +1037,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes when a <template> element's own id matches an ID inside itself", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template id="same">
             <div id="same"></div>
           </template>
@@ -1074,7 +1074,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("does not leak IDs from a <template> into the surrounding document", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id="only-in-template"></div>
           </template>
@@ -1086,7 +1086,7 @@ describe("html-no-duplicate-ids", () => {
 
     describe("nested <template> elements", () => {
       test("passes for the same ID in an outer and inner <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id="a"></div>
 
@@ -1125,7 +1125,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a nested <template> element's own id matching an outer one", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template id="tpl">
             <template id="tpl"></template>
           </template>
@@ -1135,7 +1135,7 @@ describe("html-no-duplicate-ids", () => {
 
     describe("interaction with ERB control flow", () => {
       test("passes for a <template> ID matching an ID in an if branch outside it", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% if condition %>
             <template>
               <div id="x"></div>
@@ -1147,7 +1147,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for IDs in mutually exclusive branches inside a <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <% if condition %>
               <div id="a"></div>
@@ -1219,7 +1219,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a dynamic ID inside a loop inside a <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <% items.each do |item| %>
               <div id="item-<%= item.id %>"></div>
@@ -1229,7 +1229,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a <template> inside a loop", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <div id="thing"></div>
 
           <% items.each do |item| %>
@@ -1243,7 +1243,7 @@ describe("html-no-duplicate-ids", () => {
 
     describe("interaction with dynamic IDs", () => {
       test("passes for a dynamic ID inside a <template> matching one outside", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <div id="<%= user.id %>"></div>
 
           <template>
@@ -1264,7 +1264,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for the same dynamic ID across separate <template> elements", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id="<%= user.id %>"></div>
           </template>
@@ -1278,7 +1278,7 @@ describe("html-no-duplicate-ids", () => {
 
     describe("edge cases", () => {
       test("treats an uppercase <TEMPLATE> the same as a lowercase one", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <div id="thing"></div>
 
           <TEMPLATE>
@@ -1288,7 +1288,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for whitespace-only and empty IDs inside a <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div id=""></div>
             <div id="  "></div>
@@ -1297,7 +1297,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("ignores non-id attributes inside a <template>", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <template>
             <div class="value"></div>
             <div class="value"></div>
@@ -1309,7 +1309,7 @@ describe("html-no-duplicate-ids", () => {
 
   describe("component fallback branches", () => {
     test("passes for the same ID in a component body and its fallback", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <Fragment>
           <div id="card"></div>
           <Fallback>
@@ -1361,7 +1361,7 @@ describe("html-no-duplicate-ids", () => {
     })
 
     test("passes for a fallback sharing an ID inside an ERB branch", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if @detailed %>
           <Fragment>
             <div id="card"></div>
@@ -1487,7 +1487,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a dynamic ID that references the block argument", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do |item| %>
             <div id="item-<%= item.id %>"></div>
           <% end %>
@@ -1495,7 +1495,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a dynamic ID referencing the implicit `it` parameter", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do %>
             <div id="item-<%= it %>"></div>
           <% end %>
@@ -1503,7 +1503,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a dynamic ID referencing a numbered block parameter", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do %>
             <div id="item-<%= _1 %>"></div>
           <% end %>
@@ -1511,7 +1511,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a dynamic ID referencing a destructured block argument", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% pairs.each do |(key, value)| %>
             <div id="pair-<%= key %>-<%= value %>"></div>
           <% end %>
@@ -1519,7 +1519,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a dynamic ID referencing a splat block argument", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% rows.each do |*columns| %>
             <div id="row-<%= columns.first %>"></div>
           <% end %>
@@ -1561,7 +1561,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a dynamic ID referencing a nested block argument", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% groups.each do |group| %>
             <% group.items.each do |item| %>
               <div id="item-<%= group.id %>-<%= item.id %>"></div>
@@ -1573,7 +1573,7 @@ describe("html-no-duplicate-ids", () => {
 
     describe("local variables derived from the block argument", () => {
       test("passes for an ID assigned from the block argument (issue #2740)", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% %w[a b].each do |letter| %>
             <% id = "#{letter}" %>
             <div id="<%= id %>"></div>
@@ -1582,7 +1582,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for an ID derived through a chain of assignments", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do |item| %>
             <% slug = item.slug; prefix = "item" %>
             <% id = "#{prefix}-#{slug}" %>
@@ -1592,7 +1592,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for an ID built with an operator assignment", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do |item| %>
             <% id = "item-" %>
             <% id += item.id.to_s %>
@@ -1624,7 +1624,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for an ID assigned from the block argument after multibyte characters", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <p>Grüße 🎉</p>
           <% %w[a b].each do |letter| %>
             <% id = "#{letter}" %>
@@ -1645,7 +1645,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for an ID assigned through multiple assignment", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do |item| %>
             <% id, label = item.id, "Item" %>
             <div id="<%= id %>"></div>
@@ -1654,7 +1654,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for an ID assigned across several lines of one tag", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do |item| %>
             <%
               prefix = "item"
@@ -1666,7 +1666,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("passes for a block argument read inside a nested non-iteration block", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% items.each do |item| %>
             <%= form_with model: item do |form| %>
               <div id="<%= dom_id(item) %>"></div>
@@ -1738,7 +1738,7 @@ describe("html-no-duplicate-ids", () => {
       })
 
       test("keeps separate each blocks independent once they are loops", () => {
-        expectNoOffenses(dedent`
+        assertNoOffenses(dedent`
           <% first.each do |item| %>
             <div id="item-<%= item.id %>"></div>
           <% end %>

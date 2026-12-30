@@ -1,0 +1,733 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateValidReadsRule > checks a conditional nested inside an elsif body 1`] = `
+"
+\`attempts * 2 > 3\` computes with the state \`attempts\`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read \`attempts\` bare, like \`<% if attempts %>\`, or compare it to a literal, like \`attempts == 0\`. (herb-state-valid-reads)
+
+template.html.erb:2:49
+
+      1 │ <%# herb:state (pending: false, failed: false, attempts: 0) %>
+  →   2 │ <% if pending? %>Sending<% elsif failed? %><% if attempts * 2 > 3 %>Retrying<% end %><% end %>
+        │                                                  ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a bare condition on a state that can never be falsy 1`] = `
+"
+\`draft\` reads the String state \`draft\` as a presence. Only \`nil\` and \`false\` are falsy in Ruby, so the condition is always true. Ask \`draft.empty?\`, \`.blank?\` or \`.present?\`, compare it to a literal, like \`draft == ""\`, or declare it as a boolean. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <% if draft %>Drafted<% else %>Empty<% end %>
+        │       ~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a case that does not switch on a bare state read 1`] = `
+"
+\`case sort.downcase\` switches on something other than a bare state read. The client resolves a \`case\` by looking the state up. Switch on the state itself, like \`case sort\`. (herb-state-valid-reads)
+
+template.html.erb:2:8
+
+      1 │ <%# herb:state (sort: "name") %>
+  →   2 │ <% case sort.downcase %>
+        │         ~~~~~~~~~~~~~
+      3 │ <% when "name" %>By name
+      4 │ <% end %>
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a combo mixing a state with server code 1`] = `
+"
+\`current_user.admin?\` is server Ruby inside a condition that also reads the state \`pending\`. The client resolves each side of \`&&\` itself and has no value for this one. Move \`current_user.admin?\` into its own conditional around this one, or declare a state for it and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:2:18
+
+      1 │ <%# herb:state (pending: false) %>
+  →   2 │ <% if pending? && current_user.admin? %>Ready<% else %>Not yet<% end %>
+        │                   ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a comparison against a derived state's inferred kind 1`] = `
+"
+\`busy == 3\` compares the Boolean state \`busy\` against an Integer literal, so it can never match. Compare it against a Boolean literal. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (pending: false, failed: false, busy: pending || failed) %>
+  →   2 │ <% if busy == 3 %>x<% end %>
+        │       ~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a comparison against a literal of another type 1`] = `
+"
+\`sort == 3\` compares the String state \`sort\` against an Integer literal, so it can never match. Compare it against a String literal, like \`sort == "name"\`. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (sort: "name") %>
+  →   2 │ <% if sort == 3 %>Odd<% end %>
+        │       ~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a comparison against a non-literal 1`] = `
+"
+\`sort == params[:sort]\` compares the state \`sort\` against \`params[:sort]\`, which is not a literal. The client resolves a comparison by looking the state up, so it has no value for the other side. Compare \`sort\` to a literal, like \`sort == "name"\`, or declare a state for \`params[:sort]\` and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (sort: "name") %>
+  →   2 │ <% if sort == params[:sort] %>Current<% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a computed condition 1`] = `
+"
+\`attempts * 2 > 3\` computes with the state \`attempts\`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read \`attempts\` bare, like \`<% if attempts %>\`, or compare it to a literal, like \`attempts == 0\`. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <% if attempts * 2 > 3 %>Too many<% end %>
+        │       ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a computed elsif condition once 1`] = `
+"
+\`attempts * 2 > 3\` computes with the state \`attempts\`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read \`attempts\` bare, like \`<% if attempts %>\`, or compare it to a literal, like \`attempts == 0\`. (herb-state-valid-reads)
+
+template.html.erb:2:33
+
+      1 │ <%# herb:state (pending: false, attempts: 0) %>
+  →   2 │ <% if pending? %>Sending<% elsif attempts * 2 > 3 %>Retrying<% end %>
+        │                                  ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a computed read in a boolean attribute 1`] = `
+"
+\`draft.upcase\` computes with the state \`draft\`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read \`draft\` bare, like \`<% if draft %>\`, or compare it to a literal, like \`draft == ""\`. (herb-state-valid-reads)
+
+template.html.erb:3:22
+
+      1 │ <%# herb:state (draft: "") %>
+      2 │ <p><%= draft %></p>
+  →   3 │ <button disabled="<%= draft.upcase %>">Send</button>
+        │                       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a computed tag helper attribute 1`] = `
+"
+\`draft.upcase\` computes with the state \`draft\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= draft %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:2:21
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <%= tag.input value: draft.upcase %>
+        │                      ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a computed unless condition 1`] = `
+"
+\`attempts * 2 > 3\` computes with the state \`attempts\`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read \`attempts\` bare, like \`<% if attempts %>\`, or compare it to a literal, like \`attempts == 0\`. (herb-state-valid-reads)
+
+template.html.erb:2:10
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <% unless attempts * 2 > 3 %>Fine<% end %>
+        │           ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a computed value read 1`] = `
+"
+\`attempts + 1\` computes with the state \`attempts\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= attempts %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:2:7
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <p><%= attempts + 1 %></p>
+        │        ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a length compared against a literal of another type 1`] = `
+"
+\`draft.length == "x"\` compares the length of the state \`draft\` against a String literal, so it can never match. Compare it against an Integer literal instead. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <% if draft.length == "x" %>a<% end %>
+        │       ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a method that is not a supported predicate 1`] = `
+"
+\`draft.upcase?\` computes with the state \`draft\`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read \`draft\` bare, like \`<% if draft %>\`, or compare it to a literal, like \`draft == ""\`. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <% if draft.upcase? %>Loud<% end %>
+        │       ~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a mismatched comparand in a boolean attribute 1`] = `
+"
+\`draft == 3\` compares the String state \`draft\` against an Integer literal, so it can never match. Compare it against a String literal, like \`draft == ""\`. (herb-state-valid-reads)
+
+template.html.erb:3:22
+
+      1 │ <%# herb:state (draft: "") %>
+      2 │ <p><%= draft %></p>
+  →   3 │ <button disabled="<%= draft == 3 %>">Send</button>
+        │                       ~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a negated equality against another kind 1`] = `
+"
+\`sort != 3\` compares the String state \`sort\` against an Integer literal, so it always matches. Compare it against a String literal, like \`sort == "name"\`. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (sort: "name") %>
+  →   2 │ <% if sort != 3 %>x<% end %>
+        │       ~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a nil check on a state that can never be nil 1`] = `
+"
+\`draft.nil?\` reads the String state \`draft\` as a nil check. Only a Nil state can be nil, so it can never match. Ask \`draft.empty?\`, \`.blank?\` or \`.present?\`, compare it to a literal, like \`draft == ""\`, or declare it with a \`nil\` default. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <% if draft.nil? %>x<% end %>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a presence read of a state that is never falsy 1`] = `
+"
+\`disabled="<%= draft %>"\` reads the String state \`draft\` as a presence. Only \`nil\` and \`false\` are falsy in Ruby, so the attribute could never turn off. Ask \`draft.empty?\`, \`.blank?\` or \`.present?\`, compare it to a literal, like \`draft == ""\`, or declare it as a boolean. (herb-state-valid-reads)
+
+template.html.erb:3:18
+
+      1 │ <%# herb:state (draft: "") %>
+      2 │ <p><%= draft %></p>
+  →   3 │ <button disabled="<%= draft %>">Send</button>
+        │                   ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a server-derived read after a Fragment closes 1`] = `
+"
+\`Geo.locate(city)\` computes with the state \`city\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= city %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:6:7
+
+      4 │   <Fallback>Looking it up</Fallback>
+      5 │ </Fragment>
+  →   6 │ <p><%= Geo.locate(city) %></p>
+        │        ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a server-derived read inside a Fragment's Fallback 1`] = `
+"
+\`Geo.locate(city)\` computes with the state \`city\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= city %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:4:19
+
+      2 │ <Fragment>
+      3 │   <p>Located</p>
+  →   4 │   <Fallback><p><%= Geo.locate(city) %></p></Fallback>
+        │                    ~~~~~~~~~~~~~~~~
+      5 │ </Fragment>
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a server-derived read inside an Async's Fallback 1`] = `
+"
+\`Geo.locate(city)\` computes with the state \`city\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= city %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:4:19
+
+      2 │ <Async>
+      3 │   <p>Located</p>
+  →   4 │   <Fallback><p><%= Geo.locate(city) %></p></Fallback>
+        │                    ~~~~~~~~~~~~~~~~
+      5 │ </Async>
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a state mixed with other dynamics in an interpolated attribute 1`] = `
+"
+\`status\` reads a state inside an interpolated attribute that mixes other dynamic parts. A state write cannot supply the other values. Give the state its own attribute, or its own output outside this one. (herb-state-valid-reads)
+
+template.html.erb:2:16
+
+      1 │ <%# herb:state (status: "") %>
+  →   2 │ <div class="row-<%= status %>-<%= @kind %>">x</div>
+        │                 ~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a stateless arm inside a state-driven conditional 1`] = `
+"
+\`current_user.admin?\` sits in a state-driven conditional but reads no state. The client resolves every arm, so an arm it cannot answer would never be chosen. Read a state in this arm, or move this branch into its own conditional. (herb-state-valid-reads)
+
+template.html.erb:2:33
+
+      1 │ <%# herb:state (pending: false) %>
+  →   2 │ <% if pending? %>Sending<% elsif current_user.admin? %>Admin<% else %>Sent<% end %>
+        │                                  ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a symbol state compared against a string 1`] = `
+"
+\`tab == "profile"\` compares the Symbol state \`tab\` against a String literal, so it can never match. Compare it against a Symbol literal, like \`tab == :profile\`. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (tab: :profile) %>
+  →   2 │ <% if tab == "profile" %>Profile<% end %>
+        │       ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a transform compared against a state of another kind 1`] = `
+"
+\`draft.length > filter\` compares the length of the state \`draft\` with the String state \`filter\`, so it can never match. Compare values of the same kind, or redeclare one of the two states. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "", filter: "all") %>
+  →   2 │ <% if draft.length > filter %>a<% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a when comparand of another type 1`] = `
+"
+\`when 3\` compares the String state \`sort\` against a literal of another type, so it can never match. Use a String literal in every arm, like \`when "name"\`. (herb-state-valid-reads)
+
+template.html.erb:3:8
+
+      1 │ <%# herb:state (sort: "name") %>
+      2 │ <% case sort %>
+  →   3 │ <% when 3 %>Odd
+        │         ~
+      4 │ <% end %>
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags a when comparand that is not a literal 1`] = `
+"
+\`when other_sort\` on the state \`sort\` has a comparand that is not a literal. The client resolves a \`when\` by lookup. List literals instead, like \`when "name"\`. (herb-state-valid-reads)
+
+template.html.erb:3:8
+
+      1 │ <%# herb:state (sort: "name") %>
+      2 │ <% case sort %>
+  →   3 │ <% when other_sort %>Other
+        │         ~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags an \`unless\` on a state that can never be falsy 1`] = `
+"
+\`unless tab\` reads the Symbol state \`tab\` as a presence. Only \`nil\` and \`false\` are falsy in Ruby, so the condition is always false. Ask \`tab.empty?\`, compare it to a literal, like \`tab == :first\`, or declare it as a boolean. (herb-state-valid-reads)
+
+template.html.erb:2:10
+
+      1 │ <%# herb:state (tab: :first) %>
+  →   2 │ <% unless tab %>Tabbed<% end %>
+        │           ~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags an elsif condition that is always true once 1`] = `
+"
+\`attempts?\` reads the Integer state \`attempts\` as a presence. Only \`nil\` and \`false\` are falsy in Ruby, so the condition is always true. Ask \`attempts.zero?\`, \`.one?\` or \`.positive?\`, compare it to a literal, like \`attempts == 0\`, or declare it as a boolean. (herb-state-valid-reads)
+
+template.html.erb:2:33
+
+      1 │ <%# herb:state (pending: false, attempts: 0) %>
+  →   2 │ <% if pending? %>Sending<% elsif attempts? %>Retrying<% end %>
+        │                                  ~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags blank? on a state that is never blank 1`] = `
+"
+\`count.blank?\` reads the Integer state \`count\` with \`blank?\`. Only a Boolean, a String or a Nil state can be read with \`blank?\`. Compare \`count\` to a literal instead, or declare it as a Boolean state. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (count: 0) %>
+  →   2 │ <% if count.blank? %>None<% end %>
+        │       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags comparing states of different kinds 1`] = `
+"
+\`sort == attempts\` compares the String state \`sort\` with the Integer state \`attempts\`, so it can never match. Compare values of the same kind, or redeclare one of the two states. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (sort: "name", attempts: 0) %>
+  →   2 │ <% if sort == attempts %>x<% end %>
+        │       ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags empty? on a state that is not a String or a Symbol 1`] = `
+"
+\`count.empty?\` reads the Integer state \`count\` with \`empty?\`. Only a String or a Symbol state can be read with \`empty?\`. Compare \`count\` to a literal instead, or declare it as a String state. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (count: 0) %>
+  →   2 │ <% if count.empty? %>None<% end %>
+        │       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags length on a state that is not a String or a Symbol 1`] = `
+"
+\`count.length\` reads the Integer state \`count\` with \`length\`. Only a String or a Symbol state can be read with \`length\`. Compare \`count\` itself instead, like \`count == 0\`. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (count: 0) %>
+  →   2 │ <% if count.length > 3 %>a<% end %>
+        │       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags one? on a state that is not an Integer 1`] = `
+"
+\`draft.one?\` reads the String state \`draft\` with \`one?\`. Only an Integer state can be read with \`one?\`. Compare \`draft\` to a literal instead, or declare it as an Integer state. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <% if draft.one? %>One<% end %>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags ordering a string state 1`] = `
+"
+\`sort > "a"\` orders the String state \`sort\`. Ordering compares numbers. Declare \`sort\` as an Integer, like \`(sort: 0)\`, or compare it with \`==\` instead. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (sort: "name") %>
+  →   2 │ <% if sort > "a" %>x<% end %>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags ordering against a non-integer literal 1`] = `
+"
+\`attempts > "a"\` orders the state \`attempts\` against a String literal. Ordering compares numbers. Compare \`attempts\` against an Integer literal, like \`attempts > 0\`. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <% if attempts > "a" %>x<% end %>
+        │       ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags ordering non-integer states against each other 1`] = `
+"
+\`sort > other\` orders the String state \`sort\` against the String state \`other\`. Ordering compares numbers. Make both sides Integers, or compare them with \`==\` instead. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (sort: "name", other: "x") %>
+  →   2 │ <% if sort > other %>x<% end %>
+        │       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags present? on a state that is always present 1`] = `
+"
+\`tab.present?\` reads the Symbol state \`tab\` with \`present?\`. Only a Boolean, a String or a Nil state can be read with \`present?\`. Compare \`tab\` to a literal instead, or declare it as a Boolean state. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (tab: :first) %>
+  →   2 │ <% if tab.present? %>Tab<% end %>
+        │       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags the \`?\` spelling of that condition the same way 1`] = `
+"
+\`attempts?\` reads the Integer state \`attempts\` as a presence. Only \`nil\` and \`false\` are falsy in Ruby, so the condition is always true. Ask \`attempts.zero?\`, \`.one?\` or \`.positive?\`, compare it to a literal, like \`attempts == 0\`, or declare it as a boolean. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <% if attempts? %>Tried<% end %>
+        │       ~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags the invalid condition inside a combo once 1`] = `
+"
+\`attempts.empty?\` reads the Integer state \`attempts\` with \`empty?\`. Only a String or a Symbol state can be read with \`empty?\`. Compare \`attempts\` to a literal instead, or declare it as a String state. (herb-state-valid-reads)
+
+template.html.erb:2:18
+
+      1 │ <%# herb:state (pending: false, attempts: 0) %>
+  →   2 │ <% if pending? && attempts.empty? %>x<% end %>
+        │                   ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags the predicate spelling of a presence read the same way 1`] = `
+"
+\`disabled="<%= draft? %>"\` reads the String state \`draft\` as a presence. Only \`nil\` and \`false\` are falsy in Ruby, so the attribute could never turn off. Ask \`draft.empty?\`, \`.blank?\` or \`.present?\`, compare it to a literal, like \`draft == ""\`, or declare it as a boolean. (herb-state-valid-reads)
+
+template.html.erb:3:18
+
+      1 │ <%# herb:state (draft: "") %>
+      2 │ <p><%= draft %></p>
+  →   3 │ <button disabled="<%= draft? %>">Send</button>
+        │                   ~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags the same nil check written as a comparison 1`] = `
+"
+\`draft != nil\` reads the String state \`draft\` as a nil check. Only a Nil state can be nil, so it always matches. Ask \`draft.empty?\`, \`.blank?\` or \`.present?\`, compare it to a literal, like \`draft == ""\`, or declare it with a \`nil\` default. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <% if draft != nil %>x<% end %>
+        │       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags two transformed sides whose kinds disagree 1`] = `
+"
+\`draft.length > other.to_s\` orders the length of the state \`draft\` against the to_s of the state \`other\`. Ordering compares numbers. Make both sides Integers, or compare them with \`==\` instead. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "", other: "") %>
+  →   2 │ <% if draft.length > other.to_s %>a<% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > flags zero? on a state that is not an Integer 1`] = `
+"
+\`draft.zero?\` reads the String state \`draft\` with \`zero?\`. Only an Integer state can be read with \`zero?\`. Compare \`draft\` to a literal instead, or declare it as an Integer state. (herb-state-valid-reads)
+
+template.html.erb:2:6
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <% if draft.zero? %>None<% end %>
+        │       ~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > still flags a predicate no kind answers inside a Fragment 1`] = `
+"
+\`count.empty?\` reads the Integer state \`count\` with \`empty?\`. Only a String or a Symbol state can be read with \`empty?\`. Compare \`count\` to a literal instead, or declare it as a String state. (herb-state-valid-reads)
+
+template.html.erb:3:8
+
+      1 │ <%# herb:state (count: 0) %>
+      2 │ <Fragment>
+  →   3 │   <% if count.empty? %>None<% end %>
+        │         ~~~~~~~~~~~~
+      4 │   <Fallback>Counting</Fallback>
+      5 │ </Fragment>
+"
+`;
+
+exports[`HerbStateValidReadsRule > still flags a state computed into a render call's local 1`] = `
+"
+\`attempts + 1\` computes with the state \`attempts\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= attempts %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:2:39
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <%= render "shared/album_card", tries: attempts + 1 %>
+        │                                        ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > still flags a state read beside an action attribute 1`] = `
+"
+\`count + 1\` computes with the state \`count\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= count %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:2:65
+
+      1 │ <%# herb:state (count: 0) %>
+  →   2 │ <%= tag.button "More", data: { herb_increment: "count" }, title: count + 1 %>
+        │                                                                  ~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > still flags a state read by an operator write 1`] = `
+"
+\`count += 1\` computes with the state \`count\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= count %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:3:4
+
+      1 │ <%# herb:slots client %>
+      2 │ <%# herb:state (count: 0) %>
+  →   3 │ <%= count += 1 %>
+        │     ~~~~~~~~~~
+      4 │ <%= count ||= 1 %>
+      5 │ <%= count &&= 1 %>
+
+\`count ||= 1\` computes with the state \`count\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= count %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:4:4
+
+      2 │ <%# herb:state (count: 0) %>
+      3 │ <%= count += 1 %>
+  →   4 │ <%= count ||= 1 %>
+        │     ~~~~~~~~~~~
+      5 │ <%= count &&= 1 %>
+
+\`count &&= 1\` computes with the state \`count\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= count %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:5:4
+
+      3 │ <%= count += 1 %>
+      4 │ <%= count ||= 1 %>
+  →   5 │ <%= count &&= 1 %>
+        │     ~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > still flags a state read inside string interpolation 1`] = `
+"
+\`"#{open} items"\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:3:4
+
+      1 │ <%# herb:slots client %>
+      2 │ <%# herb:state (open: false) %>
+  →   3 │ <%= "#{open} items" %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > still flags a state read next to a symbol of the same name 1`] = `
+"
+\`form.check_box :open, checked: open\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:3:4
+
+      1 │ <%# herb:slots client %>
+      2 │ <%# herb:state (open: false) %>
+  →   3 │ <%= form.check_box :open, checked: open %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidReadsRule > still flags a state read next to literals that look like strings 1`] = `
+"
+\`format_value(?', open)\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:3:4
+
+      1 │ <%# herb:slots client %>
+      2 │ <%# herb:state (open: false, count: 0) %>
+  →   3 │ <%= format_value(?', open) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <%= format_value(/["]/, open) %>
+      5 │ <%= "#{format_value(/[}]/, open)}" %>
+
+\`format_value(/["]/, open)\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:4:4
+
+      2 │ <%# herb:state (open: false, count: 0) %>
+      3 │ <%= format_value(?', open) %>
+  →   4 │ <%= format_value(/["]/, open) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │ <%= "#{format_value(/[}]/, open)}" %>
+      6 │ <%= helper(/#{open}/) %>
+
+\`"#{format_value(/[}]/, open)}"\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:5:4
+
+      3 │ <%= format_value(?', open) %>
+      4 │ <%= format_value(/["]/, open) %>
+  →   5 │ <%= "#{format_value(/[}]/, open)}" %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │ <%= helper(/#{open}/) %>
+      7 │ <%= %Q(#{open}) %>
+
+\`helper(/#{open}/)\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:6:4
+
+      4 │ <%= format_value(/["]/, open) %>
+      5 │ <%= "#{format_value(/[}]/, open)}" %>
+  →   6 │ <%= helper(/#{open}/) %>
+        │     ~~~~~~~~~~~~~~~~~
+      7 │ <%= %Q(#{open}) %>
+      8 │ <%= format_value(flag ? 0 :count) %>
+
+\`%Q(#{open})\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:7:4
+
+      5 │ <%= "#{format_value(/[}]/, open)}" %>
+      6 │ <%= helper(/#{open}/) %>
+  →   7 │ <%= %Q(#{open}) %>
+        │     ~~~~~~~~~~~
+      8 │ <%= format_value(flag ? 0 :count) %>
+      9 │ <%= helper({ open: }) %>
+
+\`format_value(flag ? 0 :count)\` computes with the state \`count\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= count %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:8:4
+
+      6 │ <%= helper(/#{open}/) %>
+      7 │ <%= %Q(#{open}) %>
+  →   8 │ <%= format_value(flag ? 0 :count) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      9 │ <%= helper({ open: }) %>
+
+\`helper({ open: })\` computes with the state \`open\`. The client cannot run Ruby to keep the result current. Show the value with \`<%= open %>\`, or declare a second state for the computed answer and set it from app code. (herb-state-valid-reads)
+
+template.html.erb:9:4
+
+      7 │ <%= %Q(#{open}) %>
+      8 │ <%= format_value(flag ? 0 :count) %>
+  →   9 │ <%= helper({ open: }) %>
+        │     ~~~~~~~~~~~~~~~~~
+"
+`;

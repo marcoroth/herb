@@ -1,0 +1,148 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoSleepRule > invalid cases > fails for Kernel.sleep 1`] = `
+"
+Avoid using \`Kernel.sleep(0.5)\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:3
+
+  →   1 │ <% Kernel.sleep(0.5) %>
+        │    ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for Kernel::sleep 1`] = `
+"
+Avoid using \`Kernel::sleep(0.5)\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:3
+
+  →   1 │ <% Kernel::sleep(0.5) %>
+        │    ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for multiple sleep calls 1`] = `
+"
+Avoid using \`sleep 1\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:3
+
+  →   1 │ <% sleep 1 %>
+        │    ~~~~~~~
+      2 │ <% sleep 2 %>
+
+Avoid using \`sleep 2\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:2:3
+
+      1 │ <% sleep 1 %>
+  →   2 │ <% sleep 2 %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep in an output tag 1`] = `
+"
+Avoid using \`sleep 1\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:4
+
+  →   1 │ <%= sleep 1 %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep inside a block 1`] = `
+"
+Avoid using \`sleep 0.1\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:2:5
+
+      1 │ <% @products.each do |product| %>
+  →   2 │   <% sleep 0.1 %>
+        │      ~~~~~~~~~
+      3 │   <%= product.name %>
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep inside a conditional 1`] = `
+"
+Avoid using \`sleep 3\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:2:5
+
+      1 │ <% if Rails.env.development? %>
+  →   2 │   <% sleep 3 %>
+        │      ~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep inside an attribute value 1`] = `
+"
+Avoid using \`sleep 1\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:16
+
+  →   1 │ <div class="<%= sleep 1 %>"></div>
+        │                 ~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep used as a modifier statement 1`] = `
+"
+Avoid using \`sleep 1\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:3
+
+  →   1 │ <% sleep 1 if @slow %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep with an argument 1`] = `
+"
+Avoid using \`sleep 2\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:3
+
+  →   1 │ <% sleep 2 %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep with parentheses 1`] = `
+"
+Avoid using \`sleep(0.5)\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:3
+
+  →   1 │ <% sleep(0.5) %>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > fails for sleep without arguments 1`] = `
+"
+Avoid using \`sleep\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:1:3
+
+  →   1 │ <% sleep %>
+        │    ~~~~~
+"
+`;
+
+exports[`ERBNoSleepRule > invalid cases > reports the correct message and location when preceded by a multi-byte character 1`] = `
+"
+Avoid using \`sleep 1\` in ERB templates. It blocks the thread rendering the response and delays the page for every request. Remove it, or move the delay outside of the template. (erb-no-sleep)
+
+template.html.erb:2:3
+
+      1 │ <%# é %>
+  →   2 │ <% sleep 1 %>
+        │    ~~~~~~~
+"
+`;

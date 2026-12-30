@@ -1,0 +1,144 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-attribute-name-valid-characters > fails for a leading or trailing colon 1`] = `
+"
+Attribute name \`foo:\` contains \`:\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:5
+
+  →   1 │ <div foo:="a"></div>
+        │      ~~~~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > fails for a stray comma between attributes 1`] = `
+"
+Attribute name \`,\` contains \`,\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:15
+
+  →   1 │ <div class="a" , id="b"></div>
+        │                ~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > fails for brackets and parentheses 1`] = `
+"
+Attribute name \`[value]\` contains \`[\` and \`]\`, which are not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:5
+
+  →   1 │ <div [value]="x" (click)="y"></div>
+        │      ~~~~~~~
+
+Attribute name \`(click)\` contains \`(\` and \`)\`, which are not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:17
+
+  →   1 │ <div [value]="x" (click)="y"></div>
+        │                  ~~~~~~~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > fails for curly braces 1`] = `
+"
+Attribute name \`{{element_hidden}}\` contains \`{\` and \`}\`, which are not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:5
+
+  →   1 │ <div {{element_hidden}}></div>
+        │      ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > fails for dots and a second colon 1`] = `
+"
+Attribute name \`x-on:keydown.enter.prevent\` contains \`.\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:5
+
+  →   1 │ <div x-on:keydown.enter.prevent="a" hx-on::after-request="b"></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Attribute name \`hx-on::after-request\` contains \`:\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:36
+
+  →   1 │ <div x-on:keydown.enter.prevent="a" hx-on::after-request="b"></div>
+        │                                     ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > fails for framework shorthand prefixes 1`] = `
+"
+Attribute name \`:class\` contains \`:\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:5
+
+  →   1 │ <div :class="a" @click="b" #ref *ngIf="c"></div>
+        │      ~~~~~~
+
+Attribute name \`@click\` contains \`@\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:16
+
+  →   1 │ <div :class="a" @click="b" #ref *ngIf="c"></div>
+        │                 ~~~~~~
+
+Attribute name \`#ref\` contains \`#\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:27
+
+  →   1 │ <div :class="a" @click="b" #ref *ngIf="c"></div>
+        │                            ~~~~
+
+Attribute name \`*ngIf\` contains \`*\`, which is not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:32
+
+  →   1 │ <div :class="a" @click="b" #ref *ngIf="c"></div>
+        │                                 ~~~~~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > fails for invalid characters in the literal parts of a dynamic name 1`] = `
+"
+Attribute name \`{{<%= key %>}}\` contains \`{\` and \`}\`, which are not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:1:5
+
+  →   1 │ <div {{<%= key %>}}="value"></div>
+        │      ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > fails for names that do not start with a letter 1`] = `
+"
+Attribute name \`-foo\` must start with a letter. (html-attribute-name-valid-characters)
+
+template.html.erb:1:5
+
+  →   1 │ <div -foo 1st="x"></div>
+        │      ~~~~
+
+Attribute name \`1st\` must start with a letter. (html-attribute-name-valid-characters)
+
+template.html.erb:1:10
+
+  →   1 │ <div -foo 1st="x"></div>
+        │           ~~~
+"
+`;
+
+exports[`html-attribute-name-valid-characters > reports the name location 1`] = `
+"
+Attribute name \`{{x}}\` contains \`{\` and \`}\`, which are not valid in an HTML attribute name. Use letters, digits, and hyphens. (html-attribute-name-valid-characters)
+
+template.html.erb:2:2
+
+      1 │ <div
+  →   2 │   {{x}}
+        │   ~~~~~
+      3 │   class="a"></div>
+"
+`;

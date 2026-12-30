@@ -1,0 +1,69 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-empty-css-rule > flags an empty rule 1`] = `
+"
+The \`.card\` rule in this \`<style>\` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it. (html-no-empty-css-rule)
+
+template.html.erb:2:2
+
+      1 │ <style>
+  →   2 │   .card { }
+        │   ~~~~~~~~~
+      3 │ </style>
+"
+`;
+
+exports[`html-no-empty-css-rule > flags an empty rule in a scoped block 1`] = `
+"
+The \`.card\` rule in this \`<style>\` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it. (html-no-empty-css-rule)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .card { }
+        │   ~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`html-no-empty-css-rule > flags each empty rule 1`] = `
+"
+The \`.a\` rule in this \`<style>\` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it. (html-no-empty-css-rule)
+
+template.html.erb:2:2
+
+      1 │ <style>
+  →   2 │   .a { }
+        │   ~~~~~~
+      3 │   .used { color: red; }
+      4 │   .b {
+
+The \`.b\` rule in this \`<style>\` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it. (html-no-empty-css-rule)
+
+template.html.erb:4:2
+
+      2 │   .a { }
+      3 │   .used { color: red; }
+  →   4 │   .b {
+        │   ~~~~
+  →   5 │   }
+        │   ~
+      6 │ </style>
+"
+`;
+
+exports[`html-no-empty-css-rule > spans the whole rule, including its braces 1`] = `
+"
+The \`.card\` rule in this \`<style>\` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it. (html-no-empty-css-rule)
+
+template.html.erb:2:2
+
+      1 │ <style>
+  →   2 │   .card {
+        │   ~~~~~~~
+  →   3 │   }
+        │   ~
+      4 │ </style>
+"
+`;

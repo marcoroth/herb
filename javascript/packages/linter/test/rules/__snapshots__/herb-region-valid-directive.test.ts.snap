@@ -1,0 +1,81 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-region-valid-directive > flags a directive inside a block 1`] = `
+"
+\`herb:region\` only takes effect at the top level of a template, outside every element and block. Move it to the top of the template. (herb-region-valid-directive)
+
+template.html.erb:3:2
+
+      1 │ <%# herb:slots %>
+      2 │ <% if post %>
+  →   3 │   <%# herb:region post %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`herb-region-valid-directive > flags a directive inside an element 1`] = `
+"
+\`herb:region\` only takes effect at the top level of a template, outside every element and block. Move it to the top of the template. (herb-region-valid-directive)
+
+template.html.erb:3:2
+
+      1 │ <%# herb:slots %>
+      2 │ <div>
+  →   3 │   <%# herb:region post %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <%= post.title %>
+      5 │ </div>
+"
+`;
+
+exports[`herb-region-valid-directive > flags a directive that trims whitespace without a key 1`] = `
+"
+\`herb:region\` needs a key, the expression that names this render of the partial, for example \`<%# herb:region post %>\`. Without one the regions keep their render-order numbers. (herb-region-valid-directive)
+
+template.html.erb:2:0
+
+      1 │ <%# herb:slots %>
+  →   2 │ <%#- herb:region -%>
+        │ ~~~~~~~~~~~~~~~~~~~~
+      3 │ <div><%= post.title %></div>
+"
+`;
+
+exports[`herb-region-valid-directive > flags a directive without a key 1`] = `
+"
+\`herb:region\` needs a key, the expression that names this render of the partial, for example \`<%# herb:region post %>\`. Without one the regions keep their render-order numbers. (herb-region-valid-directive)
+
+template.html.erb:2:0
+
+      1 │ <%# herb:slots %>
+  →   2 │ <%# herb:region %>
+        │ ~~~~~~~~~~~~~~~~~~
+      3 │ <div><%= post.title %></div>
+"
+`;
+
+exports[`herb-region-valid-directive > flags every directive after the first, naming the one that wins 1`] = `
+"
+This template already declares \`herb:region post\` on line 2, and the engine reads only the first directive, so this one does nothing. Remove it. (herb-region-valid-directive)
+
+template.html.erb:3:0
+
+      1 │ <%# herb:slots %>
+      2 │ <%# herb:region post %>
+  →   3 │ <%# herb:region comment %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <%# herb:region post %>
+      5 │ <div><%= post.title %></div>
+
+This template already declares \`herb:region post\` on line 2, and the engine reads only the first directive, so this one does nothing. Remove it. (herb-region-valid-directive)
+
+template.html.erb:4:0
+
+      2 │ <%# herb:region post %>
+      3 │ <%# herb:region comment %>
+  →   4 │ <%# herb:region post %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~
+      5 │ <div><%= post.title %></div>
+"
+`;

@@ -1,0 +1,81 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbDisableCommentNoDuplicateRulesRule > handles whitespace variations 1`] = `
+"
+Duplicate rule \`html-tag-name-lowercase\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:57
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase,html-tag-name-lowercase %>
+        │                                                          ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentNoDuplicateRulesRule > warns on duplicate 'all' 1`] = `
+"
+Duplicate rule \`all\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:38
+
+  →   1 │ <div>test</div> <%# herb:disable all, all %>
+        │                                       ~~~
+"
+`;
+
+exports[`HerbDisableCommentNoDuplicateRulesRule > warns on duplicate rule names 1`] = `
+"
+Duplicate rule \`html-tag-name-lowercase\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:58
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase, html-tag-name-lowercase %>
+        │                                                           ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentNoDuplicateRulesRule > warns on duplicate with multiple rules 1`] = `
+"
+Duplicate rule \`html-tag-name-lowercase\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:88
+
+  →   1 │ <div>test</div> <%# herb:disable html-attribute-double-quotes, html-tag-name-lowercase, html-tag-name-lowercase %>
+        │                                                                                         ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentNoDuplicateRulesRule > warns on multiple duplicates 1`] = `
+"
+Duplicate rule \`html-tag-name-lowercase\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:58
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase, html-tag-name-lowercase, html-attribute-double-quotes, html-attribute-double-quotes %>
+        │                                                           ~~~~~~~~~~~~~~~~~~~~~~~
+
+Duplicate rule \`html-attribute-double-quotes\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:113
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase, html-tag-name-lowercase, html-attribute-double-quotes, html-attribute-double-quotes %>
+        │                                                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentNoDuplicateRulesRule > warns on triple duplicate 1`] = `
+"
+Duplicate rule \`html-tag-name-lowercase\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:58
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase, html-tag-name-lowercase, html-tag-name-lowercase %>
+        │                                                           ~~~~~~~~~~~~~~~~~~~~~~~
+
+Duplicate rule \`html-tag-name-lowercase\` in \`herb:disable\` comment. Remove the duplicate. (herb-disable-comment-no-duplicate-rules)
+
+template.html.erb:1:83
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase, html-tag-name-lowercase, html-tag-name-lowercase %>
+        │                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

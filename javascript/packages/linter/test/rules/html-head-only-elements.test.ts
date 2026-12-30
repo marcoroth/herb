@@ -6,11 +6,11 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { HTMLHeadOnlyElementsRule } from "../../src/rules/html-head-only-elements.js"
 import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLHeadOnlyElementsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLHeadOnlyElementsRule)
 
 describe("html-head-only-elements", () => {
   test("reports only the opening tag, not the whole element", () => {
-    expectError("Element `<style>` must be placed inside the `<head>` tag.", { line: 2, column: 2, endLine: 2, endColumn: 9 })
+    expectOffense("Element `<style>` must be placed inside the `<head>` tag.", { line: 2, column: 2, endLine: 2, endColumn: 9 })
 
     assertOffenses(dedent`
       <body>
@@ -22,7 +22,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when head-only elements are inside head", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -40,7 +40,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when ERB helpers are inside head", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <%= csrf_meta_tags %>
@@ -57,7 +57,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when title is in body", () => {
-    expectError("Element `<title>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<title>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -72,7 +72,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes for head-only elements on the top-level", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <meta>
       <link>
       <base>
@@ -82,11 +82,11 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails for head-only elements on the top-level when other body-elements are present", () => {
-    expectError("Element `<meta>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
-    expectError("Element `<link>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
-    expectError("Element `<base>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
-    expectError("Element `<title>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
-    expectError("Element `<style>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectOffense("Element `<link>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectOffense("Element `<base>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectOffense("Element `<title>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectOffense("Element `<style>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
 
     assertOffenses(dedent`
       <meta>
@@ -100,7 +100,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when a head-only element follows top-level body content", () => {
-    expectError("Element `<meta>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag. This template also renders the body-only element `<div>`, so one of the two is misplaced.")
 
     assertOffenses(dedent`
       <div></div>
@@ -109,7 +109,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when the body-only element is in a mutually exclusive branch", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if head_context? %>
         <meta>
       <% else %>
@@ -119,7 +119,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when the head-only elements render into a detached block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% content_for :head do %>
         <title>Posts</title>
         <meta name="robots" content="noindex">
@@ -130,7 +130,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when the only body-only element already sits inside an explicit body", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <meta>
 
       <html>
@@ -142,7 +142,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when the body-only element only appears inside a template element", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <meta>
 
       <template><div></div></template>
@@ -150,7 +150,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when meta is in body", () => {
-    expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -165,7 +165,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when a scoped style block is in the body", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -182,7 +182,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when a scoped style block was already narrowed, so `scoped` is gone", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -199,7 +199,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when a style block in the body was not written as scoped", () => {
-    expectError("Element `<style>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<style>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -216,7 +216,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when meta with itemprop is in body (microdata)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -233,7 +233,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when meta with itemprop is deeply nested in body", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -254,7 +254,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when link with itemprop is in body (microdata)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -269,7 +269,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("passes when link with itemprop is in a partial", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div itemscope itemtype="https://schema.org/Offer">
         <link itemprop="availability" href="https://schema.org/InStock">
       </div>
@@ -277,7 +277,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when meta with name attribute is in body", () => {
-    expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -292,7 +292,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when meta with http-equiv attribute is in body", () => {
-    expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -307,7 +307,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when meta with charset attribute is in body", () => {
-    expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -322,7 +322,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when link is in body", () => {
-    expectError("Element `<link>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<link>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -337,7 +337,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when style is in body", () => {
-    expectError("Element `<style>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<style>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -352,7 +352,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails when base is in body", () => {
-    expectError("Element `<base>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<base>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -367,9 +367,9 @@ describe("html-head-only-elements", () => {
   })
 
   test("fails for multiple head-only elements in body", () => {
-    expectError("Element `<title>` must be placed inside the `<head>` tag.")
-    expectError("Element `<meta>` must be placed inside the `<head>` tag.")
-    expectError("Element `<link>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<title>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<link>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -387,8 +387,8 @@ describe("html-head-only-elements", () => {
 
   // TODO: this should be handled in https://github.com/marcoroth/herb/issues/638
   test.fails("fails when elements are outside html structure", () => {
-    expectError("Element `<title>` must be placed inside the `<head>` tag.")
-    expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<title>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <title>My Page</title>
@@ -405,8 +405,8 @@ describe("html-head-only-elements", () => {
   })
 
   test("works with ERB templates in body", () => {
-    expectError("Element `<link>` must be placed inside the `<head>` tag.")
-    expectError("Element `<title>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<link>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<title>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -425,7 +425,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("allows other elements in body", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -442,7 +442,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("allows title element inside SVG", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -458,7 +458,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("allows nested title elements inside nested SVG", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>My Page</title>
@@ -478,7 +478,7 @@ describe("html-head-only-elements", () => {
   })
 
   test("allows style element inside SVG", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <!DOCTYPE html>
       <html lang="en">
         <head>
@@ -498,8 +498,8 @@ describe("html-head-only-elements", () => {
   })
 
   test("still fails for other head-only elements inside SVG", () => {
-    expectError("Element `<meta>` must be placed inside the `<head>` tag.")
-    expectError("Element `<link>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<link>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -518,7 +518,7 @@ describe("html-head-only-elements", () => {
   })
 
   test.todo("head in body", () => {
-    expectError("Element `<head>` must be placed inside the `<head>` tag.")
+    expectOffense("Element `<head>` must be placed inside the `<head>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -531,17 +531,17 @@ describe("html-head-only-elements", () => {
 
   describe("Action View helpers", () => {
     test("keeps the svg exemption when the svg comes from a helper", () => {
-      expectNoOffenses(`<html><body><%= content_tag :svg do %><title>Chart</title><% end %></body></html>`)
+      assertNoOffenses(`<html><body><%= content_tag :svg do %><title>Chart</title><% end %></body></html>`)
     })
 
     test("sees a head-only element nested inside a helper element", () => {
-      expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+      expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
       assertOffenses(`<html><body><%= content_tag :section do %><meta name="x" content="y"><% end %></body></html>`)
     })
 
     test("treats a javascript_tag body as script text rather than markup", () => {
-      expectNoOffenses(`<html><body><%= javascript_tag do %>\n  var s = '<meta charset="utf-8">' + 'x';\n<% end %></body></html>`)
+      assertNoOffenses(`<html><body><%= javascript_tag do %>\n  var s = '<meta charset="utf-8">' + 'x';\n<% end %></body></html>`)
     })
   })
 
@@ -549,27 +549,27 @@ describe("html-head-only-elements", () => {
     const partial = "app/views/shared/_meta.html.erb"
 
     test("passes when the only call site renders the partial into the head", () => {
-      expectNoOffenses(`<meta charset="UTF-8">`, renderedFrom(partial, ["html", "head"]))
+      assertNoOffenses(`<meta charset="UTF-8">`, renderedFrom(partial, ["html", "head"]))
     })
 
     test("fails when the only call site renders the partial into the body", () => {
-      expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+      expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
       assertOffenses(`<meta charset="UTF-8">`, renderedFrom(partial, ["html", "body", "footer"]))
     })
 
     test("fails when only some call sites render the partial into the body", () => {
-      expectError("Element `<meta>` must be placed inside the `<head>` tag. At least one call site renders this file inside the `<body>`.")
+      expectOffense("Element `<meta>` must be placed inside the `<head>` tag. At least one call site renders this file inside the `<body>`.")
 
       assertOffenses(`<meta charset="UTF-8">`, renderedFrom(partial, ["html", "head"], ["html", "body"]))
     })
 
     test("passes when nothing renders the partial", () => {
-      expectNoOffenses(`<meta charset="UTF-8">`, renderedFromNowhere(partial))
+      assertNoOffenses(`<meta charset="UTF-8">`, renderedFromNowhere(partial))
     })
 
     test("passes when the chain never reaches a document root", () => {
-      expectNoOffenses(`<meta charset="UTF-8">`, {
+      assertNoOffenses(`<meta charset="UTF-8">`, {
         fileName: partial,
         partialCallers: new RenderGraph(
           new Map([[partial, [{ caller: "app/views/posts/index.html.erb", locals: [], ancestors: ["div"] }]]]),
@@ -582,7 +582,7 @@ describe("html-head-only-elements", () => {
     })
 
     test("still trusts the local stack over the call sites for a whole document", () => {
-      expectError("Element `<meta>` must be placed inside the `<head>` tag.")
+      expectOffense("Element `<meta>` must be placed inside the `<head>` tag.")
 
       assertOffenses(dedent`
         <html>

@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { ActionViewNoCurrentAttributesInPartialsRule } from "../../src/rules/actionview-no-current-attributes-in-partials.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoCurrentAttributesInPartialsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoCurrentAttributesInPartialsRule)
 
 describe("actionview-no-current-attributes-in-partials", () => {
   test("allows locals in partials", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <%= user.name %>
       </div>
@@ -15,7 +15,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags reading a Current attribute in an output tag", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 6])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 6])
 
     assertOffenses(dedent`
       <div>
@@ -25,7 +25,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags reading a Current attribute in a silent tag", () => {
-    expectError("Avoid reading `Current.account` in partials. Pass `account` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
+    expectOffense("Avoid reading `Current.account` in partials. Pass `account` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
 
     assertOffenses(dedent`
       <% if Current.account.admin? %>
@@ -35,7 +35,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags a Current attribute passed as an argument", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 27])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 27])
 
     assertOffenses(dedent`
       <%= render "avatar", user: Current.user %>
@@ -43,7 +43,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags a Current attribute inside an attribute value", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 23])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 23])
 
     assertOffenses(dedent`
       <div data-user-id="<%= Current.user.id %>"></div>
@@ -51,7 +51,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags safe navigation on a Current attribute", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
 
     assertOffenses(dedent`
       <%= Current.user&.name %>
@@ -59,7 +59,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags the top-level constant path", () => {
-    expectError("Avoid reading `::Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
+    expectOffense("Avoid reading `::Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
 
     assertOffenses(dedent`
       <%= ::Current.user.name %>
@@ -67,8 +67,8 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags each Current reference", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
-    expectError("Avoid reading `Current.account` in partials. Pass `account` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 4])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
+    expectOffense("Avoid reading `Current.account` in partials. Pass `account` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 4])
 
     assertOffenses(dedent`
       <%= Current.user.name %>
@@ -77,7 +77,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("falls back to generic advice for a predicate attribute", () => {
-    expectError("Avoid reading `Alchemy::Current.preview_page?` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 10])
+    expectOffense("Avoid reading `Alchemy::Current.preview_page?` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 10])
 
     assertOffenses(dedent`
       <% cache [Alchemy::Current.preview_page?] do %>
@@ -87,7 +87,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags Current inside a case statement", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 8])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 8])
 
     assertOffenses(dedent`
       <% case Current.user.role %>
@@ -100,7 +100,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags Current inside a loop body", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 23])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 23])
 
     assertOffenses(dedent`
       <% posts.each do |post| %>
@@ -112,7 +112,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags assigning a Current attribute", () => {
-    expectError("Avoid assigning `Current.user` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current.user` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current.user = user %>
@@ -120,7 +120,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags conditionally assigning a Current attribute", () => {
-    expectError("Avoid assigning `Current.user` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current.user` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current.user ||= user %>
@@ -128,7 +128,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("treats a comparison as a read", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
 
     assertOffenses(dedent`
       <% if Current.user == user %>
@@ -138,7 +138,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags assigning a Current attribute in a multiple assignment", () => {
-    expectError("Avoid assigning `Current.user` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current.user` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current.user, account = users.first, accounts.first %>
@@ -146,7 +146,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags assigning a Current attribute with a non-ASCII name", () => {
-    expectError("Avoid assigning `Current.café` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current.café` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current.café = cafe %>
@@ -154,7 +154,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags an index assignment on Current", () => {
-    expectError("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current[:user] = user %>
@@ -162,7 +162,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags an index or-assignment on Current", () => {
-    expectError("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current[:user] ||= user %>
@@ -170,7 +170,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags an index and-assignment on Current", () => {
-    expectError("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current[:user] &&= user %>
@@ -178,7 +178,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags an index operator assignment on Current", () => {
-    expectError("Avoid assigning `Current[:count]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current[:count]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current[:count] += 1 %>
@@ -186,7 +186,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags an index target in a multiple assignment on Current", () => {
-    expectError("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
+    expectOffense("Avoid assigning `Current[:user]` in partials. Set request-wide state in the controller, since a partial that changes `Current` affects every template rendered after it.", [1, 3])
 
     assertOffenses(dedent`
       <% Current[:user], account = users.first, accounts.first %>
@@ -194,9 +194,9 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("gives generic advice when the attribute is a Ruby keyword", () => {
-    expectError("Avoid reading `Current.class` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
-    expectError("Avoid reading `Current.end` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 4])
-    expectError("Avoid reading `Current.__FILE__` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [3, 4])
+    expectOffense("Avoid reading `Current.class` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
+    expectOffense("Avoid reading `Current.end` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [2, 4])
+    expectOffense("Avoid reading `Current.__FILE__` in partials. Pass the value in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [3, 4])
 
     assertOffenses(dedent`
       <%= Current.class %>
@@ -206,7 +206,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("treats an inequality comparison as a read", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
 
     assertOffenses(dedent`
       <% if Current.user != user %>
@@ -216,7 +216,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags a strict locals default that reads Current", () => {
-    expectError("Avoid defaulting `user` to `Current.user` in partials. Make `user` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 19])
+    expectOffense("Avoid defaulting `user` to `Current.user` in partials. Make `user` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 19])
 
     assertOffenses(dedent`
       <%# locals: (user: Current.user) %>
@@ -226,7 +226,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags a strict locals default after multibyte characters", () => {
-    expectError("Avoid defaulting `account` to `Alchemy::Current.site` in partials. Make `account` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 37])
+    expectOffense("Avoid defaulting `account` to `Alchemy::Current.site` in partials. Make `account` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 37])
 
     assertOffenses(dedent`
       <%# locals: (title: "Café", account: Alchemy::Current.site&.account) %>
@@ -236,7 +236,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("locates a strict locals default after a supplementary character", () => {
-    expectError("Avoid defaulting `user` to `Current.user` in partials. Make `user` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 32])
+    expectOffense("Avoid defaulting `user` to `Current.user` in partials. Make `user` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 32])
 
     assertOffenses(dedent`
       <%# locals: (title: "😀", user: Current.user) %>
@@ -246,7 +246,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("does not flag strict locals defaults that do not read Current", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, theme: "dark", count: items.size) %>
 
       <%= user.name %> <%= theme %> <%= count %>
@@ -254,7 +254,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags a bare Current reference", () => {
-    expectError("Avoid referencing `Current` in partials. Pass the values the partial needs in as locals, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 31])
+    expectOffense("Avoid referencing `Current` in partials. Pass the values the partial needs in as locals, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 31])
 
     assertOffenses(dedent`
       <%= render "session", current: Current %>
@@ -262,13 +262,13 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("does not flag a constant namespaced under Current", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= Current::DEFAULT_LOCALE %>
     `, { fileName: "_header.html.erb" })
   })
 
   test("flags a Current class inside an engine namespace", () => {
-    expectError("Avoid reading `Alchemy::Current.language` in partials. Pass `language` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
+    expectOffense("Avoid reading `Alchemy::Current.language` in partials. Pass `language` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 6])
 
     assertOffenses(dedent`
       <% if Alchemy::Current.language.code == "de" %>
@@ -278,7 +278,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("flags a Current class nested more than one namespace deep", () => {
-    expectError("Avoid reading `MissionControl::Jobs::Current.application` in partials. Pass `application` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
+    expectOffense("Avoid reading `MissionControl::Jobs::Current.application` in partials. Pass `application` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
 
     assertOffenses(dedent`
       <%= MissionControl::Jobs::Current.application.name %>
@@ -286,20 +286,20 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("does not flag a constant namespaced under a namespaced Current", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= Billing::Current::DEFAULT_PLAN %>
     `, { fileName: "_plan.html.erb" })
   })
 
   test("does not flag constants that only end in Current", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= CurrentUser.name %>
       <%= Billing::CurrentPlan.name %>
     `, { fileName: "_plan.html.erb" })
   })
 
   test("does not flag methods or variables named current", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% current = items.first %>
       <%= current.name %>
       <%= current_user.name %>
@@ -308,43 +308,43 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("does not flag Current inside an ERB comment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# Current.user is passed in as a local %>
     `, { fileName: "_header.html.erb" })
   })
 
   test("does not flag Current in a string", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= "Current.user" %>
     `, { fileName: "_header.html.erb" })
   })
 
   test("does not flag Current in HTML text", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <p>Current.user</p>
     `, { fileName: "_header.html.erb" })
   })
 
   test("does not flag Current in non-partial templates", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= Current.user.name %>
     `, { fileName: "show.html.erb" })
   })
 
   test("does not flag Current in layouts", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= Current.user.name %>
     `, { fileName: "app/views/layouts/application.html.erb" })
   })
 
   test("does not flag Current without a file name", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= Current.user.name %>
     `)
   })
 
   test("flags Current in partials with a nested path", () => {
-    expectError("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
+    expectOffense("Avoid reading `Current.user` in partials. Pass `user` in as a local instead, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 4])
 
     assertOffenses(dedent`
       <%= Current.user.name %>

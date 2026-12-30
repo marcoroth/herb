@@ -1,0 +1,272 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-block-inside-inline > fails for block inside anchor tag 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<a>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:13
+
+  →   1 │ <a href="#"><div>Link with div</div></a>
+        │              ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for custom elements inside inline elements 1`] = `
+"
+Unknown element \`<my-component>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><my-component>Custom content</my-component></span>
+        │        ~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for custom elements with various naming patterns inside inline 1`] = `
+"
+Unknown element \`<x-button>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:3:9
+
+      1 │ 
+      2 │       <span>
+  →   3 │         <x-button>Click me</x-button>
+        │          ~~~~~~~~
+      4 │         <app-icon></app-icon>
+      5 │         <my-very-long-component-name>Content</my-very-long-component-name>
+
+Unknown element \`<app-icon>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:4:9
+
+      2 │       <span>
+      3 │         <x-button>Click me</x-button>
+  →   4 │         <app-icon></app-icon>
+        │          ~~~~~~~~
+      5 │         <my-very-long-component-name>Content</my-very-long-component-name>
+      6 │       </span>
+
+Unknown element \`<my-very-long-component-name>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:5:9
+
+      3 │         <x-button>Click me</x-button>
+      4 │         <app-icon></app-icon>
+  →   5 │         <my-very-long-component-name>Content</my-very-long-component-name>
+        │          ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │       </span>
+      7 │
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for deeply nested block in inline 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<strong>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:19
+
+  →   1 │ <span><em><strong><div>Deeply nested div</div></strong></em></span>
+        │                    ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for div inside span 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><div>Invalid block inside span</div></span>
+        │        ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for form inside button 1`] = `
+"
+Block-level element \`<form>\` cannot be placed inside inline element \`<button>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:9
+
+  →   1 │ <button><form action="/submit">Submit</form></button>
+        │          ~~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for heading inside strong 1`] = `
+"
+Block-level element \`<h1>\` cannot be placed inside inline element \`<strong>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:9
+
+  →   1 │ <strong><h1>Heading in strong</h1></strong>
+        │          ~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for inline element containg erb node containing block node 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:20
+
+  →   1 │ <span><% if true %><div>Not allowed</div><% end %></span>
+        │                     ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for list inside inline element 1`] = `
+"
+Block-level element \`<ul>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><ul><li>Item</li></ul></span>
+        │        ~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for multiple block elements inside inline 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><div>First</div><p>Second</p></span>
+        │        ~~~
+
+Block-level element \`<p>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:23
+
+  →   1 │ <span><div>First</div><p>Second</p></span>
+        │                        ~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for nested custom elements inside inline 1`] = `
+"
+Unknown element \`<outer-component>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><outer-component><inner-component><div>Content</div></inner-component></outer-component></span>
+        │        ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for paragraph inside span 1`] = `
+"
+Block-level element \`<p>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><p>Paragraph inside span (invalid)</p></span>
+        │        ~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for section inside em 1`] = `
+"
+Block-level element \`<section>\` cannot be placed inside inline element \`<em>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:5
+
+  →   1 │ <em><section>Section in em</section></em>
+        │      ~~~~~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for single-word custom elements inside inline 1`] = `
+"
+Unknown element \`<customtag>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><customtag><div>Block inside unknown element</div></customtag></span>
+        │        ~~~~~~~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for table inside label 1`] = `
+"
+Block-level element \`<table>\` cannot be placed inside inline element \`<label>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:8
+
+  →   1 │ <label><table><tr><td>Cell</td></tr></table></label>
+        │         ~~~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > fails for unknown elements inside inline but allows content inside unknown elements 1`] = `
+"
+Unknown element \`<unknownelement>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><unknownelement><randomtag><div>Block content</div></randomtag></unknownelement></span>
+        │        ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > resumes HTML checks inside SVG desc integration points 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:18
+
+  →   1 │ <svg><desc><span><div>Invalid block</div></span></desc></svg>
+        │                   ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > resumes HTML checks inside SVG foreignObject integration points 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:27
+
+  →   1 │ <svg><foreignObject><span><div>Invalid block</div></span></foreignObject></svg>
+        │                            ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > resumes HTML checks inside SVG title integration points 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:19
+
+  →   1 │ <svg><title><span><div>Invalid block</div></span></title></svg>
+        │                    ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > still fails for block elements after SVG inside inline elements 1`] = `
+"
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:31
+
+  →   1 │ <span><svg><path></path></svg><div>Invalid block</div></span>
+        │                                ~~~
+"
+`;
+
+exports[`html-no-block-inside-inline > still fails for standard block elements after custom elements 1`] = `
+"
+Unknown element \`<my-component>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:7
+
+  →   1 │ <span><my-component>Custom</my-component><div>Block div</div></span>
+        │        ~~~~~~~~~~~~
+
+Block-level element \`<div>\` cannot be placed inside inline element \`<span>\`. (html-no-block-inside-inline)
+
+template.html.erb:1:42
+
+  →   1 │ <span><my-component>Custom</my-component><div>Block div</div></span>
+        │                                           ~~~
+"
+`;

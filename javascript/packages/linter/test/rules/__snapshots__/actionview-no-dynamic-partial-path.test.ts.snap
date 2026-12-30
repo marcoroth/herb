@@ -1,0 +1,102 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-dynamic-partial-path > flags a concatenated path 1`] = `
+"
+The partial name comes from a variable or method call, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:20
+
+  →   1 │ <%= render partial: "users/" + kind %>
+        │                     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > flags a dynamic path inside markup 1`] = `
+"
+The partial name is interpolated, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:2:22
+
+      1 │ <div class="row">
+  →   2 │   <%= render partial: "users/#{user.role}" %>
+        │                       ~~~~~~~~~~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > flags a variable used as an explicit partial path 1`] = `
+"
+The partial name comes from a variable or method call, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:20
+
+  →   1 │ <%= render partial: partial_name %>
+        │                     ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > flags adjacent string literals with an interpolated part 1`] = `
+"
+The partial name is interpolated, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:20
+
+  →   1 │ <%= render partial: "posts/" "#{kind}" %>
+        │                     ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > flags an instance variable used as an explicit partial path 1`] = `
+"
+The partial name comes from a variable or method call, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:20
+
+  →   1 │ <%= render partial: @partial %>
+        │                     ~~~~~~~~
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > flags an interpolated path in the keyword form 1`] = `
+"
+The partial name is interpolated, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:20
+
+  →   1 │ <%= render partial: "users/#{user.role}" %>
+        │                     ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > flags an interpolated path in the shorthand form 1`] = `
+"
+The partial name is interpolated, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render "components/#{name}" %>
+        │            ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > flags three adjacent string literals with an interpolated part 1`] = `
+"
+The partial name is interpolated, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render "posts/" "cards/" "#{kind}" %>
+        │            ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-dynamic-partial-path > reports the offense on the path expression 1`] = `
+"
+The partial name is interpolated, so it is only known at runtime. Use a literal name, or branch between literal names, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-dynamic-partial-path)
+
+template.html.erb:1:20
+
+  →   1 │ <%= render partial: "users/#{user.role}" %>
+        │                     ~~~~~~~~~~~~~~~~~~~~
+"
+`;

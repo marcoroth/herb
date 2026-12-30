@@ -4,11 +4,11 @@ import { describe, test } from "vitest"
 import { HTMLNoEmptyCSSRuleRule } from "../../src/rules/html-no-empty-css-rule.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoEmptyCSSRuleRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLNoEmptyCSSRuleRule)
 
 describe("html-no-empty-css-rule", () => {
   test("passes when every rule has declarations", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <style>
         .card { color: red; }
       </style>
@@ -16,11 +16,11 @@ describe("html-no-empty-css-rule", () => {
   })
 
   test("passes with no style block", () => {
-    expectNoOffenses("<div>Hi</div>")
+    assertNoOffenses("<div>Hi</div>")
   })
 
   test("passes for a rule holding a comment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <style>
         .card { /* todo */ }
       </style>
@@ -28,7 +28,7 @@ describe("html-no-empty-css-rule", () => {
   })
 
   test("flags an empty rule", () => {
-    expectError("The `.card` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [2, 2])
+    expectOffense("The `.card` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [2, 2])
 
     assertOffenses(dedent`
       <style>
@@ -38,7 +38,7 @@ describe("html-no-empty-css-rule", () => {
   })
 
   test("flags an empty rule in a scoped block", () => {
-    expectError("The `.card` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [2, 2])
+    expectOffense("The `.card` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [2, 2])
 
     assertOffenses(dedent`
       <style scoped>
@@ -50,8 +50,8 @@ describe("html-no-empty-css-rule", () => {
   })
 
   test("flags each empty rule", () => {
-    expectError("The `.a` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [2, 2])
-    expectError("The `.b` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [4, 2])
+    expectOffense("The `.a` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [2, 2])
+    expectOffense("The `.b` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", [4, 2])
 
     assertOffenses(dedent`
       <style>
@@ -64,7 +64,7 @@ describe("html-no-empty-css-rule", () => {
   })
 
   test("passes when the rule body is built with ERB", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <style>
         .card {
           <% if dark %>color: white;<% end %>
@@ -74,7 +74,7 @@ describe("html-no-empty-css-rule", () => {
   })
 
   test("spans the whole rule, including its braces", () => {
-    expectError("The `.card` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", { line: 2, column: 2, endLine: 3, endColumn: 3 })
+    expectOffense("The `.card` rule in this `<style>` block has no declarations, so it does nothing. Give it the styles it should apply, or remove it.", { line: 2, column: 2, endLine: 3, endColumn: 3 })
 
     assertOffenses(dedent`
       <style>

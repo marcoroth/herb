@@ -1,0 +1,141 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-prefer-form-with > flags \`form_for\` in a silent ERB tag 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:1:3
+
+  →   1 │ <% form_for @user do |form| %>
+        │    ~~~~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags \`form_for\` inside an HTML element 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:2:6
+
+      1 │ <div class="panel">
+  →   2 │   <%= form_for @user do |form| %>
+        │       ~~~~~~~~
+      3 │     <%= form.text_field :name %>
+      4 │   <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags \`form_for\` nested inside a conditional 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:2:6
+
+      1 │ <% if @user.persisted? %>
+  →   2 │   <%= form_for @user do |form| %>
+        │       ~~~~~~~~
+      3 │     <%= form.text_field :name %>
+      4 │   <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags \`form_for\` nested inside another \`form_for\` 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:1:4
+
+  →   1 │ <%= form_for @user do |form| %>
+        │     ~~~~~~~~
+      2 │   <%= form_for @account do |account_form| %>
+      3 │     <%= account_form.text_field :name %>
+
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:2:6
+
+      1 │ <%= form_for @user do |form| %>
+  →   2 │   <%= form_for @account do |account_form| %>
+        │       ~~~~~~~~
+      3 │     <%= account_form.text_field :name %>
+      4 │   <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags \`form_for\` with \`url:\` and \`html:\` options 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:1:4
+
+  →   1 │ <%= form_for @user, url: session_path, html: { class: "login" } do |form| %>
+        │     ~~~~~~~~
+      2 │   <%= form.email_field :email %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags \`form_for\` with a namespaced record and an \`as:\` option 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:1:4
+
+  →   1 │ <%= form_for [:admin, @user], as: :customer do |form| %>
+        │     ~~~~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags \`form_for\` with a record 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:1:4
+
+  →   1 │ <%= form_for @user do |form| %>
+        │     ~~~~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags \`form_for\` with parentheses 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:1:4
+
+  →   1 │ <%= form_for(@user) do |form| %>
+        │     ~~~~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-form-with > flags every \`form_for\` in a template 1`] = `
+"
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:1:4
+
+  →   1 │ <%= form_for @user do |form| %>
+        │     ~~~~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+
+Prefer the \`form_with\` helper over \`form_for\`, which the Rails guides no longer document and describe as discouraged. Pass the record to \`form_with\` as \`model:\`, and move an \`as:\` option to \`scope:\` and \`html:\` options to the top level. (actionview-prefer-form-with)
+
+template.html.erb:5:4
+
+      3 │ <% end %>
+      4 │ 
+  →   5 │ <%= form_for @account do |form| %>
+        │     ~~~~~~~~
+      6 │   <%= form.text_field :name %>
+      7 │ <% end %>
+"
+`;

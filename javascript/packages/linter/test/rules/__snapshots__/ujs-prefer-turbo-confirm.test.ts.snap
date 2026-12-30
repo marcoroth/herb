@@ -1,0 +1,56 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ujs-prefer-turbo-confirm > Action View helpers > fails for \`data: { confirm: ... }\` on \`button_to\` 1`] = `
+"
+This option renders \`data-confirm\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_confirm: ... }\` instead, which renders \`data-turbo-confirm\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-confirm)
+
+template.html.erb:1:50
+
+  →   1 │ <%= button_to "Delete", post_path(@post), data: { confirm: "Are you sure?" } %>
+        │                                                   ~~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-confirm > Action View helpers > fails for \`data: { confirm: ... }\` on \`link_to\` 1`] = `
+"
+This option renders \`data-confirm\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_confirm: ... }\` instead, which renders \`data-turbo-confirm\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-confirm)
+
+template.html.erb:1:48
+
+  →   1 │ <%= link_to "Delete", post_path(@post), data: { confirm: "Are you sure?" } %>
+        │                                                 ~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-confirm > Action View helpers > fails for a dynamic value 1`] = `
+"
+This option renders \`data-confirm\`, a deprecated \`@rails/ujs\` attribute. Use \`data: { turbo_confirm: ... }\` instead, which renders \`data-turbo-confirm\` and only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-confirm)
+
+template.html.erb:1:48
+
+  →   1 │ <%= link_to "Delete", post_path(@post), data: { confirm: t(".sure") } %>
+        │                                                 ~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-confirm > HTML attributes > fails for \`data-confirm\` 1`] = `
+"
+\`data-confirm\` is a deprecated \`@rails/ujs\` attribute. Use \`data-turbo-confirm\` instead, which only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-confirm)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/posts/1" data-confirm="Are you sure?">Delete</a>
+        │                    ~~~~~~~~~~~~
+"
+`;
+
+exports[`ujs-prefer-turbo-confirm > HTML attributes > fails for an uppercase attribute name 1`] = `
+"
+\`data-confirm\` is a deprecated \`@rails/ujs\` attribute. Use \`data-turbo-confirm\` instead, which only works once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-prefer-turbo-confirm)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/posts/1" DATA-CONFIRM="Are you sure?">Delete</a>
+        │                    ~~~~~~~~~~~~
+"
+`;

@@ -1,0 +1,267 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewNoHelperShadowingRule > form builder helpers > block argument named button_tag is still flagged 1`] = `
+"
+[hint] Local variable \`button_tag\` shadows the Action View \`button_tag\` helper. Rename it to avoid confusion (for example \`button_tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:18
+
+  →   1 │ <% items.each do |button_tag| %>
+        │                   ~~~~~~~~~~
+      2 │   <%= button_tag %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > form builder helpers > block argument named submit_tag is still flagged 1`] = `
+"
+[hint] Local variable \`submit_tag\` shadows the Action View \`submit_tag\` helper. Rename it to avoid confusion (for example \`submit_tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:18
+
+  →   1 │ <% items.each do |submit_tag| %>
+        │                   ~~~~~~~~~~
+      2 │   <%= submit_tag %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > iteration blocks > iteration block argument named label is flagged as a hint 1`] = `
+"
+[hint] Local variable \`label\` shadows the Action View \`label\` helper. Rename it to avoid confusion (for example \`label_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:20
+
+  →   1 │ <% @labels.each do |label| %>
+        │                     ~~~~~
+      2 │   <%= label %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > iteration blocks > iteration block argument named tag is flagged as a warning 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:17
+
+  →   1 │ <% @tags.map do |tag| %>
+        │                  ~~~
+      2 │   <%= tag.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > iteration blocks > only the shadowing target is flagged in a multi-argument iteration block 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:29
+
+  →   1 │ <% @tags.each_with_index do |tag, index| %>
+        │                              ~~~
+      2 │   <%= tag.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > non-transformed helpers (hint) > assignment named select is flagged as a hint 1`] = `
+"
+[hint] Local variable \`select\` shadows the Action View \`select\` helper. Rename it to avoid confusion (for example \`select_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:3
+
+  →   1 │ <% select = params[:select] %>
+        │    ~~~~~~
+      2 │ <%= select %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > non-transformed helpers (hint) > block argument named label is flagged as a hint 1`] = `
+"
+[hint] Local variable \`label\` shadows the Action View \`label\` helper. Rename it to avoid confusion (for example \`label_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:20
+
+  →   1 │ <% @labels.each do |label| %>
+        │                     ~~~~~
+      2 │   <%= label %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > and-assignment named tag is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:3
+
+  →   1 │ <% tag &&= @default_tag %>
+        │    ~~~
+      2 │ <%= tag.name %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > block argument named content_tag is flagged as a warning 1`] = `
+"
+Local variable \`content_tag\` shadows the Action View \`content_tag\` helper. Rename it to avoid confusion (for example \`content_tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:18
+
+  →   1 │ <% items.each do |content_tag| %>
+        │                   ~~~~~~~~~~~
+      2 │   <%= content_tag %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > block argument named tag is flagged as a warning 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:18
+
+  →   1 │ <% @tags.each do |tag| %>
+        │                   ~~~
+      2 │   <%= tag.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > for-loop variable named tag is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:7
+
+  →   1 │ <% for tag in @tags %>
+        │        ~~~
+      2 │   <%= tag.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > for-loop with multiple targets flags only the shadowing target 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:14
+
+  →   1 │ <% for first, tag in @pairs %>
+        │               ~~~
+      2 │   <%= tag.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > local assignment named tag is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:3
+
+  →   1 │ <% tag = @tags.first %>
+        │    ~~~
+      2 │ <%= tag.name %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > multiple assignment target named tag is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:10
+
+  →   1 │ <% first, tag = @tags %>
+        │           ~~~
+      2 │ <%= tag.name %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > nested block shadowing is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:2:20
+
+      1 │ <% groups.each do |group| %>
+  →   2 │   <% group.each do |tag| %>
+        │                     ~~~
+      3 │     <%= tag.name %>
+      4 │   <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > only the shadowing argument is flagged in a multi-argument block 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:23
+
+  →   1 │ <% pairs.each do |key, tag| %>
+        │                        ~~~
+      2 │   <%= key %>: <%= tag %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > operator-assignment named tag is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:3
+
+  →   1 │ <% tag += @extra %>
+        │    ~~~
+      2 │ <%= tag %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > or-assignment named link_to is flagged 1`] = `
+"
+Local variable \`link_to\` shadows the Action View \`link_to\` helper. Rename it to avoid confusion (for example \`link_to_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:3
+
+  →   1 │ <% link_to ||= default_link %>
+        │    ~~~~~~~
+      2 │ <%= link_to %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > render block argument named tag is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:21
+
+  →   1 │ <%= render @tags do |tag| %>
+        │                      ~~~
+      2 │   <%= tag.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > self-assignment flags the written variable once 1`] = `
+"
+Local variable \`link_to\` shadows the Action View \`link_to\` helper. Rename it to avoid confusion (for example \`link_to_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:3
+
+  →   1 │ <% link_to = link_to("Home", root_path) %>
+        │    ~~~~~~~
+      2 │ <%= link_to %>
+"
+`;
+
+exports[`ActionViewNoHelperShadowingRule > transformed helpers (warning) > strict local named tag is flagged 1`] = `
+"
+Local variable \`tag\` shadows the Action View \`tag\` helper. Rename it to avoid confusion (for example \`tag_item\`). (actionview-no-helper-shadowing)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (tag:) %>
+        │              ~~~~
+      2 │ <%= tag.name %>
+"
+`;

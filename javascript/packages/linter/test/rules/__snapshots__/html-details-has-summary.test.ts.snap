@@ -1,0 +1,140 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-details-has-summary > fails for empty details element 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:1:1
+
+  →   1 │ <details></details>
+        │  ~~~~~~~
+"
+`;
+
+exports[`html-details-has-summary > fails when content_tag(:details) has no summary 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:1:4
+
+  →   1 │ <%= content_tag(:details) { "Some content" } %>
+        │     ~~~~~~~~~~~
+"
+`;
+
+exports[`html-details-has-summary > fails when content_tag(:details) with do block has no summary 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:2:10
+
+      1 │ 
+  →   2 │       <%= content_tag(:details) do %>
+        │           ~~~~~~~~~~~
+      3 │         Some content without summary
+      4 │       <% end %>
+"
+`;
+
+exports[`html-details-has-summary > fails when details has content_tag but not a summary 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:2:7
+
+      1 │ 
+  →   2 │       <details>
+        │        ~~~~~~~
+      3 │         <%= content_tag(:div) { "Not a summary" } %>
+      4 │       </details>
+"
+`;
+
+exports[`html-details-has-summary > fails when details has no summary 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:1:1
+
+  →   1 │ <details>I don't have a summary element</details>
+        │  ~~~~~~~
+"
+`;
+
+exports[`html-details-has-summary > fails when details is rendered with tag.details and no summary 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:2:7
+
+      1 │ 
+  →   2 │       <details>
+        │        ~~~~~~~
+      3 │         <%= tag.div "Not a summary" %>
+      4 │       </details>
+"
+`;
+
+exports[`html-details-has-summary > fails when details only contains ERB output 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:2:7
+
+      1 │ 
+  →   2 │       <details>
+        │        ~~~~~~~
+      3 │         <%= tag.p "Some content" %>
+      4 │       </details>
+"
+`;
+
+exports[`html-details-has-summary > fails when details only contains content_tag with do block 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:2:7
+
+      1 │ 
+  →   2 │       <details>
+        │        ~~~~~~~
+      3 │         <%= content_tag(:div) do %>
+      4 │           Not a summary
+"
+`;
+
+exports[`html-details-has-summary > fails when summary is not a direct child of details 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:1:1
+
+  →   1 │ <details><div><summary>Expand me!</summary></div></details>
+        │  ~~~~~~~
+"
+`;
+
+exports[`html-details-has-summary > fails when tag.details has no summary 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:2:14
+
+      1 │ 
+  →   2 │       <%= tag.details do %>
+        │               ~~~~~~~
+      3 │         Some content without summary
+      4 │       <% end %>
+"
+`;
+
+exports[`html-details-has-summary > handles multiple details elements independently 1`] = `
+"
+\`<details>\` element must have a direct \`<summary>\` child element. (html-details-has-summary)
+
+template.html.erb:1:41
+
+  →   1 │ <details><summary>OK</summary></details><details><p>Missing summary</p></details>
+        │                                          ~~~~~~~
+"
+`;

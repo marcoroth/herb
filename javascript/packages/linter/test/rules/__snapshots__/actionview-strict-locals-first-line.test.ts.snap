@@ -1,0 +1,186 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewStrictLocalsFirstLineRule > checks a declaration even when the filename is not provided 1`] = `
+"
+Strict locals declaration must be on the first line of the template. (actionview-strict-locals-first-line)
+
+template.html.erb:2:0
+
+      1 │ 
+  →   2 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags a declaration that is not on the first line of a non-partial template 1`] = `
+"
+Strict locals declaration must be on the first line of the template. (actionview-strict-locals-first-line)
+
+show.html.erb:2:2
+
+      1 │ <div class="card">
+  →   2 │   <%# locals: (user:) %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags a herb:disable comment on the line after the declaration 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%# herb:disable actionview-no-unused-strict-locals %>
+      3 │
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags a layout declaration that is missing the blank line after it 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+app/views/layouts/application.html.erb:1:0
+
+  →   1 │ <%# locals: (**) %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │ <html><body><%= yield %></body></html>
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags a text-only body after a trailing herb:disable comment 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>Hello
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags a text-only body without a blank line before it 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ Hello
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags a trailing herb:disable comment without a blank line before content 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <div>Content</div>
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags content after a trailing herb:disable comment 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %> <div>Content</div>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags other content on the line of the declaration 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %> <%# Some helper comment %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <div>Content</div>
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags strict locals after a leading blank line 1`] = `
+"
+Strict locals declaration must be on the first line of the template. (actionview-strict-locals-first-line)
+
+_partial.html.erb:2:0
+
+      1 │ 
+  →   2 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags strict locals after other content 1`] = `
+"
+Strict locals declaration must be on the first line of the template. (actionview-strict-locals-first-line)
+
+_partial.html.erb:2:0
+
+      1 │ <%# This is a comment %>
+  →   2 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags strict locals inside an HTML element 1`] = `
+"
+Strict locals declaration must be on the first line of the template. (actionview-strict-locals-first-line)
+
+_partial.html.erb:2:2
+
+      1 │ <div>
+  →   2 │   <%# locals: (user:) %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~
+      3 │   <%= user.name %>
+      4 │ </div>
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags strict locals not on the first line 1`] = `
+"
+Strict locals declaration must be on the first line of the template. (actionview-strict-locals-first-line)
+
+_card.html.erb:2:2
+
+      1 │ <div class="card">
+  →   2 │   <%# locals: (user:) %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~
+      3 │   <%= user.name %>
+      4 │ </div>
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags strict locals on line 1 without a blank line before an ERB tag 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (message:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= message %>
+"
+`;
+
+exports[`ActionViewStrictLocalsFirstLineRule > flags strict locals on line 1 without a blank line before content 1`] = `
+"
+Add a blank line after the strict locals declaration. (actionview-strict-locals-first-line)
+
+_partial.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <div><%= user.name %></div>
+"
+`;

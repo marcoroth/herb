@@ -1,0 +1,372 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-current-attributes-in-partials > falls back to generic advice for a predicate attribute 1`] = `
+"
+Avoid reading \`Alchemy::Current.preview_page?\` in partials. Pass the value in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_menu.html.erb:1:10
+
+  →   1 │ <% cache [Alchemy::Current.preview_page?] do %>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <p>Menu</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags Current in partials with a nested path 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+app/views/users/_card.html.erb:1:4
+
+  →   1 │ <%= Current.user.name %>
+        │     ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags Current inside a case statement 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_role.html.erb:1:8
+
+  →   1 │ <% case Current.user.role %>
+        │         ~~~~~~~~~~~~
+      2 │ <% when "admin" %>
+      3 │   <p>Admin</p>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags Current inside a loop body 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_posts.html.erb:2:23
+
+      1 │ <% posts.each do |post| %>
+  →   2 │   <% if post.author == Current.user %>
+        │                        ~~~~~~~~~~~~
+      3 │     <p>Yours</p>
+      4 │   <% end %>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags a Current attribute inside an attribute value 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:23
+
+  →   1 │ <div data-user-id="<%= Current.user.id %>"></div>
+        │                        ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags a Current attribute passed as an argument 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:27
+
+  →   1 │ <%= render "avatar", user: Current.user %>
+        │                            ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags a Current class inside an engine namespace 1`] = `
+"
+Avoid reading \`Alchemy::Current.language\` in partials. Pass \`language\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_greeting.html.erb:1:6
+
+  →   1 │ <% if Alchemy::Current.language.code == "de" %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <p>Hallo</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags a Current class nested more than one namespace deep 1`] = `
+"
+Avoid reading \`MissionControl::Jobs::Current.application\` in partials. Pass \`application\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_applications.html.erb:1:4
+
+  →   1 │ <%= MissionControl::Jobs::Current.application.name %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags a bare Current reference 1`] = `
+"
+Avoid referencing \`Current\` in partials. Pass the values the partial needs in as locals, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:31
+
+  →   1 │ <%= render "session", current: Current %>
+        │                                ~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags a strict locals default after multibyte characters 1`] = `
+"
+Avoid defaulting \`account\` to \`Alchemy::Current.site\` in partials. Make \`account\` a required local and pass it from the caller, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:37
+
+  →   1 │ <%# locals: (title: "Café", account: Alchemy::Current.site&.account) %>
+        │                                      ~~~~~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <h1><%= title %> <%= account.name %></h1>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags a strict locals default that reads Current 1`] = `
+"
+Avoid defaulting \`user\` to \`Current.user\` in partials. Make \`user\` a required local and pass it from the caller, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:19
+
+  →   1 │ <%# locals: (user: Current.user) %>
+        │                    ~~~~~~~~~~~~
+      2 │ 
+      3 │ <%= user.name %>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags an index and-assignment on Current 1`] = `
+"
+Avoid assigning \`Current[:user]\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current[:user] &&= user %>
+        │    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags an index assignment on Current 1`] = `
+"
+Avoid assigning \`Current[:user]\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current[:user] = user %>
+        │    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags an index operator assignment on Current 1`] = `
+"
+Avoid assigning \`Current[:count]\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current[:count] += 1 %>
+        │    ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags an index or-assignment on Current 1`] = `
+"
+Avoid assigning \`Current[:user]\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current[:user] ||= user %>
+        │    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags an index target in a multiple assignment on Current 1`] = `
+"
+Avoid assigning \`Current[:user]\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current[:user], account = users.first, accounts.first %>
+        │    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags assigning a Current attribute 1`] = `
+"
+Avoid assigning \`Current.user\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current.user = user %>
+        │    ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags assigning a Current attribute in a multiple assignment 1`] = `
+"
+Avoid assigning \`Current.user\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current.user, account = users.first, accounts.first %>
+        │    ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags assigning a Current attribute with a non-ASCII name 1`] = `
+"
+Avoid assigning \`Current.café\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current.café = cafe %>
+        │    ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags conditionally assigning a Current attribute 1`] = `
+"
+Avoid assigning \`Current.user\` in partials. Set request-wide state in the controller, since a partial that changes \`Current\` affects every template rendered after it. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:3
+
+  →   1 │ <% Current.user ||= user %>
+        │    ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags each Current reference 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:4
+
+  →   1 │ <%= Current.user.name %>
+        │     ~~~~~~~~~~~~
+      2 │ <%= Current.account.name %>
+
+Avoid reading \`Current.account\` in partials. Pass \`account\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:2:4
+
+      1 │ <%= Current.user.name %>
+  →   2 │ <%= Current.account.name %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags reading a Current attribute in a silent tag 1`] = `
+"
+Avoid reading \`Current.account\` in partials. Pass \`account\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_banner.html.erb:1:6
+
+  →   1 │ <% if Current.account.admin? %>
+        │       ~~~~~~~~~~~~~~~
+      2 │   <p>Admin</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags reading a Current attribute in an output tag 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_user.html.erb:2:6
+
+      1 │ <div>
+  →   2 │   <%= Current.user.name %>
+        │       ~~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags safe navigation on a Current attribute 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:4
+
+  →   1 │ <%= Current.user&.name %>
+        │     ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > flags the top-level constant path 1`] = `
+"
+Avoid reading \`::Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:4
+
+  →   1 │ <%= ::Current.user.name %>
+        │     ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > gives generic advice when the attribute is a Ruby keyword 1`] = `
+"
+Avoid reading \`Current.class\` in partials. Pass the value in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:4
+
+  →   1 │ <%= Current.class %>
+        │     ~~~~~~~~~~~~~
+      2 │ <%= Current.end %>
+      3 │ <%= Current.__FILE__ %>
+
+Avoid reading \`Current.end\` in partials. Pass the value in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:2:4
+
+      1 │ <%= Current.class %>
+  →   2 │ <%= Current.end %>
+        │     ~~~~~~~~~~~
+      3 │ <%= Current.__FILE__ %>
+
+Avoid reading \`Current.__FILE__\` in partials. Pass the value in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:3:4
+
+      1 │ <%= Current.class %>
+      2 │ <%= Current.end %>
+  →   3 │ <%= Current.__FILE__ %>
+        │     ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > locates a strict locals default after a supplementary character 1`] = `
+"
+Avoid defaulting \`user\` to \`Current.user\` in partials. Make \`user\` a required local and pass it from the caller, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:32
+
+  →   1 │ <%# locals: (title: "😀", user: Current.user) %>
+        │                                 ~~~~~~~~~~~~
+      2 │ 
+      3 │ <h1><%= title %> <%= user.name %></h1>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > treats a comparison as a read 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:6
+
+  →   1 │ <% if Current.user == user %>
+        │       ~~~~~~~~~~~~
+      2 │   <p>You</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-current-attributes-in-partials > treats an inequality comparison as a read 1`] = `
+"
+Avoid reading \`Current.user\` in partials. Pass \`user\` in as a local instead, since \`Current\` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast. (actionview-no-current-attributes-in-partials)
+
+_header.html.erb:1:6
+
+  →   1 │ <% if Current.user != user %>
+        │       ~~~~~~~~~~~~
+      2 │   <p>Someone else</p>
+      3 │ <% end %>
+"
+`;

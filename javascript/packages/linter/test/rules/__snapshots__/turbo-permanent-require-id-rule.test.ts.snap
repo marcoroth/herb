@@ -1,0 +1,131 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`turbo-permanent-require-id > ActionView tag helpers > fails for a nil id, which ActionView omits entirely 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:29
+
+  →   1 │ <%= tag.div id: nil, data: { turbo_permanent: true } %>
+        │                              ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > ActionView tag helpers > fails for an interpolated nil \`turbo_permanent\`, which renders an empty attribute 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:20
+
+  →   1 │ <%= tag.div data: { turbo_permanent: "#{nil}" } %>
+        │                     ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > ActionView tag helpers > fails for an interpolated nil dasherized string key, which renders an empty attribute 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:13
+
+  →   1 │ <%= tag.div "data-turbo-permanent": "#{nil}" %>
+        │              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > ActionView tag helpers > fails for content_tag with data-turbo-permanent and no id 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:40
+
+  →   1 │ <%= content_tag :div, "1 item", data: { turbo_permanent: true } %>
+        │                                         ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > ActionView tag helpers > fails for tag.div with data-turbo-permanent and no id 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:20
+
+  →   1 │ <%= tag.div data: { turbo_permanent: true } %>
+        │                     ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > ActionView tag helpers > fails for the block form with data-turbo-permanent and no id 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:20
+
+  →   1 │ <%= tag.div(data: { turbo_permanent: true }) do %>1 item<% end %>
+        │                     ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > ActionView tag helpers > fails when a nil \`turbo_permanent\` comes before a dasherized string key set to \`true\` 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:45
+
+  →   1 │ <%= tag.div data: { turbo_permanent: nil }, "data-turbo-permanent": true %>
+        │                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > fails for element with data-turbo-permanent but no id 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-turbo-permanent>Flash</div>
+        │      ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > fails for element with other data attributes but no id 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:19
+
+  →   1 │ <div class="flash" data-turbo-permanent data-controller="flash">Flash</div>
+        │                    ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > fails for multiple elements with data-turbo-permanent but no id 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:5
+
+  →   1 │ <div data-turbo-permanent>Flash</div>
+        │      ~~~~~~~~~~~~~~~~~~~~
+      2 │ <span data-turbo-permanent>Notice</span>
+
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:2:6
+
+      1 │ <div data-turbo-permanent>Flash</div>
+  →   2 │ <span data-turbo-permanent>Notice</span>
+        │       ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-require-id > fails for self-closing element with data-turbo-permanent but no id 1`] = `
+"
+Elements with \`data-turbo-permanent\` must have an \`id\` attribute. Without an \`id\`, Turbo can't track the element across page changes and the permanent behavior won't work as expected. (turbo-permanent-require-id)
+
+template.html.erb:1:7
+
+  →   1 │ <input data-turbo-permanent>
+        │        ~~~~~~~~~~~~~~~~~~~~
+"
+`;

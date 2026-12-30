@@ -4,20 +4,18 @@ import { BrowserScopedStyleNoUnusedSelectorRule } from "../../src/browser/rules/
 import { createBrowserRuleTest } from "./support/browser-rule-test.js"
 import { dom } from "./support/dom.js"
 
-const { expectNoOffenses, expectInfo, assertOffenses } = createBrowserRuleTest(BrowserScopedStyleNoUnusedSelectorRule as any)
-
-const unused = (selector: string) => `Selector \`${selector}\` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.`
+const { assertNoOffenses, expectOffense, assertOffenses } = createBrowserRuleTest(BrowserScopedStyleNoUnusedSelectorRule as any)
 
 describe("browser-scoped-style-no-unused-selector", () => {
   test("says nothing about a selector the page actually uses", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <style scoped>.card { color: red }</style>
       <div class="card">used</div>
     `)
   })
 
   test("reports a selector that matches nothing on the rendered page", () => {
-    expectInfo(unused(".gone"))
+    expectOffense("Selector `.gone` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
 
     assertOffenses(`
       <style scoped>.gone { color: red }</style>
@@ -26,7 +24,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("judges each selector on its own", () => {
-    expectInfo(unused(".dead"))
+    expectOffense("Selector `.dead` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
 
     assertOffenses(`
       <style scoped>
@@ -40,7 +38,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("looks inside a media query", () => {
-    expectInfo(unused(".nested-dead"))
+    expectOffense("Selector `.nested-dead` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
 
     assertOffenses(`
       <style scoped>
@@ -52,7 +50,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("says nothing about a selector gated on interaction state", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <style scoped>
         .card:hover img { opacity: 0.8 }
         .row:focus-within .play { display: inline }
@@ -65,7 +63,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("still reports a hover selector whose markup is gone", () => {
-    expectInfo(unused(".vanished:hover img"))
+    expectOffense("Selector `.vanished:hover img` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
 
     assertOffenses(`
       <style scoped>.vanished:hover img { opacity: 0.8 }</style>
@@ -74,7 +72,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("checks a pseudo-element selector on its originating element", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <style scoped>
         .sheet::before { content: "" }
         .field::placeholder { color: gray }
@@ -87,7 +85,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("still reports a pseudo-element whose originating element is gone", () => {
-    expectInfo(unused(".vanished::before"))
+    expectOffense("Selector `.vanished::before` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
 
     assertOffenses(`
       <style scoped>.vanished::before { content: "" }</style>
@@ -96,7 +94,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("says nothing about a selector that matches the element it is scoped to", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <div class="card">
         <style scoped>.card { color: red }</style>
       </div>
@@ -104,7 +102,7 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("never sees a selector the browser could not parse", () => {
-    expectInfo(unused(".gone"))
+    expectOffense("Selector `.gone` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
 
     assertOffenses(`
       <style scoped>
@@ -115,11 +113,11 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("ignores a style element that is not scoped", () => {
-    expectNoOffenses(`<style>.gone { color: red }</style>`)
+    assertNoOffenses(`<style>.gone { color: red }</style>`)
   })
 
   test("finds a scoped block on a page the engine compiled, where `scoped` is already gone", () => {
-    expectInfo(unused(".dead[data-herb-scope-2940ba8a]"))
+    expectOffense("Selector `.dead[data-herb-scope-2940ba8a]` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
 
     assertOffenses(`
       <style data-herb-style-scoped="data-herb-scope-2940ba8a">
@@ -131,13 +129,13 @@ describe("browser-scoped-style-no-unused-selector", () => {
   })
 
   test("says nothing about a plain style element the engine never scoped", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <style>.gone { color: red }</style>
     `)
   })
 
   test("reads a selector the browser normalised, not the one that was written", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <style scoped>DIV.Card { color: red }</style>
       <div class="Card"></div>
     `)
@@ -200,7 +198,7 @@ describe("matching against parked markup", () => {
     )
 
     expect(offenses).toHaveLength(1)
-    expect(offenses[0].message).toBe(unused(".wave.is-on"))
+    expect(offenses[0].message).toBe("Selector `.wave.is-on` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
   })
 
   test("still reports a selector no parked markup answers for", () => {
@@ -210,7 +208,7 @@ describe("matching against parked markup", () => {
     )
 
     expect(offenses).toHaveLength(1)
-    expect(offenses[0].message).toBe(unused(".vanished"))
+    expect(offenses[0].message).toBe("Selector `.vanished` matches nothing on the rendered page. Remove it, or check whether the markup it was written for still exists.")
   })
 })
 

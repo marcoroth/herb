@@ -1,0 +1,125 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-avoid-both-disabled-and-aria-disabled > fails for button with both disabled and aria-disabled 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:17
+
+  →   1 │ <button disabled aria-disabled="true">Click me</button>
+        │                  ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > fails for fieldset with both attributes 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:19
+
+  →   1 │ <fieldset disabled aria-disabled="true"><input type="text"></fieldset>
+        │                    ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > fails for input with both attributes 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:28
+
+  →   1 │ <input type="text" disabled aria-disabled="false">
+        │                             ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > fails for optgroup with both attributes 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:19
+
+  →   1 │ <optgroup disabled aria-disabled="true" label="Test"><option>Test</option></optgroup>
+        │                    ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > fails for option with both attributes 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:17
+
+  →   1 │ <option disabled aria-disabled="true">Test option</option>
+        │                  ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > fails for select with both attributes 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:17
+
+  →   1 │ <select disabled aria-disabled="true"><option>Test</option></select>
+        │                  ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > fails for textarea with both attributes 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:19
+
+  →   1 │ <textarea disabled aria-disabled="true"></textarea>
+        │                    ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > handles boolean disabled attribute 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:28
+
+  →   1 │ <button disabled="disabled" aria-disabled="true">Boolean disabled</button>
+        │                             ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > handles mixed case attribute names 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:1:17
+
+  →   1 │ <button DISABLED ARIA-DISABLED="true">Mixed case</button>
+        │                  ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-avoid-both-disabled-and-aria-disabled > handles multiple form elements 1`] = `
+"
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:3:34
+
+      1 │ 
+      2 │       <button disabled>OK</button>
+  →   3 │       <input type="text" disabled aria-disabled="true">
+        │                                   ~~~~~~~~~~~~~
+      4 │       <select aria-disabled="true"><option>Test</option></select>
+      5 │       <textarea disabled aria-disabled="false"></textarea>
+
+aria-disabled may be used in place of native HTML disabled to allow tab-focus on an otherwise ignored element. Setting both attributes is contradictory and confusing. Choose either disabled or aria-disabled, not both. (html-avoid-both-disabled-and-aria-disabled)
+
+template.html.erb:5:25
+
+      3 │       <input type="text" disabled aria-disabled="true">
+      4 │       <select aria-disabled="true"><option>Test</option></select>
+  →   5 │       <textarea disabled aria-disabled="false"></textarea>
+        │                          ~~~~~~~~~~~~~
+      6 │
+"
+`;

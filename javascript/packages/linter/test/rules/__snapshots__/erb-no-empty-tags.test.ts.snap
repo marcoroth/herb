@@ -1,0 +1,121 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoEmptyTagsRule > should handle empty ERB comment 1`] = `
+"
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%# %>
+        │ ~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyTagsRule > should handle empty ERB tag in attribute value 1`] = `
+"
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="<%= %>"></div>
+        │             ~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyTagsRule > should handle empty ERB tag in open tag 1`] = `
+"
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= %>></div>
+        │      ~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyTagsRule > should handle mixed valid and invalid ERB tags 1`] = `
+"
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:3:2
+
+      1 │ <div>
+      2 │   <%= user.name %>
+  →   3 │   <% %>
+        │   ~~~~~
+      4 │   <% if condition %>
+      5 │   <%= %>
+
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:5:2
+
+      3 │   <% %>
+      4 │   <% if condition %>
+  →   5 │   <%= %>
+        │   ~~~~~~
+      6 │   <% end %>
+      7 │ </div>
+"
+`;
+
+exports[`ERBNoEmptyTagsRule > should report errors for completely empty ERB tags 1`] = `
+"
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:2:2
+
+      1 │ <h1>
+  →   2 │   <% %>
+        │   ~~~~~
+      3 │   <%= %>
+      4 │ </h1>
+
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:3:2
+
+      1 │ <h1>
+      2 │   <% %>
+  →   3 │   <%= %>
+        │   ~~~~~~
+      4 │ </h1>
+"
+`;
+
+exports[`ERBNoEmptyTagsRule > should report errors for whitespace-only ERB tags 1`] = `
+"
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:2:2
+
+      1 │ <h1>
+  →   2 │   <%   %>
+        │   ~~~~~~~
+      3 │   <%=    %>
+      4 │   <%
+
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:3:2
+
+      1 │ <h1>
+      2 │   <%   %>
+  →   3 │   <%=    %>
+        │   ~~~~~~~~~
+      4 │   <%
+      5 │   %>
+
+ERB tag should not be empty. Remove empty ERB tags or add content. (erb-no-empty-tags)
+
+template.html.erb:4:2
+
+      2 │   <%   %>
+      3 │   <%=    %>
+  →   4 │   <%
+        │   ~~
+  →   5 │   %>
+        │   ~~
+      6 │ </h1>
+"
+`;

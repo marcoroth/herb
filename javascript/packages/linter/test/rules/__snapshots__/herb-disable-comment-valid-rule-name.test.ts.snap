@@ -1,0 +1,86 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbDisableCommentValidRuleNameRule > correctly locates rule name 'disable' after 'herb:disable' 1`] = `
+"
+Unknown rule \`disable\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable disable %>
+        │                                  ~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentValidRuleNameRule > correctly locates rule name 'herb' after 'herb:disable' 1`] = `
+"
+Unknown rule \`herb\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable herb %>
+        │                                  ~~~~
+"
+`;
+
+exports[`HerbDisableCommentValidRuleNameRule > handles multiple herb:disable comments 1`] = `
+"
+Unknown rule \`unknown-rule\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable unknown-rule %>
+        │                                  ~~~~~~~~~~~~
+      2 │ <span>test</span> <%# herb:disable herb-disable-comment-valid-rule-name %>
+"
+`;
+
+exports[`HerbDisableCommentValidRuleNameRule > handles multiple herb:disable on same line 1`] = `
+"
+Unknown rule \`invalid\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:17
+
+  →   1 │ <%# herb:disable invalid %> <%# herb:disable all %>
+        │                  ~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentValidRuleNameRule > provides suggestion for typo in rule name 1`] = `
+"
+Unknown rule \`herb-disable-comment-valid-rule-nam\`. Did you mean \`herb-disable-comment-valid-rule-name\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable herb-disable-comment-valid-rule-nam %>
+        │                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentValidRuleNameRule > warns on multiple unknown rule names 1`] = `
+"
+Unknown rule \`unknown-rule-1\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable unknown-rule-1, unknown-rule-2 %>
+        │                                  ~~~~~~~~~~~~~~
+
+Unknown rule \`unknown-rule-2\`. Did you mean \`all\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:49
+
+  →   1 │ <div>test</div> <%# herb:disable unknown-rule-1, unknown-rule-2 %>
+        │                                                  ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentValidRuleNameRule > warns on unknown single rule name 1`] = `
+"
+Unknown rule \`this-rule-doesnt-exist\`. Did you mean \`erb-comment-syntax\`? (herb-disable-comment-valid-rule-name)
+
+template.html.erb:1:33
+
+  →   1 │ <div>test</div> <%# herb:disable this-rule-doesnt-exist %>
+        │                                  ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

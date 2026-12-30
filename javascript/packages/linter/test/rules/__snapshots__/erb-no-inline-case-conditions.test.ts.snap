@@ -1,0 +1,57 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoInlineCaseConditionsRule > case/in > invalid case/in on newline in same tag 1`] = `
+"
+A \`case\` statement and its first \`in\` condition share an ERB tag. Use separate ERB tags for \`case\` and its conditions (e.g., \`<% case x %>\` followed by \`<% in y %>\`). (erb-no-inline-case-conditions)
+
+template.html.erb:1:0
+
+  →   1 │ <% case value
+        │ ~~~~~~~~~~~~~
+  →   2 │    in 1 %>
+        │    ~~~~~~~
+      3 │   One
+      4 │ <% in 2 %>
+"
+`;
+
+exports[`ERBNoInlineCaseConditionsRule > case/when > invalid case/when on newline in same tag 1`] = `
+"
+A \`case\` statement and its first \`when\` condition share an ERB tag. Use separate ERB tags for \`case\` and its conditions (e.g., \`<% case x %>\` followed by \`<% when y %>\`). (erb-no-inline-case-conditions)
+
+template.html.erb:1:0
+
+  →   1 │ <% case variable
+        │ ~~~~~~~~~~~~~~~~
+  →   2 │    when "a" %>
+        │    ~~~~~~~~~~~
+      3 │   A
+      4 │ <% when "b" %>
+"
+`;
+
+exports[`ERBNoInlineCaseConditionsRule > case/when > invalid inline case/when 1`] = `
+"
+A \`case\` statement and its first \`when\` condition share an ERB tag. Use separate ERB tags for \`case\` and its conditions (e.g., \`<% case x %>\` followed by \`<% when y %>\`). (erb-no-inline-case-conditions)
+
+template.html.erb:1:0
+
+  →   1 │ <% case variable when "a" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   A
+      3 │ <% when "b" %>
+"
+`;
+
+exports[`ERBNoInlineCaseConditionsRule > escaped ERB tags > reports inline case conditions in escaped tag 1`] = `
+"
+A \`case\` statement and its first \`when\` condition share an ERB tag. Use separate ERB tags for \`case\` and its conditions (e.g., \`<% case x %>\` followed by \`<% when y %>\`). (erb-no-inline-case-conditions)
+
+template.html.erb:1:0
+
+  →   1 │ <%% case value when 1 %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   One
+      3 │ <%% end %>
+"
+`;

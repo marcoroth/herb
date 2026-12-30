@@ -5,12 +5,12 @@ import { describe, test } from "vitest"
 import { ERBNoThenInControlFlowRule } from "../../src/rules/erb-no-then-in-control-flow.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ERBNoThenInControlFlowRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoThenInControlFlowRule)
 
 describe("ERBNoThenInControlFlowRule", () => {
   describe("if", () => {
     test("valid if without then", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if condition %>
           yes
         <% end %>
@@ -18,7 +18,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("invalid if with then", () => {
-      expectWarning("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% if condition then %>
@@ -30,7 +30,7 @@ describe("ERBNoThenInControlFlowRule", () => {
 
   describe("elsif", () => {
     test("valid elsif without then", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if condition %>
           yes
         <% elsif other_condition %>
@@ -40,7 +40,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("invalid elsif with then", () => {
-      expectWarning("Avoid using `then` in `elsif` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `elsif` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% if condition %>
@@ -54,7 +54,7 @@ describe("ERBNoThenInControlFlowRule", () => {
 
   describe("unless", () => {
     test("valid unless without then", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% unless logged_in? %>
           please log in
         <% end %>
@@ -62,7 +62,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("invalid unless with then", () => {
-      expectWarning("Avoid using `then` in `unless` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `unless` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% unless condition then %>
@@ -74,7 +74,7 @@ describe("ERBNoThenInControlFlowRule", () => {
 
   describe("case/when", () => {
     test("valid case/when without then", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case status %>
         <% when :ok %>
           success
@@ -87,7 +87,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("invalid when with then", () => {
-      expectWarning("Avoid using `then` in `when` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `when` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% case status %>
@@ -100,7 +100,7 @@ describe("ERBNoThenInControlFlowRule", () => {
 
   describe("case/in", () => {
     test("valid case/in without then", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
         <% in Integer %>
           number
@@ -111,7 +111,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("invalid in with then", () => {
-      expectWarning("Avoid using `then` in `in` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `in` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% case value %>
@@ -124,8 +124,8 @@ describe("ERBNoThenInControlFlowRule", () => {
 
   describe("multiple offenses", () => {
     test("reports multiple then keywords", () => {
-      expectWarning("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
-      expectWarning("Avoid using `then` in `elsif` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `elsif` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% if condition then %>
@@ -137,7 +137,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("no offenses for inline case/when with then in a single ERB tag", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% header_error = case
           when header.blank? then t(".required")
           when @form.headers.count(header) > 1 then t(".duplicate")
@@ -146,8 +146,8 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("reports multiple when with then keywords", () => {
-      expectWarning("Avoid using `then` in `when` expressions inside ERB templates. Use the multiline block form instead.")
-      expectWarning("Avoid using `then` in `when` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `when` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `when` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% header_error = case %>
@@ -160,7 +160,7 @@ describe("ERBNoThenInControlFlowRule", () => {
 
   describe("ternary operators", () => {
     test("valid if with ternary in condition", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if v2 = (@smart_values[k] || {})[v.nil? ? v : v.to_s] %>
           <div class="text-muted"><%= v2 %></div>
         <% end %>
@@ -168,7 +168,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("valid unless with ternary in condition", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% unless (admin? ? user.active? : user.confirmed?) %>
           content
         <% end %>
@@ -176,7 +176,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("valid elsif with ternary in condition", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if a %>
           A
         <% elsif b ? c : d %>
@@ -186,7 +186,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("invalid if with ternary in condition and then", () => {
-      expectWarning("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% if a ? b : c then %>
@@ -196,7 +196,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("invalid elsif with ternary in condition and then", () => {
-      expectWarning("Avoid using `then` in `elsif` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `elsif` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <% if a %>
@@ -208,7 +208,7 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
 
     test("valid when with ternary containing then in a string", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
         <% when a == "then" ? 1 : 2 %>
           content
@@ -219,7 +219,7 @@ describe("ERBNoThenInControlFlowRule", () => {
 
   describe("escaped ERB tags", () => {
     test("reports then in escaped if", () => {
-      expectWarning("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
+      expectOffense("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")
 
       assertOffenses(dedent`
         <%% if condition then %>

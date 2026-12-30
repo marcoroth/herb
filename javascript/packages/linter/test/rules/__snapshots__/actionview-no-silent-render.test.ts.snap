@@ -1,0 +1,88 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewNoSilentRenderRule > invalid render instance variable with silent tag 1`] = `
+"
+Avoid using \`<% %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:1:0
+
+  →   1 │ <% render @product %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentRenderRule > invalid render partial with silent tag 1`] = `
+"
+Avoid using \`<% %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:1:0
+
+  →   1 │ <% render partial: "comment", collection: @comments %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentRenderRule > invalid render with silent tag 1`] = `
+"
+Avoid using \`<% %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:1:0
+
+  →   1 │ <% render "shared/error" %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentRenderRule > invalid render with trimming silent tag 1`] = `
+"
+Avoid using \`<%- %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:1:0
+
+  →   1 │ <%- render "shared/error" -%>
+        │ ~~~
+"
+`;
+
+exports[`ActionViewNoSilentRenderRule > mixed valid and invalid renders 1`] = `
+"
+Avoid using \`<% %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:2:0
+
+      1 │ <%= render "shared/header" %>
+  →   2 │ <% render "shared/footer" %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentRenderRule > multiple silent renders 1`] = `
+"
+Avoid using \`<% %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:1:0
+
+  →   1 │ <% render "shared/header" %>
+        │ ~~
+      2 │ <% render "shared/footer" %>
+
+Avoid using \`<% %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:2:0
+
+      1 │ <% render "shared/header" %>
+  →   2 │ <% render "shared/footer" %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentRenderRule > render with parentheses 1`] = `
+"
+Avoid using \`<% %>\` with \`render\`. Use \`<%= %>\` to ensure the rendered content is output. (actionview-no-silent-render)
+
+template.html.erb:1:0
+
+  →   1 │ <% render("shared/error") %>
+        │ ~~
+"
+`;

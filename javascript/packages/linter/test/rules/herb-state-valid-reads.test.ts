@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { HerbStateValidReadsRule } from "../../src/rules/herb-state-valid-reads.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbStateValidReadsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HerbStateValidReadsRule)
 
 describe("HerbStateValidReadsRule", () => {
   test("allows bare reads, predicates, equality and case over a state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false, attempts: 0, sort: "name") %>
       <p><%= attempts %></p>
       <% if pending? %>Sending<% else %>Sent<% end %>
@@ -20,7 +20,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows expressions that mention no state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false) %>
       <% if current_user.admin? %>Admin<% end %>
       <p><%= message.body %></p>
@@ -28,14 +28,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a state named in a tag helper's action attribute", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (count: 0) %>
       <%= tag.button "More", data: { herb_increment: "count" } %>
     `)
   })
 
   test("still flags a state read beside an action attribute", () => {
-    expectError("`count + 1` computes with the state `count`. The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`count + 1` computes with the state `count`. The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (count: 0) %>
@@ -44,7 +44,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a computed value read", () => {
-    expectError("`attempts + 1` computes with the state `attempts`. The client cannot run Ruby to keep the result current. Show the value with `<%= attempts %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`attempts + 1` computes with the state `attempts`. The client cannot run Ruby to keep the result current. Show the value with `<%= attempts %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (attempts: 0) %>
@@ -53,14 +53,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a state as an interpolated attribute's only output", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (status: "") %>
       <div class="row-<%= status %>">x</div>
     `)
   })
 
   test("flags a state mixed with other dynamics in an interpolated attribute", () => {
-    expectError("`status` reads a state inside an interpolated attribute that mixes other dynamic parts. A state write cannot supply the other values. Give the state its own attribute, or its own output outside this one.")
+    expectOffense("`status` reads a state inside an interpolated attribute that mixes other dynamic parts. A state write cannot supply the other values. Give the state its own attribute, or its own output outside this one.")
 
     assertOffenses(dedent`
       <%# herb:state (status: "") %>
@@ -69,7 +69,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows an ordered comparison on an integer state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (attempts: 0) %>
       <% if attempts > 3 %>Too many<% end %>
       <% if attempts <= 1 %>Fresh<% end %>
@@ -77,7 +77,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows comparing two states of one kind", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (counter1: 0, counter2: 5) %>
       <% if counter1 > counter2 %>Ahead<% end %>
       <% if counter1 == counter2 %>Tied<% end %>
@@ -85,7 +85,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags comparing states of different kinds", () => {
-    expectError("`sort == attempts` compares the String state `sort` with the Integer state `attempts`, so it can never match. Compare values of the same kind, or redeclare one of the two states.")
+    expectOffense("`sort == attempts` compares the String state `sort` with the Integer state `attempts`, so it can never match. Compare values of the same kind, or redeclare one of the two states.")
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name", attempts: 0) %>
@@ -94,7 +94,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags ordering non-integer states against each other", () => {
-    expectError("`sort > other` orders the String state `sort` against the String state `other`. Ordering compares numbers. Make both sides Integers, or compare them with `==` instead.")
+    expectOffense("`sort > other` orders the String state `sort` against the String state `other`. Ordering compares numbers. Make both sides Integers, or compare them with `==` instead.")
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name", other: "x") %>
@@ -103,14 +103,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a negated equality of the state's own kind", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (sort: "name") %>
       <% if sort != "date" %>Named<% end %>
     `)
   })
 
   test("flags a negated equality against another kind", () => {
-    expectError('`sort != 3` compares the String state `sort` against an Integer literal, so it always matches. Compare it against a String literal, like `sort == \"name\"`.')
+    expectOffense('`sort != 3` compares the String state `sort` against an Integer literal, so it always matches. Compare it against a String literal, like `sort == \"name\"`.')
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name") %>
@@ -119,7 +119,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags ordering a string state", () => {
-    expectError("`sort > \"a\"` orders the String state `sort`. Ordering compares numbers. Declare `sort` as an Integer, like `(sort: 0)`, or compare it with `==` instead.")
+    expectOffense("`sort > \"a\"` orders the String state `sort`. Ordering compares numbers. Declare `sort` as an Integer, like `(sort: 0)`, or compare it with `==` instead.")
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name") %>
@@ -128,7 +128,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags ordering against a non-integer literal", () => {
-    expectError("`attempts > \"a\"` orders the state `attempts` against a String literal. Ordering compares numbers. Compare \`attempts\` against an Integer literal, like \`attempts > 0\`.")
+    expectOffense("`attempts > \"a\"` orders the state `attempts` against a String literal. Ordering compares numbers. Compare \`attempts\` against an Integer literal, like \`attempts > 0\`.")
 
     assertOffenses(dedent`
       <%# herb:state (attempts: 0) %>
@@ -137,7 +137,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a computed condition", () => {
-    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+    expectOffense("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
 
     assertOffenses(dedent`
       <%# herb:state (attempts: 0) %>
@@ -146,14 +146,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a state read through unless", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false) %>
       <% unless pending %>Idle<% else %>Busy<% end %>
     `)
   })
 
   test("flags a computed unless condition", () => {
-    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+    expectOffense("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
 
     assertOffenses(dedent`
       <%# herb:state (attempts: 0) %>
@@ -162,7 +162,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows the `?` spelling on a state that can be falsy", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false, missing: nil, draft: "", shown: draft?) %>
       <% if pending? %>Sending<% end %>
       <% if missing? %>Missing<% end %>
@@ -171,7 +171,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a nil check on a state that can never be nil", () => {
-    expectError('`draft.nil?` reads the String state `draft` as a nil check. Only a Nil state can be nil, so it can never match. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it with a `nil` default.')
+    expectOffense('`draft.nil?` reads the String state `draft` as a nil check. Only a Nil state can be nil, so it can never match. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it with a `nil` default.')
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -180,7 +180,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags the same nil check written as a comparison", () => {
-    expectError('`draft != nil` reads the String state `draft` as a nil check. Only a Nil state can be nil, so it always matches. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it with a `nil` default.')
+    expectOffense('`draft != nil` reads the String state `draft` as a nil check. Only a Nil state can be nil, so it always matches. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it with a `nil` default.')
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -189,7 +189,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a nil check on the kinds that really can be nil", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (missing: nil, thing: @thing) %>
       <% if missing.nil? %>x<% end %>
       <% if thing.nil? %>y<% end %>
@@ -197,7 +197,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a bare condition on a state that can never be falsy", () => {
-    expectError('`draft` reads the String state `draft` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it as a boolean.')
+    expectOffense('`draft` reads the String state `draft` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it as a boolean.')
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -206,7 +206,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags the `?` spelling of that condition the same way", () => {
-    expectError("`attempts?` reads the Integer state `attempts` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `attempts.zero?`, `.one?` or `.positive?`, compare it to a literal, like `attempts == 0`, or declare it as a boolean.")
+    expectOffense("`attempts?` reads the Integer state `attempts` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `attempts.zero?`, `.one?` or `.positive?`, compare it to a literal, like `attempts == 0`, or declare it as a boolean.")
 
     assertOffenses(dedent`
       <%# herb:state (attempts: 0) %>
@@ -215,7 +215,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags an `unless` on a state that can never be falsy", () => {
-    expectError("`unless tab` reads the Symbol state `tab` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always false. Ask `tab.empty?`, compare it to a literal, like `tab == :first`, or declare it as a boolean.")
+    expectOffense("`unless tab` reads the Symbol state `tab` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always false. Ask `tab.empty?`, compare it to a literal, like `tab == :first`, or declare it as a boolean.")
 
     assertOffenses(dedent`
       <%# herb:state (tab: :first) %>
@@ -224,7 +224,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a comparison against a non-literal", () => {
-    expectError('`sort == params[:sort]` compares the state `sort` against `params[:sort]`, which is not a literal. The client resolves a comparison by looking the state up, so it has no value for the other side. Compare `sort` to a literal, like `sort == "name"`, or declare a state for `params[:sort]` and set it from app code.')
+    expectOffense('`sort == params[:sort]` compares the state `sort` against `params[:sort]`, which is not a literal. The client resolves a comparison by looking the state up, so it has no value for the other side. Compare `sort` to a literal, like `sort == "name"`, or declare a state for `params[:sort]` and set it from app code.')
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name") %>
@@ -233,7 +233,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a comparison against a literal of another type", () => {
-    expectError("`sort == 3` compares the String state `sort` against an Integer literal, so it can never match. Compare it against a String literal, like `sort == \"name\"`.")
+    expectOffense("`sort == 3` compares the String state `sort` against an Integer literal, so it can never match. Compare it against a String literal, like `sort == \"name\"`.")
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name") %>
@@ -242,14 +242,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a comparison against nil on a state that can hold one", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (error: nil, sort: "name") %>
       <% if error == nil %>Unset<% end %>
     `)
   })
 
   test("flags a symbol state compared against a string", () => {
-    expectError("`tab == \"profile\"` compares the Symbol state `tab` against a String literal, so it can never match. Compare it against a Symbol literal, like `tab == :profile`.")
+    expectOffense("`tab == \"profile\"` compares the Symbol state `tab` against a String literal, so it can never match. Compare it against a Symbol literal, like `tab == :profile`.")
 
     assertOffenses(dedent`
       <%# herb:state (tab: :profile) %>
@@ -258,7 +258,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a stateless arm inside a state-driven conditional", () => {
-    expectError("`current_user.admin?` sits in a state-driven conditional but reads no state. The client resolves every arm, so an arm it cannot answer would never be chosen. Read a state in this arm, or move this branch into its own conditional.")
+    expectOffense("`current_user.admin?` sits in a state-driven conditional but reads no state. The client resolves every arm, so an arm it cannot answer would never be chosen. Read a state in this arm, or move this branch into its own conditional.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false) %>
@@ -267,28 +267,28 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a server conditional whose first arm reads no state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false) %>
       <% if current_user.admin? %>Admin<% else %>Member<% end %>
     `)
   })
 
   test("allows a server conditional with a state arm between server arms", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false) %>
       <% if current_user.admin? %>Admin<% elsif pending? %>Sending<% elsif current_user.guest? %>Guest<% end %>
     `)
   })
 
   test("allows a computed arm after a first arm that reads no state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (attempts: 0) %>
       <% if current_user.admin? %>Admin<% elsif attempts * 2 > 3 %>Retrying<% end %>
     `)
   })
 
   test("flags a computed elsif condition once", () => {
-    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+    expectOffense("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false, attempts: 0) %>
@@ -297,7 +297,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags an elsif condition that is always true once", () => {
-    expectError("`attempts?` reads the Integer state `attempts` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `attempts.zero?`, `.one?` or `.positive?`, compare it to a literal, like `attempts == 0`, or declare it as a boolean.")
+    expectOffense("`attempts?` reads the Integer state `attempts` as a presence. Only `nil` and `false` are falsy in Ruby, so the condition is always true. Ask `attempts.zero?`, `.one?` or `.positive?`, compare it to a literal, like `attempts == 0`, or declare it as a boolean.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false, attempts: 0) %>
@@ -306,7 +306,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("checks a conditional nested inside an elsif body", () => {
-    expectError("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
+    expectOffense("`attempts * 2 > 3` computes with the state `attempts`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `attempts` bare, like `<% if attempts %>`, or compare it to a literal, like `attempts == 0`.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false, failed: false, attempts: 0) %>
@@ -315,7 +315,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows combos of state conditions", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false, failed: false, counter1: 0, counter2: 5) %>
       <% if counter1 > 0 && counter2 < 10 %>In range<% else %>Out<% end %>
       <% if pending? || failed? %>Busy<% else %>Idle<% end %>
@@ -326,7 +326,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a combo mixing a state with server code", () => {
-    expectError("`current_user.admin?` is server Ruby inside a condition that also reads the state `pending`. The client resolves each side of `&&` itself and has no value for this one. Move `current_user.admin?` into its own conditional around this one, or declare a state for it and set it from app code.")
+    expectOffense("`current_user.admin?` is server Ruby inside a condition that also reads the state `pending`. The client resolves each side of `&&` itself and has no value for this one. Move `current_user.admin?` into its own conditional around this one, or declare a state for it and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false) %>
@@ -335,7 +335,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags the invalid condition inside a combo once", () => {
-    expectError("`attempts.empty?` reads the Integer state `attempts` with `empty?`. Only a String or a Symbol state can be read with `empty?`. Compare `attempts` to a literal instead, or declare it as a String state.")
+    expectOffense("`attempts.empty?` reads the Integer state `attempts` with `empty?`. Only a String or a Symbol state can be read with `empty?`. Compare `attempts` to a literal instead, or declare it as a String state.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false, attempts: 0) %>
@@ -344,14 +344,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a combo of server conditions", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false) %>
       <% if signed_in? && current_user.admin? %>Admin<% end %>
     `)
   })
 
   test("infers a derived state's kind for its reads", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false, failed: false, attempts: 0, busy: pending || failed, total: attempts) %>
       <% if busy? %>Busy<% end %>
       <% if total > 3 %>Many<% end %>
@@ -359,7 +359,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a comparison against a derived state's inferred kind", () => {
-    expectError("`busy == 3` compares the Boolean state `busy` against an Integer literal, so it can never match. Compare it against a Boolean literal.")
+    expectOffense("`busy == 3` compares the Boolean state `busy` against an Integer literal, so it can never match. Compare it against a Boolean literal.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false, failed: false, busy: pending || failed) %>
@@ -368,7 +368,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows tag helper attributes that read a state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "", agreed: false, pending: false, sort: "name") %>
       <%= tag.input value: draft %>
       <%= tag.input type: "checkbox", checked: agreed %>
@@ -378,7 +378,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a computed tag helper attribute", () => {
-    expectError("`draft.upcase` computes with the state `draft`. The client cannot run Ruby to keep the result current. Show the value with `<%= draft %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`draft.upcase` computes with the state `draft`. The client cannot run Ruby to keep the result current. Show the value with `<%= draft %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -387,7 +387,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a case that does not switch on a bare state read", () => {
-    expectError("`case sort.downcase` switches on something other than a bare state read. The client resolves a `case` by looking the state up. Switch on the state itself, like `case sort`.")
+    expectOffense("`case sort.downcase` switches on something other than a bare state read. The client resolves a `case` by looking the state up. Switch on the state itself, like `case sort`.")
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name") %>
@@ -398,7 +398,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a when comparand that is not a literal", () => {
-    expectError('`when other_sort` on the state `sort` has a comparand that is not a literal. The client resolves a `when` by lookup. List literals instead, like `when "name"`.')
+    expectOffense('`when other_sort` on the state `sort` has a comparand that is not a literal. The client resolves a `when` by lookup. List literals instead, like `when "name"`.')
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name") %>
@@ -409,7 +409,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a when comparand of another type", () => {
-    expectError("`when 3` compares the String state `sort` against a literal of another type, so it can never match. Use a String literal in every arm, like `when \"name\"`.")
+    expectOffense("`when 3` compares the String state `sort` against a literal of another type, so it can never match. Use a String literal in every arm, like `when \"name\"`.")
 
     assertOffenses(dedent`
       <%# herb:state (sort: "name") %>
@@ -420,14 +420,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("checks nothing in a template with no declarations", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if attempts > 3 %>Too many<% end %>
       <p><%= attempts + 1 %></p>
     `)
   })
 
   test("allows state reads in a boolean attribute", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "", sending: false) %>
       <p><%= draft %></p>
       <button disabled="<%= draft == "" %>">Send</button>
@@ -437,7 +437,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a mismatched comparand in a boolean attribute", () => {
-    expectError("`draft == 3` compares the String state `draft` against an Integer literal, so it can never match. Compare it against a String literal, like `draft == \"\"`.")
+    expectOffense("`draft == 3` compares the String state `draft` against an Integer literal, so it can never match. Compare it against a String literal, like `draft == \"\"`.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -447,7 +447,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a presence read of a state that is never falsy", () => {
-    expectError('`disabled="<%= draft %>"` reads the String state `draft` as a presence. Only `nil` and `false` are falsy in Ruby, so the attribute could never turn off. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it as a boolean.')
+    expectOffense('`disabled="<%= draft %>"` reads the String state `draft` as a presence. Only `nil` and `false` are falsy in Ruby, so the attribute could never turn off. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it as a boolean.')
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -457,7 +457,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags the predicate spelling of a presence read the same way", () => {
-    expectError('`disabled="<%= draft? %>"` reads the String state `draft` as a presence. Only `nil` and `false` are falsy in Ruby, so the attribute could never turn off. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it as a boolean.')
+    expectOffense('`disabled="<%= draft? %>"` reads the String state `draft` as a presence. Only `nil` and `false` are falsy in Ruby, so the attribute could never turn off. Ask `draft.empty?`, `.blank?` or `.present?`, compare it to a literal, like `draft == ""`, or declare it as a boolean.')
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -467,7 +467,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a computed read in a boolean attribute", () => {
-    expectError('`draft.upcase` computes with the state `draft`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `draft` bare, like `<% if draft %>`, or compare it to a literal, like `draft == ""`.')
+    expectOffense('`draft.upcase` computes with the state `draft`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `draft` bare, like `<% if draft %>`, or compare it to a literal, like `draft == ""`.')
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -477,7 +477,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a predicate read in a boolean attribute", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "") %>
       <p><%= draft %></p>
       <button disabled="<%= draft.empty? %>">Send</button>
@@ -485,7 +485,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows equality in an attribute that is not boolean", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "") %>
       <p><%= draft %></p>
       <button title="<%= draft == "" %>">Send</button>
@@ -493,14 +493,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a comparison as an output", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "") %>
       <p><%= draft == "hello" %></p>
     `)
   })
 
   test("allows a negated read", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (sending: false, draft: "", count: 0, idle: !sending) %>
       <% if !sending %>a<% end %>
       <% if !sending? %>b<% end %>
@@ -516,7 +516,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a negated combination", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (sending: false, draft: "", count: 0) %>
       <% if !(sending && draft == "hi") %>a<% end %>
       <% if !(sending || draft == "hi") %>b<% end %>
@@ -525,7 +525,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a predicate combined with a comparison", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (sending: false, draft: "", count: 0) %>
       <% if sending? && draft == "hello" %>a<% end %>
       <% if sending? || draft.blank? %>b<% end %>
@@ -537,14 +537,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a default derived from a predicate combined with a comparison", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (sending: false, draft: "", ready: sending? && draft == "hello") %>
       <% if ready %>Ready<% end %>
     `)
   })
 
   test("allows to_s on a state of any kind", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: 3, filter: "all", open: false, note: nil, tab: :first, text: draft.to_s) %>
       <% if draft.to_s == filter %>a<% end %>
       <% if filter == draft.to_s %>b<% end %>
@@ -557,7 +557,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a transform compared against another state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "", count: 0) %>
       <% if draft.length > count %>a<% end %>
       <% if count < draft.length %>b<% end %>
@@ -565,7 +565,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a transform on both sides of a comparison", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "", other: "", longer: draft.length > other.length) %>
       <% if draft.length > other.length %>a<% end %>
       <% if draft.to_s == other.to_s %>b<% end %>
@@ -576,7 +576,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags two transformed sides whose kinds disagree", () => {
-    expectError("`draft.length > other.to_s` orders the length of the state `draft` against the to_s of the state `other`. Ordering compares numbers. Make both sides Integers, or compare them with `==` instead.")
+    expectOffense("`draft.length > other.to_s` orders the length of the state `draft` against the to_s of the state `other`. Ordering compares numbers. Make both sides Integers, or compare them with `==` instead.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "", other: "") %>
@@ -585,7 +585,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a transform compared against a state of another kind", () => {
-    expectError("`draft.length > filter` compares the length of the state `draft` with the String state `filter`, so it can never match. Compare values of the same kind, or redeclare one of the two states.")
+    expectOffense("`draft.length > filter` compares the length of the state `draft` with the String state `filter`, so it can never match. Compare values of the same kind, or redeclare one of the two states.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "", filter: "all") %>
@@ -594,7 +594,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows length and size compared against an Integer", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "", tab: :first, count: 0, width: draft.length) %>
       <% if draft.length > 3 %>a<% end %>
       <% if draft.size == 0 %>b<% end %>
@@ -608,7 +608,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags length on a state that is not a String or a Symbol", () => {
-    expectError("`count.length` reads the Integer state `count` with `length`. Only a String or a Symbol state can be read with `length`. Compare `count` itself instead, like `count == 0`.")
+    expectOffense("`count.length` reads the Integer state `count` with `length`. Only a String or a Symbol state can be read with `length`. Compare `count` itself instead, like `count == 0`.")
 
     assertOffenses(dedent`
       <%# herb:state (count: 0) %>
@@ -617,7 +617,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a length compared against a literal of another type", () => {
-    expectError('`draft.length == "x"` compares the length of the state `draft` against a String literal, so it can never match. Compare it against an Integer literal instead.')
+    expectOffense('`draft.length == "x"` compares the length of the state `draft` against a String literal, so it can never match. Compare it against an Integer literal instead.')
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -626,7 +626,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows every supported predicate on a state of its kind", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "", count: 0, open: false, note: nil) %>
       <% if count.positive? %>Some<% end %>
       <% if draft.blank? %>Blank<% end %>
@@ -640,7 +640,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags zero? on a state that is not an Integer", () => {
-    expectError("`draft.zero?` reads the String state `draft` with `zero?`. Only an Integer state can be read with `zero?`. Compare `draft` to a literal instead, or declare it as an Integer state.")
+    expectOffense("`draft.zero?` reads the String state `draft` with `zero?`. Only an Integer state can be read with `zero?`. Compare `draft` to a literal instead, or declare it as an Integer state.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -649,7 +649,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags one? on a state that is not an Integer", () => {
-    expectError("`draft.one?` reads the String state `draft` with `one?`. Only an Integer state can be read with `one?`. Compare `draft` to a literal instead, or declare it as an Integer state.")
+    expectOffense("`draft.one?` reads the String state `draft` with `one?`. Only an Integer state can be read with `one?`. Compare `draft` to a literal instead, or declare it as an Integer state.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -658,7 +658,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags empty? on a state that is not a String or a Symbol", () => {
-    expectError("`count.empty?` reads the Integer state `count` with `empty?`. Only a String or a Symbol state can be read with `empty?`. Compare `count` to a literal instead, or declare it as a String state.")
+    expectOffense("`count.empty?` reads the Integer state `count` with `empty?`. Only a String or a Symbol state can be read with `empty?`. Compare `count` to a literal instead, or declare it as a String state.")
 
     assertOffenses(dedent`
       <%# herb:state (count: 0) %>
@@ -667,7 +667,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags blank? on a state that is never blank", () => {
-    expectError("`count.blank?` reads the Integer state `count` with `blank?`. Only a Boolean, a String or a Nil state can be read with `blank?`. Compare `count` to a literal instead, or declare it as a Boolean state.")
+    expectOffense("`count.blank?` reads the Integer state `count` with `blank?`. Only a Boolean, a String or a Nil state can be read with `blank?`. Compare `count` to a literal instead, or declare it as a Boolean state.")
 
     assertOffenses(dedent`
       <%# herb:state (count: 0) %>
@@ -676,7 +676,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags present? on a state that is always present", () => {
-    expectError("`tab.present?` reads the Symbol state `tab` with `present?`. Only a Boolean, a String or a Nil state can be read with `present?`. Compare `tab` to a literal instead, or declare it as a Boolean state.")
+    expectOffense("`tab.present?` reads the Symbol state `tab` with `present?`. Only a Boolean, a String or a Nil state can be read with `present?`. Compare `tab` to a literal instead, or declare it as a Boolean state.")
 
     assertOffenses(dedent`
       <%# herb:state (tab: :first) %>
@@ -685,7 +685,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a method that is not a supported predicate", () => {
-    expectError("`draft.upcase?` computes with the state `draft`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `draft` bare, like `<% if draft %>`, or compare it to a literal, like `draft == \"\"`.")
+    expectOffense("`draft.upcase?` computes with the state `draft`. The client resolves each condition itself and cannot run Ruby to pick a branch. Read `draft` bare, like `<% if draft %>`, or compare it to a literal, like `draft == \"\"`.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -694,7 +694,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a server-derived read inside an Async", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (city: "Zurich") %>
       <Async>
@@ -705,7 +705,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a server-derived read inside a Lazy", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (city: "Zurich") %>
       <Lazy poll="30000">
@@ -716,7 +716,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a server-derived read inside an Async's Fallback", () => {
-    expectError("`Geo.locate(city)` computes with the state `city`. The client cannot run Ruby to keep the result current. Show the value with `<%= city %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`Geo.locate(city)` computes with the state `city`. The client cannot run Ruby to keep the result current. Show the value with `<%= city %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (city: "Zurich") %>
@@ -728,7 +728,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a server-derived read inside a Fragment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (city: "Zurich") %>
       <input value="<%= city %>">
@@ -740,7 +740,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a server-derived condition inside a Fragment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (city: "Zurich") %>
       <Fragment>
         <% if Geo.reachable?(city) %>Nearby<% end %>
@@ -750,7 +750,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a server-derived read inside a Fragment's Fallback", () => {
-    expectError("`Geo.locate(city)` computes with the state `city`. The client cannot run Ruby to keep the result current. Show the value with `<%= city %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`Geo.locate(city)` computes with the state `city`. The client cannot run Ruby to keep the result current. Show the value with `<%= city %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (city: "Zurich") %>
@@ -762,7 +762,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("flags a server-derived read after a Fragment closes", () => {
-    expectError("`Geo.locate(city)` computes with the state `city`. The client cannot run Ruby to keep the result current. Show the value with `<%= city %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`Geo.locate(city)` computes with the state `city`. The client cannot run Ruby to keep the result current. Show the value with `<%= city %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (city: "Zurich") %>
@@ -775,7 +775,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("still flags a predicate no kind answers inside a Fragment", () => {
-    expectError("`count.empty?` reads the Integer state `count` with `empty?`. Only a String or a Symbol state can be read with `empty?`. Compare `count` to a literal instead, or declare it as a String state.")
+    expectOffense("`count.empty?` reads the Integer state `count` with `empty?`. Only a String or a Symbol state can be read with `empty?`. Compare `count` to a literal instead, or declare it as a String state.")
 
     assertOffenses(dedent`
       <%# herb:state (count: 0) %>
@@ -787,7 +787,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a state as a render call's state binding", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (expanded: false) %>
       <%= render "shared/album_card", album: album, state: { open: expanded } %>
@@ -795,14 +795,14 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a state seed computed on a render call", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (expanded: false) %>
       <%= render "shared/album_card", state: { open: expanded && album.featured? } %>
     `)
   })
 
   test("still flags a state computed into a render call's local", () => {
-    expectError("`attempts + 1` computes with the state `attempts`. The client cannot run Ruby to keep the result current. Show the value with `<%= attempts %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`attempts + 1` computes with the state `attempts`. The client cannot run Ruby to keep the result current. Show the value with `<%= attempts %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:state (attempts: 0) %>
@@ -811,7 +811,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a symbol that shares a state's name", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (open: false) %>
       <%= form.check_box :open %>
@@ -820,7 +820,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a string that shares a state's name", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (open: false) %>
       <%= t(".open") %>
@@ -830,7 +830,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows an action string passed to a partial", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (draft: "") %>
       <%= render "shared/field", data: { herb_set: "input->draft=$value" } %>
@@ -838,7 +838,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a condition on a string that shares a state's name", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (open: false) %>
       <% if params[:open] %>Open<% end %>
@@ -847,7 +847,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("allows a label, a percent literal or a regexp that shares a state's name", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (open: false) %>
       <%= helper(open: false) %>
@@ -859,15 +859,13 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("still flags a state read next to literals that look like strings", () => {
-    const advice = (name: string) => `The client cannot run Ruby to keep the result current. Show the value with \`<%= ${name} %>\`, or declare a second state for the computed answer and set it from app code.`
-
-    expectError(`\`format_value(?', open)\` computes with the state \`open\`. ${advice("open")}`)
-    expectError(`\`format_value(/["]/, open)\` computes with the state \`open\`. ${advice("open")}`)
-    expectError(`\`"#{format_value(/[}]/, open)}"\` computes with the state \`open\`. ${advice("open")}`)
-    expectError(`\`helper(/#{open}/)\` computes with the state \`open\`. ${advice("open")}`)
-    expectError(`\`%Q(#{open})\` computes with the state \`open\`. ${advice("open")}`)
-    expectError(`\`format_value(flag ? 0 :count)\` computes with the state \`count\`. ${advice("count")}`)
-    expectError(`\`helper({ open: })\` computes with the state \`open\`. ${advice("open")}`)
+    expectOffense("`format_value(?', open)` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense('`format_value(/["]/, open)` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.')
+    expectOffense('`"#{format_value(/[}]/, open)}"` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.')
+    expectOffense("`helper(/#{open}/)` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`%Q(#{open})` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`format_value(flag ? 0 :count)` computes with the state `count`. The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`helper({ open: })` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:slots client %>
@@ -883,11 +881,9 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("still flags a state read by an operator write", () => {
-    const advice = "The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code."
-
-    expectError(`\`count += 1\` computes with the state \`count\`. ${advice}`)
-    expectError(`\`count ||= 1\` computes with the state \`count\`. ${advice}`)
-    expectError(`\`count &&= 1\` computes with the state \`count\`. ${advice}`)
+    expectOffense("`count += 1` computes with the state `count`. The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`count ||= 1` computes with the state `count`. The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`count &&= 1` computes with the state `count`. The client cannot run Ruby to keep the result current. Show the value with `<%= count %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:slots client %>
@@ -899,7 +895,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("leaves a plain assignment to the server writes rule", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:state (count: 0) %>
       <%= count = 1 %>
@@ -907,7 +903,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("still flags a state read inside string interpolation", () => {
-    expectError("`\"#{open} items\"` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`\"#{open} items\"` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:slots client %>
@@ -917,7 +913,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("still flags a state read next to a symbol of the same name", () => {
-    expectError("`form.check_box :open, checked: open` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
+    expectOffense("`form.check_box :open, checked: open` computes with the state `open`. The client cannot run Ruby to keep the result current. Show the value with `<%= open %>`, or declare a second state for the computed answer and set it from app code.")
 
     assertOffenses(dedent`
       <%# herb:slots client %>
@@ -927,7 +923,7 @@ describe("HerbStateValidReadsRule", () => {
   })
 
   test("scopes item states to their loop", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @rows.each do |row| %>
         <%# herb:state (starred: false) %>
         <% if starred? %>Starred<% end %>

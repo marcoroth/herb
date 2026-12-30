@@ -1,0 +1,184 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-anchor-require-href > fails for a with href='#' 1`] = `
+"
+Avoid \`href="#"\` on \`<a>\`. \`href="#"\` does not navigate anywhere, scrolls the page to the top, and adds \`#\` to the URL. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="#">My link</a>
+        │    ~~~~~~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a with href='#' and other attributes 1`] = `
+"
+Avoid \`href="#"\` on \`<a>\`. \`href="#"\` does not navigate anywhere, scrolls the page to the top, and adds \`#\` to the URL. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="#" data-action="click->doSomething">My link</a>
+        │    ~~~~~~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a with href='javascript:void()' 1`] = `
+"
+Avoid \`javascript:void(0)\` in \`href\` on \`<a>\`. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="javascript:void()">My link</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a with href='javascript:void(0)' 1`] = `
+"
+Avoid \`javascript:void(0)\` in \`href\` on \`<a>\`. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="javascript:void(0)">My link</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a with href='javascript:void(0)' and other attributes 1`] = `
+"
+Avoid \`javascript:void(0)\` in \`href\` on \`<a>\`. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="javascript:void(0)" data-action="click->doSomething">My link</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a with id attribute and no href 1`] = `
+"
+Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:1
+
+  →   1 │ <a id="content">anchor target</a>
+        │  ~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a with name attribute and no href 1`] = `
+"
+Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:1
+
+  →   1 │ <a name="section1"></a>
+        │  ~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a with other attributes but no href 1`] = `
+"
+Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:1
+
+  →   1 │ <a class="btn">My link</a>
+        │  ~
+"
+`;
+
+exports[`html-anchor-require-href > fails for a without href attribute 1`] = `
+"
+Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:1
+
+  →   1 │ <a>My link</a>
+        │  ~
+"
+`;
+
+exports[`html-anchor-require-href > fails for link_to with href='#' 1`] = `
+"
+Avoid \`href="#"\` on \`<a>\`. \`href="#"\` does not navigate anywhere, scrolls the page to the top, and adds \`#\` to the URL. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:24
+
+  →   1 │ <%= link_to "Click me", "#" %>
+        │                         ~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for link_to with href='#' and html options 1`] = `
+"
+Avoid \`href="#"\` on \`<a>\`. \`href="#"\` does not navigate anywhere, scrolls the page to the top, and adds \`#\` to the URL. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:24
+
+  →   1 │ <%= link_to "Click me", "#", class: "example" %>
+        │                         ~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for link_to with href='#' block form 1`] = `
+"
+Avoid \`href="#"\` on \`<a>\`. \`href="#"\` does not navigate anywhere, scrolls the page to the top, and adds \`#\` to the URL. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:12
+
+  →   1 │ <%= link_to "#" do %>Click me<% end %>
+        │             ~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for link_to with nil url 1`] = `
+"
+Avoid passing \`nil\` as the URL for \`link_to\`. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Profile", nil %>
+        │                        ~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for link_to with nil url and html options 1`] = `
+"
+Avoid passing \`nil\` as the URL for \`link_to\`. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Profile", nil, class: "btn" %>
+        │                        ~~~
+"
+`;
+
+exports[`html-anchor-require-href > fails for multiple a tags without href 1`] = `
+"
+Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:1
+
+  →   1 │ <a>My link</a><a>My other link</a>
+        │  ~
+
+Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:15
+
+  →   1 │ <a>My link</a><a>My other link</a>
+        │                ~
+"
+`;
+
+exports[`html-anchor-require-href > handles mixed case a tags 1`] = `
+"
+Add an \`href\` attribute to \`<a>\` so it is exposed as a link. Links should navigate somewhere. If you need a clickable element without navigation, use a \`<button>\` instead. (html-anchor-require-href)
+
+template.html.erb:1:1
+
+  →   1 │ <A>My link</A>
+        │  ~
+"
+`;

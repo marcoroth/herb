@@ -1,0 +1,137 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBRightTrimRule > handles =%> in nested structures 1`] = `
+"
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:1:22
+
+  →   1 │ <% if outer_condition =%>
+        │                       ~~~
+      2 │   <% if inner_condition =%>
+      3 │     <p>Nested content</p>
+
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:2:24
+
+      1 │ <% if outer_condition =%>
+  →   2 │   <% if inner_condition =%>
+        │                         ~~~
+      3 │     <p>Nested content</p>
+      4 │   <% end %>
+"
+`;
+
+exports[`ERBRightTrimRule > when a loop uses =%> 1`] = `
+"
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:1:24
+
+  →   1 │ <% items.each do |item| =%>
+        │                         ~~~
+      2 │   <li><%= item %></li>
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBRightTrimRule > when an if block uses =%> 1`] = `
+"
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:1:16
+
+  →   1 │ <% if condition =%>
+        │                 ~~~
+      2 │   <p>Content</p>
+      3 │ <% end =%>
+
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:3:7
+
+      1 │ <% if condition =%>
+      2 │   <p>Content</p>
+  →   3 │ <% end =%>
+        │        ~~~
+"
+`;
+
+exports[`ERBRightTrimRule > when mixed valid and invalid syntax is used 1`] = `
+"
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:2:17
+
+      1 │ <%= valid %>
+  →   2 │ <%= invalid_trim =%>
+        │                  ~~~
+      3 │ <%= valid_trim -%>
+      4 │ <%= another_invalid =%>
+
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:4:20
+
+      2 │ <%= invalid_trim =%>
+      3 │ <%= valid_trim -%>
+  →   4 │ <%= another_invalid =%>
+        │                     ~~~
+"
+`;
+
+exports[`ERBRightTrimRule > when multiple lines use =%> 1`] = `
+"
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:1:10
+
+  →   1 │ <%= first =%>
+        │           ~~~
+      2 │ <%= second =%>
+      3 │ <%= third =%>
+
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:2:11
+
+      1 │ <%= first =%>
+  →   2 │ <%= second =%>
+        │            ~~~
+      3 │ <%= third =%>
+
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:3:10
+
+      1 │ <%= first =%>
+      2 │ <%= second =%>
+  →   3 │ <%= third =%>
+        │           ~~~
+"
+`;
+
+exports[`ERBRightTrimRule > when silent ERB uses =%> 1`] = `
+"
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:1:20
+
+  →   1 │ <% silent_operation =%>
+        │                     ~~~
+"
+`;
+
+exports[`ERBRightTrimRule > when the erb tag close with =%> 1`] = `
+"
+Use \`-%>\` instead of \`=%>\` for right-trimming. The \`=%>\` syntax is obscure and not well-supported in most ERB engines. (erb-right-trim)
+
+template.html.erb:2:12
+
+      1 │ <h1>
+  →   2 │   <%= title =%>
+        │             ~~~
+      3 │ </h1>
+"
+`;

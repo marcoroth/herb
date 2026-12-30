@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { ERBNoInstanceVariablesInPartialsRule } from "../../src/rules/erb-no-instance-variables-in-partials.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoInstanceVariablesInPartialsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoInstanceVariablesInPartialsRule)
 
 describe("ERBNoInstanceVariablesInPartialsRule", () => {
   test("allows local variables in partials", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <%= post.title %>
       </div>
@@ -15,7 +15,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("allows local variables passed to partials", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <%= user.name %>
         <%= title %>
@@ -24,7 +24,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("flags instance variables in partials", () => {
-    expectError("Avoid using instance variables in partials. Use the local variable `post` instead of `@post` and pass it in via `locals`.", [2, 6])
+    expectOffense("Avoid using instance variables in partials. Use the local variable `post` instead of `@post` and pass it in via `locals`.", [2, 6])
 
     assertOffenses(dedent`
       <div>
@@ -34,8 +34,8 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("flags multiple instance variables in partials", () => {
-    expectError("Avoid using instance variables in partials. Use the local variable `post` instead of `@post` and pass it in via `locals`.", [2, 6])
-    expectError("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.", [3, 6])
+    expectOffense("Avoid using instance variables in partials. Use the local variable `post` instead of `@post` and pass it in via `locals`.", [2, 6])
+    expectOffense("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.", [3, 6])
 
     assertOffenses(dedent`
       <div>
@@ -46,7 +46,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("flags instance variables in silent ERB tags in partials", () => {
-    expectError("Avoid using instance variables in partials. Use the local variable `posts` instead of `@posts` and pass it in via `locals`.", [1, 3])
+    expectOffense("Avoid using instance variables in partials. Use the local variable `posts` instead of `@posts` and pass it in via `locals`.", [1, 3])
 
     assertOffenses(dedent`
       <% @posts.each do |post| %>
@@ -56,7 +56,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("does not flag instance variables in non-partial files", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <%= @post.title %>
       </div>
@@ -64,7 +64,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("does not flag instance variables in layout files", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <!DOCTYPE html>
       <html>
         <body><%= @content %></body>
@@ -73,7 +73,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("does not flag when filename is not provided", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <%= @post.title %>
       </div>
@@ -81,7 +81,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("flags instance variables in deeply nested partials path", () => {
-    expectError("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.", [1, 4])
+    expectOffense("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.", [1, 4])
 
     assertOffenses(dedent`
       <%= @user.name %>
@@ -89,19 +89,19 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("does not flag class variables", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= @@counter %>
     `, { fileName: "_card.html.erb" })
   })
 
   test("does not flag email addresses in text", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <p>Contact us</p>
     `, { fileName: "_footer.html.erb" })
   })
 
   test("flags instance variable writes in partials", () => {
-    expectError("Avoid setting instance variables in partials. Assign the local variable `record` instead of `@record`.", [1, 3])
+    expectOffense("Avoid setting instance variables in partials. Assign the local variable `record` instead of `@record`.", [1, 3])
 
     assertOffenses(dedent`
       <% @record = "hello" %>
@@ -109,7 +109,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("flags instance variables in if conditions", () => {
-    expectError("Avoid using instance variables in partials. Use the local variable `show` instead of `@show` and pass it in via `locals`.", [1, 6])
+    expectOffense("Avoid using instance variables in partials. Use the local variable `show` instead of `@show` and pass it in via `locals`.", [1, 6])
 
     assertOffenses(dedent`
       <% if @show %>
@@ -119,7 +119,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
   })
 
   test("reports the correct location when preceded by a multi-byte character", () => {
-    expectError("Avoid using instance variables in partials. Use the local variable `show` instead of `@show` and pass it in via `locals`.", [2, 6])
+    expectOffense("Avoid using instance variables in partials. Use the local variable `show` instead of `@show` and pass it in via `locals`.", [2, 6])
 
     assertOffenses(dedent`
       <%# é %>
@@ -131,7 +131,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
 
   describe("control flow @ruby/prism drops from traversal", () => {
     test("reports instance variables inside a case/when branch", () => {
-      expectError("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.")
+      expectOffense("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.")
 
       assertOffenses(dedent`
         <% case kind %>
@@ -142,7 +142,7 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
     })
 
     test("reports instance variables inside a case/in branch", () => {
-      expectError("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.")
+      expectOffense("Avoid using instance variables in partials. Use the local variable `user` instead of `@user` and pass it in via `locals`.")
 
       assertOffenses(dedent`
         <% case [kind, active] %>
@@ -153,8 +153,8 @@ describe("ERBNoInstanceVariablesInPartialsRule", () => {
     })
 
     test("reports instance variables assigned by a multiple assignment", () => {
-      expectError("Avoid setting instance variables in partials. Assign the local variable `first` instead of `@first`.")
-      expectError("Avoid setting instance variables in partials. Assign the local variable `second` instead of `@second`.")
+      expectOffense("Avoid setting instance variables in partials. Assign the local variable `first` instead of `@first`.")
+      expectOffense("Avoid setting instance variables in partials. Assign the local variable `second` instead of `@second`.")
 
       assertOffenses(dedent`
         <% @first, @second = 1, 2 %>

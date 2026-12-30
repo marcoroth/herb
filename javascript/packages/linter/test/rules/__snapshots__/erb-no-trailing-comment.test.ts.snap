@@ -1,0 +1,401 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-trailing-comment > fails for a comment-only tag that starts with a newline 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:2:2
+
+      1 │ <%
+  →   2 │   # comment %>Hello
+        │   ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a herb:debug disable comment that breaks rendering 1`] = `
+"
+A \`# herb:debug disable\` comment inside an ERB tag is deprecated, and it also comments out the code that the template engine appends after the tag. Move it into its own \`<%# herb:debug disable %>\` tag right after this one. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%= foo # herb:debug disable %>
+        │         ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment after a string containing \`#\` 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:14
+
+  →   1 │ <%= "Item #1" # comment %>
+        │               ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in a block output tag on its own line 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:24
+
+  →   1 │ <%= form_with do |form| # form %>
+        │                         ~~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in a control flow tag 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:18
+
+  →   1 │ <% if some_method # comment %><% end %>
+        │                   ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in a raw output tag 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:9
+
+  →   1 │ <%== foo # comment %>
+        │          ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in a silent tag 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:18
+
+  →   1 │ <% name = "World" # comment %>Hello, <%= name %>!
+        │                   ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in a silent tag preceded by text 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:23
+
+  →   1 │ <div><% name = "World" # comment %>
+        │                        ~~~~~~~~~
+      2 │ </div>
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in a tag with non-ASCII characters followed by text 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:12
+
+  →   1 │ <% x = "😀" # comment %>Hello
+        │             ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in an end tag followed by text 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:2:7
+
+      1 │ <div><% if some_method %>
+  →   2 │ <% end # if some_method %></div>
+        │        ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in an output tag 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:20
+
+  →   1 │ <%= I18n.t("Hello") # comment %>
+        │                     ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment in an output tag on its own line 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:2:10
+
+      1 │ <div>
+  →   2 │   <%= foo # comment %>
+        │           ~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment that contains non-ASCII characters 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:12
+
+  →   1 │ <%= "héllo" # コメント %>
+        │             ~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment with trimming tags followed by text 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%- foo # comment -%>Hello
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails for a trailing comment without trailing whitespace 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%= foo # comment%>
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails when the template engine is erb 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%= foo # comment %>
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > fails when the template engine is erubi 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%= foo # comment %>
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > reports each tag with a trailing comment 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%= foo # one %>
+        │         ~~~~~
+      2 │ <%= bar # two %>
+
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:2:8
+
+      1 │ <%= foo # one %>
+  →   2 │ <%= bar # two %>
+        │         ~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > reports only the tag with a trailing comment when tags share a line 1`] = `
+"
+A Ruby comment at the end of an ERB tag also comments out the code that the template engine appends after the tag. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:19
+
+  →   1 │ <%= foo %> <%= bar # comment %> <%= baz %>
+        │                    ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > uses the generic message for a comment that only mentions herb:debug disable 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%= foo # herb:debug disable later %>
+        │         ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment in a block tag on its own line 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:24
+
+  →   1 │ <% items.each do |item| # loop %>
+        │                         ~~~~~~
+      2 │   <%= item %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment in a tab-indented tag on its own line 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:2:8
+
+      1 │ <% if some_method %>
+  →   2 │ 	<% end # if some_method %>
+        │         ~~~~~~~~~~~~~~~~
+      3 │
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment in a tag followed by whitespace 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:2:7
+
+      1 │ <% if some_method %>
+  →   2 │ <% end # if some_method %>  
+        │        ~~~~~~~~~~~~~~~~
+      3 │ Hello
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment in a tag on its own line with CRLF line endings 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:2:7
+
+      1 │ <% if some_method %>
+  →   2 │ <% end # if some_method %>
+        │        ~~~~~~~~~~~~~~~~
+      3 │ Hello
+      4 │
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment in a tag with non-ASCII characters on its own line 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:12
+
+  →   1 │ <% x = "😀" # comment %>
+        │             ~~~~~~~~~
+      2 │ Hello
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment in an end tag on its own line 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:3:7
+
+      1 │ <% if some_method %>
+      2 │   Hello
+  →   3 │ <% end # if some_method %>
+        │        ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment in an indented tag on its own line 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:3:9
+
+      1 │ <div>
+      2 │   <% if some_method %>
+  →   3 │   <% end # if some_method %>
+        │          ~~~~~~~~~~~~~~~~
+      4 │ </div>
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment on the last line of a multi-line tag on its own lines 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:3:6
+
+      1 │ <%
+      2 │   foo # first
+  →   3 │   bar # comment %>
+        │       ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > warns for a trailing comment with trimming tags on their own line 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%- foo # comment -%>
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > warns that a herb:debug disable comment inside a tag is deprecated when the template engine is herb 1`] = `
+"
+[warning] A \`# herb:debug disable\` comment inside an ERB tag is deprecated. Move it into its own \`<%# herb:debug disable %>\` tag right after this one. (erb-no-trailing-comment)
+
+template.html.erb:1:25
+
+  →   1 │ <%= content_for :head do # herb:debug disable %>
+        │                          ~~~~~~~~~~~~~~~~~~~~
+      2 │   <%= title %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-trailing-comment > warns that a herb:debug disable comment on a trimmed line is deprecated 1`] = `
+"
+[warning] A \`# herb:debug disable\` comment inside an ERB tag is deprecated. Move it into its own \`<%# herb:debug disable %>\` tag right after this one. (erb-no-trailing-comment)
+
+template.html.erb:1:24
+
+  →   1 │ <% content_for :head do # herb:debug disable %>
+        │                         ~~~~~~~~~~~~~~~~~~~~
+      2 │   <%= title %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-trailing-comment > warns that a herb:debug disable comment with extra whitespace is deprecated 1`] = `
+"
+[warning] A \`# herb:debug disable\` comment inside an ERB tag is deprecated. Move it into its own \`<%# herb:debug disable %>\` tag right after this one. (erb-no-trailing-comment)
+
+template.html.erb:1:8
+
+  →   1 │ <%= foo #   herb:debug   disable %>
+        │         ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-trailing-comment > warns when the template engine is herb 1`] = `
+"
+[warning] Avoid Ruby comments at the end of ERB tags. This tag still renders correctly, but the comment breaks the template as soon as anything else is added to this line or the template is rendered by an engine that doesn't trim it. Move the comment into a separate \`<%# %>\` tag, or put the closing \`%>\` on its own line. (erb-no-trailing-comment)
+
+template.html.erb:1:20
+
+  →   1 │ <%= I18n.t("Hello") # comment %>
+        │                     ~~~~~~~~~
+"
+`;

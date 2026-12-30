@@ -1,0 +1,77 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-conditional-open-tag > reports conditional open tag with button 1`] = `
+"
+Avoid using ERB conditionals to split the open and closing tag of \`<button>\` element. (erb-no-conditional-open-tag)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @with_icon %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │   <button class="btn btn-icon" aria-label="Action">
+      3 │ <% else %>
+"
+`;
+
+exports[`erb-no-conditional-open-tag > reports conditional open tag with if/else varying class 1`] = `
+"
+Avoid using ERB conditionals to split the open and closing tag of \`<div>\` element. (erb-no-conditional-open-tag)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @condition %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │   <div class="a">
+      3 │ <% else %>
+"
+`;
+
+exports[`erb-no-conditional-open-tag > reports conditional open tag with if/elsif/else 1`] = `
+"
+Avoid using ERB conditionals to split the open and closing tag of \`<div>\` element. (erb-no-conditional-open-tag)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @style == "a" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <div class="a">
+      3 │ <% elsif @style == "b" %>
+"
+`;
+
+exports[`erb-no-conditional-open-tag > reports conditional open tag with unless 1`] = `
+"
+Avoid using ERB conditionals to split the open and closing tag of \`<div>\` element. (erb-no-conditional-open-tag)
+
+template.html.erb:1:0
+
+  →   1 │ <% unless @plain %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │   <div class="fancy">
+      3 │ <% else %>
+"
+`;
+
+exports[`erb-no-conditional-open-tag > reports multiple conditional open tags 1`] = `
+"
+Avoid using ERB conditionals to split the open and closing tag of \`<div>\` element. (erb-no-conditional-open-tag)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @first %>
+        │ ~~~~~~~~~~~~~~~
+      2 │   <div class="a">
+      3 │ <% else %>
+
+Avoid using ERB conditionals to split the open and closing tag of \`<span>\` element. (erb-no-conditional-open-tag)
+
+template.html.erb:8:0
+
+      6 │   Content
+      7 │ </div>
+  →   8 │ <% if @second %>
+        │ ~~~~~~~~~~~~~~~~
+      9 │   <span class="x">
+     10 │ <% else %>
+"
+`;

@@ -1,0 +1,374 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-params-in-partials > does not suggest a local that shadows the controller helper 1`] = `
+"
+Avoid reading \`params[:controller]\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_navigation.html.erb:1:4
+
+  →   1 │ <%= params[:controller] %>
+        │     ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > does not suggest a strict local when the declaration rules it out 1`] = `
+"
+Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:3:4
+
+      1 │ <%# locals: (query:) %>
+      2 │ 
+  →   3 │ <%= params.permit(query) %>
+        │     ~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags a default that reads params before the local is set 1`] = `
+"
+Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:20
+
+  →   1 │ <%# locals: (query: params[:q], params: {}) %>
+        │                     ~~~~~~~~~~
+      2 │ 
+      3 │ <%= query %> <%= params[:sort] %>
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags a later default after a supplementary character 1`] = `
+"
+Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:33
+
+  →   1 │ <%# locals: (title: "😀", query: params[:q], **options) %>
+        │                                  ~~~~~~~~~~
+      2 │ 
+      3 │ <%= title %> <%= query %>
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags a strict locals default 1`] = `
+"
+Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:20
+
+  →   1 │ <%# locals: (query: params[:q]) %>
+        │                     ~~~~~~~~~~
+      2 │ 
+      3 │ <%= query %>
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags a string lookup 1`] = `
+"
+Avoid reading \`params["query"]\` in partials. Pass \`query\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:4
+
+  →   1 │ <%= params["query"] %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags a symbol lookup and names the local 1`] = `
+"
+Avoid reading \`params[:query]\` in partials. Pass \`query\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:4
+
+  →   1 │ <%= params[:query] %>
+        │     ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags a write into params 1`] = `
+"
+Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. If \`params\` is a local that the caller passes in, declare it as a strict local. (actionview-no-params-in-partials)
+
+_pagination.html.erb:1:3
+
+  →   1 │ <% params[:page] ||= 1 %>
+        │    ~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags explicit calls when a local is named params 1`] = `
+"
+Avoid reading \`params()[:query]\` in partials. Pass \`query\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:3:4
+
+      1 │ <%# locals: (params: params()) %>
+      2 │ 
+  →   3 │ <%= params()[:query] %>
+        │     ~~~~~~~~~~~~~~~~
+      4 │ <%= self.params[:page] %>
+      5 │ <%= params[:sort] %>
+
+Avoid reading \`self.params[:page]\` in partials. Pass \`page\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:4:4
+
+      2 │ 
+      3 │ <%= params()[:query] %>
+  →   4 │ <%= self.params[:page] %>
+        │     ~~~~~~~~~~~~~~~~~~
+      5 │ <%= params[:sort] %>
+
+Avoid defaulting \`params\` to \`params()\` in partials. Make \`params\` a required local and pass it from the caller, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:21
+
+  →   1 │ <%# locals: (params: params()) %>
+        │                      ~~~~~~~~
+      2 │ 
+      3 │ <%= params()[:query] %>
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags fetch with a default 1`] = `
+"
+Avoid reading \`params.fetch(:query, "")\` in partials. Pass \`query\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:4
+
+  →   1 │ <%= params.fetch(:query, "") %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags fetch with a default that is not a string 1`] = `
+"
+Avoid reading \`params.fetch(:page, 1)\` in partials. Pass \`page\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_pagination.html.erb:1:4
+
+  →   1 │ <%= params.fetch(:page, 1) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= params.fetch(:email, user.email) %>
+      3 │ <%= params.fetch(:page) { 1 } %>
+
+Avoid reading \`params.fetch(:email, user.email)\` in partials. Pass \`email\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_pagination.html.erb:2:4
+
+      1 │ <%= params.fetch(:page, 1) %>
+  →   2 │ <%= params.fetch(:email, user.email) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <%= params.fetch(:page) { 1 } %>
+
+Avoid reading \`params.fetch(:page) { 1 }\` in partials. Pass \`page\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_pagination.html.erb:3:4
+
+      1 │ <%= params.fetch(:page, 1) %>
+      2 │ <%= params.fetch(:email, user.email) %>
+  →   3 │ <%= params.fetch(:page) { 1 } %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags params called on self 1`] = `
+"
+Avoid reading \`self.params[:query]\` in partials. Pass \`query\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:4
+
+  →   1 │ <%= self.params[:query] %>
+        │     ~~~~~~~~~~~~~~~~~~~
+      2 │ <%= self.params %>
+
+Avoid reading \`self.params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:2:4
+
+      1 │ <%= self.params[:query] %>
+  →   2 │ <%= self.params %>
+        │     ~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags params in control flow and attribute values 1`] = `
+"
+Avoid reading \`params[:tab]\` in partials. Pass \`tab\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_tabs.html.erb:1:6
+
+  →   1 │ <% if params[:tab] == "all" %>
+        │       ~~~~~~~~~~~~
+      2 │   <div data-id="<%= params[:id] %>"></div>
+      3 │ <% end %>
+
+Avoid reading \`params[:id]\` in partials. Pass \`id\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_tabs.html.erb:2:20
+
+      1 │ <% if params[:tab] == "all" %>
+  →   2 │   <div data-id="<%= params[:id] %>"></div>
+        │                     ~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags params inside a block 1`] = `
+"
+Avoid reading \`params[:tab]\` in partials. Pass \`tab\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_tabs.html.erb:2:15
+
+      1 │ <% tabs.each do |tab| %>
+  →   2 │   <% if tab == params[:tab] %>
+        │                ~~~~~~~~~~~~
+      3 │     <p>Active</p>
+      4 │   <% end %>
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags params passed as an argument 1`] = `
+"
+Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. If \`params\` is a local that the caller passes in, declare it as a strict local. (actionview-no-params-in-partials)
+
+_pagination.html.erb:1:28
+
+  →   1 │ <%= link_to "Next", url_for(params.permit(:page)) %>
+        │                             ~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > flags the shorthand hash syntax 1`] = `
+"
+Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. If \`params\` is a local that the caller passes in, declare it as a strict local. (actionview-no-params-in-partials)
+
+_menu.html.erb:1:20
+
+  →   1 │ <%= render("items", params:) %>
+        │                     ~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > gives generic advice for a dynamic key 1`] = `
+"
+Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. If \`params\` is a local that the caller passes in, declare it as a strict local. (actionview-no-params-in-partials)
+
+_filter.html.erb:1:4
+
+  →   1 │ <%= params[name] %>
+        │     ~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > gives generic advice for fetch with a dynamic key 1`] = `
+"
+Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. If \`params\` is a local that the caller passes in, declare it as a strict local. (actionview-no-params-in-partials)
+
+_search.html.erb:1:4
+
+  →   1 │ <%= params.fetch(name, "query") %>
+        │     ~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > gives generic advice when the key is a Ruby keyword 1`] = `
+"
+Avoid reading \`params[:class]\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_filter.html.erb:1:4
+
+  →   1 │ <%= params[:class] %>
+        │     ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > locates a strict locals default after a supplementary character 1`] = `
+"
+Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:33
+
+  →   1 │ <%# locals: (title: "😀", query: params[:q]) %>
+        │                                  ~~~~~~~~~~
+      2 │ 
+      3 │ <%= title %> <%= query %>
+"
+`;
+
+exports[`actionview-no-params-in-partials > names locals with non-ASCII letters and skips numbered parameters 1`] = `
+"
+Avoid reading \`params[:café]\` in partials. Pass \`café\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:1:4
+
+  →   1 │ <%= params[:café] %>
+        │     ~~~~~~~~~~~~~
+      2 │ <%= params[:_x] %>
+      3 │ <%= params[:_1] %>
+
+Avoid reading \`params[:_x]\` in partials. Pass \`_x\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:2:4
+
+      1 │ <%= params[:café] %>
+  →   2 │ <%= params[:_x] %>
+        │     ~~~~~~~~~~~
+      3 │ <%= params[:_1] %>
+      4 │ <%= params[:Query] %>
+
+Avoid reading \`params[:_1]\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:3:4
+
+      1 │ <%= params[:café] %>
+      2 │ <%= params[:_x] %>
+  →   3 │ <%= params[:_1] %>
+        │     ~~~~~~~~~~~
+      4 │ <%= params[:Query] %>
+
+Avoid reading \`params[:Query]\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_search.html.erb:4:4
+
+      2 │ <%= params[:_x] %>
+      3 │ <%= params[:_1] %>
+  →   4 │ <%= params[:Query] %>
+        │     ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > names the innermost key for dig 1`] = `
+"
+Avoid reading \`params.dig(:filter, :status)\` in partials. Pass \`status\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_filter.html.erb:1:4
+
+  →   1 │ <%= params.dig(:filter, :status) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > reports a nested lookup once 1`] = `
+"
+Avoid reading \`params[:filter]\` in partials. Pass \`filter\` in as a local instead, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. (actionview-no-params-in-partials)
+
+_filter.html.erb:1:4
+
+  →   1 │ <%= params[:filter][:status] %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-params-in-partials > suggests a strict local when the declaration accepts any local 1`] = `
+"
+Avoid reading \`params\` in partials. Pass the values the partial needs in as locals, since \`params\` does not hold the values of the original request when the partial is rendered from a job or a broadcast. If \`params\` is a local that the caller passes in, declare it as a strict local. (actionview-no-params-in-partials)
+
+_search.html.erb:3:4
+
+      1 │ <%# locals: (query:, **) %>
+      2 │ 
+  →   3 │ <%= params.permit(query) %>
+        │     ~~~~~~
+"
+`;

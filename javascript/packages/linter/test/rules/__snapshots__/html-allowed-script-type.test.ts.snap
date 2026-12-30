@@ -1,0 +1,34 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-allowed-script-type > fails when type attribute has empty value 1`] = `
+"
+Avoid using an empty \`type\` attribute on the \`<script>\` tag. Either set a valid type or remove the attribute entirely. (html-allowed-script-type)
+
+template.html.erb:1:13
+
+  →   1 │ <script type=""></script>
+        │              ~~
+"
+`;
+
+exports[`html-allowed-script-type > fails when type attribute has no value 1`] = `
+"
+Avoid using an empty \`type\` attribute on the \`<script>\` tag. Either set a valid type or remove the attribute entirely. (html-allowed-script-type)
+
+template.html.erb:1:8
+
+  →   1 │ <script type></script>
+        │         ~~~~
+"
+`;
+
+exports[`html-allowed-script-type > fails when type is not allowed 1`] = `
+"
+Avoid using \`text/yavascript\` as the \`type\` attribute for the \`<script>\` tag. Must be one of: \`text/javascript\`, \`module\`, \`importmap\`, \`speculationrules\`, \`application/ld+json\` or blank. (html-allowed-script-type)
+
+template.html.erb:1:13
+
+  →   1 │ <script type="text/yavascript"></script>
+        │              ~~~~~~~~~~~~~~~~~
+"
+`;

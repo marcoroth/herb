@@ -1,0 +1,51 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoClassDefinitionsRule > fails for a multiline class definition 1`] = `
+"
+Avoid defining classes in ERB templates. Move this class to a model, helper, or view object. (erb-no-class-definitions)
+
+template.html.erb:2:2
+
+      1 │ <%
+  →   2 │   class BadgeComponent < ViewComponent::Base
+        │   ~~~~~
+      3 │     def render
+      4 │       tag.span("NEW", class: "badge")
+"
+`;
+
+exports[`ERBNoClassDefinitionsRule > fails for basic class definition 1`] = `
+"
+Avoid defining classes in ERB templates. Move this class to a model, helper, or view object. (erb-no-class-definitions)
+
+template.html.erb:1:3
+
+  →   1 │ <% class BadgeComponent < ViewComponent::Base; end %>
+        │    ~~~~~
+"
+`;
+
+exports[`ERBNoClassDefinitionsRule > fails for every nested class definition 1`] = `
+"
+Avoid defining classes in ERB templates. Move this class to a model, helper, or view object. (erb-no-class-definitions)
+
+template.html.erb:2:2
+
+      1 │ <%
+  →   2 │   class Outer
+        │   ~~~~~
+      3 │     class Inner; end
+      4 │   end
+
+Avoid defining classes in ERB templates. Move this class to a model, helper, or view object. (erb-no-class-definitions)
+
+template.html.erb:3:4
+
+      1 │ <%
+      2 │   class Outer
+  →   3 │     class Inner; end
+        │     ~~~~~
+      4 │   end
+      5 │ %>
+"
+`;

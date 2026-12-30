@@ -1,46 +1,43 @@
-import { describe, it } from "vitest"
+import { describe, test } from "vitest"
 import dedent from "dedent";
 
 import { ERBNoConditionalOpenTagRule } from "../../src/rules/erb-no-conditional-open-tag.js";
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoConditionalOpenTagRule)
-
-const errorMessage = (tagName: string) =>
-  `Avoid using ERB conditionals to split the open and closing tag of \`<${tagName}>\` element.`
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoConditionalOpenTagRule)
 
 describe("erb-no-conditional-open-tag", () => {
-  it("allows conditional attributes directly", () => {
+  test("allows conditional attributes directly", () => {
     const html = dedent`
       <div class="<%= @condition ? 'a' : 'b' %>">
         Content
       </div>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
-  it("allows content_tag with conditional options", () => {
+  test("allows content_tag with conditional options", () => {
     const html = dedent`
       <%= content_tag :div, class: (@condition ? 'a' : 'b') do %>
         Content
       <% end %>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
-  it("allows class_names helper", () => {
+  test("allows class_names helper", () => {
     const html = dedent`
       <div class="<%= class_names('base', 'a': @condition, 'b': !@condition) %>">
         Content
       </div>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
-  it("allows complete separate elements in each branch", () => {
+  test("allows complete separate elements in each branch", () => {
     const html = dedent`
       <% if @condition %>
         <div class="a" data-foo="bar">Content</div>
@@ -49,10 +46,10 @@ describe("erb-no-conditional-open-tag", () => {
       <% end %>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
-  it("allows void elements in conditionals", () => {
+  test("allows void elements in conditionals", () => {
     const html = dedent`
       <% if @large %>
         <img src="photo.jpg" width="800" height="600">
@@ -61,30 +58,30 @@ describe("erb-no-conditional-open-tag", () => {
       <% end %>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
-  it("allows normal if statements wrapping complete elements", () => {
+  test("allows normal if statements wrapping complete elements", () => {
     const html = dedent`
       <% if true %>
         <div>Text</div>
       <% end %>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
-  it("allows regular HTML elements", () => {
+  test("allows regular HTML elements", () => {
     const html = dedent`
       <div class="container">
         <p>Content</p>
       </div>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
-  it("reports conditional open tag with if/else varying class", () => {
+  test("reports conditional open tag with if/else varying class", () => {
     const html = dedent`
       <% if @condition %>
         <div class="a">
@@ -95,11 +92,11 @@ describe("erb-no-conditional-open-tag", () => {
       </div>
     `
 
-    expectError(errorMessage("div"))
+    expectOffense("Avoid using ERB conditionals to split the open and closing tag of `<div>` element.")
     assertOffenses(html)
   })
 
-  it("reports conditional open tag with button", () => {
+  test("reports conditional open tag with button", () => {
     const html = dedent`
       <% if @with_icon %>
         <button class="btn btn-icon" aria-label="Action">
@@ -110,11 +107,11 @@ describe("erb-no-conditional-open-tag", () => {
       </button>
     `
 
-    expectError(errorMessage("button"))
+    expectOffense("Avoid using ERB conditionals to split the open and closing tag of `<button>` element.")
     assertOffenses(html)
   })
 
-  it("reports conditional open tag with if/elsif/else", () => {
+  test("reports conditional open tag with if/elsif/else", () => {
     const html = dedent`
       <% if @style == "a" %>
         <div class="a">
@@ -127,11 +124,11 @@ describe("erb-no-conditional-open-tag", () => {
       </div>
     `
 
-    expectError(errorMessage("div"))
+    expectOffense("Avoid using ERB conditionals to split the open and closing tag of `<div>` element.")
     assertOffenses(html)
   })
 
-  it("reports conditional open tag with unless", () => {
+  test("reports conditional open tag with unless", () => {
     const html = dedent`
       <% unless @plain %>
         <div class="fancy">
@@ -142,11 +139,11 @@ describe("erb-no-conditional-open-tag", () => {
       </div>
     `
 
-    expectError(errorMessage("div"))
+    expectOffense("Avoid using ERB conditionals to split the open and closing tag of `<div>` element.")
     assertOffenses(html)
   })
 
-  it("reports multiple conditional open tags", () => {
+  test("reports multiple conditional open tags", () => {
     const html = dedent`
       <% if @first %>
         <div class="a">
@@ -164,8 +161,8 @@ describe("erb-no-conditional-open-tag", () => {
       </span>
     `
 
-    expectError(errorMessage("div"))
-    expectError(errorMessage("span"))
+    expectOffense("Avoid using ERB conditionals to split the open and closing tag of `<div>` element.")
+    expectOffense("Avoid using ERB conditionals to split the open and closing tag of `<span>` element.")
     assertOffenses(html)
   })
 })

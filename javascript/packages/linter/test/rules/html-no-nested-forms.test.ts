@@ -5,18 +5,18 @@ import { HTMLNoNestedFormsRule } from "../../src/rules/html-no-nested-forms.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoNestedFormsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLNoNestedFormsRule)
 
 describe("html-no-nested-forms", () => {
   test("passes for sibling forms", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <form><input type="text" name="name"></form>
       <form><input type="text" name="email"></form>
     `)
   })
 
   test("fails for directly nested forms", () => {
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
 
     assertOffenses(dedent`
       <form>
@@ -27,7 +27,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for indirectly nested forms", () => {
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
 
     assertOffenses(dedent`
       <form>
@@ -37,8 +37,8 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for multiple levels of nesting", () => {
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
 
     assertOffenses(dedent`
       <form><form><form></form></form></form>
@@ -46,7 +46,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("handles mixed case form tags", () => {
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
 
     assertOffenses(dedent`
       <form><FORM></FORM></form>
@@ -54,7 +54,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for sibling form_with blocks", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= form_with model: @user do |form| %>
         <%= form.submit %>
       <% end %>
@@ -65,13 +65,13 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for button_to outside of a form", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= button_to "Delete", mission_path(@mission), method: :delete %>
     `)
   })
 
   test("passes for form_with inside a block helper", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= panel do %>
         <%= form_with url: "/search" do |form| %>
           <%= form.submit %>
@@ -81,7 +81,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for form_with inside nested block helpers with a receiver", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= ui.card do %>
         <%= ui.card_body do %>
           <%= form_with url: "/search" do |form| %>
@@ -93,7 +93,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for button_to inside a component render block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render Card.new(tag: :span) do %>
         <%= button_to path, class: "x" do %>Hi<% end %>
       <% end %>
@@ -101,7 +101,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for form_with inside a component slot block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render(CardComponent.new) do |card| %>
         <% card.with_footer do %>
           <%= form_with url: "/search" do |form| %>
@@ -113,7 +113,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for sibling form helpers inside a partial render block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render "shared/panel", id: "x", title: "T" do %>
         <div><%= button_to "/a", method: :post do %>Create<% end %></div>
         <div><%= form_with url: "/b", method: :post do |f| %><%= f.select :thing, [] %><% end %></div>
@@ -122,7 +122,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for form_with inside a render layout block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render layout: "card" do %>
         <%= form_with url: "/a" do |form| %>
           <%= form.submit %>
@@ -132,7 +132,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for form_with inside a render layout block inside a loop", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% plans.each do |plan| %>
         <%= render layout: "billing/subscriptions/plan", locals: { plan: plan } do %>
           <%= form_with url: "/a" do |form| %>
@@ -144,7 +144,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for button_to inside form_with inside a block helper", () => {
-    expectError("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= ui.card do %>
@@ -156,7 +156,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for button_to in an inline block inside form_with", () => {
-    expectError("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_with model: @mission do |form| %>
@@ -166,7 +166,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for form_with inside a block helper inside a form element", () => {
-    expectError("`form_with` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`form_with` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <form action="/missions" method="post">
@@ -180,7 +180,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for fields_for inside form_with", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= form_with model: @user do |form| %>
         <%= fields_for :address do |address_fields| %>
           <%= address_fields.text_field :street %>
@@ -190,7 +190,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for form_with nested inside form_with", () => {
-    expectError("`form_with` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`form_with` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_with model: @user do |user_form| %>
@@ -202,7 +202,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for button_to inside form_with", () => {
-    expectError("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_with model: @mission do |form| %>
@@ -213,7 +213,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for button_to with a block inside form_with", () => {
-    expectError("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_with model: @mission do |form| %>
@@ -223,7 +223,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for block button_to inside a custom block helper", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= ui_tooltip "a" do %>
         <%= button_to "/a", method: :delete do %>A<% end %>
       <% end %>
@@ -231,7 +231,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for block button_to inside a custom block helper inside form_with", () => {
-    expectError("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_with model: @mission do |form| %>
@@ -243,7 +243,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for multiple block button_to calls inside sibling custom block helpers", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= ui_tooltip "a" do %>
         <%= button_to "/a", method: :delete do %>A<% end %>
       <% end %>
@@ -255,7 +255,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for button_to inside a form element", () => {
-    expectError("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <form action="/missions" method="post">
@@ -265,7 +265,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for a form element inside form_with", () => {
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
 
     assertOffenses(dedent`
       <%= form_with model: @user do |form| %>
@@ -275,7 +275,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for form_tag inside form_with", () => {
-    expectError("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_with model: @user do |form| %>
@@ -287,7 +287,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for sibling form_tag blocks", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= form_tag "/search" do %>
         <%= submit_tag "Search" %>
       <% end %>
@@ -298,7 +298,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for form_tag nested inside form_tag", () => {
-    expectError("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_tag "/search" do %>
@@ -310,7 +310,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for button_to inside form_tag", () => {
-    expectError("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`button_to` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <%= form_tag "/missions" do %>
@@ -321,7 +321,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for a form element inside form_tag", () => {
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.")
 
     assertOffenses(dedent`
       <%= form_tag "/search" do %>
@@ -331,7 +331,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for form_tag nested inside a form element", () => {
-    expectError("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <form action="/missions" method="post">
@@ -343,7 +343,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("fails for form_for nested inside a form element", () => {
-    expectError("`form_for` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
+    expectOffense("`form_for` renders its own `<form>` element and cannot be nested inside another `<form>`. Move it outside of the enclosing `<form>`.")
 
     assertOffenses(dedent`
       <form action="/users" method="post">
@@ -355,7 +355,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for helper calls that are not form helpers inside a form", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <form action="/search">
         <%= text_field_tag :query %>
         <%= link_to "Cancel", root_path %>
@@ -364,7 +364,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("passes for escaped ERB form helper inside a form", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <form action="/examples">
         <%%= button_to "Delete", mission_path(@mission), method: :delete %>
       </form>
@@ -372,7 +372,7 @@ describe("html-no-nested-forms", () => {
   })
 
   test("reports the nested form location", () => {
-    expectError("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.", [1, 12])
+    expectOffense("Nested `<form>` elements are not allowed. Move the inner `<form>` outside of the enclosing `<form>`, or associate its controls using the `form` attribute.", [1, 12])
 
     assertOffenses(dedent`
       <form><div><form></form></div></form>
@@ -383,27 +383,27 @@ describe("html-no-nested-forms", () => {
     const partial = "app/views/shared/_fields.html.erb"
 
     test("fails when every call site renders the file inside a form", () => {
-      expectError("Nested `<form>` elements are not allowed. Every call site renders this file inside a `<form>`, so associate its controls using the `form` attribute instead.")
+      expectOffense("Nested `<form>` elements are not allowed. Every call site renders this file inside a `<form>`, so associate its controls using the `form` attribute instead.")
 
       assertOffenses(`<form action="/inner"></form>`, renderedFrom(partial, ["html", "body", "form"]))
     })
 
     test("fails when only some call sites render the file inside a form", () => {
-      expectError("Nested `<form>` elements are not allowed. At least one call site renders this file inside a `<form>`.")
+      expectOffense("Nested `<form>` elements are not allowed. At least one call site renders this file inside a `<form>`.")
 
       assertOffenses(`<form action="/inner"></form>`, renderedFrom(partial, ["html", "body", "form"], ["html", "body", "div"]))
     })
 
     test("passes when no call site renders the file inside a form", () => {
-      expectNoOffenses(`<form action="/inner"></form>`, renderedFrom(partial, ["html", "body", "div"]))
+      assertNoOffenses(`<form action="/inner"></form>`, renderedFrom(partial, ["html", "body", "div"]))
     })
 
     test("passes when nothing renders the file", () => {
-      expectNoOffenses(`<form action="/inner"></form>`, renderedFromNowhere(partial))
+      assertNoOffenses(`<form action="/inner"></form>`, renderedFromNowhere(partial))
     })
 
     test("fails for a form helper rendered inside a form", () => {
-      expectError("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Every call site renders this file inside a `<form>`.")
+      expectOffense("`form_tag` renders its own `<form>` element and cannot be nested inside another `<form>`. Every call site renders this file inside a `<form>`.")
 
       assertOffenses(`<%= form_tag "/inner" do %><% end %>`, renderedFrom(partial, ["html", "body", "form"]))
     })

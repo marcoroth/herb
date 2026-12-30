@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-require-template-format > fails for a partial without a format 1`] = `
+"
+Template \`_card.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`_card.html.erb\`, or name the format it renders. (erb-require-template-format)
+
+app/views/cards/_card.erb:1:0
+
+  →   1 │ <h1>Card</h1>
+        │ ~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-require-template-format > fails for a template outside of a Rails view directory 1`] = `
+"
+Template \`index.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`index.html.erb\`, or name the format it renders. (erb-require-template-format)
+
+views/index.erb:1:0
+
+  →   1 │ <h1>Home</h1>
+        │ ~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-require-template-format > fails for a template with a variant but no format 1`] = `
+"
+Template \`home+phone.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`home.html+phone.erb\`, or name the format it renders. (erb-require-template-format)
+
+app/views/pages/home+phone.erb:1:0
+
+  →   1 │ <h1>Home</h1>
+        │ ~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-require-template-format > fails for a template without a format 1`] = `
+"
+Template \`home.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`home.html.erb\`, or name the format it renders. (erb-require-template-format)
+
+app/views/pages/home.erb:1:0
+
+  →   1 │ <h1>Home</h1>
+        │ ~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-require-template-format > fails regardless of the configured framework 1`] = `
+"
+Template \`index.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`index.html.erb\`, or name the format it renders. (erb-require-template-format)
+
+views/index.erb:1:0
+
+  →   1 │ <h1>Home</h1>
+        │ ~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-require-template-format > handles Windows paths 1`] = `
+"
+Template \`home.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`home.html.erb\`, or name the format it renders. (erb-require-template-format)
+
+app\\views\\pages\\home.erb:1:0
+
+  →   1 │ <h1>Home</h1>
+        │ ~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-require-template-format > reports for an empty template 1`] = `
+"
+Template \`empty.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`empty.html.erb\`, or name the format it renders. (erb-require-template-format)
+
+app/views/pages/empty.erb:1:0
+
+  →   1 │ 
+        │ ~
+"
+`;
+
+exports[`erb-require-template-format > reports once for a template with several lines 1`] = `
+"
+Template \`show.erb\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`show.html.erb\`, or name the format it renders. (erb-require-template-format)
+
+app/views/users/show.erb:1:0
+
+  →   1 │ <% if @user.admin? %>
+        │ ~~~~~~~~~~~~~~~~~~~~~
+      2 │   <span>Admin</span>
+      3 │ <% end %>
+"
+`;

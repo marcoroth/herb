@@ -1,0 +1,159 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoThenInControlFlowRule > case/in > invalid in with then 1`] = `
+"
+Avoid using \`then\` in \`in\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:2:14
+
+      1 │ <% case value %>
+  →   2 │ <% in Integer then %>
+        │               ~~~~
+      3 │   number
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > case/when > invalid when with then 1`] = `
+"
+Avoid using \`then\` in \`when\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:2:12
+
+      1 │ <% case status %>
+  →   2 │ <% when :ok then %>
+        │             ~~~~
+      3 │   success
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > elsif > invalid elsif with then 1`] = `
+"
+Avoid using \`then\` in \`elsif\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:3:25
+
+      1 │ <% if condition %>
+      2 │   yes
+  →   3 │ <% elsif other_condition then %>
+        │                          ~~~~
+      4 │   no
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > escaped ERB tags > reports then in escaped if 1`] = `
+"
+Avoid using \`then\` in \`if\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:1:17
+
+  →   1 │ <%% if condition then %>
+        │                  ~~~~
+      2 │   yes
+      3 │ <%% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > if > invalid if with then 1`] = `
+"
+Avoid using \`then\` in \`if\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:1:16
+
+  →   1 │ <% if condition then %>
+        │                 ~~~~
+      2 │   yes
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > multiple offenses > reports multiple then keywords 1`] = `
+"
+Avoid using \`then\` in \`if\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:1:16
+
+  →   1 │ <% if condition then %>
+        │                 ~~~~
+      2 │   yes
+      3 │ <% elsif other then %>
+
+Avoid using \`then\` in \`elsif\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:3:15
+
+      1 │ <% if condition then %>
+      2 │   yes
+  →   3 │ <% elsif other then %>
+        │                ~~~~
+      4 │   no
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > multiple offenses > reports multiple when with then keywords 1`] = `
+"
+Avoid using \`then\` in \`when\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:2:22
+
+      1 │ <% header_error = case %>
+  →   2 │ <% when header.blank? then t(".required") %>
+        │                       ~~~~
+      3 │ <% when @form.headers.count(header) > 1 then t(".duplicate") %>
+      4 │ <% end %>
+
+Avoid using \`then\` in \`when\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:3:40
+
+      1 │ <% header_error = case %>
+      2 │ <% when header.blank? then t(".required") %>
+  →   3 │ <% when @form.headers.count(header) > 1 then t(".duplicate") %>
+        │                                         ~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > ternary operators > invalid elsif with ternary in condition and then 1`] = `
+"
+Avoid using \`then\` in \`elsif\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:3:19
+
+      1 │ <% if a %>
+      2 │   A
+  →   3 │ <% elsif b ? c : d then %>
+        │                    ~~~~
+      4 │   B
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > ternary operators > invalid if with ternary in condition and then 1`] = `
+"
+Avoid using \`then\` in \`if\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:1:16
+
+  →   1 │ <% if a ? b : c then %>
+        │                 ~~~~
+      2 │   content
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoThenInControlFlowRule > unless > invalid unless with then 1`] = `
+"
+Avoid using \`then\` in \`unless\` expressions inside ERB templates. Use the multiline block form instead. (erb-no-then-in-control-flow)
+
+template.html.erb:1:20
+
+  →   1 │ <% unless condition then %>
+        │                     ~~~~
+      2 │   please log in
+      3 │ <% end %>
+"
+`;

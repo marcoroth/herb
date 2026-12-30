@@ -1,0 +1,89 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbDisableCommentMalformedRule > flags consecutive commas 1`] = `
+"
+\`herb:disable\` comment has consecutive commas. Remove extra commas. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable rule1,,rule2 %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMalformedRule > flags consecutive commas with spaces 1`] = `
+"
+\`herb:disable\` comment has consecutive commas. Remove extra commas. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable rule1, , rule2 %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMalformedRule > flags leading comma 1`] = `
+"
+\`herb:disable\` comment starts with a comma. Remove the leading comma. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable ,rule1 %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMalformedRule > flags missing space after herb:disable 1`] = `
+"
+\`herb:disable\` comment is missing a space after \`herb:disable\`. Add a space before the rule names. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disableall %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMalformedRule > flags missing space with rule name 1`] = `
+"
+\`herb:disable\` comment is missing a space after \`herb:disable\`. Add a space before the rule names. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disablehtml-tag-name-lowercase %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMalformedRule > flags trailing comma 1`] = `
+"
+\`herb:disable\` comment has a trailing comma. Remove the trailing comma. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable abc, %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMalformedRule > flags trailing comma with all 1`] = `
+"
+\`herb:disable\` comment has a trailing comma. Remove the trailing comma. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable all, %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMalformedRule > flags trailing comma with multiple rules 1`] = `
+"
+\`herb:disable\` comment has a trailing comma. Remove the trailing comma. (herb-disable-comment-malformed)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable rule1, rule2, %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

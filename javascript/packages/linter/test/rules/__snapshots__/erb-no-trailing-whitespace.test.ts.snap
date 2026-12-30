@@ -1,0 +1,308 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-trailing-whitespace > ERB tags > flags trailing whitespace after ERB comment 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:14
+
+  →   1 │ <%# comment %>   
+        │               ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERB tags > flags trailing whitespace after ERB execution tag 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:10
+
+  →   1 │ <% code %>   
+        │           ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERB tags > flags trailing whitespace after ERB if/end blocks 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:18
+
+  →   1 │ <% if condition %>   
+        │                   ~~~
+      2 │   content
+      3 │ <% end %>
+
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:3:9
+
+      1 │ <% if condition %>   
+      2 │   content
+  →   3 │ <% end %>   
+        │          ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERB tags > flags trailing whitespace after ERB output tag 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:14
+
+  →   1 │ <%= content %>   
+        │               ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERB tags > flags trailing whitespace after last ERB tag on line 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:17
+
+  →   1 │ <%= a %> <%= b %>   
+        │                  ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERBLint compatibility > spaces alone on a line 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:2:0
+
+      1 │ a line
+  →   2 │       
+        │ ~~~~~~
+      3 │ another line
+      4 │
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERBLint compatibility > tabs and mixed whitespace before newline 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:21
+
+  →   1 │ a not so perfect line 	
+	 
+        │                      ~~
+      2 │
+
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:2:0
+
+      1 │ a not so perfect line 	
+	 
+  →   2 │ 
+        │ ~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERBLint compatibility > trailing space at end of file (no newline) 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:21
+
+  →   1 │ a not so perfect line   
+        │                      ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > ERBLint compatibility > trailing space before newline 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:21
+
+  →   1 │ a not so perfect line   
+        │                      ~~~
+      2 │
+"
+`;
+
+exports[`erb-no-trailing-whitespace > HTML comments > flags trailing whitespace in multiline HTML comments 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:32
+
+  →   1 │ <!-- comment with trailing space 
+        │                                 ~
+      2 │    and more content -->
+"
+`;
+
+exports[`erb-no-trailing-whitespace > HTML comments > flags trailing whitespace on multiple lines in HTML comments 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:4
+
+  →   1 │ <!--  
+        │     ~~
+      2 │  comment  
+      3 │  -->
+
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:2:8
+
+      1 │ <!--  
+  →   2 │  comment  
+        │         ~~
+      3 │  -->
+"
+`;
+
+exports[`erb-no-trailing-whitespace > basic trailing whitespace detection > detects mixed whitespace 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:5
+
+  →   1 │ Hello 	 
+        │      ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > basic trailing whitespace detection > handles multiple lines 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:5
+
+  →   1 │ Hello 
+        │      ~
+      2 │ World 
+      3 │ Clean
+
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:2:5
+
+      1 │ Hello 
+  →   2 │ World 
+        │      ~
+      3 │ Clean
+"
+`;
+
+exports[`erb-no-trailing-whitespace > basic trailing whitespace detection > when a line has only whitespace 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:2:0
+
+      1 │ <div>
+  →   2 │    
+        │ ~~~
+      3 │ </div>
+"
+`;
+
+exports[`erb-no-trailing-whitespace > basic trailing whitespace detection > with trailing spaces 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:5
+
+  →   1 │ Hello   
+        │      ~~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > basic trailing whitespace detection > with trailing tab 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:5
+
+  →   1 │ Hello	
+        │      ~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > basic trailing whitespace detection > with trailing whitespace after ERB tag 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:14
+
+  →   1 │ <%= content %> 
+        │               ~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > basic trailing whitespace detection > with trailing whitespace after HTML tag 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:16
+
+  →   1 │ <div>Hello</div>  
+        │                 ~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > lone carriage returns > reports the line counted after a lone carriage return 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:3:1
+
+      1 │ a
+b
+      2 │ c  
+  →   3 │ d
+        │  ~~
+      4 │
+"
+`;
+
+exports[`erb-no-trailing-whitespace > lone carriage returns > reports trailing spaces before a lone carriage return 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:1
+
+  →   1 │ a  
+b  
+        │  ~~
+
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:2:1
+
+      1 │ a  
+b
+"
+`;
+
+exports[`erb-no-trailing-whitespace > skipping special elements > detects trailing whitespace after closing special tags 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:20
+
+  →   1 │ <pre>  code   </pre>  
+        │                     ~~
+"
+`;
+
+exports[`erb-no-trailing-whitespace > skipping special elements > detects trailing whitespace outside <pre> but not inside 1`] = `
+"
+Extra whitespace detected at end of line. (erb-no-trailing-whitespace)
+
+template.html.erb:1:5
+
+  →   1 │ <div>   
+        │      ~~~
+      2 │ <pre>
+      3 │   code
+"
+`;

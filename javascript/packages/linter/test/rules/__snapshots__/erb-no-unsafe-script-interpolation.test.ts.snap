@@ -1,0 +1,421 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoUnsafeScriptInterpolationRule > escape_javascript > escape_javascript without parentheses in script tag is flagged with specific message 1`] = `
+"
+Avoid \`j()\` / \`escape_javascript()\` in \`<script>\` tags. It is only safe inside quoted string literals. Use \`.to_json\` instead, which is safe in any position. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:1:21
+
+  →   1 │ <script>const url = '<%= escape_javascript @poll_path %>';</script>
+        │                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > escape_javascript > escape_javascript() in script tag is flagged with specific message 1`] = `
+"
+Avoid \`j()\` / \`escape_javascript()\` in \`<script>\` tags. It is only safe inside quoted string literals. Use \`.to_json\` instead, which is safe in any position. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:1:21
+
+  →   1 │ <script>const url = '<%= escape_javascript(@poll_path) %>';</script>
+        │                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > escape_javascript > j() in script tag is flagged with specific message 1`] = `
+"
+Avoid \`j()\` / \`escape_javascript()\` in \`<script>\` tags. It is only safe inside quoted string literals. Use \`.to_json\` instead, which is safe in any position. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:1:21
+
+  →   1 │ <script>const url = '<%= j @poll_path %>';</script>
+        │                      ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > escape_javascript > j() with parentheses in script tag is flagged with specific message 1`] = `
+"
+Avoid \`j()\` / \`escape_javascript()\` in \`<script>\` tags. It is only safe inside quoted string literals. Use \`.to_json\` instead, which is safe in any position. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:1:21
+
+  →   1 │ <script>const url = '<%= j(@poll_path) %>';</script>
+        │                      ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > dynamic option key after type text/html does not skip javascript_tag block 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag(type: "text/html", option_name => "text/javascript") do %>
+  →   2 │   const name = <%= @name %>;
+        │                ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > escape_javascript inside javascript_tag block 1`] = `
+"
+Avoid \`j()\` / \`escape_javascript()\` in \`<script>\` tags. It is only safe inside quoted string literals. Use \`.to_json\` instead, which is safe in any position. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag do %>
+  →   2 │   const name = <%= j @name %>;
+        │                ~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > javascript_tag inside script tag reports each output tag once 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:1:8
+
+  →   1 │ <script><%= javascript_tag do %><%= @name %><% end %></script>
+        │         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:1:32
+
+  →   1 │ <script><%= javascript_tag do %><%= @name %><% end %></script>
+        │                                 ~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > javascript_tag with a modifier if after end is checked 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag do %>
+  →   2 │   const name = <%= @name %>;
+        │                ~~~~~~~~~~~~
+      3 │ <% end if show? %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > nested data type option does not skip javascript_tag block 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag data: { type: "text/html" } do %>
+  →   2 │   const name = <%= @name %>;
+        │                ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > options after a variable first argument do not skip javascript_tag block 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag(opts, type: "text/html") do %>
+  →   2 │   const name = <%= @name %>;
+        │                ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > options splat after type text/html does not skip javascript_tag block 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag(type: "text/html", **options) do %>
+  →   2 │   const name = <%= @name %>;
+        │                ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > second options hash is ignored when the first argument is a hash 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag({ type: "text/javascript" }, { type: "text/html" }) do %>
+  →   2 │   const name = <%= @name %>;
+        │                ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > unsafe ERB output in javascript_tag ensure clause 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:4:7
+
+      2 │   setup();
+      3 │ <% ensure %>
+  →   4 │   init(<%= @name %>);
+        │        ~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > javascript_tag helper > unsafe ERB output inside javascript_tag block 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <%= javascript_tag nonce: true do %>
+  →   2 │   const name = <%= @name %>;
+        │                ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB block output inside a script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:19
+
+      1 │ <script>
+  →   2 │   const message = \`<%= wrap(user_input) do %><% end %>\`;
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output in every branch of a conditional inside a script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:3:18
+
+      1 │ <script>
+      2 │   <% if admin? %>
+  →   3 │     const role = "<%= admin_role %>";
+        │                   ~~~~~~~~~~~~~~~~~
+      4 │   <% elsif editor? %>
+      5 │     const role = "<%= editor_role %>";
+
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:5:18
+
+      3 │     const role = "<%= admin_role %>";
+      4 │   <% elsif editor? %>
+  →   5 │     const role = "<%= editor_role %>";
+        │                   ~~~~~~~~~~~~~~~~~~
+      6 │   <% else %>
+      7 │     const role = "<%= guest_role %>";
+
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:7:18
+
+      5 │     const role = "<%= editor_role %>";
+      6 │   <% else %>
+  →   7 │     const role = "<%= guest_role %>";
+        │                   ~~~~~~~~~~~~~~~~~
+      8 │   <% end %>
+      9 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output in script tag with type text/javascript is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <script type="text/javascript">
+  →   2 │   if (a < 1) { <%= unsafe %> }
+        │                ~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output in script tag without .to_json is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <script>
+  →   2 │   if (a < 1) { <%= unsafe %> }
+        │                ~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output inside a template literal is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:19
+
+      1 │ <script>
+  →   2 │   const message = \`<%= user_input %>\`;
+        │                    ~~~~~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output nested in a case inside a script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:4:13
+
+      2 │   <% case mode %>
+      3 │   <% when :dark %>
+  →   4 │     setTheme(<%= theme %>);
+        │              ~~~~~~~~~~~~
+      5 │   <% end %>
+      6 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output nested in an each block inside a script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:3:9
+
+      1 │ <script>
+      2 │   <% items.each do |item| %>
+  →   3 │     log(\`<%= item.name %>\`);
+        │          ~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output nested in an if inside a script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:3:21
+
+      1 │ <script>
+      2 │   <% if show %>
+  →   3 │     const message = \`<%= user_input %>\`;
+        │                      ~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output nested in an unless inside a script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:3:9
+
+      1 │ <script>
+      2 │   <% unless hidden %>
+  →   3 │     init(<%= options %>);
+        │          ~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ERB output nested two levels deep inside a script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:4:11
+
+      2 │   <% items.each do |item| %>
+      3 │     <% if item.visible? %>
+  →   4 │       show(<%= item.label %>);
+        │            ~~~~~~~~~~~~~~~~~
+      5 │     <% end %>
+      6 │   <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > html_safe without to_json in script tag is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:1:8
+
+  →   1 │ <script><%= @feature.html_safe %></script>
+        │         ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > string literal in script tag without method call is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <script type="text/javascript">
+  →   2 │   if (a < 1) { <%= "unsafe" %> }
+        │                ~~~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > ternary with only one serialized branch is not allowed 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:15
+
+      1 │ <script>
+  →   2 │   const data = <%= admin? ? data.to_json : user_input %>;
+        │                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > to_json inside a string interpolation does not make the output safe 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:19
+
+      1 │ <script>
+  →   2 │   const message = \`<%= "#{user_input} #{data.to_json}" %>\`;
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > to_json on an argument does not make the whole output safe 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:19
+
+      1 │ <script>
+  →   2 │   const message = \`<%= helper(user_input, data.to_json) %>\`;
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;
+
+exports[`ERBNoUnsafeScriptInterpolationRule > unsafe > to_json on the receiver of another call does not make the output safe 1`] = `
+"
+Unsafe ERB output in \`<script>\` tag. Use \`.to_json\` to safely serialize values into JavaScript. (erb-no-unsafe-script-interpolation)
+
+template.html.erb:2:19
+
+      1 │ <script>
+  →   2 │   const message = \`<%= data.to_json.gsub("a", user_input) %>\`;
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </script>
+"
+`;

@@ -1,0 +1,136 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-nested-links > across call sites > does not report the same element against both the local stack and the callers 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+app/views/shared/_link_body.html.erb:1:23
+
+  →   1 │ <div><a href="/outer"><a href="/inner">Inner</a></a></div>
+        │                        ~
+"
+`;
+
+exports[`html-no-nested-links > across call sites > fails when every call site renders the file inside a link 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Every call site renders this file inside an \`<a>\` element. (html-no-nested-links)
+
+app/views/shared/_link_body.html.erb:1:1
+
+  →   1 │ <a href="/inner">Inner</a>
+        │  ~
+"
+`;
+
+exports[`html-no-nested-links > across call sites > fails when only some call sites render the file inside a link 1`] = `
+"
+Nested \`<a>\` elements are not allowed. At least one call site renders this file inside an \`<a>\` element. (html-no-nested-links)
+
+app/views/shared/_link_body.html.erb:1:1
+
+  →   1 │ <a href="/inner">Inner</a>
+        │  ~
+"
+`;
+
+exports[`html-no-nested-links > across call sites > reports the outer link against the callers and the inner one against the outer 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Every call site renders this file inside an \`<a>\` element. (html-no-nested-links)
+
+app/views/shared/_link_body.html.erb:1:1
+
+  →   1 │ <a href="/outer"><a href="/inner">Inner</a></a>
+        │  ~
+
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+app/views/shared/_link_body.html.erb:1:18
+
+  →   1 │ <a href="/outer"><a href="/inner">Inner</a></a>
+        │                   ~
+"
+`;
+
+exports[`html-no-nested-links > fails for a link_to inside a plain link 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:21
+
+  →   1 │ <a href="/outer"><%= link_to "Inner", "/x" %></a>
+        │                      ~~~~~~~
+"
+`;
+
+exports[`html-no-nested-links > fails for a plain link inside a link_to block 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:27
+
+  →   1 │ <%= link_to "/outer" do %><a href="/inner">Inner</a><% end %>
+        │                            ~
+"
+`;
+
+exports[`html-no-nested-links > fails for directly nested links 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:26
+
+  →   1 │ <a href="/products">View <a href="/special-offer">special offer</a></a>
+        │                           ~
+"
+`;
+
+exports[`html-no-nested-links > fails for indirectly nested links 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/main"><div><span><a href="/nested">Nested link</a></span></div></a>
+        │                             ~
+"
+`;
+
+exports[`html-no-nested-links > fails for multiple levels of nesting 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/level1"><a href="/level2"><a href="/level3">Deep nesting</a></a></a>
+        │                    ~
+
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:37
+
+  →   1 │ <a href="/level1"><a href="/level2"><a href="/level3">Deep nesting</a></a></a>
+        │                                      ~
+"
+`;
+
+exports[`html-no-nested-links > fails for nested links in ERB 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:47
+
+  →   1 │ <%= link_to "Products", products_path do %><%= link_to "Special offer", offer_path %><% end %>
+        │                                                ~~~~~~~
+"
+`;
+
+exports[`html-no-nested-links > handles mixed case anchor tags 1`] = `
+"
+Nested \`<a>\` elements are not allowed. Links cannot contain other links. (html-no-nested-links)
+
+template.html.erb:1:17
+
+  →   1 │ <a href="/main"><A href="/nested">Nested</A></a>
+        │                  ~
+"
+`;

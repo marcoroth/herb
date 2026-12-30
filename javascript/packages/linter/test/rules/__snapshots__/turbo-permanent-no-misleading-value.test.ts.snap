@@ -1,0 +1,243 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails alongside other attributes 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:67
+
+  →   1 │ <%= tag.div id: "cart", class: "counter", data: { turbo_permanent: false, controller: "cart" } %>
+        │                                                                    ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails for \`content_tag\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:57
+
+  →   1 │ <%= content_tag :div, "1 item", data: { turbo_permanent: false } %>
+        │                                                          ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails for \`tag.span\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:50
+
+  →   1 │ <%= tag.span id: "cart", data: { turbo_permanent: false } %>
+        │                                                   ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails for a dasherized string key 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:48
+
+  →   1 │ <%= tag.div id: "cart", "data-turbo-permanent": "false" %>
+        │                                                 ~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails for the block form 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div(id: "cart", data: { turbo_permanent: false }) do %>1 item<% end %>
+        │                                                  ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: "FALSE"\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "FALSE"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: "FALSE" } %>
+        │                                                  ~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: "false"\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: "false" } %>
+        │                                                  ~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: "no"\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "no"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: "no" } %>
+        │                                                  ~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: "off"\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "off"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: "off" } %>
+        │                                                  ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: :false\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:50
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: :false } %>
+        │                                                   ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: -0\`, which renders \`0\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "0"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: -0 } %>
+        │                                                  ~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: 0\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "0"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: 0 } %>
+        │                                                  ~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: 00\`, which renders \`0\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "0"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: 00 } %>
+        │                                                  ~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: 0b0\`, which renders \`0\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "0"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: 0b0 } %>
+        │                                                  ~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: 0x0\`, which renders \`0\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "0"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: 0x0 } %>
+        │                                                  ~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > ActionView tag helpers > fails with \`turbo_permanent: false\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` has a misleading value. \`data-turbo-permanent: "false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Action View tag helpers always render a value, so pass \`true\` to keep the element permanent, or \`nil\` to omit the attribute. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:49
+
+  →   1 │ <%= tag.div id: "cart", data: { turbo_permanent: false } %>
+        │                                                  ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > fails with an ERB value, since the attribute is present either way 1`] = `
+"
+Attribute \`data-turbo-permanent\` should not have a value. \`data-turbo-permanent="<%= flag %>"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Use \`data-turbo-permanent\` instead. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:44
+
+  →   1 │ <div id="cart-counter" data-turbo-permanent="<%= flag %>">1 item</div>
+        │                                             ~~~~~~~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > fails with arbitrary value 1`] = `
+"
+Attribute \`data-turbo-permanent\` should not have a value. \`data-turbo-permanent="foo"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Use \`data-turbo-permanent\` instead. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:44
+
+  →   1 │ <div id="cart-counter" data-turbo-permanent="foo">1 item</div>
+        │                                             ~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > fails with empty string value 1`] = `
+"
+Attribute \`data-turbo-permanent\` should not have a value. \`data-turbo-permanent=""\` still makes the element permanent, because Turbo only checks whether the attribute is present. Use \`data-turbo-permanent\` instead. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:44
+
+  →   1 │ <div id="cart-counter" data-turbo-permanent="">1 item</div>
+        │                                             ~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > fails with value \`TRUE\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` should not have a value. \`data-turbo-permanent="TRUE"\` is redundant, because Turbo only checks whether the attribute is present. Use \`data-turbo-permanent\` instead. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:44
+
+  →   1 │ <div id="cart-counter" data-turbo-permanent="TRUE">1 item</div>
+        │                                             ~~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > fails with value \`false\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` should not have a value. \`data-turbo-permanent="false"\` still makes the element permanent, because Turbo only checks whether the attribute is present. Use \`data-turbo-permanent\` instead. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:44
+
+  →   1 │ <div id="cart-counter" data-turbo-permanent="false">1 item</div>
+        │                                             ~~~~~~~
+"
+`;
+
+exports[`turbo-permanent-no-misleading-value > fails with value \`true\` 1`] = `
+"
+Attribute \`data-turbo-permanent\` should not have a value. \`data-turbo-permanent="true"\` is redundant, because Turbo only checks whether the attribute is present. Use \`data-turbo-permanent\` instead. (turbo-permanent-no-misleading-value)
+
+template.html.erb:1:44
+
+  →   1 │ <div id="cart-counter" data-turbo-permanent="true">1 item</div>
+        │                                             ~~~~~~
+"
+`;

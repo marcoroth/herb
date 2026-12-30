@@ -1,0 +1,465 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-prefer-link-to-helper > collapses a multi-line expression onto one line 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Show", post_path( @post ) %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= post_path(
+        │    ~~~~~~~~~~~~~~~~~~~~
+  →   2 │   @post
+        │   ~~~~~
+  →   3 │ ) %>">Show</a>
+        │ ~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > collapses the link text onto one line 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "All posts", posts_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= posts_path %>">
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   All
+      3 │   posts
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > does not parenthesize an operator call 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Topic", Discourse.base_url + topic.relative_url %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= Discourse.base_url + topic.relative_url %>">Topic</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > escapes a double quote in an attribute value 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", root_path, title: "He said \\"hi\\"" %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" title='He said "hi"'>Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for a raw output tag 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%== dashboard_path %>">Dashboard</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an anchor inside a template element 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:2:5
+
+      1 │ <template>
+  →   2 │   <a href="<%= dashboard_path %>">Dashboard</a>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </template>
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an anchor with a \`_path\` helper 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= dashboard_path %>">Dashboard</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an anchor with a \`_url\` helper 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Unsubscribe", unsubscribe_url(@user) %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= unsubscribe_url(@user) %>">Unsubscribe</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an anchor with a \`url_for\` call 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Show", url_for(@post) %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= url_for(@post) %>">Show</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an anchor with an unquoted href 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href=<%= dashboard_path %>>Dashboard</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an anchor with an uppercase tag name 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <A HREF="<%= dashboard_path %>">Dashboard</A>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an href built from a local variable 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Avatar", avatar_url %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:2:3
+
+      1 │ <% avatar_url = @user.avatar.url %>
+  →   2 │ <a href="<%= avatar_url %>">Avatar</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an href built from a method on a receiver 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Avatar", @user.avatar_url %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= @user.avatar_url %>">Avatar</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an href built from an instance variable 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Docs", @external_url %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= @external_url %>">Docs</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for an href built from string interpolation 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", "#{root_path}?ref=nav" %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= "#{root_path}?ref=nav" %>">Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails for anchors nested in other elements 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:3:11
+
+      1 │ <nav>
+      2 │   <ul>
+  →   3 │     <li><a href="<%= dashboard_path %>">Dashboard</a></li>
+        │            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   </ul>
+      5 │ </nav>
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > fails inside ERB control flow 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Sign in", new_session_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:2:5
+
+      1 │ <% if current_user.nil? %>
+  →   2 │   <a href="<%= new_session_path %>">Sign in</a>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > interpolates ERB inside an attribute value 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", root_path, class: "btn #{extra}" %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" class="btn <%= extra %>">Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > leaves a dynamic attribute name out of the suggestion 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", root_path %>\` with the remaining attributes as options instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" data-<%= key %>="value">Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > leaves a repeated attribute out of the suggestion 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", root_path %>\` with the remaining attributes as options instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" target="_blank" target="_self">Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > leaves a valueless attribute out of the suggestion 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "File", root_path %>\` with the remaining attributes as options instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" download>File</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > leaves an attribute name that is not a Ruby key out of the suggestion 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", root_path %>\` with the remaining attributes as options instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" @click="go()">Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > leaves an attribute value holding an entity reference out of the suggestion 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", root_path %>\` with the remaining attributes as options instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" title="a &amp; b">Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > moves the other attributes into the options 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Profile", user_path(@user), class: "btn" %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= user_path(@user) %>" class="btn">Profile</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > names both moves when the content and the attributes have to move 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to root_path do %>\` with the link's content in the block and the remaining attributes as options instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" download>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <span class="icon"></span>
+      3 │   File
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > nests \`data-\` and \`aria-\` attributes into their own hashes 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Delete", post_path(@post), class: "btn", data: { turbo_method: "delete", turbo_confirm: "Sure?" }, aria: { label: "Delete post" } %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= post_path(@post) %>" class="btn" data-turbo-method="delete" data-turbo-confirm="Sure?" aria-label="Delete post">Delete</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > parenthesizes a paren-less call when the file starts with a byte order mark 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to (image_tag "sponsors/" + spon[:img], class: "w-75"), spon[:url], target: "_blank" %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:20
+
+  →   1 │ ﻿<a target="_blank" href="<%= spon[:url] %>">
+        │                     ~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <%= image_tag "sponsors/" + spon[:img], class: "w-75" %>
+      3 │ </a>
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > passes an attribute that is entirely ERB through as an expression 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Home", root_path, class: css_classes %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>" class="<%= css_classes %>">Home</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > reads the expression from the tag rather than by offset when the file starts with a byte order mark 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Sponsor", spon[:url] %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:4
+
+  →   1 │ ﻿<a href="<%= spon[:url] %>">Sponsor</a>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > reports at the \`href\` attribute 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= dashboard_path %>">Dashboard</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > reports every offending anchor 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Dashboard", dashboard_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:2:5
+
+      1 │ <nav>
+  →   2 │   <a href="<%= dashboard_path %>">Dashboard</a>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │   <a href="<%= settings_path %>">Settings</a>
+      4 │   <a href="/about">About</a>
+
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Settings", settings_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:3:5
+
+      1 │ <nav>
+      2 │   <a href="<%= dashboard_path %>">Dashboard</a>
+  →   3 │   <a href="<%= settings_path %>">Settings</a>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <a href="/about">About</a>
+      5 │ </nav>
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > suggests the ERB expression as the link text 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to post.title, post_path(post) %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= post_path(post) %>"><%= post.title %></a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > suggests the block form for an empty anchor 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to dashboard_path do %>\` with the link's content in the block instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= dashboard_path %>"></a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > suggests the block form for nested markup 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to post_path(@post) do %>\` with the link's content in the block instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= post_path(@post) %>">
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <span class="icon"></span>
+      3 │   Read more
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > suggests the block form when the link text cannot be quoted 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to guides_path do %>\` with the link's content in the block instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= guides_path %>">Read the "guides"</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > suggests the block form when the link text carries its own control flow 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to event_url(@event) do %>\` with the link's content in the block instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= event_url(@event) %>"><%= @event.title if @event.titled? %></a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > suggests the block form when the link text holds an entity reference 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to dashboard_path do %>\` with the link's content in the block instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= dashboard_path %>">&nbsp;</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > wraps a paren-less href call in parentheses 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to "Back", (url_for action: :index) %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= url_for action: :index %>">Back</a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-link-to-helper > wraps a paren-less link text call in parentheses 1`] = `
+"
+Prefer the \`link_to\` helper over a manual \`<a>\` tag with an ERB \`href\`. Write \`<%= link_to (image_tag "logo.svg", alt: "Home"), root_path %>\` instead, which is the Action View API for links and keeps the URL and the link's attributes in one Ruby call. (actionview-prefer-link-to-helper)
+
+template.html.erb:1:3
+
+  →   1 │ <a href="<%= root_path %>"><%= image_tag "logo.svg", alt: "Home" %></a>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

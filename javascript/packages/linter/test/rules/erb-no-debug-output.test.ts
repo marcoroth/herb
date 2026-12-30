@@ -4,12 +4,12 @@ import { describe, test } from "vitest"
 import { ERBNoDebugOutputRule } from "../../src/rules/erb-no-debug-output.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoDebugOutputRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoDebugOutputRule)
 
 describe("ERBNoDebugOutputRule", () => {
   describe("valid cases", () => {
     test("passes for regular method calls", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% render partial: "header" %>
         <% some_method %>
         <% helper_call(arg) %>
@@ -17,14 +17,14 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("passes for output tags", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= content_tag(:p, "Hello") %>
         <%= link_to "Home", root_path %>
       `)
     })
 
     test("passes for control flow", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if logged_in? %>
           <p>Welcome!</p>
         <% end %>
@@ -32,14 +32,14 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("passes for assignments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% name = "hello" %>
         <% @title = "Hello" %>
       `)
     })
 
     test("passes for method calls with a receiver", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% $stdout.puts "hello" %>
         <% logger.print "debug info" %>
         <% object.p %>
@@ -47,13 +47,13 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("passes for p used as a tag helper", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= content_tag(:p, "paragraph") %>
       `)
     })
 
     test("passes for iterators and blocks", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @items.each do |item| %>
           <%= item.name %>
         <% end %>
@@ -63,7 +63,7 @@ describe("ERBNoDebugOutputRule", () => {
 
   describe("invalid cases", () => {
     test("fails for puts in silent tag", () => {
-      expectError('Avoid using `puts "hello"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense('Avoid using `puts "hello"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
 
       assertOffenses(dedent`
         <% puts "hello" %>
@@ -71,7 +71,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for p in silent tag", () => {
-      expectError("Avoid using `p @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `p @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% p @user %>
@@ -79,7 +79,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for print in silent tag", () => {
-      expectError('Avoid using `print "debug"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense('Avoid using `print "debug"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
 
       assertOffenses(dedent`
         <% print "debug" %>
@@ -87,7 +87,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for puts in output tag", () => {
-      expectError('Avoid using `puts "hello"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense('Avoid using `puts "hello"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
 
       assertOffenses(dedent`
         <%= puts "hello" %>
@@ -95,7 +95,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for p in output tag", () => {
-      expectError("Avoid using `p @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `p @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <%= p @user %>
@@ -103,7 +103,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for print in output tag", () => {
-      expectError('Avoid using `print "debug"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense('Avoid using `print "debug"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
 
       assertOffenses(dedent`
         <%= print "debug" %>
@@ -111,7 +111,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for pp in silent tag", () => {
-      expectError("Avoid using `pp @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `pp @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% pp @user %>
@@ -119,7 +119,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for pp in output tag", () => {
-      expectError("Avoid using `pp @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `pp @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <%= pp @user %>
@@ -127,7 +127,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for warn in silent tag", () => {
-      expectError('Avoid using `warn "something went wrong"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense('Avoid using `warn "something went wrong"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
 
       assertOffenses(dedent`
         <% warn "something went wrong" %>
@@ -135,7 +135,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for debug in output tag", () => {
-      expectError("Avoid using `debug @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `debug @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <%= debug @user %>
@@ -143,7 +143,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for debug in silent tag", () => {
-      expectError("Avoid using `debug @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `debug @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% debug @user %>
@@ -151,7 +151,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for byebug", () => {
-      expectError("Avoid using `byebug` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `byebug` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% byebug %>
@@ -159,7 +159,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for binding.pry", () => {
-      expectError("Avoid using `binding.pry` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `binding.pry` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% binding.pry %>
@@ -167,7 +167,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for binding.irb", () => {
-      expectError("Avoid using `binding.irb` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `binding.irb` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% binding.irb %>
@@ -175,7 +175,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for puts with no arguments", () => {
-      expectError("Avoid using `puts` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `puts` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% puts %>
@@ -183,8 +183,8 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for multiple debug calls", () => {
-      expectError('Avoid using `puts "hello"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
-      expectError("Avoid using `p @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense('Avoid using `puts "hello"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense("Avoid using `p @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% puts "hello" %>
@@ -193,7 +193,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for puts with multiple arguments", () => {
-      expectError('Avoid using `puts "name:", @user.name` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense('Avoid using `puts "name:", @user.name` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
 
       assertOffenses(dedent`
         <% puts "name:", @user.name %>
@@ -201,7 +201,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for p with interpolated string", () => {
-      expectError('Avoid using `p "User: #{@user.name}"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
+      expectOffense('Avoid using `p "User: #{@user.name}"` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.')
 
       assertOffenses(dedent`
         <% p "User: #{@user.name}" %>
@@ -209,7 +209,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for debug output inside conditionals", () => {
-      expectError("Avoid using `puts @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `puts @user` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% if debug? %>
@@ -219,7 +219,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for binding.irb used as a condition", () => {
-      expectError("Avoid using `binding.irb` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `binding.irb` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% if binding.irb %>
@@ -229,7 +229,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("fails for binding.pry used as a condition", () => {
-      expectError("Avoid using `binding.pry` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
+      expectOffense("Avoid using `binding.pry` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.")
 
       assertOffenses(dedent`
         <% if binding.pry %>
@@ -239,7 +239,7 @@ describe("ERBNoDebugOutputRule", () => {
     })
 
     test("reports the correct message and location when preceded by a multi-byte character", () => {
-      expectError(
+      expectOffense(
         "Avoid using `binding.pry` in ERB templates. Remove the debug output or use `<%= ... %>` to display content.",
         [2, 3],
       )

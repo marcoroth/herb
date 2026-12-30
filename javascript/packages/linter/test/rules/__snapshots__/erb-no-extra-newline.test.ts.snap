@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-extra-newline > HTML elements > when more than two newlines follow each other 1`] = `
+"
+Extra blank line detected. Remove 1 blank line to maintain consistent spacing (max 2 allowed). (erb-no-extra-newline)
+
+template.html.erb:4:0
+
+      2 │ 
+      3 │ 
+  →   4 │ 
+        │ ~
+      5 │ <div>Hello</div>
+"
+`;
+
+exports[`erb-no-extra-newline > text content > when more than two newlines follow each other 1`] = `
+"
+Extra blank line detected. Remove 1 blank line to maintain consistent spacing (max 2 allowed). (erb-no-extra-newline)
+
+template.html.erb:4:0
+
+      2 │ 
+      3 │ 
+  →   4 │ 
+        │ ~
+      5 │ line 3
+"
+`;

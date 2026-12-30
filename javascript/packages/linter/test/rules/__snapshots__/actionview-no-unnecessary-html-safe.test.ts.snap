@@ -1,0 +1,133 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-unnecessary-html-safe > flags a String literal containing \`&\` in a quoted attribute value 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`"a & b"\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:16
+
+  →   1 │ <div title="<%= "a & b".html_safe %>">y</div>
+        │                 ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a String literal containing the enclosing double quote 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`"say \\"hi\\""\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:16
+
+  →   1 │ <div title="<%= "say \\"hi\\"".html_safe %>">y</div>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a String literal in a raw output tag 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`"Sale"\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:5
+
+  →   1 │ <%== "Sale".html_safe %>
+        │      ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a String literal in an unquoted attribute value 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`"a b"\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:12
+
+  →   1 │ <div id=<%= "a b".html_safe %>>y</div>
+        │             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a String literal marked as HTML-safe in attribute position 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`'style="display: none;"'\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:9
+
+  →   1 │ <div <%= 'style="display: none;"'.html_safe %>></div>
+        │          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a String literal marked as HTML-safe in content position 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`"<strong>Sale</strong>"\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:7
+
+  →   1 │ <p><%= "<strong>Sale</strong>".html_safe %></p>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a String literal with an HTML entity 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`"&copy; 2026"\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "&copy; 2026".html_safe %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a call with explicit parentheses 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`"Sale"\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "Sale".html_safe() %>
+        │     ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a percent-literal String 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`%q(<b>Sale</b>)\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:4
+
+  →   1 │ <%= %q(<b>Sale</b>).html_safe %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags a single-quoted String literal 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`'Sale'\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:4
+
+  →   1 │ <%= 'Sale'.html_safe %>
+        │     ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-unnecessary-html-safe > flags every occurrence in a template 1`] = `
+"
+Avoid calling \`.html_safe\` on the String literal \`'style="display: none;"'\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:1:9
+
+  →   1 │ <div <%= 'style="display: none;"'.html_safe %>>
+        │          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <p><%= "<strong>Sale</strong>".html_safe %></p>
+      3 │ </div>
+
+Avoid calling \`.html_safe\` on the String literal \`"<strong>Sale</strong>"\`. Write the content directly in the template instead. (actionview-no-unnecessary-html-safe)
+
+template.html.erb:2:9
+
+      1 │ <div <%= 'style="display: none;"'.html_safe %>>
+  →   2 │   <p><%= "<strong>Sale</strong>".html_safe %></p>
+        │          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </div>
+"
+`;

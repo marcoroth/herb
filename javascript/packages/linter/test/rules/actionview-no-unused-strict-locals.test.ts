@@ -4,11 +4,11 @@ import { describe, test } from "vitest"
 import { ActionViewNoUnusedStrictLocalsRule } from "../../src/rules/actionview-no-unused-strict-locals.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoUnusedStrictLocalsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoUnusedStrictLocalsRule)
 
 describe("actionview-no-unused-strict-locals", () => {
   test("flags a declared local that is never used", () => {
-    expectError("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (name:, age:) %>
@@ -18,7 +18,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("reports the offense on the local itself", () => {
-    expectError("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.", [1, 20])
+    expectOffense("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.", [1, 20])
 
     assertOffenses(dedent`
       <%# locals: (name:, age:) %>
@@ -28,8 +28,8 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("flags every unused local", () => {
-    expectError("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
-    expectError("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (name:, age:) %>
@@ -39,7 +39,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("flags an unused local with a default value", () => {
-    expectError("Strict local `size` is never used in this partial. Callers can pass `size:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `size` is never used in this partial. Callers can pass `size:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (name:, size: "large") %>
@@ -49,7 +49,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag locals that are all used", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:, age:) %>
 
       <%= name %> is <%= age %>
@@ -57,7 +57,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local used in a silent tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:) %>
 
       <% if user.admin? %>
@@ -67,7 +67,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local used inside a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (users:) %>
 
       <% users.each do |user| %>
@@ -77,7 +77,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local used in an attribute value", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (classes:) %>
 
       <div class="<%= classes %>"></div>
@@ -85,7 +85,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local used as an argument to a helper", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (path:) %>
 
       <%= link_to "Home", path %>
@@ -93,7 +93,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local passed along in a render `locals:` hash", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:) %>
 
       <%= render "row", locals: { user: user } %>
@@ -101,7 +101,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local passed along in a `render partial:` call", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:, size:) %>
 
       <%= render partial: "row", locals: { user: user, size: size } %>
@@ -109,7 +109,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local passed along with the shorthand hash syntax", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (user:) %>
 
       <%= render "row", locals: { user: } %>
@@ -117,7 +117,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local passed along as a render keyword", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (users:) %>
 
       <%= render partial: "row", collection: users %>
@@ -125,7 +125,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("flags a local that is not passed along to the nested render", () => {
-    expectError("Strict local `size` is never used in this partial. Callers have to pass `size:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `size` is never used in this partial. Callers have to pass `size:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (user:, size:) %>
@@ -135,7 +135,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local used in string interpolation", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:) %>
 
       <%= "Hello #{name}" %>
@@ -143,7 +143,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not treat a String literal as a usage", () => {
-    expectError("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (name:) %>
@@ -153,7 +153,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local used in another local's default value", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:, greeting: "Hello #{name}") %>
 
       <%= greeting %>
@@ -161,7 +161,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local read through local_assigns", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:) %>
 
       <%= local_assigns[:name] %>
@@ -169,7 +169,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a local fetched from local_assigns", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:) %>
 
       <%= local_assigns.fetch(:name, "Anonymous") %>
@@ -177,7 +177,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag any local when local_assigns is used as a whole", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:, age:) %>
 
       <%= render "row", **local_assigns %>
@@ -185,7 +185,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag locals prefixed with an underscore", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:, _age:) %>
 
       <%= name %>
@@ -193,7 +193,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag a keyword rest parameter", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:, **options) %>
 
       <%= name %>
@@ -201,7 +201,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not treat HTML text as a usage", () => {
-    expectError("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (name:) %>
@@ -211,7 +211,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not treat an ERB comment as a usage", () => {
-    expectError("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (name:) %>
@@ -221,13 +221,13 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not treat the declaration itself as a usage", () => {
-    expectError("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `name` is never used in this partial. Callers have to pass `name:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(`<%# locals: (name:) %>`)
   })
 
   test("does not flag templates without a strict locals declaration", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <%= name %>
       </div>
@@ -235,7 +235,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not flag an empty strict locals declaration", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: () %>
 
       <p>Hello</p>
@@ -243,7 +243,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("does not run for non-partial files", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (name:, age:) %>
 
       <%= name %>
@@ -251,7 +251,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("runs for partial files", () => {
-    expectError("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
+    expectOffense("Strict local `age` is never used in this partial. Callers have to pass `age:` for a value the template never renders. Remove it from the `locals:` declaration and from the call sites.")
 
     assertOffenses(dedent`
       <%# locals: (name:, age:) %>
@@ -261,7 +261,7 @@ describe("actionview-no-unused-strict-locals", () => {
   })
 
   test("counts a herb:state default naming the local as a use", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# locals: (open_initially: false) %>
       <%# herb:slots client %>
       <%# herb:state (open: open_initially) %>

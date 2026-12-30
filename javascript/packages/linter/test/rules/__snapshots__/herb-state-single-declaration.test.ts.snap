@@ -1,0 +1,55 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateSingleDeclarationRule > flags a second declaration in a loop body 1`] = `
+"
+This scope already declares its states in the \`herb:state\` directive on line 3. Merge these states into that signature, so every state of the scope reads from one declaration. (herb-state-single-declaration)
+
+template.html.erb:4:2
+
+      2 │ <% @rows.each do |row| %>
+      3 │   <%# herb:state (selected: false) %>
+  →   4 │   <%# herb:state (editing: false) %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   <input type="checkbox" checked="<%= selected %>">
+      6 │   <span><% if editing %>edit<% end %></span>
+"
+`;
+
+exports[`HerbStateSingleDeclarationRule > flags a second declaration in the region 1`] = `
+"
+This scope already declares its states in the \`herb:state\` directive on line 2. Merge these states into that signature, so every state of the scope reads from one declaration. (herb-state-single-declaration)
+
+template.html.erb:3:0
+
+      1 │ <%# herb:slots client %>
+      2 │ <%# herb:state (open: false) %>
+  →   3 │ <%# herb:state (draft: "") %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% if open? %><nav>menu</nav><% end %>
+      5 │ <input value="<%= draft %>">
+"
+`;
+
+exports[`HerbStateSingleDeclarationRule > flags every declaration after the first 1`] = `
+"
+This scope already declares its states in the \`herb:state\` directive on line 1. Merge these states into that signature, so every state of the scope reads from one declaration. (herb-state-single-declaration)
+
+template.html.erb:2:0
+
+      1 │ <%# herb:state (a: false) %>
+  →   2 │ <%# herb:state (b: false) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <%# herb:state (c: false) %>
+      4 │ <% if a %>x<% end %><% if b %>y<% end %><% if c %>z<% end %>
+
+This scope already declares its states in the \`herb:state\` directive on line 1. Merge these states into that signature, so every state of the scope reads from one declaration. (herb-state-single-declaration)
+
+template.html.erb:3:0
+
+      1 │ <%# herb:state (a: false) %>
+      2 │ <%# herb:state (b: false) %>
+  →   3 │ <%# herb:state (c: false) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% if a %>x<% end %><% if b %>y<% end %><% if c %>z<% end %>
+"
+`;

@@ -6,11 +6,11 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { HTMLBodyOnlyElementsRule } from "../../src/rules/html-body-only-elements.js"
 import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLBodyOnlyElementsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLBodyOnlyElementsRule)
 
 describe("html-body-only-elements", () => {
   test("passes when elements are inside body", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>Test</title>
@@ -48,7 +48,7 @@ describe("html-body-only-elements", () => {
   })
 
   test("fails when header is in head", () => {
-    expectError("Element `<header>` must be placed inside the `<body>` tag.")
+    expectOffense("Element `<header>` must be placed inside the `<body>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -62,7 +62,7 @@ describe("html-body-only-elements", () => {
   })
 
   test("fails when heading is in head", () => {
-    expectError("Element `<h1>` must be placed inside the `<body>` tag.")
+    expectOffense("Element `<h1>` must be placed inside the `<body>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -76,9 +76,9 @@ describe("html-body-only-elements", () => {
   })
 
   test("fails when multiple elements are in head", () => {
-    expectError("Element `<nav>` must be placed inside the `<body>` tag.")
-    expectError("Element `<p>` must be placed inside the `<body>` tag.")
-    expectError("Element `<form>` must be placed inside the `<body>` tag.")
+    expectOffense("Element `<nav>` must be placed inside the `<body>` tag.")
+    expectOffense("Element `<p>` must be placed inside the `<body>` tag.")
+    expectOffense("Element `<form>` must be placed inside the `<body>` tag.")
 
     assertOffenses(dedent`
       <html>
@@ -94,7 +94,7 @@ describe("html-body-only-elements", () => {
   })
 
   test("passes with valid ERB content in body", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <body>
           <% if user_signed_in? %>
@@ -115,7 +115,7 @@ describe("html-body-only-elements", () => {
 
     bodyOnlyElements.forEach(element => {
       test(`tests ${element} body-only elements`, () => {
-        expectError(`Element \`<${element}>\` must be placed inside the \`<body>\` tag.`)
+        expectOffense(`Element \`<${element}>\` must be placed inside the \`<body>\` tag.`)
 
         assertOffenses(dedent`
           <html>
@@ -131,7 +131,7 @@ describe("html-body-only-elements", () => {
   })
 
   test("passes for allowed elements in head", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <title>Page Title</title>
@@ -151,27 +151,27 @@ describe("html-body-only-elements", () => {
     const partial = "app/views/shared/_widget.html.erb"
 
     test("passes when the only call site renders the partial into the body", () => {
-      expectNoOffenses(`<div>Widget</div>`, renderedFrom(partial, ["html", "body"]))
+      assertNoOffenses(`<div>Widget</div>`, renderedFrom(partial, ["html", "body"]))
     })
 
     test("fails when the only call site renders the partial into the head", () => {
-      expectError("Element `<div>` must be placed inside the `<body>` tag.")
+      expectOffense("Element `<div>` must be placed inside the `<body>` tag.")
 
       assertOffenses(`<div>Widget</div>`, renderedFrom(partial, ["html", "head"]))
     })
 
     test("fails when only some call sites render the partial into the head", () => {
-      expectError("Element `<div>` must be placed inside the `<body>` tag. At least one call site renders this file inside the `<head>`.")
+      expectOffense("Element `<div>` must be placed inside the `<body>` tag. At least one call site renders this file inside the `<head>`.")
 
       assertOffenses(`<div>Widget</div>`, renderedFrom(partial, ["html", "head"], ["html", "body"]))
     })
 
     test("passes when nothing renders the partial", () => {
-      expectNoOffenses(`<div>Widget</div>`, renderedFromNowhere(partial))
+      assertNoOffenses(`<div>Widget</div>`, renderedFromNowhere(partial))
     })
 
     test("passes when the chain never reaches a document root", () => {
-      expectNoOffenses(`<div>Widget</div>`, {
+      assertNoOffenses(`<div>Widget</div>`, {
         fileName: partial,
         partialCallers: new RenderGraph(
           new Map([[partial, [{ caller: "app/views/posts/index.html.erb", locals: [], ancestors: ["span"] }]]]),
@@ -184,7 +184,7 @@ describe("html-body-only-elements", () => {
     })
 
     test("still trusts the local stack over the call sites for a whole document", () => {
-      expectError("Element `<div>` must be placed inside the `<body>` tag.")
+      expectOffense("Element `<div>` must be placed inside the `<body>` tag.")
 
       assertOffenses(dedent`
         <html>

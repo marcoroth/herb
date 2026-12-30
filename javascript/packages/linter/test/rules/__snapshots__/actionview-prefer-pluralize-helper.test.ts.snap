@@ -1,0 +1,234 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > escapes interpolation markers coming from the intervening text 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(records.size, "\\#{x} Record") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:29
+
+  →   1 │ <%= records.size %> #{x} <%= "Record".pluralize(records.size) %>
+        │                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > escapes quotes coming from the intervening text 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(records.size, "say \\"hi\\" Record") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:33
+
+  →   1 │ <%= records.size %> say "hi" <%= "Record".pluralize(records.size) %>
+        │                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > fails with no content between the paired output tags 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Known Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:23
+
+  →   1 │ <%= aliases.size %><%= "Known Alias".pluralize(aliases.size) %>
+        │                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > fails with whitespace between the paired output tags 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Known Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:24
+
+  →   1 │ <%= aliases.size %> <%= "Known Alias".pluralize(aliases.size) %>
+        │                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > folds intervening text into an interpolated receiver 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Known #{kind}") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:30
+
+  →   1 │ <%= aliases.size %> Known <%= "#{kind}".pluralize(aliases.size) %>
+        │                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > includes intervening literal text in the suggested singular 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Known Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:30
+
+  →   1 │ <%= aliases.size %> Known <%= "Alias".pluralize(aliases.size) %>
+        │                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > matches an indented pair inside an element 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Known Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:3:12
+
+      1 │ <div>
+      2 │   <%= aliases.size %>
+  →   3 │   Known <%= "Alias".pluralize(aliases.size) %>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </div>
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > matches inside an else branch 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:3:26
+
+      1 │ <% if visible %>
+      2 │ <% else %>
+  →   3 │   <%= aliases.size %> <%= "Alias".pluralize(aliases.size) %>
+        │                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > matches inside an if block 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:2:26
+
+      1 │ <% if visible %>
+  →   2 │   <%= aliases.size %> <%= "Alias".pluralize(aliases.size) %>
+        │                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > matches inside an iteration block 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(group.aliases.size, "Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:2:32
+
+      1 │ <% groups.each do |group| %>
+  →   2 │   <%= group.aliases.size %> <%= "Alias".pluralize(group.aliases.size) %>
+        │                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > matches inside an unless block 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:2:26
+
+      1 │ <% unless empty %>
+  →   2 │   <%= aliases.size %> <%= "Alias".pluralize(aliases.size) %>
+        │                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > matches structurally equivalent nested count expressions 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(account.aliases(true).size, "Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:38
+
+  →   1 │ <%= account.aliases(true).size %> <%= "Alias".pluralize(account.aliases(true).size) %>
+        │                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > normalizes a newline between the paired output tags 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "Known Alias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:2:10
+
+      1 │ <%= aliases.size %>
+  →   2 │ Known <%= "Alias".pluralize(aliases.size) %>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > normalizes a tab between the paired output tags 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(records.size, "Known Record") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:30
+
+  →   1 │ <%= records.size %>	Known <%= "Record".pluralize(records.size) %>
+        │                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > preserves a single-quoted receiver and its escapes 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(records.size, 'Known don\\'t') %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:30
+
+  →   1 │ <%= records.size %> Known <%= 'don\\'t'.pluralize(records.size) %>
+        │                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > preserves escape sequences in a double-quoted receiver 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(records.size, "Known Al\\tias") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:30
+
+  →   1 │ <%= records.size %> Known <%= "Al\\tias".pluralize(records.size) %>
+        │                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > preserves punctuation in the suggested singular 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(records.size, "/ Record") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:26
+
+  →   1 │ <%= records.size %> / <%= "Record".pluralize(records.size) %>
+        │                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > supports an interpolated string receiver 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(aliases.size, "#{kind}") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:24
+
+  →   1 │ <%= aliases.size %> <%= "#{kind}".pluralize(aliases.size) %>
+        │                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > supports count 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(records.count, "Record") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:25
+
+  →   1 │ <%= records.count %> <%= "Record".pluralize(records.count) %>
+        │                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewPreferPluralizeHelperRule > invalid cases > supports length 1`] = `
+"
+Prefer the \`pluralize\` helper over separate count and \`String#pluralize\` output. Use \`<%= pluralize(users.length, "User") %>\` instead. (actionview-prefer-pluralize-helper)
+
+template.html.erb:1:24
+
+  →   1 │ <%= users.length %> <%= "User".pluralize(users.length) %>
+        │                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

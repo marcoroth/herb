@@ -1,0 +1,202 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-shadowed-block-argument > flags a block argument shadowing a form builder argument 1`] = `
+"
+Block argument \`form\` shadows an outer \`form\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:21
+
+      1 │ <%= form_with model: @user do |form| %>
+  →   2 │   <% @forms.each do |form| %>
+        │                      ~~~~
+      3 │     <%= form %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags a block argument shadowing an outer block argument 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:21
+
+      1 │ <% @groups.each do |item| %>
+  →   2 │   <% @items.each do |item| %>
+        │                      ~~~~
+      3 │     <%= item %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags a block argument shadowing an outer for loop 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:21
+
+      1 │ <% for item in @groups %>
+  →   2 │   <% @items.each do |item| %>
+        │                      ~~~~
+      3 │     <%= item %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags a destructured argument shadowing an outer binding 1`] = `
+"
+Block argument \`key\` shadows an outer \`key\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:22
+
+      1 │ <% @rows.each do |key| %>
+  →   2 │   <% @pairs.each do |(key, value)| %>
+        │                       ~~~
+      3 │     <%= key %><%= value %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags a for loop shadowing an outer block argument 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:9
+
+      1 │ <% @groups.each do |item| %>
+  →   2 │   <% for item in @items %>
+        │          ~~~~
+      3 │     <%= item %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags a for loop shadowing an outer for loop 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:9
+
+      1 │ <% for item in @groups %>
+  →   2 │   <% for item in @items %>
+        │          ~~~~
+      3 │     <%= item %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags a form builder argument shadowing an outer block argument 1`] = `
+"
+Block argument \`form\` shadows an outer \`form\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:33
+
+      1 │ <% @users.each do |form| %>
+  →   2 │   <%= form_with model: @user do |form| %>
+        │                                  ~~~~
+      3 │     <%= form.text_field :name %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags a multi-target for loop shadowing an outer binding 1`] = `
+"
+Block argument \`value\` shadows an outer \`value\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:14
+
+      1 │ <% @rows.each do |value| %>
+  →   2 │   <% for key, value in @pairs %>
+        │               ~~~~~
+      3 │     <%= key %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags shadowing across a case boundary 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:4:23
+
+      2 │   <% case value %>
+      3 │   <% when 1 %>
+  →   4 │     <% @items.each do |item| %>
+        │                        ~~~~
+      5 │       <%= item %>
+      6 │     <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags shadowing across a while loop boundary 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:3:23
+
+      1 │ <% @groups.each do |item| %>
+      2 │   <% while condition %>
+  →   3 │     <% @items.each do |item| %>
+        │                        ~~~~
+      4 │       <%= item %>
+      5 │     <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags shadowing across an if boundary 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:3:23
+
+      1 │ <% @groups.each do |item| %>
+      2 │   <% if condition %>
+  →   3 │     <% @items.each do |item| %>
+        │                        ~~~~
+      4 │       <%= item %>
+      5 │     <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags shadowing across an until loop boundary 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:3:23
+
+      1 │ <% @groups.each do |item| %>
+      2 │   <% until condition %>
+  →   3 │     <% @items.each do |item| %>
+        │                        ~~~~
+      4 │       <%= item %>
+      5 │     <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > flags shadowing across two levels of nesting 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:3:19
+
+      1 │ <% @a.each do |item| %>
+      2 │   <% @b.each do |other| %>
+  →   3 │     <% @c.each do |item| %>
+        │                    ~~~~
+      4 │       <%= item %>
+      5 │     <% end %>
+"
+`;
+
+exports[`erb-no-shadowed-block-argument > reports the offense on the inner argument 1`] = `
+"
+Block argument \`item\` shadows an outer \`item\`. Rename it so both remain reachable. (erb-no-shadowed-block-argument)
+
+template.html.erb:2:21
+
+      1 │ <% @groups.each do |item| %>
+  →   2 │   <% @items.each do |item| %>
+        │                      ~~~~
+      3 │     <%= item %>
+      4 │   <% end %>
+"
+`;

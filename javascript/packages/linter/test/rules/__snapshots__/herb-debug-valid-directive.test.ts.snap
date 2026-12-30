@@ -1,0 +1,197 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-debug-valid-directive > warns after a non-breaking space at the top of the file 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:1:1
+
+  →   1 │  <%# herb:debug disable %><p><%= @name %></p>
+        │  ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns after a silent tag 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:1:20
+
+  →   1 │ <p><% @name.strip %><%# herb:debug disable %></p>
+        │                     ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns after markup 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:1:11
+
+  →   1 │ <p>Text</p><%# herb:debug disable %><%= @name %>
+        │            ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns after the end of a block 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:3:9
+
+      1 │ <%= tag.div do %>
+      2 │   <%= @name %>
+  →   3 │ <% end %><%# herb:debug disable %>
+        │          ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns at the top of a conditional branch 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:3:2
+
+      1 │ <p>Text</p>
+      2 │ <% if @name %>
+  →   3 │   <%# herb:debug disable %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <%= @name %>
+      5 │ <% else %>
+
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:6:2
+
+      4 │   <%= @name %>
+      5 │ <% else %>
+  →   6 │   <%# herb:debug disable %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~
+      7 │   <%= @other %>
+      8 │ <% end %>
+"
+`;
+
+exports[`herb-debug-valid-directive > warns before the output tag 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:1:3
+
+  →   1 │ <p><%# herb:debug disable %><%= @name %></p>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns for an argument other than disable 1`] = `
+"
+\`herb:debug disabled\` has no effect, because \`herb:debug\` only supports \`disable\`. Use \`<%# herb:debug disable %>\` to turn off debug markup. (herb-debug-valid-directive)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:debug disabled %>
+        │                ~~~~~~~~
+      2 │ <p><%= @name %><%# herb:debug disable later %></p>
+
+\`herb:debug disable later\` has no effect, because \`herb:debug\` only supports \`disable\`. Use \`<%# herb:debug disable %>\` to turn off debug markup. (herb-debug-valid-directive)
+
+template.html.erb:2:30
+
+      1 │ <%# herb:debug disabled %>
+  →   2 │ <p><%= @name %><%# herb:debug disable later %></p>
+        │                               ~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns for disable followed by a non-breaking space 1`] = `
+"
+\`herb:debug disable \` has no effect, because \`herb:debug\` only supports \`disable\`. Use \`<%# herb:debug disable %>\` to turn off debug markup. (herb-debug-valid-directive)
+
+template.html.erb:1:30
+
+  →   1 │ <p><%= @name %><%# herb:debug disable %></p>
+        │                               ~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns for disable with a trailing dash 1`] = `
+"
+\`herb:debug disable-\` has no effect, because \`herb:debug\` only supports \`disable\`. Use \`<%# herb:debug disable %>\` to turn off debug markup. (herb-debug-valid-directive)
+
+template.html.erb:1:30
+
+  →   1 │ <p><%= @name %><%# herb:debug disable- %></p>
+        │                               ~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns later in a block 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:3:2
+
+      1 │ <%= tag.div do %>
+      2 │   <p>Text</p>
+  →   3 │   <%# herb:debug disable %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <%= @name %>
+      5 │ <% end %>
+"
+`;
+
+exports[`herb-debug-valid-directive > warns on the line after an output tag 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:3:2
+
+      1 │ <p>
+      2 │   <%= @name %>
+  →   3 │   <%# herb:debug disable %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </p>
+"
+`;
+
+exports[`herb-debug-valid-directive > warns when a non-breaking space separates it from the output tag 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:1:16
+
+  →   1 │ <p><%= @name %> <%# herb:debug disable %></p>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns when text or another comment separates it from the output tag 1`] = `
+"
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:1:20
+
+  →   1 │ <p><%= @name %> and <%# herb:debug disable %></p>
+        │                     ~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <p><%= @name %><%# note %><%# herb:debug disable %></p>
+
+\`herb:debug disable\` has no effect here. Move it right after the output tag it should apply to, on the same line, or to the top of a \`do\` block or of the file. (herb-debug-valid-directive)
+
+template.html.erb:2:26
+
+      1 │ <p><%= @name %> and <%# herb:debug disable %></p>
+  →   2 │ <p><%= @name %><%# note %><%# herb:debug disable %></p>
+        │                           ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`herb-debug-valid-directive > warns without an argument 1`] = `
+"
+\`herb:debug\` has no effect without an argument. Use \`<%# herb:debug disable %>\` to turn off debug markup. (herb-debug-valid-directive)
+
+template.html.erb:1:0
+
+  →   1 │ <%# herb:debug %>
+        │ ~~~~~~~~~~~~~~~~~
+"
+`;

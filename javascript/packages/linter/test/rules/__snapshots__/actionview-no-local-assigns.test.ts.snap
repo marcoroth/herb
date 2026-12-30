@@ -1,0 +1,338 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-local-assigns > fails for a declaration written as a plain ERB comment 1`] = `
+"
+\`local_assigns[:title]\` reads a local the template does not declare. Declare \`title: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`title\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:2:4
+
+      1 │ <% # locals: (title:) %>
+  →   2 │ <%= local_assigns[:title] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for a lookup with a String key 1`] = `
+"
+\`local_assigns\` is used in a template without a strict locals declaration. Declare the locals the template takes in a \`<%# locals: (...) %>\` declaration at the top of the template, so Rails raises when a caller passes one it does not list. (actionview-no-local-assigns)
+
+_card.html.erb:1:4
+
+  →   1 │ <%= local_assigns["title"] %>
+        │     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for a lookup with a Symbol key 1`] = `
+"
+\`local_assigns[:title]\` reads a local the template does not declare. Declare \`title: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`title\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:1:4
+
+  →   1 │ <%= local_assigns[:title] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for a lookup with a dynamic key 1`] = `
+"
+\`local_assigns\` is used in a template without a strict locals declaration. Declare the locals the template takes in a \`<%# locals: (...) %>\` declaration at the top of the template, so Rails raises when a caller passes one it does not list. (actionview-no-local-assigns)
+
+_card.html.erb:1:4
+
+  →   1 │ <%= local_assigns[key] %>
+        │     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for dig and keeps the remaining keys 1`] = `
+"
+\`local_assigns.dig(:user, :name)\` reads a local the template does not declare. Declare \`user: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`user&.dig(:name)\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:1:4
+
+  →   1 │ <%= local_assigns.dig(:user, :name) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= local_assigns.dig(:user) %>
+
+\`local_assigns.dig(:user)\` reads a local the template does not declare. Declare \`user: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`user\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:2:4
+
+      1 │ <%= local_assigns.dig(:user, :name) %>
+  →   2 │ <%= local_assigns.dig(:user) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for fetch with a block default without quoting the block 1`] = `
+"
+\`local_assigns.fetch(:alerts) { [] }\` reads a local the template does not declare. Declare \`alerts\` with that default value in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`alerts\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:1:4
+
+  →   1 │ <%= local_assigns.fetch(:alerts) { [] } %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for fetch with a default and names it in the declaration 1`] = `
+"
+\`local_assigns.fetch(:alerts, [])\` reads a local the template does not declare. Declare \`alerts: []\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`alerts\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:1:3
+
+  →   1 │ <% local_assigns.fetch(:alerts, []).each do |alert| %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <p><%= alert %></p>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for fetch with a multi-line default without quoting it 1`] = `
+"
+\`local_assigns\` reads a local the template does not declare. Declare \`alerts\` with that default value in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`alerts\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:1:12
+
+  →   1 │ <% alerts = local_assigns.fetch(:alerts, Alert.where(
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  →   2 │   active: true
+        │   ~~~~~~~~~~~~
+  →   3 │ )) %>
+        │ ~~
+      4 │ <%= alerts.size %>
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for fetch without a default and declares the local as required 1`] = `
+"
+\`local_assigns.fetch(:user)\` reads a local the template does not declare. Declare \`user:\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`user\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:1:4
+
+  →   1 │ <%= local_assigns.fetch(:user).name %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for forwarding local_assigns to another partial 1`] = `
+"
+\`local_assigns\` is used in a template without a strict locals declaration. Declare the locals the template takes in a \`<%# locals: (...) %>\` declaration at the top of the template, so Rails raises when a caller passes one it does not list. (actionview-no-local-assigns)
+
+_card.html.erb:1:20
+
+  →   1 │ <%= render "row", **local_assigns %>
+        │                     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for iterating over local_assigns 1`] = `
+"
+\`local_assigns\` is used in a template without a strict locals declaration. Declare the locals the template takes in a \`<%# locals: (...) %>\` declaration at the top of the template, so Rails raises when a caller passes one it does not list. (actionview-no-local-assigns)
+
+_card.html.erb:1:3
+
+  →   1 │ <% local_assigns.each do |name, value| %>
+        │    ~~~~~~~~~~~~~
+      2 │   <dt><%= name %></dt><dd><%= value %></dd>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for pattern matching on local_assigns 1`] = `
+"
+\`local_assigns\` is used in a template without a strict locals declaration. Declare the locals the template takes in a \`<%# locals: (...) %>\` declaration at the top of the template, so Rails raises when a caller passes one it does not list. (actionview-no-local-assigns)
+
+_card.html.erb:1:3
+
+  →   1 │ <% local_assigns => { headline: } %>
+        │    ~~~~~~~~~~~~~
+      2 │ <h1><%= headline %></h1>
+"
+`;
+
+exports[`actionview-no-local-assigns > fails for presence checks without telling to read the local 1`] = `
+"
+\`local_assigns.key?(:size)\` checks for a local the template does not declare. Declare \`size: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template, and keep the check only if it needs to tell an omitted \`size\` from one passed as \`nil\`. (actionview-no-local-assigns)
+
+_card.html.erb:1:6
+
+  →   1 │ <% if local_assigns.key?(:size) %><span></span><% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <% if local_assigns.has_key?(:admin) %><span></span><% end %>
+      3 │ <% if local_assigns.include?(:footer) %><span></span><% end %>
+
+\`local_assigns.has_key?(:admin)\` checks for a local the template does not declare. Declare \`admin: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template, and keep the check only if it needs to tell an omitted \`admin\` from one passed as \`nil\`. (actionview-no-local-assigns)
+
+_card.html.erb:2:6
+
+      1 │ <% if local_assigns.key?(:size) %><span></span><% end %>
+  →   2 │ <% if local_assigns.has_key?(:admin) %><span></span><% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% if local_assigns.include?(:footer) %><span></span><% end %>
+      4 │ <% if local_assigns.member?(:header) %><span></span><% end %>
+
+\`local_assigns.include?(:footer)\` checks for a local the template does not declare. Declare \`footer: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template, and keep the check only if it needs to tell an omitted \`footer\` from one passed as \`nil\`. (actionview-no-local-assigns)
+
+_card.html.erb:3:6
+
+      1 │ <% if local_assigns.key?(:size) %><span></span><% end %>
+      2 │ <% if local_assigns.has_key?(:admin) %><span></span><% end %>
+  →   3 │ <% if local_assigns.include?(:footer) %><span></span><% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% if local_assigns.member?(:header) %><span></span><% end %>
+
+\`local_assigns.member?(:header)\` checks for a local the template does not declare. Declare \`header: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template, and keep the check only if it needs to tell an omitted \`header\` from one passed as \`nil\`. (actionview-no-local-assigns)
+
+_card.html.erb:4:6
+
+      2 │ <% if local_assigns.has_key?(:admin) %><span></span><% end %>
+      3 │ <% if local_assigns.include?(:footer) %><span></span><% end %>
+  →   4 │ <% if local_assigns.member?(:header) %><span></span><% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails in layouts 1`] = `
+"
+\`local_assigns[:title]\` reads a local the template does not declare. Declare \`title: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`title\` instead. (actionview-no-local-assigns)
+
+app/views/layouts/application.html.erb:1:11
+
+  →   1 │ <title><%= local_assigns[:title] %></title>
+        │            ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails in templates that are not partials 1`] = `
+"
+\`local_assigns[:title]\` reads a local the template does not declare. Declare \`title: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`title\` instead. (actionview-no-local-assigns)
+
+app/views/posts/show.html.erb:1:4
+
+  →   1 │ <%= local_assigns[:title] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > fails once per read 1`] = `
+"
+\`local_assigns[:title]\` reads a local the template does not declare. Declare \`title: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`title\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:1:4
+
+  →   1 │ <%= local_assigns[:title] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= local_assigns[:title] %>
+      3 │ <%= local_assigns.size %>
+
+\`local_assigns[:title]\` reads a local the template does not declare. Declare \`title: nil\` in a \`<%# locals: (...) %>\` declaration at the top of the template and read \`title\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:2:4
+
+      1 │ <%= local_assigns[:title] %>
+  →   2 │ <%= local_assigns[:title] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~
+      3 │ <%= local_assigns.size %>
+
+\`local_assigns\` is used in a template without a strict locals declaration. Declare the locals the template takes in a \`<%# locals: (...) %>\` declaration at the top of the template, so Rails raises when a caller passes one it does not list. (actionview-no-local-assigns)
+
+_card.html.erb:3:4
+
+      1 │ <%= local_assigns[:title] %>
+      2 │ <%= local_assigns[:title] %>
+  →   3 │ <%= local_assigns.size %>
+        │     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > with a strict locals declaration > fails for a lookup of an undeclared local when the declaration has keyword rest 1`] = `
+"
+\`local_assigns[:extra]\` reads a local the template does not declare. Declare \`extra: nil\` in the template's \`locals:\` declaration and read \`extra\` instead. (actionview-no-local-assigns)
+
+_card.html.erb:3:4
+
+      1 │ <%# locals: (title:, **) %>
+      2 │ 
+  →   3 │ <%= local_assigns[:extra] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > with a strict locals declaration > fails for a presence check of an optional local 1`] = `
+"
+\`local_assigns.key?(:size)\` checks whether a caller passed strict local \`size\`, which the declaration cannot express. Check \`!size.nil?\` instead when an omitted \`size\` and one passed as \`nil\` can be treated the same, or keep it with a \`herb:disable\` comment if the template needs to tell them apart. (actionview-no-local-assigns)
+
+_card.html.erb:4:6
+
+      2 │ 
+      3 │ <h1><%= title %></h1>
+  →   4 │ <% if local_assigns.key?(:size) %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   <span><%= size %></span>
+      6 │ <% end %>
+"
+`;
+
+exports[`actionview-no-local-assigns > with a strict locals declaration > fails for a value lookup of an optional local 1`] = `
+"
+\`local_assigns[:size]\` reads strict local \`size\` through \`local_assigns\`. Read \`size\` instead, which uses the declared default when a caller omits \`size\`. (actionview-no-local-assigns)
+
+_card.html.erb:3:4
+
+      1 │ <%# locals: (size: nil) %>
+      2 │ 
+  →   3 │ <%= local_assigns[:size] %>
+        │     ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > with a strict locals declaration > fails for forwarding local_assigns 1`] = `
+"
+\`local_assigns\` is used next to a strict locals declaration. Read the declared locals by name, or keep it with a \`herb:disable\` comment where it forwards every local on purpose. (actionview-no-local-assigns)
+
+_card.html.erb:3:20
+
+      1 │ <%# locals: (user:, **) %>
+      2 │ 
+  →   3 │ <%= render "row", **local_assigns %>
+        │                     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > with a strict locals declaration > fails for local_assigns next to an empty declaration 1`] = `
+"
+\`local_assigns\` is used next to a strict locals declaration. Read the declared locals by name, or keep it with a \`herb:disable\` comment where it forwards every local on purpose. (actionview-no-local-assigns)
+
+_card.html.erb:3:4
+
+      1 │ <%# locals: () %>
+      2 │ 
+  →   3 │ <%= local_assigns.inspect %>
+        │     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-local-assigns > with a strict locals declaration > fails for lookups of required locals in templates that are not partials 1`] = `
+"
+\`local_assigns[:title]\` reads strict local \`title\` through \`local_assigns\`. Read \`title\` instead. (actionview-no-local-assigns)
+
+app/views/posts/show.html.erb:3:8
+
+      1 │ <%# locals: (title:) %>
+      2 │ 
+  →   3 │ <h1><%= local_assigns[:title] %></h1>
+        │         ~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% if local_assigns.key?(:title) %><span></span><% end %>
+
+\`local_assigns.key?(:title)\` checks for strict local \`title\`, which is required, so the check is always \`true\`. Remove the condition, or give \`title\` a default value to make it optional. (actionview-no-local-assigns)
+
+app/views/posts/show.html.erb:4:6
+
+      2 │ 
+      3 │ <h1><%= local_assigns[:title] %></h1>
+  →   4 │ <% if local_assigns.key?(:title) %><span></span><% end %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

@@ -1,0 +1,670 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-duplicate-branch-elements > no offense > branches with different prefix and identical suffix element 1`] = `
+"
+[hint] The \`<h1>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition? %>
+  →   2 │   <h1>Hello</h1>
+        │    ~~
+      3 │   <div><%= hello %></div>
+      4 │ <% else %>
+
+[hint] The \`<h1>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:5:3
+
+      3 │   <div><%= hello %></div>
+      4 │ <% else %>
+  →   5 │   <h1>World</h1>
+        │    ~~
+      6 │   <div><%= hello %></div>
+      7 │ <% end %>
+
+The \`<div>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:3:2
+
+      1 │ <% if condition? %>
+      2 │   <h1>Hello</h1>
+  →   3 │   <div><%= hello %></div>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% else %>
+      5 │   <h1>World</h1>
+
+The \`<div>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:2
+
+      4 │ <% else %>
+      5 │   <h1>World</h1>
+  →   6 │   <div><%= hello %></div>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > no offense > branches with identical ERB output 1`] = `
+"
+All branches of this conditional have identical content. The conditional can be removed. (erb-no-duplicate-branch-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition? %>
+        │ ~~~~~~~~~~~~~~~~~~~
+  →   2 │   <%= hello %>
+        │   ~~~~~~~~~~~~
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+  →   4 │   <%= hello %>
+        │   ~~~~~~~~~~~~
+  →   5 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > no offense > branches with identical elements containing ERB output 1`] = `
+"
+All branches of this conditional have identical content. The conditional can be removed. (erb-no-duplicate-branch-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition? %>
+        │ ~~~~~~~~~~~~~~~~~~~
+  →   2 │   <div><%= hello %></div>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+  →   4 │   <div><%= hello %></div>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+  →   5 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > no offense > branches with identical multi-element content 1`] = `
+"
+All branches of this conditional have identical content. The conditional can be removed. (erb-no-duplicate-branch-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition? %>
+        │ ~~~~~~~~~~~~~~~~~~~
+  →   2 │   <h1>Hello</h1>
+        │   ~~~~~~~~~~~~~~
+  →   3 │   <div><%= hello %></div>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+  →   4 │   <h1>World</h1>
+        │   ~~~~~~~~~~~~~~
+  →   5 │ <% else %>
+        │ ~~~~~~~~~~
+  →   6 │   <h1>Hello</h1>
+        │   ~~~~~~~~~~~~~~
+  →   7 │   <div><%= hello %></div>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+  →   8 │   <h1>World</h1>
+        │   ~~~~~~~~~~~~~~
+  →   9 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > no offense > branches with identical text content 1`] = `
+"
+All branches of this conditional have identical content. The conditional can be removed. (erb-no-duplicate-branch-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition? %>
+        │ ~~~~~~~~~~~~~~~~~~~
+  →   2 │   123
+        │   ~~~
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+  →   4 │   123
+        │   ~~~
+  →   5 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > no offense > identical prefix, different middle, identical suffix 1`] = `
+"
+The \`<h1>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:2
+
+      1 │ <% if condition? %>
+  →   2 │   <h1>Hello</h1>
+        │   ~~~~~~~~~~~~~~
+      3 │   <div>One</div>
+      4 │   <h1>World</h1>
+
+The \`<h1>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:2
+
+      4 │   <h1>World</h1>
+      5 │ <% else %>
+  →   6 │   <h1>Hello</h1>
+        │   ~~~~~~~~~~~~~~
+      7 │   <div>Two</div>
+      8 │   <h1>World</h1>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:3:3
+
+      1 │ <% if condition? %>
+      2 │   <h1>Hello</h1>
+  →   3 │   <div>One</div>
+        │    ~~~
+      4 │   <h1>World</h1>
+      5 │ <% else %>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:7:3
+
+      5 │ <% else %>
+      6 │   <h1>Hello</h1>
+  →   7 │   <div>Two</div>
+        │    ~~~
+      8 │   <h1>World</h1>
+      9 │ <% end %>
+
+The \`<h1>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:2
+
+      2 │   <h1>Hello</h1>
+      3 │   <div>One</div>
+  →   4 │   <h1>World</h1>
+        │   ~~~~~~~~~~~~~~
+      5 │ <% else %>
+      6 │   <h1>Hello</h1>
+
+The \`<h1>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:8:2
+
+      6 │   <h1>Hello</h1>
+      7 │   <div>Two</div>
+  →   8 │   <h1>World</h1>
+        │   ~~~~~~~~~~~~~~
+      9 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: case/when/else > same wrapping element 1`] = `
+"
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:3:3
+
+      1 │ <% case value %>
+      2 │ <% when "a" %>
+  →   3 │   <div>Hello</div>
+        │    ~~~
+      4 │ <% when "b" %>
+      5 │   <div>World</div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:5:3
+
+      3 │   <div>Hello</div>
+      4 │ <% when "b" %>
+  →   5 │   <div>World</div>
+        │    ~~~
+      6 │ <% else %>
+      7 │   <div>Default</div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:7:3
+
+      5 │   <div>World</div>
+      6 │ <% else %>
+  →   7 │   <div>Default</div>
+        │    ~~~
+      8 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: common prefix elements > first N elements match across branches 1`] = `
+"
+The \`<header>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:2
+
+      1 │ <% if condition %>
+  →   2 │   <header>Title</header>
+        │   ~~~~~~~~~~~~~~~~~~~~~~
+      3 │   <div>Hello</div>
+      4 │ <% else %>
+
+The \`<header>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:5:2
+
+      3 │   <div>Hello</div>
+      4 │ <% else %>
+  →   5 │   <header>Title</header>
+        │   ~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <span>World</span>
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: common suffix elements > last N elements match across branches 1`] = `
+"
+The \`<footer>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:3:2
+
+      1 │ <% if condition %>
+      2 │   <div>Hello</div>
+  →   3 │   <footer>Bottom</footer>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% else %>
+      5 │   <span>World</span>
+
+The \`<footer>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:2
+
+      4 │ <% else %>
+      5 │   <span>World</span>
+  →   6 │   <footer>Bottom</footer>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > basic case with same wrapping div 1`] = `
+"
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div>Hello</div>
+        │    ~~~
+      3 │ <% else %>
+      4 │   <div>World</div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:3
+
+      2 │   <div>Hello</div>
+      3 │ <% else %>
+  →   4 │   <div>World</div>
+        │    ~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > case with same classes in different order 1`] = `
+"
+[hint] The \`<div class="b a">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div class="b a">Hello</div>
+        │    ~~~
+      3 │ <% else %>
+      4 │   <div class="a b">World</div>
+
+[hint] The \`<div class="a b">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:3
+
+      2 │   <div class="b a">Hello</div>
+      3 │ <% else %>
+  →   4 │   <div class="a b">World</div>
+        │    ~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > case with same data-controller tokens in different order 1`] = `
+"
+[hint] The \`<div data-controller="b a">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div data-controller="b a">Hello</div>
+        │    ~~~
+      3 │ <% else %>
+      4 │   <div data-controller="a b">World</div>
+
+[hint] The \`<div data-controller="a b">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:3
+
+      2 │   <div data-controller="b a">Hello</div>
+      3 │ <% else %>
+  →   4 │   <div data-controller="a b">World</div>
+        │    ~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > case with same wrapping div but attributes in different order 1`] = `
+"
+[hint] The \`<div id="one" class="card">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div id="one" class="card">
+        │    ~~~
+      3 │     <span>Hello</span>
+      4 │   </div>
+
+[hint] The \`<div class="card" id="one">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:3
+
+      4 │   </div>
+      5 │ <% else %>
+  →   6 │   <div class="card" id="one">World</div>
+        │    ~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > case with same wrapping div but different whitesapce 1`] = `
+"
+[hint] The \`<div class="card">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div class="card">
+        │    ~~~
+      3 │     <span>Hello</span>
+      4 │   </div>
+
+[hint] The \`<div class="card">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:3
+
+      4 │   </div>
+      5 │ <% else %>
+  →   6 │   <div class="card">World</div>
+        │    ~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > case with same wrapping div but differnt attribute formatting 1`] = `
+"
+[hint] The \`<div class="
+    card
+  ">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div class="
+        │    ~~~
+      3 │     card
+      4 │   ">
+
+[hint] The \`<div class="card">\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:8:3
+
+      6 │   </div>
+      7 │ <% else %>
+  →   8 │   <div class="card">World</div>
+        │    ~~~
+      9 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > fully identical elements trigger identical branches warning 1`] = `
+"
+All branches of this conditional have identical content. The conditional can be removed. (erb-no-duplicate-branch-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition %>
+        │ ~~~~~~~~~~~~~~~~~~
+  →   2 │   <div>Same</div>
+        │   ~~~~~~~~~~~~~~~
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+  →   4 │   <div>Same</div>
+        │   ~~~~~~~~~~~~~~~
+  →   5 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/else > identical elements with different bodies are per-element warnings 1`] = `
+"
+The \`<div>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:2
+
+      1 │ <% if condition %>
+  →   2 │   <div>Hello</div>
+        │   ~~~~~~~~~~~~~~~~
+      3 │   <span>unique to if</span>
+      4 │ <% else %>
+
+The \`<div>\` element is duplicated across all branches of this conditional and can be moved outside. (erb-no-duplicate-branch-elements)
+
+template.html.erb:5:2
+
+      3 │   <span>unique to if</span>
+      4 │ <% else %>
+  →   5 │   <div>Hello</div>
+        │   ~~~~~~~~~~~~~~~~
+      6 │   <span>unique to else</span>
+      7 │ <% end %>
+
+[hint] The \`<span>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:3:3
+
+      1 │ <% if condition %>
+      2 │   <div>Hello</div>
+  →   3 │   <span>unique to if</span>
+        │    ~~~~
+      4 │ <% else %>
+      5 │   <div>Hello</div>
+
+[hint] The \`<span>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:3
+
+      4 │ <% else %>
+      5 │   <div>Hello</div>
+  →   6 │   <span>unique to else</span>
+        │    ~~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: if/elsif/else > same wrapping element in all branches 1`] = `
+"
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div>Hello</div>
+        │    ~~~
+      3 │ <% elsif other %>
+      4 │   <div>World</div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:3
+
+      2 │   <div>Hello</div>
+      3 │ <% elsif other %>
+  →   4 │   <div>World</div>
+        │    ~~~
+      5 │ <% else %>
+      6 │   <div>Default</div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:3
+
+      4 │   <div>World</div>
+      5 │ <% else %>
+  →   6 │   <div>Default</div>
+        │    ~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: nested conditionals flagged independently > each conditional is checked separately 1`] = `
+"
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if outer %>
+  →   2 │   <div>
+        │    ~~~
+      3 │     <% if inner %>
+      4 │       <span>Hello</span>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:10:3
+
+      8 │   </div>
+      9 │ <% else %>
+  →  10 │   <div>
+        │    ~~~
+     11 │     <p>Other</p>
+     12 │   </div>
+
+[hint] The \`<span>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:7
+
+      2 │   <div>
+      3 │     <% if inner %>
+  →   4 │       <span>Hello</span>
+        │        ~~~~
+      5 │     <% else %>
+      6 │       <span>World</span>
+
+[hint] The \`<span>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:6:7
+
+      4 │       <span>Hello</span>
+      5 │     <% else %>
+  →   6 │       <span>World</span>
+        │        ~~~~
+      7 │     <% end %>
+      8 │   </div>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: recursive descent > flags both outer and inner common elements 1`] = `
+"
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div><p>Hello</p></div>
+        │    ~~~
+      3 │ <% else %>
+      4 │   <div><p>World</p></div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:3
+
+      2 │   <div><p>Hello</p></div>
+      3 │ <% else %>
+  →   4 │   <div><p>World</p></div>
+        │    ~~~
+      5 │ <% end %>
+
+[hint] The \`<p>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:8
+
+      1 │ <% if condition %>
+  →   2 │   <div><p>Hello</p></div>
+        │         ~
+      3 │ <% else %>
+      4 │   <div><p>World</p></div>
+
+[hint] The \`<p>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:8
+
+      2 │   <div><p>Hello</p></div>
+      3 │ <% else %>
+  →   4 │   <div><p>World</p></div>
+        │         ~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: recursive descent > flags only outer common elements 1`] = `
+"
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% if condition %>
+  →   2 │   <div><p id="one">Hello</p></div>
+        │    ~~~
+      3 │ <% else %>
+      4 │   <div><p id="two">World</p></div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:3
+
+      2 │   <div><p id="one">Hello</p></div>
+      3 │ <% else %>
+  →   4 │   <div><p id="two">World</p></div>
+        │    ~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-duplicate-branch-elements > offense: unless/else > same wrapping element 1`] = `
+"
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:2:3
+
+      1 │ <% unless condition %>
+  →   2 │   <div>Hello</div>
+        │    ~~~
+      3 │ <% else %>
+      4 │   <div>World</div>
+
+[hint] The \`<div>\` tag is repeated across all branches with different content. Consider extracting the shared tag outside the conditional. (erb-no-duplicate-branch-elements)
+
+template.html.erb:4:3
+
+      2 │   <div>Hello</div>
+      3 │ <% else %>
+  →   4 │   <div>World</div>
+        │    ~~~
+      5 │ <% end %>
+"
+`;

@@ -1,0 +1,243 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-abstract-roles > ActionView tag helpers > fails for content_tag with an abstract role 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:40
+
+  →   1 │ <%= content_tag :div, "content", role: "widget" %>
+        │                                         ~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > ActionView tag helpers > fails for tag.div with an abstract role 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:19
+
+  →   1 │ <%= tag.div role: "widget" %>
+        │                    ~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for a padded abstract role 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`command\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:12
+
+  →   1 │ <div role=" command ">Content</div>
+        │             ~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: command 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`command\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="command">Content</div>
+        │            ~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: composite 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`composite\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="composite">Content</div>
+        │            ~~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: input 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`input\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="input">Content</div>
+        │            ~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: landmark 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`landmark\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="landmark">Content</div>
+        │            ~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: range 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`range\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="range">Content</div>
+        │            ~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: roletype 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`roletype\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="roletype">Content</div>
+        │            ~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: section 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`section\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="section">Content</div>
+        │            ~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: sectionhead 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`sectionhead\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="sectionhead">Content</div>
+        │            ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: select 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`select\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="select">Content</div>
+        │            ~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: structure 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`structure\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="structure">Content</div>
+        │            ~~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: widget 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="widget">Content</div>
+        │            ~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for abstract role: window 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`window\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="window">Hello, world!</div>
+        │            ~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for an abstract role in a fallback role list 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`section\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="section region">Content</div>
+        │            ~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for an abstract role with character references in &#119;idget 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="&#119;idget">Content</div>
+        │            ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for an abstract role with character references in &#X77;idget 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="&#X77;idget">Content</div>
+        │            ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for an abstract role with character references in &#x77;idget 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="&#x77;idget">Content</div>
+        │            ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > fails for an abstract role with character references in button&Tab;widget 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:10
+
+  →   1 │ <div role="button&Tab;widget">Content</div>
+        │           ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > handles mixed case abstract role 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`Widget\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="Widget">Content</div>
+        │            ~~~~~~
+"
+`;
+
+exports[`html-no-abstract-roles > handles uppercase abstract role 1`] = `
+"
+The \`role\` attribute must not use abstract ARIA role \`WINDOW\`. Abstract roles are not meant to be used directly. (html-no-abstract-roles)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="WINDOW">Content</div>
+        │            ~~~~~~
+"
+`;

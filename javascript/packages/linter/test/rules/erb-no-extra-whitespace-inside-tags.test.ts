@@ -1,28 +1,28 @@
-import { describe, it } from "vitest"
+import { describe, test } from "vitest"
 import dedent from "dedent";
 
 import { ERBNoExtraWhitespaceRule } from "../../src/rules/erb-no-extra-whitespace-inside-tags";
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, expectInfo, assertOffenses } = createLinterTest(ERBNoExtraWhitespaceRule)
+const { assertNoOffenses, expectError, expectInfo, assertOffenses } = createLinterTest(ERBNoExtraWhitespaceRule)
 
 describe("erb-no-extra-whitespace-inside-tags", () => {
-  it("should not report for correct single whitespace in ERB tags", () => {
-    expectNoOffenses(dedent`
+  test("should not report for correct single whitespace in ERB tags", () => {
+    assertNoOffenses(dedent`
       <% if admin %>
         Hello, admin.
       <% end %>
     `)
   })
 
-  it("should not report for correct ERB output tags with single space", () => {
-    expectNoOffenses(dedent`
+  test("should not report for correct ERB output tags with single space", () => {
+    assertNoOffenses(dedent`
       <%= user.name %>
       <%= user.email %>
     `)
   })
 
-  it("should report extra whitespace after <% opening tag", () => {
+  test("should report extra whitespace after <% opening tag", () => {
     expectError("Remove extra whitespace after `<%`.", [1, 2])
 
     assertOffenses(dedent`
@@ -31,7 +31,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should report extra whitespace before %> closing tag", () => {
+  test("should report extra whitespace before %> closing tag", () => {
     expectError("Remove extra whitespace before `%>`.", [1, 11])
 
     assertOffenses(dedent`
@@ -41,7 +41,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should report extra whitespace in ERB output tags after opening", () => {
+  test("should report extra whitespace in ERB output tags after opening", () => {
     expectError("Remove extra whitespace after `<%=`.", [1, 3])
 
     assertOffenses(dedent`
@@ -50,7 +50,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should report extra whitespace in ERB output tags before closing", () => {
+  test("should report extra whitespace in ERB output tags before closing", () => {
     expectError("Remove extra whitespace before `%>`.", [1, 13])
 
     assertOffenses(dedent`
@@ -59,14 +59,14 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should report both extra opening and closing whitespace", () => {
+  test("should report both extra opening and closing whitespace", () => {
     expectError("Remove extra whitespace after `<%=`.", [1, 3])
     expectError("Remove extra whitespace before `%>`.", [1, 14])
 
     assertOffenses(`<%=  user.name  %>`)
   })
 
-  it("should report multiple errors for multiple offenses", () => {
+  test("should report multiple errors for multiple offenses", () => {
     expectError("Remove extra whitespace after `<%=`.", [1, 3])
     expectError("Remove extra whitespace before `%>`.", [1, 14])
     expectError("Remove extra whitespace after `<%`.", [2, 2])
@@ -82,14 +82,14 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should not report for non-ERB content", () => {
-    expectNoOffenses(dedent`
+  test("should not report for non-ERB content", () => {
+    assertNoOffenses(dedent`
       <div>  Hello  </div>
       <p>  World  </p>
     `)
   })
 
-  it("should handle mixed correct and incorrect ERB tags", () => {
+  test("should handle mixed correct and incorrect ERB tags", () => {
     expectError("Remove extra whitespace after `<%=`.", [2, 3])
     expectError("Remove extra whitespace before `%>`.", [2, 15])
     expectError("Remove extra whitespace after `<%`.", [5, 2])
@@ -104,7 +104,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should handle ERB comment tags with extra whitespace", () => {
+  test("should handle ERB comment tags with extra whitespace", () => {
     expectError("Remove extra whitespace after `<%#`.", [2, 3])
     expectError("Remove extra whitespace before `%>`.", [2, 40])
 
@@ -115,7 +115,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should report ERB comment tags with equals sign and extra whitespace", () => {
+  test("should report ERB comment tags with equals sign and extra whitespace", () => {
     expectInfo("Remove extra whitespace after `<%#=`. This looks like a temporarily commented ERB tag.", [1, 4])
     expectError("Remove extra whitespace before `%>`.", [1, 75])
 
@@ -124,27 +124,27 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should not report ERB comment tags with single space after equals", () => {
-    expectNoOffenses(dedent`
+  test("should not report ERB comment tags with single space after equals", () => {
+    assertNoOffenses(dedent`
       <%#= link_to "New watch list", new_watch_list_path, class: "btn btn-ghost" %>
     `)
   })
 
-  it("should not report commented ERB tags with whitespace after the hash", () => {
-    expectNoOffenses(dedent`
+  test("should not report commented ERB tags with whitespace after the hash", () => {
+    assertNoOffenses(dedent`
       <%# = link_to "New watch list", new_watch_list_path %>
       <%# == raw_content %>
     `)
   })
 
-  it("should not report ERB comment tags that look like section dividers", () => {
-    expectNoOffenses(dedent`
+  test("should not report ERB comment tags that look like section dividers", () => {
+    assertNoOffenses(dedent`
       <%# === Section === %>
     `)
   })
 
-  it("should handle multi-line ERB tags with proper spacing", () => {
-    expectNoOffenses(dedent`
+  test("should handle multi-line ERB tags with proper spacing", () => {
+    assertNoOffenses(dedent`
       <%
         if condition
           something
@@ -153,7 +153,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should report only tags with multiple consecutive spaces", () => {
+  test("should report only tags with multiple consecutive spaces", () => {
     expectError("Remove extra whitespace after `<%`.", [4, 2])
     expectError("Remove extra whitespace after `<%=`.", [8, 3])
 
@@ -169,7 +169,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should handle ERB tags with three or more spaces", () => {
+  test("should handle ERB tags with three or more spaces", () => {
     expectError("Remove extra whitespace after `<%`.", [1, 2])
     expectError("Remove extra whitespace before `%>`.", [1, 14])
 
@@ -180,14 +180,14 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("should not report empty ERB tags with single spaces", () => {
-    expectNoOffenses(dedent`
+  test("should not report empty ERB tags with single spaces", () => {
+    assertNoOffenses(dedent`
       <% %>
       <%= %>
     `)
   })
 
-  it("should handle ERB tags with tabs and spaces", () => {
+  test("should handle ERB tags with tabs and spaces", () => {
     expectError("Remove extra whitespace after `<%`.", [1, 2])
 
     assertOffenses(dedent`
@@ -197,8 +197,8 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("doesn't report multi-line whitespace", () => {
-    expectNoOffenses(dedent`
+  test("doesn't report multi-line whitespace", () => {
+    assertNoOffenses(dedent`
       <h3>
         <%= render partial: "posts/post",
                    locals: {},
@@ -208,7 +208,7 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("reports leading double space in multi-line tag", () => {
+  test("reports leading double space in multi-line tag", () => {
     expectError("Remove extra whitespace after `<%=`.", [2, 5])
 
     assertOffenses(dedent`
@@ -221,8 +221,8 @@ describe("erb-no-extra-whitespace-inside-tags", () => {
     `)
   })
 
-  it("doesn't report with tailing newline in multi-line tag", () => {
-    expectNoOffenses(dedent`
+  test("doesn't report with tailing newline in multi-line tag", () => {
+    assertNoOffenses(dedent`
       <h3>
         <%=
           render partial: "posts/post",

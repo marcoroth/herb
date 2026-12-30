@@ -1,0 +1,226 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > custom element with only tag.attributes suggests the underscored tag helper 1`] = `
+"
+Avoid using \`tag.attributes\` to set all attributes on \`<turbo-frame>\`. Use \`tag.turbo_frame\` or add the attributes directly to the \`<turbo-frame>\` tag instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:0
+
+  →   1 │ <turbo-frame <%= tag.attributes(id: @id) %>>Menu</turbo-frame>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > div with only tag.attributes is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` to set all attributes on \`<div>\`. Use \`tag.div\` or add the attributes directly to the \`<div>\` tag instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:0
+
+  →   1 │ <div <%= tag.attributes(id: "container", class: "wrapper") %>>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   Content
+      3 │ </div>
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > does not suggest a tag helper for elements named like an inherited method 1`] = `
+"
+Avoid using \`tag.attributes\` to set all attributes on \`<display>\`. Add the attributes directly to the \`<display>\` tag instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:0
+
+  →   1 │ <display <%= tag.attributes(id: @id) %>>Menu</display>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > each static tag.attributes in a tag is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`id="menu"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:12
+
+  →   1 │ <a href="/" <%= tag.attributes(id: "menu") %> <%= tag.attributes(title: @title) %> <%= tag.attributes(rel: "me") %>>Home</a>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Avoid using \`tag.attributes\` with only static values. Use \`rel="me"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:83
+
+  →   1 │ <a href="/" <%= tag.attributes(id: "menu") %> <%= tag.attributes(title: @title) %> <%= tag.attributes(rel: "me") %>>Home</a>
+        │                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > img with only tag.attributes is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` to set all attributes on \`<img>\`. Use \`tag.img\` or add the attributes directly to the \`<img>\` tag instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:0
+
+  →   1 │ <img <%= tag.attributes(src: "logo.png", alt: "Logo") %>>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > input with only tag.attributes is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` to set all attributes on \`<input>\`. Use \`tag.input\` or add the attributes directly to the \`<input>\` tag instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:0
+
+  →   1 │ <input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > multiple dynamic tag.attributes calls next to an HTML attribute are not allowed 1`] = `
+"
+Avoid using multiple \`tag.attributes\` calls on \`<div>\`. Combine them into a single \`tag.attributes\` call instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:49
+
+  →   1 │ <div class="menu" <%= tag.attributes(id: @id) %> <%= tag.attributes(title: @title) %>>Menu</div>
+        │                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static boolean attributes are not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`required tabindex="-1"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" <%= tag.attributes(required: true, readonly: nil, tabindex: -1) %>>
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static nested data attributes are not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`data-menu-open-value="true" data-action="click->menu#toggle"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:15
+
+  →   1 │ <div id="menu" <%= tag.attributes(data: { menu_open_value: true, action: "click->menu#toggle", empty: nil }) %>>Menu</div>
+        │                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static tag.attributes after multibyte characters is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`title="Zürich 🎉"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:27
+
+  →   1 │ <p>🎉 Grüezi</p><a href="/" <%= tag.attributes(title: "Zürich 🎉") %>>Home</a>
+        │                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static tag.attributes before an HTML attribute is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`id="call-to-action" aria-expanded="false"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:8
+
+  →   1 │ <button <%= tag.attributes(id: "call-to-action", disabled: false, aria: { expanded: false }) %> class="primary">Get Started!</button>
+        │         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static tag.attributes inside control flow is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`aria-current="page"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/" <% if active? %><%= tag.attributes("aria-current": "page") %><% else %><%= tag.attributes(tabindex: 0) %><% end %>>Home</a>
+        │                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Avoid using \`tag.attributes\` with only static values. Use \`tabindex="0"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:83
+
+  →   1 │ <a href="/" <% if active? %><%= tag.attributes("aria-current": "page") %><% else %><%= tag.attributes(tabindex: 0) %><% end %>>Home</a>
+        │                                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static tag.attributes that renders nothing is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Remove it, since none of its attributes are rendered. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" <%= tag.attributes(disabled: false, title: nil) %>>
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static tag.attributes with a hash literal is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`id="menu" title="home"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:12
+
+  →   1 │ <a href="/" <%= tag.attributes({ "id" => "menu", :title => :home }) %>>Home</a>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static tag.attributes with fewer than three rendered attributes is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`id="home" title="Home"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:12
+
+  →   1 │ <a href="/" <%= tag.attributes(id: "home", title: "Home", rel: nil) %>>Home</a>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static tag.attributes without parentheses next to an HTML attribute is not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`aria-label="Learn more about pricing"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing" <%= tag.attributes "aria-label": "Learn more about pricing" %>>Learn more</a>
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static token lists are not allowed 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`class="button primary" rel="noopener noreferrer"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:12
+
+  →   1 │ <a href="/" <%= tag.attributes(class: %w[button primary], rel: ["noopener", :noreferrer]) %>>Home</a>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > static values are escaped in the suggestion 1`] = `
+"
+Avoid using \`tag.attributes\` with only static values. Use \`title="Say &quot;hi&quot; to &lt;b> &amp; &lt;i>" alt="Don't"\` instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:12
+
+  →   1 │ <a href="/" <%= tag.attributes(title: 'Say "hi" to <b> & <i>', alt: "Don't") %>>Home</a>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoUnnecessaryTagAttributesRule > three tag.attributes calls in the same tag are reported once 1`] = `
+"
+Avoid using multiple \`tag.attributes\` calls on \`<div>\`. Combine them into a single \`tag.attributes\` call instead. (actionview-no-unnecessary-tag-attributes)
+
+template.html.erb:1:49
+
+  →   1 │ <div <%= tag.attributes(id: @id) %> class="menu" <%= tag.attributes(@options) %> <%= tag.attributes(title: @title) %>>Menu</div>
+        │                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

@@ -1,16 +1,13 @@
-import { describe, it } from "vitest"
+import { describe, test } from "vitest"
 import dedent from "dedent"
 
 import { ERBNoShadowedBlockArgumentRule } from "../../src/rules/erb-no-shadowed-block-argument"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoShadowedBlockArgumentRule)
-
-const shadows = (name: string) =>
-  `Block argument \`${name}\` shadows an outer \`${name}\`. Rename it so both remain reachable.`
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoShadowedBlockArgumentRule)
 
 describe("erb-no-shadowed-block-argument", () => {
-  it("flags a block argument shadowing an outer block argument", () => {
+  test("flags a block argument shadowing an outer block argument", () => {
     const html = dedent`
       <% @groups.each do |item| %>
         <% @items.each do |item| %>
@@ -19,12 +16,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("reports the offense on the inner argument", () => {
+  test("reports the offense on the inner argument", () => {
     const html = dedent`
       <% @groups.each do |item| %>
         <% @items.each do |item| %>
@@ -33,12 +30,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"), [2, 21])
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.", [2, 21])
 
     assertOffenses(html)
   })
 
-  it("flags a for loop shadowing an outer block argument", () => {
+  test("flags a for loop shadowing an outer block argument", () => {
     const html = dedent`
       <% @groups.each do |item| %>
         <% for item in @items %>
@@ -47,12 +44,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags a block argument shadowing an outer for loop", () => {
+  test("flags a block argument shadowing an outer for loop", () => {
     const html = dedent`
       <% for item in @groups %>
         <% @items.each do |item| %>
@@ -61,12 +58,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags a for loop shadowing an outer for loop", () => {
+  test("flags a for loop shadowing an outer for loop", () => {
     const html = dedent`
       <% for item in @groups %>
         <% for item in @items %>
@@ -75,12 +72,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags a block argument shadowing a form builder argument", () => {
+  test("flags a block argument shadowing a form builder argument", () => {
     const html = dedent`
       <%= form_with model: @user do |form| %>
         <% @forms.each do |form| %>
@@ -89,12 +86,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("form"))
+    expectOffense("Block argument `form` shadows an outer `form`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags a form builder argument shadowing an outer block argument", () => {
+  test("flags a form builder argument shadowing an outer block argument", () => {
     const html = dedent`
       <% @users.each do |form| %>
         <%= form_with model: @user do |form| %>
@@ -103,12 +100,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("form"))
+    expectOffense("Block argument `form` shadows an outer `form`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags a destructured argument shadowing an outer binding", () => {
+  test("flags a destructured argument shadowing an outer binding", () => {
     const html = dedent`
       <% @rows.each do |key| %>
         <% @pairs.each do |(key, value)| %>
@@ -117,12 +114,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("key"))
+    expectOffense("Block argument `key` shadows an outer `key`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags shadowing across two levels of nesting", () => {
+  test("flags shadowing across two levels of nesting", () => {
     const html = dedent`
       <% @a.each do |item| %>
         <% @b.each do |other| %>
@@ -133,12 +130,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags a multi-target for loop shadowing an outer binding", () => {
+  test("flags a multi-target for loop shadowing an outer binding", () => {
     const html = dedent`
       <% @rows.each do |value| %>
         <% for key, value in @pairs %>
@@ -147,12 +144,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("value"))
+    expectOffense("Block argument `value` shadows an outer `value`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags shadowing across a while loop boundary", () => {
+  test("flags shadowing across a while loop boundary", () => {
     const html = dedent`
       <% @groups.each do |item| %>
         <% while condition %>
@@ -163,12 +160,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags shadowing across an until loop boundary", () => {
+  test("flags shadowing across an until loop boundary", () => {
     const html = dedent`
       <% @groups.each do |item| %>
         <% until condition %>
@@ -179,12 +176,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags shadowing across an if boundary", () => {
+  test("flags shadowing across an if boundary", () => {
     const html = dedent`
       <% @groups.each do |item| %>
         <% if condition %>
@@ -195,12 +192,12 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("flags shadowing across a case boundary", () => {
+  test("flags shadowing across a case boundary", () => {
     const html = dedent`
       <% @groups.each do |item| %>
         <% case value %>
@@ -212,13 +209,13 @@ describe("erb-no-shadowed-block-argument", () => {
       <% end %>
     `
 
-    expectError(shadows("item"))
+    expectOffense("Block argument `item` shadows an outer `item`. Rename it so both remain reachable.")
 
     assertOffenses(html)
   })
 
-  it("does not flag a while loop, which binds nothing", () => {
-    expectNoOffenses(dedent`
+  test("does not flag a while loop, which binds nothing", () => {
+    assertNoOffenses(dedent`
       <% @groups.each do |item| %>
         <% while item.pending? %>
           <%= item %>
@@ -227,8 +224,8 @@ describe("erb-no-shadowed-block-argument", () => {
     `)
   })
 
-  it("does not flag distinct names", () => {
-    expectNoOffenses(dedent`
+  test("does not flag distinct names", () => {
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <% group.items.each do |item| %>
           <%= item %>
@@ -237,8 +234,8 @@ describe("erb-no-shadowed-block-argument", () => {
     `)
   })
 
-  it("does not flag sibling blocks reusing a name", () => {
-    expectNoOffenses(dedent`
+  test("does not flag sibling blocks reusing a name", () => {
+    assertNoOffenses(dedent`
       <% @groups.each do |item| %>
         <%= item %>
       <% end %>
@@ -249,8 +246,8 @@ describe("erb-no-shadowed-block-argument", () => {
     `)
   })
 
-  it("does not flag a name reused after the outer block closes", () => {
-    expectNoOffenses(dedent`
+  test("does not flag a name reused after the outer block closes", () => {
+    assertNoOffenses(dedent`
       <% @groups.each do |group| %>
         <%= group %>
       <% end %>
@@ -261,24 +258,24 @@ describe("erb-no-shadowed-block-argument", () => {
     `)
   })
 
-  it("does not flag a single block", () => {
-    expectNoOffenses(dedent`
+  test("does not flag a single block", () => {
+    assertNoOffenses(dedent`
       <% @users.each do |user| %>
         <%= user %>
       <% end %>
     `)
   })
 
-  it("does not flag a single for loop", () => {
-    expectNoOffenses(dedent`
+  test("does not flag a single for loop", () => {
+    assertNoOffenses(dedent`
       <% for user in @users %>
         <%= user %>
       <% end %>
     `)
   })
 
-  it("does not flag nested blocks without arguments", () => {
-    expectNoOffenses(dedent`
+  test("does not flag nested blocks without arguments", () => {
+    assertNoOffenses(dedent`
       <% 3.times do %>
         <% 2.times do %>
           <p>Hello</p>

@@ -1,0 +1,117 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-prefer-each-over-map > flags a map block nested inside an each block 1`] = `
+"
+\`map\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:2:17
+
+      1 │ <% @groups.each do |group| %>
+  →   2 │   <% group.users.map do |user| %>
+        │                  ~~~
+      3 │     <p><%= user.name %></p>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-prefer-each-over-map > flags a silent map block 1`] = `
+"
+\`map\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.map do |user| %>
+        │           ~~~
+      2 │   <p><%= user.name %></p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-prefer-each-over-map > flags each discarded block separately 1`] = `
+"
+\`map\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.map do |user| %>
+        │           ~~~
+      2 │   <p><%= user.name %></p>
+      3 │ <% end %>
+
+\`select\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:5:11
+
+      3 │ <% end %>
+      4 │ 
+  →   5 │ <% @groups.select do |group| %>
+        │            ~~~~~~
+      6 │   <p><%= group.name %></p>
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-prefer-each-over-map > flags filter_map 1`] = `
+"
+\`filter_map\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.filter_map do |user| %>
+        │           ~~~~~~~~~~
+      2 │   <p><%= user.name %></p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-prefer-each-over-map > flags flat_map 1`] = `
+"
+\`flat_map\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:1:11
+
+  →   1 │ <% @groups.flat_map do |group| %>
+        │            ~~~~~~~~
+      2 │   <p><%= group.name %></p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-prefer-each-over-map > flags reject 1`] = `
+"
+\`reject\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.reject do |user| %>
+        │           ~~~~~~
+      2 │   <p><%= user.name %></p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-prefer-each-over-map > flags select 1`] = `
+"
+\`select\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.select do |user| %>
+        │           ~~~~~~
+      2 │   <p><%= user.name %></p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-prefer-each-over-map > reports the offense on the method name 1`] = `
+"
+\`map\` builds a new collection that is then discarded. Use \`each\` instead, or output the result with \`<%= %>\`. (erb-prefer-each-over-map)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.map do |user| %>
+        │           ~~~
+      2 │   <p><%= user.name %></p>
+      3 │ <% end %>
+"
+`;

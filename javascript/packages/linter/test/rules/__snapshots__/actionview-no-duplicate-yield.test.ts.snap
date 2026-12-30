@@ -1,0 +1,452 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-duplicate-yield > begin/rescue > fails for a yield before a begin and another in its else inside a conditional 1`] = `
+"
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:8:4
+
+      6 │     <% nil %>
+      7 │   <% else %>
+  →   8 │     <%= yield %>
+        │     ~~~~~~~~~~~~
+      9 │   <% end %>
+     10 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > begin/rescue > fails for a yield in a begin body and another in its else 1`] = `
+"
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:6:2
+
+      4 │   <% nil %>
+      5 │ <% else %>
+  →   6 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > control flow > fails when a block wraps one yield and another is outside 1`] = `
+"
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:4:0
+
+      2 │   <%= yield %>
+      3 │ <% end %>
+  →   4 │ <%= yield %>
+        │ ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > control flow > fails when a nested conditional yields and its enclosing branch yields again 1`] = `
+"
+\`yield\` is already called on line 3. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:5:2
+
+      3 │     <%= yield %>
+      4 │   <% end %>
+  →   5 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > control flow > fails when a yield before an if is followed by a yield inside it 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:3:2
+
+      1 │ <%= yield %>
+      2 │ <% if sidebar? %>
+  →   3 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > control flow > fails when a yield inside an if is followed by a yield after it 1`] = `
+"
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:4:0
+
+      2 │   <%= yield %>
+      3 │ <% end %>
+  →   4 │ <%= yield %>
+        │ ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > control flow > fails when an elsif branch yields twice 1`] = `
+"
+\`yield\` is already called on line 4. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:5:2
+
+      3 │ <% elsif b? %>
+      4 │   <%= yield %>
+  →   5 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > control flow > fails with two yields in the same branch 1`] = `
+"
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:3:2
+
+      1 │ <% if sidebar? %>
+      2 │   <%= yield %>
+  →   3 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > control flow > fails with yields in two separate conditionals 1`] = `
+"
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:5:2
+
+      3 │ <% end %>
+      4 │ <% if b? %>
+  →   5 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > counting > reports every extra yield, pointing at the first one 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <%= yield %>
+  →   2 │ <%= yield %>
+        │ ~~~~~~~~~~~~
+      3 │ <%= yield %>
+
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:3:0
+
+      1 │ <%= yield %>
+      2 │ <%= yield %>
+  →   3 │ <%= yield %>
+        │ ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > examples from the issue > fails with two bare yields after an unrelated conditional 1`] = `
+"
+\`yield\` is already called on line 4. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:5:8
+
+      3 │ <% end %>
+      4 │ <%= yield %>
+  →   5 │ <footer><%= yield %></footer>
+        │         ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > examples from the issue > fails with two bare yields in a layout 1`] = `
+"
+\`yield\` is already called on line 3. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:4:24
+
+      2 │   <body>
+      3 │     <div class="desktop"><%= yield %></div>
+  →   4 │     <div class="mobile"><%= yield %></div>
+        │                         ~~~~~~~~~~~~
+      5 │   </body>
+      6 │ </html>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for a bare yield inside a conditional inside a loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:3:4
+
+      1 │ <% items.each do |item| %>
+      2 │   <% if item.featured? %>
+  →   3 │     <%= yield %>
+        │     ~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for a bare yield inside a for loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:2:2
+
+      1 │ <% for item in items %>
+  →   2 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for a bare yield inside a times loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:2:2
+
+      1 │ <% 3.times do %>
+  →   2 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for a bare yield inside a while loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:2:2
+
+      1 │ <% while more? %>
+  →   2 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for a bare yield inside an each loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:2:2
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for a bare yield inside an until loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:2:2
+
+      1 │ <% until done? %>
+  →   2 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for a loop that yields and a yield after the loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:2:2
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      3 │ <% end %>
+      4 │ <%= yield %>
+
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:4:0
+
+      2 │   <%= yield %>
+      3 │ <% end %>
+  →   4 │ <%= yield %>
+        │ ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > loops > fails for yields in both branches of a conditional inside a loop 1`] = `
+"
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:3:4
+
+      1 │ <% items.each do |item| %>
+      2 │   <% if item %>
+  →   3 │     <%= yield %>
+        │     ~~~~~~~~~~~~
+      4 │   <% else %>
+      5 │     <%= yield %>
+
+\`yield\` is called inside a loop. It renders the same content on every iteration. (actionview-no-duplicate-yield)
+
+template.html.erb:5:4
+
+      3 │     <%= yield %>
+      4 │   <% else %>
+  →   5 │     <%= yield %>
+        │     ~~~~~~~~~~~~
+      6 │   <% end %>
+      7 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > what counts as a bare yield > fails for a bare yield guarded by a modifier if 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <%= yield if block_given? %>
+  →   2 │ <%= yield if block_given? %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > what counts as a bare yield > fails for a bare yield passed to a helper in a trimmed tag 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <%= yield %>
+  →   2 │ <%= format_html yield -%>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > what counts as a bare yield > fails for a bare yield with a method call on the result 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <%= yield %>
+  →   2 │ <%= yield.presence || "Nothing here" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > what counts as a bare yield > fails for yield() with empty parentheses 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <%= yield %>
+  →   2 │ <%= yield() %>
+        │ ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > what counts as a bare yield > fails when one of the yields is assigned to a local 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <% content = yield %>
+  →   2 │ <%= yield %>
+        │ ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > yields in conditions > fails for a bare yield in an elsif condition and another in a later elsif 1`] = `
+"
+\`yield\` is already called on line 3. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:6:2
+
+      4 │   <p>Empty</p>
+      5 │ <% elsif wide? %>
+  →   6 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > yields in conditions > fails for a bare yield in an elsif condition and another in its branch 1`] = `
+"
+\`yield\` is already called on line 3. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:4:2
+
+      2 │   <p>Compact</p>
+      3 │ <% elsif yield.present? %>
+  →   4 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > yields in conditions > fails for a bare yield in an elsif condition and another in the following else 1`] = `
+"
+\`yield\` is already called on line 2. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:5:2
+
+      3 │   <p>Empty</p>
+      4 │ <% else %>
+  →   5 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > yields in conditions > fails for a bare yield in an if condition after a yield 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <%= yield %>
+  →   2 │ <% if yield.present? %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~
+  →   3 │   <p>Content exists</p>
+        │   ~~~~~~~~~~~~~~~~~~~~~
+  →   4 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-duplicate-yield > yields in conditions > fails for a bare yield in an if condition and another in its branch 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:2
+
+      1 │ <% if yield.present? %>
+  →   2 │   <%= yield %>
+        │   ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-duplicate-yield > yields in conditions > fails for a bare yield in an unless condition after a yield 1`] = `
+"
+\`yield\` is already called on line 1. Calling it again renders the same content twice. (actionview-no-duplicate-yield)
+
+template.html.erb:2:0
+
+      1 │ <%= yield %>
+  →   2 │ <% unless yield.blank? %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~
+  →   3 │   <p>Content exists</p>
+        │   ~~~~~~~~~~~~~~~~~~~~~
+  →   4 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;

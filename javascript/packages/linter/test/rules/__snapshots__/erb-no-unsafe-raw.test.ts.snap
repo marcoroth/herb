@@ -1,0 +1,454 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoUnsafeRawRule > .html_safe > html_safe in attribute value is not allowed 1`] = `
+"
+Avoid \`.html_safe\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:26
+
+  →   1 │ <div class="<%= user_input.html_safe %>"></div>
+        │                           ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > .html_safe > html_safe in non-JS attribute is not allowed 1`] = `
+"
+Avoid \`.html_safe\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="<%= unsafe.html_safe %>">Link</a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > .html_safe > html_safe in text content is not allowed 1`] = `
+"
+Avoid \`.html_safe\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:17
+
+  →   1 │ <p><%= user_input.html_safe %></p>
+        │                  ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > .html_safe > html_safe on an interpolated String is not allowed 1`] = `
+"
+Avoid \`.html_safe\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:39
+
+  →   1 │ <p><%= "<strong>#{user_input}</strong>".html_safe %></p>
+        │                                        ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > .html_safe > html_safe with to_json in JS attribute is still not allowed 1`] = `
+"
+Avoid \`.html_safe\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:37
+
+  →   1 │ <a onclick="method(<%= unsafe.to_json.html_safe %>)"></a>
+        │                                      ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > .html_safe on String literals > html_safe on a String literal with another call in between is not allowed 1`] = `
+"
+Avoid \`.html_safe\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:34
+
+  →   1 │ <p><%= "<strong>Sale</strong>".dup.html_safe %></p>
+        │                                   ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > across call sites > reports when nothing renders the file 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+app/views/shared/_snippet.html.erb:1:4
+
+  →   1 │ <%= raw(payload) %>
+        │     ~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > across call sites > reports when only some call sites render the file inside a script 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+app/views/shared/_snippet.html.erb:1:4
+
+  →   1 │ <%= raw(payload) %>
+        │     ~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > raw with to_json > raw with to_json in attribute is still not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:23
+
+  →   1 │ <a onclick="method(<%= raw unsafe.to_json %>)"></a>
+        │                        ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > raw() > raw() in attribute value is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:16
+
+  →   1 │ <div class="<%= raw(user_input) %>"></div>
+        │                 ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > raw() > raw() in helper call is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:34
+
+  →   1 │ <%= ui_my_helper(:foo, help_text: raw("foo")) %>
+        │                                   ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > raw() > raw() in non-JS attribute is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:13
+
+  →   1 │ <a href="<%= raw unsafe %>">Link</a>
+        │              ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > raw() > raw() in text content is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:7
+
+  →   1 │ <p><%= raw(user_input) %></p>
+        │        ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > raw() > raw() offense points at the \`raw\` call, not the ERB node 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:1:23
+
+  →   1 │ <%= ui_my_helper(:foo, raw("bar")) %>
+        │                        ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw after javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:4:9
+
+      2 │   init();
+      3 │ <% end %>
+  →   4 │ <div><%= raw @name %></div>
+        │          ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in assigned capture block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% body = capture do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in assigned capture with a fallback block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% body = capture do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end || fallback %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in capture argument block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% modal(capture do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end) %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in conditional assigned capture block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% body = capture do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end if show? %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in conditional content_for block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% content_for :body do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end if show? %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in content_for block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% content_for :body do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in content_for with a block in a parameter default block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% content_for(:body) do |names = [1].map { |n| n }| %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in content_for with a fallback block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% content_for(:body) do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end || fallback %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in html_safe assigned capture block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% body = capture do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end.html_safe %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in javascript_tag block with type text/html and a block in a parameter default is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:2:11
+
+      1 │ <%= javascript_tag(type: "text/html") do |names = [1].map { |n| n }| %>
+  →   2 │   <div><%= raw @name.to_json %></div>
+        │            ~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in javascript_tag block with type text/html is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:2:11
+
+      1 │ <%= javascript_tag type: "text/html" do %>
+  →   2 │   <div><%= raw @name %></div>
+        │            ~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in javascript_tag block with type text/html is not allowed when and follows end 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:2:11
+
+      1 │ <%= javascript_tag(type: "text/html") do %>
+  →   2 │   <div><%= raw @name %></div>
+        │            ~~~~~~~~~
+      3 │ <% end and track %>
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in javascript_tag block with type text/html is not allowed when or follows end 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:2:11
+
+      1 │ <%= javascript_tag(type: "text/html") do %>
+  →   2 │   <div><%= raw @name %></div>
+        │            ~~~~~~~~~
+      3 │ <% end || fallback %>
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in javascript_tag block with type text/html is not allowed when rescue follows end 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:2:11
+
+      1 │ <%= javascript_tag(type: "text/html") do %>
+  →   2 │   <div><%= raw @name %></div>
+        │            ~~~~~~~~~
+      3 │ <% end rescue nil %>
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in javascript_tag block with type text/html is not allowed when until follows end 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:2:11
+
+      1 │ <%= javascript_tag(type: "text/html") do %>
+  →   2 │   <div><%= raw @name %></div>
+        │            ~~~~~~~~~
+      3 │ <% end until hidden? %>
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in javascript_tag block with type text/html is not allowed when while follows end 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:2:11
+
+      1 │ <%= javascript_tag(type: "text/html") do %>
+  →   2 │   <div><%= raw @name %></div>
+        │            ~~~~~~~~~
+      3 │ <% end while show? %>
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in provide block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% provide :body do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in rescued assigned capture block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% body = capture do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end rescue nil %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in rescued content_for block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% content_for :body do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end rescue nil %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;
+
+exports[`ERBNoUnsafeRawRule > skipped in raw-text elements > raw in tapped assigned capture block inside javascript_tag block is not allowed 1`] = `
+"
+Avoid \`raw()\` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities. (erb-no-unsafe-raw)
+
+template.html.erb:3:13
+
+      1 │ <%= javascript_tag do %>
+      2 │   <% body = capture do %>
+  →   3 │     <div><%= raw @name.to_json %></div>
+        │              ~~~~~~~~~~~~~~~~~
+      4 │   <% end.tap { |value| track(value) } %>
+      5 │   const name = <%= raw @name.to_json %>;
+"
+`;

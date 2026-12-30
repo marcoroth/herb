@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { ERBNoSilentStatementRule } from "../../src/rules/erb-no-silent-statement.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ERBNoSilentStatementRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoSilentStatementRule)
 
 describe("ERBNoSilentStatementRule", () => {
   test("should not report for output tags", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <%= title %>
         <%= render "partial" %>
@@ -17,7 +17,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for local variable assignments", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <% x = 1 %>
         <% name = "hello" %>
@@ -26,7 +26,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for instance variable assignments", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <% @title = "Hello" %>
       </div>
@@ -34,7 +34,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for or-assignment operators", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <% x ||= default_value %>
         <% @count ||= 0 %>
@@ -43,7 +43,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for and-assignment operators", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <% x &&= other_value %>
       </div>
@@ -51,7 +51,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for operator assignments", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <% x += 1 %>
         <% @count -= 1 %>
@@ -60,7 +60,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for control flow statements", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if user.admin? %>
         Admin tools
       <% end %>
@@ -76,7 +76,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for control-flow keywords", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% (1..10).each do |num| %>
         <% next if num == 3 %>
         <% next %>
@@ -91,7 +91,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for control-flow keywords in unless modifier form", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% (1..10).each do |num| %>
         <% next unless num.odd? %>
         <% break unless num < 8 %>
@@ -100,7 +100,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for content_for and provide side-effect helpers", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% content_for(:title, 'Dashboard') %>
       <% provide(:title, 'Dashboard') %>
       <% content_for :title, 'Dashboard' if show_title? %>
@@ -108,7 +108,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should still report for method calls guarded by a modifier", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `some_method if condition` to a controller, helper, or presenter.',
       { line: 2, column: 5 },
     )
@@ -121,7 +121,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for slot setters on a render block argument", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% card.with_header { "Header" } %>
         <% card.with_title("Title") %>
@@ -134,7 +134,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should retain the render block argument inside nested blocks", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% items.each do |item| %>
           <% card.with_item(item) %>
@@ -155,7 +155,7 @@ describe("ERBNoSilentStatementRule", () => {
     'card(1).with_header { "Header" }',
     'with_header { "Header" }',
   ])("should still report unrelated calls inside render: %s", statement => {
-    expectWarning(
+    expectOffense(
       `Avoid using silent ERB tags for statements. Move \`${statement}\` to a controller, helper, or presenter.`,
       { line: 2, column: 5 },
     )
@@ -168,7 +168,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report for slot-like calls outside a render block", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 3 },
     )
@@ -181,7 +181,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test.each(["cards.each", "other.render"])("should report for slot-like calls in a non-render block: %s", call => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 2, column: 5 },
     )
@@ -194,7 +194,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report when a nested block shadows the render block argument", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 7 },
     )
@@ -210,7 +210,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for slot setters on a slot setter block argument", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% card.with_header do |header| %>
           <% header.with_title("Title") %>
@@ -220,7 +220,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report for slot setters on a slot setter block argument outside a render block", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `header.with_title("Title")` to a controller, helper, or presenter.',
       { line: 2, column: 5 },
     )
@@ -233,7 +233,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test.each(["helpers.render", "view_context.render"])("should not report for slot setters on a %s block argument", call => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= ${call} CardComponent.new do |card| %>
         <% card.with_header { "Header" } %>
       <% end %>
@@ -244,7 +244,7 @@ describe("ERBNoSilentStatementRule", () => {
     ["a local assignment", "<% card = build_card %>"],
     ["a multiple assignment", "<% card, other = build_cards %>"],
   ])("should report after the render block argument is reassigned by %s", (_description, assignment) => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 5 },
     )
@@ -262,7 +262,7 @@ describe("ERBNoSilentStatementRule", () => {
     ["an output tag", "<%= card = build_card %>"],
     ["a nested assignment", "<% other = (card = build_card) %>"],
   ])("should report after the render block argument is reassigned in %s", (_description, assignment) => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 5 },
     )
@@ -280,7 +280,7 @@ describe("ERBNoSilentStatementRule", () => {
     ["a while condition", "<% while card = next_card %>"],
     ["a block call argument", "<% items(card = other).each do |item| %>"],
   ])("should report after the render block argument is reassigned in %s", (_description, header) => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 7 },
     )
@@ -295,7 +295,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test.each(["items.each do", "for item in items"])("should keep the render block argument before a later header reassigns it in %s", header => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% ${header} %>
           <% card.with_header { "Header" } %>
@@ -307,7 +307,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report after an assigned block call reassigns the render block argument", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
       { line: 5, column: 5 },
     )
@@ -323,7 +323,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report after the render block argument is reassigned inside an assigned block", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
       { line: 5, column: 5 },
     )
@@ -345,7 +345,7 @@ describe("ERBNoSilentStatementRule", () => {
     ["an in guard", "<% case value %><% in 1 %>", "<% in 2 if (card = other) %>"],
     ["a rescue reference", "<% begin %>", "<% rescue => card %>"],
   ])("should report after the render block argument is reassigned in %s", (_description, opening, branch) => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_footer { "Footer" }` to a controller, helper, or presenter.',
       { line: 5, column: 7 },
     )
@@ -362,7 +362,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should keep the render block argument when a brace block assigns its own parameter", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `items.each { |card| card = build_card }` to a controller, helper, or presenter.',
       { line: 2, column: 5 },
     )
@@ -376,12 +376,12 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report after the render block argument is reassigned behind a modifier", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card = build_card if replace?` to a controller, helper, or presenter.',
       { line: 2, column: 5 },
     )
 
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 5 },
     )
@@ -395,7 +395,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report after the render block argument is reassigned inside a nested block", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 5, column: 5 },
     )
@@ -411,7 +411,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report after a for loop reassigns the render block argument", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 4, column: 5 },
     )
@@ -426,7 +426,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should keep the render block argument when a nested block parameter is reassigned", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% items.each do |card| %>
           <% card = build_card %>
@@ -437,7 +437,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report when a for loop with a splat target shadows the render block argument", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 7 },
     )
@@ -452,7 +452,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report when a for loop shadows the render block argument", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 7 },
     )
@@ -467,7 +467,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report when a block-local variable shadows the render block argument", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `card.with_header { "Header" }` to a controller, helper, or presenter.',
       { line: 3, column: 7 },
     )
@@ -482,7 +482,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report for method calls", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `some_method` to a controller, helper, or presenter.',
       { line: 2, column: 5 },
     )
@@ -495,7 +495,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should report for method calls with arguments", () => {
-    expectWarning(
+    expectOffense(
       'Avoid using silent ERB tags for statements. Move `helper_call(arg)` to a controller, helper, or presenter.',
       { line: 2, column: 5 },
     )
@@ -508,7 +508,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for constant assignments", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <% CONSTANT = "value" %>
       </div>
@@ -516,7 +516,7 @@ describe("ERBNoSilentStatementRule", () => {
   })
 
   test("should not report for multi-assignment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div>
         <% a, b = 1, 2 %>
       </div>

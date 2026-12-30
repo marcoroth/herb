@@ -1,0 +1,162 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-aria-role-must-be-valid > ActionView tag helpers > does not decode character references in "<%= tag.div \\"role\\" => \\"&#105;mg\\" %>" 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`&#105;mg\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:23
+
+  →   1 │ <%= tag.div "role" => "&#105;mg" %>
+        │                        ~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > ActionView tag helpers > does not decode character references in "<%= tag.div role: \\"&#105;\\" \\"mg\\" %>" 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`&#105;mg\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div role: "&#105;" "mg" %>
+        │             ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > ActionView tag helpers > does not decode character references in "<%= tag.div role: \\"&#105;mg\\" %>" 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`&#105;mg\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:19
+
+  →   1 │ <%= tag.div role: "&#105;mg" %>
+        │                    ~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > ActionView tag helpers > does not decode character references in "<div <%= tag.attributes role: \\"&#105;\\" \\"mg\\" %>></div>" 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`&#105;mg\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:24
+
+  →   1 │ <div <%= tag.attributes role: "&#105;" "mg" %>></div>
+        │                         ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > ActionView tag helpers > does not decode character references in "<div <%= tag.attributes role: \\"&#105;mg\\" %>></div>" 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`&#105;mg\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div <%= tag.attributes role: "&#105;mg" %>></div>
+        │                                ~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > ActionView tag helpers > fails for content_tag with an invalid role 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`buton\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:40
+
+  →   1 │ <%= content_tag :div, "content", role: "buton" %>
+        │                                         ~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > ActionView tag helpers > fails for tag.div with an invalid role 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`buton\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:19
+
+  →   1 │ <%= tag.div role: "buton" %>
+        │                    ~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > should keep an unknown named character reference as written 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`&unknown;\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="&unknown;"></div>
+        │            ~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > should show an error for a Kelvin sign in place of the k in role=link 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`linK\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="linK"></div>
+        │            ~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > should show an error for an invalid attrbute 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`invalid-role\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="invalid-role"></div>
+        │            ~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > should show an error for an unknown role in a fallback role list 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`foo\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="foo generic"></div>
+        │            ~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > should show an error for every unknown role in a fallback role list 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`buton\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="buton lnk"></div>
+        │            ~~~~~
+
+The \`role\` attribute must be a valid ARIA role. Role \`lnk\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:17
+
+  →   1 │ <div role="buton lnk"></div>
+        │                  ~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > should show an error for roles separated by a non-breaking space 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`button link\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="button link"></div>
+        │            ~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-must-be-valid > should show the decoded role for an invalid role with a character reference 1`] = `
+"
+The \`role\` attribute must be a valid ARIA role. Role \`buton\` is not recognized. (html-aria-role-must-be-valid)
+
+template.html.erb:1:11
+
+  →   1 │ <div role="&#98;uton"></div>
+        │            ~~~~~~~~~
+"
+`;
