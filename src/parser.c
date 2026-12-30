@@ -947,6 +947,8 @@ static void parser_skip_erb_content(lexer_T* lexer) {
 
 static bool parser_lookahead_erb_is_attribute(lexer_T* lexer) {
   token_T* after = NULL;
+  bool has_name_suffix = false;
+  bool seen_whitespace = false;
 
   do {
     after = lexer_next_token(lexer);
@@ -962,8 +964,14 @@ static bool parser_lookahead_erb_is_attribute(lexer_T* lexer) {
     }
 
     if (after->type == TOKEN_WHITESPACE || after->type == TOKEN_NEWLINE) {
+      seen_whitespace = true;
       token_release(after, lexer);
       continue;
+    }
+
+    if (seen_whitespace) {
+      token_release(after, lexer);
+      return has_name_suffix;
     }
 
     if (after->type == TOKEN_IDENTIFIER || after->type == TOKEN_CHARACTER || after->type == TOKEN_DASH
@@ -973,6 +981,7 @@ static bool parser_lookahead_erb_is_attribute(lexer_T* lexer) {
         token_release(after, lexer);
         parser_skip_erb_content(lexer);
       } else {
+        has_name_suffix = true;
         token_release(after, lexer);
       }
       continue;

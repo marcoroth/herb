@@ -681,5 +681,25 @@ module Parser
     test "ERB output tag as attribute name with equals and no value" do
       assert_parsed_snapshot("<div <%= x %>=></div>")
     end
+
+    test "ERB output tag followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= attributes %> class="a"></div>))
+    end
+
+    test "ERB output tag followed by an attribute with a value on the next line" do
+      assert_parsed_snapshot(%(<div\n  <%= attributes %>\n  class="a"\n></div>))
+    end
+
+    test "multiple ERB output tags followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= one %> <%= two %> class="a"></div>))
+    end
+
+    test "ERB output tag as attribute name with whitespace before equals" do
+      assert_parsed_snapshot(%(<div <%= name %> = "a"></div>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= name %>-suffix class="a"></div>))
+    end
   end
 end

@@ -332,5 +332,22 @@ module Engine
 
       assert_equal "<div class=active id=static>Content</div>", result
     end
+
+    test "tag.attributes followed by HTML attributes allowed" do
+      template = '<button <%= tag.attributes(id: "cta", aria: { expanded: false }) %> class="primary">Click</button>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
+
+    test "non-tag.attributes erb output followed by HTML attributes blocked" do
+      template = '<div <%= @malicious %> class="primary">Content</div>'
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
   end
 end
