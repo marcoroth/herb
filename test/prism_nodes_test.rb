@@ -212,8 +212,13 @@ class PrismNodesTest < Minitest::Spec
     assert_nil Herb.parse("<%= foo %>", prism_nodes: true).value.deserialized_prism_result
   end
 
-  test "deserialized_prism_result is nil for an empty template" do
-    assert_nil Herb.parse("", prism_program: true).value.deserialized_prism_result
+  test "deserialized_prism_result returns an empty program for an empty template" do
+    [false, true].each do |reparse|
+      result = document_result("", reparse: reparse)
+
+      assert_empty result.errors
+      assert_equal({ comments: [], statements: [] }, summarize(result))
+    end
   end
 
   test "raises a version mismatch error when the node has no reference" do

@@ -422,7 +422,7 @@ result.value.statements.body.map(&:slice)
 # => ["total = 0", "total"]
 ```
 
-Only the `DocumentNode` has `deserialized_prism_result`, because a `ParseResult` describes all the Ruby in the template. It returns `nil` when the template was parsed without `prism_program` or when the template is empty. The ERB nodes only have `deserialized_prism_node`. Herb 0.12.0 does not have this method yet, and `Herb::PrismNodes.load_result(source, document.prism_node)` returns the same result there.
+Only the `DocumentNode` has `deserialized_prism_result`, because a `ParseResult` describes all the Ruby in the template. It returns `nil` when the template was parsed without `prism_program`. The ERB nodes only have `deserialized_prism_node`. Herb 0.12.0 does not have this method yet, and `Herb::PrismNodes.load_result(source, document.prism_node)` returns the same result there.
 
 ## Inspecting the Options Used for a Parse
 

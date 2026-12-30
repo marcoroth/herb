@@ -611,7 +611,7 @@ void herb_annotate_prism_nodes(
 
   herb_extract_ruby_for_prism_program(source, &context->ruby_buf, &extract_options, &tag_ranges, allocator);
 
-  if (!context->ruby_buf.value || context->ruby_buf.length == 0) {
+  if (!context->ruby_buf.value || (context->ruby_buf.length == 0 && source_len > 0)) {
     hb_array_deinit(&tag_ranges);
     hb_buffer_free(&context->ruby_buf);
     hb_allocator_dealloc(allocator, context);
