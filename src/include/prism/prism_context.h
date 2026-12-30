@@ -10,16 +10,16 @@
 typedef struct {
   pm_arena_t* arena;
   pm_parser_t* parser;
-  pm_options_t* pm_opts;
+  pm_options_t* pm_options;
   pm_node_t* root;
-  hb_buffer_T ruby_buf;
+  hb_buffer_T ruby_buffer;
 
   bool has_structural;
   pm_arena_t* structural_arena;
   pm_parser_t* structural_parser;
-  pm_options_t* structural_pm_opts;
+  pm_options_t* structural_pm_options;
   pm_node_t* structural_root;
-  hb_buffer_T structural_buf;
+  hb_buffer_T structural_buffer;
   hb_array_T* conditionals_without_bodies;
 
   hb_allocator_T* allocator;
@@ -30,15 +30,15 @@ static inline void herb_prism_context_free(herb_prism_context_T* context) {
 
   if (context->parser) { pm_parser_free(context->parser); }
   if (context->arena) { pm_arena_free(context->arena); }
-  if (context->pm_opts) { pm_options_free(context->pm_opts); }
-  hb_buffer_free(&context->ruby_buf);
+  if (context->pm_options) { pm_options_free(context->pm_options); }
+  hb_buffer_free(&context->ruby_buffer);
 
   if (context->has_structural) {
     if (context->structural_parser) { pm_parser_free(context->structural_parser); }
     if (context->structural_arena) { pm_arena_free(context->structural_arena); }
-    if (context->structural_pm_opts) { pm_options_free(context->structural_pm_opts); }
+    if (context->structural_pm_options) { pm_options_free(context->structural_pm_options); }
 
-    if (context->structural_buf.value) { hb_buffer_free(&context->structural_buf); }
+    if (context->structural_buffer.value) { hb_buffer_free(&context->structural_buffer); }
   }
 
   hb_array_free(&context->conditionals_without_bodies);

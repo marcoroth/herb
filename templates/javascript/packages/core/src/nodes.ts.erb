@@ -193,7 +193,7 @@ export interface Serialized<%= node.name %> extends SerializedNode {
   <%- if field.specific_kind -%>
   <%= field.name %>: Serialized<%= field.specific_kind %> | null;
   <%- elsif field.union_kind -%>
-  <%= field.name %>: <%= field.union_kind.map { |k| "Serialized#{k}" }.join(" | ") %> | null;
+  <%= field.name %>: <%= field.union_kind.map { |kind| "Serialized#{kind}" }.join(" | ") %> | null;
   <%- else -%>
   <%= field.name %>: SerializedNode | null;
   <%- end -%>
@@ -404,8 +404,8 @@ export class <%= node.name %> extends Node {
     return this.childNodes().filter(node => node !== null && node !== undefined)
   }
 
-  <%- if node.fields.any? { |f| f.is_a?(Herb::Template::PrismSerializedField) || f.is_a?(Herb::Template::PrismNodeField) } -%>
-  <%- prism_field = node.fields.find { |f| f.is_a?(Herb::Template::PrismSerializedField) || f.is_a?(Herb::Template::PrismNodeField) } -%>
+  <%- if node.fields.any? { |field| field.is_a?(Herb::Template::PrismSerializedField) || field.is_a?(Herb::Template::PrismNodeField) } -%>
+  <%- prism_field = node.fields.find { |field| field.is_a?(Herb::Template::PrismSerializedField) || field.is_a?(Herb::Template::PrismNodeField) } -%>
   get prismNode(): PrismNode | null {
     if (!this.<%= prism_field.name %> || !this.source) return null;
     return cachedPrismNode(this, this.<%= prism_field.name %>, this.source);

@@ -127,10 +127,10 @@ void parser_append_unexpected_error_impl(
 ) {
   token_T* token = parser_advance(parser);
 
-  va_list args;
-  va_start(args, first_token);
-  char* expected = token_types_to_friendly_string_valist(parser->allocator, first_token, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, first_token);
+  char* expected = token_types_to_friendly_string_valist(parser->allocator, first_token, arguments);
+  va_end(arguments);
 
   append_unexpected_error(
     hb_string(description),

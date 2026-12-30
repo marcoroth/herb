@@ -259,11 +259,11 @@ public final class HelperRegistry {
 <%- else -%>
         null,
 <%- end -%>
-        List.of(<%= helper.arguments.map { |arg| "new HelperArgument(\"#{arg.name}\", #{arg.position}, \"#{arg.type_display}\", #{arg.optional}, #{arg.default ? "\"#{arg.escaped_default}\"" : "null"}, #{arg.splat}, \"#{arg.escaped_description}\")" }.join(", ") %>),
-        List.of(<%= helper.options.map { |opt| "new HelperOption(\"#{opt.name}\", \"#{opt.type_display}\", #{opt.maps_to ? "\"#{opt.maps_to}\"" : "null"}, \"#{opt.escaped_description}\")" }.join(", ") %>),
-        List.of(<%= helper.block_arguments.map { |arg| "new HelperBlockArgument(\"#{arg.name}\", #{arg.position}, \"#{arg.type_display}\", #{arg.optional}, \"#{arg.escaped_description}\")" }.join(", ") %>),
+        List.of(<%= helper.arguments.map { |argument| "new HelperArgument(\"#{argument.name}\", #{argument.position}, \"#{argument.type_display}\", #{argument.optional}, #{argument.default ? "\"#{argument.escaped_default}\"" : "null"}, #{argument.splat}, \"#{argument.escaped_description}\")" }.join(", ") %>),
+        List.of(<%= helper.options.map { |option| "new HelperOption(\"#{option.name}\", \"#{option.type_display}\", #{option.maps_to ? "\"#{option.maps_to}\"" : "null"}, \"#{option.escaped_description}\")" }.join(", ") %>),
+        List.of(<%= helper.block_arguments.map { |argument| "new HelperBlockArgument(\"#{argument.name}\", #{argument.position}, \"#{argument.type_display}\", #{argument.optional}, \"#{argument.escaped_description}\")" }.join(", ") %>),
         List.of(<%= helper.special_behaviors.map { |b| "\"#{b}\"" }.join(", ") %>),
-        List.of(<%= helper.aliases.map { |a| "\"#{a}\"" }.join(", ") %>)
+        List.of(<%= helper.aliases.map { |alias_name| "\"#{alias_name}\"" }.join(", ") %>)
       );
       byName.put("<%= helper.name %>", entry);
       bySource.put("<%= helper.source %>", entry);

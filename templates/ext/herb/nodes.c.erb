@@ -93,7 +93,7 @@ static VALUE rb_<%= node.human %>_from_c_struct(<%= node.struct_type %>* <%= nod
   <%- end -%>
   <%- end -%>
 
-  VALUE args[<%= 3 + node.fields.count %>] = {
+  VALUE arguments[<%= 3 + node.fields.count %>] = {
     type,
     location,
     errors<% if node.fields.any? %>,<% end %>
@@ -102,7 +102,7 @@ static VALUE rb_<%= node.human %>_from_c_struct(<%= node.struct_type %>* <%= nod
     <%- end -%>
   };
 
-  return rb_class_new_instance(<%= 3 + node.fields.count %>, args, c<%= node.name %>);
+  return rb_class_new_instance(<%= 3 + node.fields.count %>, arguments, c<%= node.name %>);
 };
 
 <%- end -%>

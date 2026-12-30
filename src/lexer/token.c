@@ -161,7 +161,7 @@ hb_string_T token_type_to_friendly_string(const token_type_T type) {
   }
 }
 
-char* token_types_to_friendly_string_valist(hb_allocator_T* allocator, token_type_T first_token, va_list args) {
+char* token_types_to_friendly_string_valist(hb_allocator_T* allocator, token_type_T first_token, va_list arguments) {
   if ((int) first_token == TOKEN_SENTINEL) { return hb_allocator_strdup(allocator, ""); }
 
   size_t count = 0;
@@ -170,7 +170,7 @@ char* token_types_to_friendly_string_valist(hb_allocator_T* allocator, token_typ
 
   while ((int) current != TOKEN_SENTINEL && count < 32) {
     names[count++] = token_type_to_friendly_string(current);
-    current = va_arg(args, token_type_T);
+    current = va_arg(arguments, token_type_T);
   }
 
   hb_buffer_T buffer;
@@ -189,10 +189,10 @@ char* token_types_to_friendly_string_valist(hb_allocator_T* allocator, token_typ
 }
 
 char* token_types_to_friendly_string_va(hb_allocator_T* allocator, token_type_T first_token, ...) {
-  va_list args;
-  va_start(args, first_token);
-  char* result = token_types_to_friendly_string_valist(allocator, first_token, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, first_token);
+  char* result = token_types_to_friendly_string_valist(allocator, first_token, arguments);
+  va_end(arguments);
   return result;
 }
 

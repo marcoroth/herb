@@ -53,9 +53,9 @@ typedef struct {
 } analyze_erb_content_context_T;
 
 static bool analyze_erb_content(const AST_NODE_T* node, void* data) {
-  analyze_erb_content_context_T* ctx = (analyze_erb_content_context_T*) data;
-  const parser_options_T* options = ctx->options;
-  hb_allocator_T* allocator = ctx->allocator;
+  analyze_erb_content_context_T* context = (analyze_erb_content_context_T*) data;
+  const parser_options_T* options = context->options;
+  hb_allocator_T* allocator = context->allocator;
 
   if (node->type == AST_ERB_CONTENT_NODE) {
     AST_ERB_CONTENT_NODE_T* erb_content_node = (AST_ERB_CONTENT_NODE_T*) node;
@@ -420,12 +420,12 @@ static size_t process_case_structure(
       index++;
       index = process_block_children(node, array, index, statements, context, next_type);
 
-      hb_array_T* cond_errors = next_erb->base.errors;
+      hb_array_T* condition_errors = next_erb->base.errors;
       next_erb->base.errors = NULL;
 
       location_T* then_keyword = compute_then_keyword(next_erb, next_type, allocator);
-      position_T cond_start = erb_content_start_position(next_erb);
-      position_T cond_end = erb_content_end_position(next_erb);
+      position_T condition_start = erb_content_start_position(next_erb);
+      position_T condition_end = erb_content_end_position(next_erb);
 
       AST_NODE_T* condition_node;
 
@@ -437,9 +437,9 @@ static size_t process_case_structure(
           then_keyword,
           HERB_PRISM_NODE_EMPTY,
           statements,
-          cond_start,
-          cond_end,
-          cond_errors,
+          condition_start,
+          condition_end,
+          condition_errors,
           allocator
         );
       } else {
@@ -450,9 +450,9 @@ static size_t process_case_structure(
           then_keyword,
           HERB_PRISM_NODE_EMPTY,
           statements,
-          cond_start,
-          cond_end,
-          cond_errors,
+          condition_start,
+          condition_end,
+          condition_errors,
           allocator
         );
       }
@@ -973,14 +973,14 @@ static size_t process_block_children(
     if (is_terminator_type(parent_type, child_type)) { break; }
 
     if (is_compound_control_type(child_type)) {
-      hb_array_T* temp_array = hb_array_pointer_new(1, context->allocator);
-      size_t new_index = process_control_structure(node, array, index, temp_array, context, child_type);
+      hb_array_T* temporary_array = hb_array_pointer_new(1, context->allocator);
+      size_t new_index = process_control_structure(node, array, index, temporary_array, context, child_type);
 
-      if (hb_array_size(temp_array) > 0) {
-        hb_array_pointer_append(children_array, hb_array_pointer_first(temp_array));
+      if (hb_array_size(temporary_array) > 0) {
+        hb_array_pointer_append(children_array, hb_array_pointer_first(temporary_array));
       }
 
-      hb_array_free(&temp_array);
+      hb_array_free(&temporary_array);
 
       index = new_index;
       continue;
@@ -1283,8 +1283,8 @@ void herb_analyze_parse_tree(
   const parser_options_T* options,
   hb_allocator_T* allocator
 ) {
-  analyze_erb_content_context_T erb_ctx = { .options = options, .allocator = allocator };
-  herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_ctx);
+  analyze_erb_content_context_T erb_context = { .options = options, .allocator = allocator };
+  herb_visit_node((AST_NODE_T*) document, analyze_erb_content, (void*) &erb_context);
 
   hb_allocator_T scratch_allocator = hb_allocator_with_malloc();
 

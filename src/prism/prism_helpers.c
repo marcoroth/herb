@@ -310,7 +310,7 @@ location_T* get_then_keyword_location_elsif_wrapped(const char* source, hb_alloc
 
   size_t source_length = strlen(source);
   size_t elsif_offset = (size_t) (elsif_position - source);
-  size_t replacement_diff = strlen("elsif") - strlen("if");
+  size_t replacement_difference = strlen("elsif") - strlen("if");
 
   hb_buffer_T buffer;
 
@@ -322,8 +322,15 @@ location_T* get_then_keyword_location_elsif_wrapped(const char* source, hb_alloc
   hb_buffer_append(&buffer, source + elsif_offset + strlen("elsif"));
   hb_buffer_append(&buffer, "\nend");
 
-  location_T* location =
-    parse_wrapped_and_find_then_keyword(&buffer, source, source_length, 0, if_end_offset, replacement_diff, allocator);
+  location_T* location = parse_wrapped_and_find_then_keyword(
+    &buffer,
+    source,
+    source_length,
+    0,
+    if_end_offset,
+    replacement_difference,
+    allocator
+  );
 
   hb_buffer_free(&buffer);
 

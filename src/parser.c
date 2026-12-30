@@ -408,9 +408,9 @@ static AST_HTML_TEXT_NODE_T* parser_parse_text_content(parser_T* parser, hb_arra
         parser_text_append(&content, percent->value);
         token_release(percent, parser->lexer);
 
-        token_T* gt = parser_advance(parser);
-        parser_text_append(&content, gt->value);
-        token_release(gt, parser->lexer);
+        token_T* greater_than = parser_advance(parser);
+        parser_text_append(&content, greater_than->value);
+        token_release(greater_than, parser->lexer);
 
         continue;
       }
@@ -1130,14 +1130,14 @@ static AST_HTML_OPEN_TAG_NODE_T* parser_parse_html_open_tag(parser_T* parser) {
         append_stray_erb_closing_tag_error(stray_start, stray_end, parser->allocator, &errors, &parser->options);
 
         token_T* percent = parser_advance(parser);
-        token_T* gt = parser_advance(parser);
+        token_T* greater_than = parser_advance(parser);
 
         AST_LITERAL_NODE_T* literal =
           ast_literal_node_init(hb_string("%>"), stray_start, stray_end, NULL, parser->allocator);
         hb_array_pointer_append(children, literal);
 
         token_release(percent, parser->lexer);
-        token_release(gt, parser->lexer);
+        token_release(greater_than, parser->lexer);
 
         previous_was_quoted_value = false;
         continue;

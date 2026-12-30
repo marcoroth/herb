@@ -10,9 +10,9 @@
 char* herb_read_file(const char* filename, struct hb_allocator* allocator) {
   if (!filename) { return NULL; }
 
-  FILE* fp = fopen(filename, "rb");
+  FILE* file = fopen(filename, "rb");
 
-  if (fp == NULL) {
+  if (file == NULL) {
     fprintf(stderr, "Could not read file '%s'\n", filename);
 
     return NULL;
@@ -25,12 +25,12 @@ char* herb_read_file(const char* filename, struct hb_allocator* allocator) {
   size_t bytes_read;
 
   do {
-    bytes_read = fread(chunk, 1, FILE_READ_CHUNK, fp);
+    bytes_read = fread(chunk, 1, FILE_READ_CHUNK, file);
     hb_buffer_append_with_length(&buffer, chunk, bytes_read);
   } while (bytes_read == FILE_READ_CHUNK);
 
-  bool read_failed = ferror(fp) != 0;
-  fclose(fp);
+  bool read_failed = ferror(file) != 0;
+  fclose(file);
 
   if (read_failed) {
     fprintf(stderr, "Could not read file '%s'\n", filename);
