@@ -131,6 +131,8 @@ module Herb
       end
 
       # The file patterns are relative to the project root, also when only a subdirectory is indexed.
+      # A glob only follows a link that a pattern names or that it starts from, so a subdirectory is
+      # searched from the root and from the directory itself.
       #
       #: (Herb::Configuration) -> Array[String]
       def indexed_templates(config)
@@ -138,7 +140,9 @@ module Herb
 
         return config.find_files(@root) if directory == @root
 
-        entries(directory).select { |path| template?(relative_for(path), config) }
+        paths = config.find_files(@root) | config.find_files(directory) | entries(directory)
+
+        paths.select { |path| path.start_with?("#{directory}/") && template?(relative_for(path), config) }
       end
 
       # The path below the root, also for a directory that links to somewhere outside of it.

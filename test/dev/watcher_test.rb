@@ -239,6 +239,42 @@ module Dev
       end
     end
 
+    test "a pattern that names a nested link is followed when only a subdirectory is indexed" do
+      with_watcher(config: "files:\n  include:\n    - \"**/shared/**/*.html.erb\"\n") do |root, watcher, events|
+        Dir.mktmpdir do |shared|
+          write(shared, "card.html.erb", "card")
+          write(root, "app/index.html.erb", "index")
+          File.symlink(shared, File.join(root, "app/shared"))
+
+          assert_equal 2, watcher.index(File.join(root, "app"))
+          assert_equal({ "app/index.html.erb" => "index", "app/shared/card.html.erb" => "card" }, watcher.sources)
+
+          write(shared, "card.html.erb", "new")
+          Cruise.stub(:watch, READY) { watcher.run }
+
+          assert_equal [[:changed, "app/shared/card.html.erb"]], summary(events)
+        end
+      end
+    end
+
+    test "a pattern that names a nested link is followed inside an indexed directory that links outside the project" do
+      with_watcher(config: "files:\n  include:\n    - \"**/shared/**/*.html.erb\"\n") do |root, watcher, _events|
+        Dir.mktmpdir do |outside|
+          write(outside, "views/index.html.erb", "index")
+          write(outside, "views/vendor/widget.html.erb", "widget")
+          write(outside, "partials/card.html.erb", "card")
+          File.symlink(File.join(outside, "partials"), File.join(outside, "views/shared"))
+          File.symlink(File.join(outside, "views"), File.join(root, "views"))
+
+          assert_equal 3, watcher.index(File.join(root, "views"))
+          assert_equal(
+            { "views/index.html.erb" => "index", "views/shared/card.html.erb" => "card", "views/vendor/widget.html.erb" => "widget" },
+            watcher.sources.sort.to_h
+          )
+        end
+      end
+    end
+
     test "a template the project excludes stays quiet when only a subdirectory is indexed" do
       with_watcher(config: <<~YAML) do |root, watcher, events|
         files:
