@@ -1,0 +1,15 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`tsc > reports invalid attributes at their position in the template 1`] = `
+"app/views/invalid.html.erb(1,21): error TS2820: Type '"sumbit"' is not assignable to type '"button" | "reset" | "submit" | undefined'. Did you mean '"submit"'?
+app/views/invalid.html.erb(2,8): error TS2820: Type '"emial"' is not assignable to type '"button" | "checkbox" | "color" | "date" | "datetime-local" | "email" | "file" | "hidden" | "image" | "month" | "number" | "password" | "radio" | "range" | "reset" | "search" | ... 6 more ... | undefined'. Did you mean '"email"'?
+app/views/invalid.html.erb(2,21): error TS2322: Type '"ten"' is not assignable to type '\`\${number}\`'.
+app/views/invalid.html.erb(2,37): error TS2561: Object literal may only specify known properties, but 'plceholder' does not exist in type 'InputAttributes'. Did you mean to write 'placeholder'?
+app/views/invalid.html.erb(3,4): error TS2353: Object literal may only specify known properties, and 'herf' does not exist in type 'AAttributes'.
+app/views/invalid.html.erb(4,30): error TS2322: Type '"lasy"' is not assignable to type '"eager" | "lazy" | undefined'.
+app/views/invalid.html.erb(4,58): error TS2561: Object literal may only specify known properties, but 'widht' does not exist in type 'ImgAttributes'. Did you mean to write 'width'?
+app/views/invalid.html.erb(5,6): error TS2322: Type '"maybe"' is not assignable to type '"false" | "true" | "undefined" | undefined'.
+app/views/invalid.html.erb(5,28): error TS2353: Object literal may only specify known properties, and '"aria-lable"' does not exist in type 'DivAttributes'.
+app/views/invalid.html.erb(6,22): error TS2561: Object literal may only specify known properties, but 'clas' does not exist in type 'DivAttributes'. Did you mean to write 'class'?
+"
+`;

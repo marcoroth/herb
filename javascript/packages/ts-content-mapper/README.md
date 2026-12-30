@@ -1,0 +1,74 @@
+# Herb TypeScript Content Mapper
+
+**Package:** [`@herb-tools/ts-content-mapper`](https://www.npmjs.com/package/@herb-tools/ts-content-mapper)
+
+---
+
+Type-checks the HTML in your HTML+ERB templates with `tsc`.
+
+[Content mappers](https://www.typescriptlang.org/docs/handbook/content-mappers/introduction.html) are a TypeScript 7.1 feature that lets TypeScript read files in other languages. This one gives every HTML attribute in a template a type, so a misspelled attribute or a value the browser would ignore is reported where it was written.
+
+```erb
+<button type="sumbit">Save</button>
+<input plceholder="Email">
+```
+
+```
+app/views/users/new.html.erb(1,9): error TS2820: Type '"sumbit"' is not assignable to type '"button" | "reset" | "submit" | undefined'. Did you mean '"submit"'?
+app/views/users/new.html.erb(2,8): error TS2561: Object literal may only specify known properties, but 'plceholder' does not exist in type 'InputAttributes'. Did you mean to write 'placeholder'?
+```
+
+## Installation
+
+The content mapper needs TypeScript 7.1 or later.
+
+:::code-group
+```shell [npm]
+npm add --save-dev @herb-tools/ts-content-mapper
+```
+
+```shell [pnpm]
+pnpm add --save-dev @herb-tools/ts-content-mapper
+```
+
+```shell [yarn]
+yarn add --dev @herb-tools/ts-content-mapper
+```
+
+```shell [bun]
+bun add --dev @herb-tools/ts-content-mapper
+```
+:::
+
+## Usage
+
+Register the content mapper in your `tsconfig.json` and include the directory your templates are in.
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true
+  },
+  "contentMappers": [
+    { "package": "@herb-tools/ts-content-mapper" }
+  ],
+  "include": ["app/javascript", "app/views"]
+}
+```
+
+It handles `.html.erb` and `.html.herb` files. Set `extensions` on the entry to choose others.
+
+Content mappers run code from `node_modules`, so TypeScript asks you to allow that explicitly.
+
+```shell
+tsc --runExternalCode
+```
+
+## What is checked
+
+Attribute names are checked against the attributes the element supports, and values are checked where HTML only allows certain keywords or a number. Attributes and tags inside ERB control flow are checked like any other, in every branch.
+
+A value that contains ERB is accepted as it is, because its content is only known when the template renders. Obsolete attributes like `bgcolor` are accepted too, since email templates still depend on them.
+
+Attributes with a prefix, like `data-controller`, `x-data`, `hx-get` or `@click`, belong to a framework and are not checked. The exception is `aria-*`, which HTML defines. Event handler attributes, SVG, MathML, custom elements and Action View helpers like `link_to` are not checked either.

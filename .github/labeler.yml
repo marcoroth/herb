@@ -241,6 +241,11 @@ minifier:
     - any-glob-to-any-file:
       - '**/javascript/packages/minifier/**/*'
 
+ts-content-mapper:
+  - changed-files:
+    - any-glob-to-any-file:
+      - '**/javascript/packages/ts-content-mapper/**/*'
+
 rewriter:
   - changed-files:
     - any-glob-to-any-file:
