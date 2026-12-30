@@ -493,7 +493,7 @@ errors:
 
     - name: "RenderMissingLocalsError"
       message:
-        template: "Wrap `%s` in `locals: { ... }` when using `partial:`. Use `render %s` instead. Without `locals:`, these keyword arguments are ignored."
+        template: "Wrap `%s` in `locals: { ... }` when using `partial:`. Use `render %s` instead. Outside `locals:`, these keyword arguments are ignored."
         arguments:
           - "keywords"
           - "suggestion"
