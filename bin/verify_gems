@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 
 require "bundler"
-require "rake_compiler_dock"
+require "rake/cross/compiler"
 require "rubygems/package"
 require "tmpdir"
 
@@ -31,7 +31,7 @@ RUBY
 def supported_ruby_versions
   requirement = Gem::Specification.load("herb.gemspec").required_ruby_version
 
-  RakeCompilerDock.ruby_cc_version(requirement).split(":").map { |version| version[/\A\d+\.\d+/] }
+  Rake::Cross::Compiler.ruby_cc_version(requirement).split(":").map { |version| version[/\A\d+\.\d+/] }
 end
 
 def expected_extensions(platform)

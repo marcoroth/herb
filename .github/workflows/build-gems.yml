@@ -67,30 +67,24 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
-          sudo apt update
-
-      - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
-
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
 
-      - name: bundle install
-        run: bundle install
-
       - name: Render Templates
         run: bundle exec rake templates
 
-      - name: Compile Herb
-        run: make native
+      - name: Setup Zig
+        uses: mlugg/setup-zig@v2
+        with:
+          version: 0.17.1
+
+      - name: Vendor Prism
+        run: bundle exec rake prism:vendor
+
+      - name: Setup Cross-Ruby Configs
+        run: bundle exec rake gem:prepare
 
       - name: Build gem
         run: |
