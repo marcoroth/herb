@@ -168,6 +168,8 @@ Metrics/ModuleLength:
     - bin/lib/compare_helpers.rb
     - bench/**/*
     - lib/herb/dev/protocol.rb
+    - lib/herb/html/attributes.rb
+    - lib/herb/html/elements.rb
     - lib/herb/prism_nodes.rb
 
 Metrics/BlockLength:

@@ -742,24 +742,97 @@ module Herb
       end
     end
 
+    class HTMLContentModel
+      CATEGORIES = [
+        "metadata", "flow", "sectioning", "heading", "phrasing", "embedded", "interactive", "palpable",
+        "script-supporting", "listed", "labelable", "submittable", "resettable", "form-associated"
+      ].freeze
+
+      attr_reader :categories, :elements, :forbidden_categories, :forbidden_elements, :parents, :ancestors
+
+      def initialize(config)
+        allow = config.fetch("allow")
+        forbid = config.fetch("forbid", [])
+
+        @transparent = allow.include?("transparent")
+        @text = allow.intersect?(["text", "flow", "phrasing"])
+        @categories, @elements = (allow - ["text", "transparent"]).partition { |term| CATEGORIES.include?(term) }
+        @forbidden_categories, @forbidden_elements = forbid.partition { |term| CATEGORIES.include?(term) }
+        @parents = config.fetch("parents", [])
+        @ancestors = config.fetch("ancestors", [])
+      end
+
+      def text? = @text
+      def transparent? = @transparent
+
+      def element_names
+        elements + forbidden_elements + parents + ancestors
+      end
+    end
+
     class HTMLElement
-      attr_reader :name, :description, :categories, :conditional_categories
+      attr_reader :name, :description, :docs, :categories, :conditional_categories, :content, :content_conditions
 
       def initialize(config)
         @name = config.fetch("name")
         @description = config.fetch("description")
+        @docs = config["docs"]
         @void = config.fetch("void", false)
         @deprecated = config.fetch("deprecated", false)
         @whitespace_preserving = config.fetch("whitespace_preserving", false)
         @inline = config.fetch("inline", false)
         @categories = config.fetch("categories", [])
         @conditional_categories = config.fetch("conditional_categories", [])
+
+        content = config.fetch("content") { @void ? { "allow" => [] } : nil }
+
+        @content = content && HTMLContentModel.new(content)
+        @content_conditions = content ? content.fetch("when", []).map { |condition| HTMLContentModel.new(condition) } : []
+
+        unknown = (@categories - HTMLContentModel::CATEGORIES) + (@conditional_categories - @categories)
+
+        raise "Unknown categories #{unknown.inspect} for #{@name}" if unknown.any?
+        raise "A content condition of #{@name} needs parents or ancestors" if @content_conditions.any? { |condition| condition.parents.empty? && condition.ancestors.empty? }
+      end
+
+      def content_models
+        [content, *content_conditions].compact
       end
 
       def void? = @void
       def deprecated? = @deprecated
       def whitespace_preserving? = @whitespace_preserving
       def inline? = @inline
+    end
+
+    class HTMLAttribute
+      TYPES = ["string", "boolean", "number", "enum"].freeze
+
+      attr_reader :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions
+
+      def initialize(config, value_types)
+        @name = config.fetch("name")
+        @description = config.fetch("description")
+        @docs = config["docs"]
+        @value_type = config.fetch("type")
+
+        definition = value_types.fetch(@value_type) { config.merge("base" => @value_type, "description" => nil) }
+
+        @type = definition.fetch("base")
+        @value_description = definition["description"]
+        @values = definition.fetch("values", [])
+        @suggestions = config.fetch("suggestions") { definition.fetch("suggestions", []) }
+        @deprecated = config.fetch("deprecated", false)
+        @experimental = config.fetch("experimental", false)
+        @presence = config.fetch("presence", @type == "boolean")
+
+        raise "Unknown attribute type #{@type.inspect} for #{@name}" unless TYPES.include?(@type)
+        raise "Attribute #{@name} needs values exactly when its type is \"enum\"" unless (@type == "enum") == @values.any?
+      end
+
+      def deprecated? = @deprecated
+      def experimental? = @experimental
+      def presence? = @presence
     end
 
     class ForeignContentElement
@@ -1149,7 +1222,7 @@ module Herb
                       end
 
       rendered_template = read_template(template_path.to_s).result_with_hash(
-        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, boolean_attributes: boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
+        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, boolean_attributes: boolean_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
       )
       content = heading_for(name, template_file_display) + rendered_template
 
@@ -1468,11 +1541,42 @@ module Herb
     end
 
     def self.html_elements
-      YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new(element) }
+      elements = YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new(element) }
+      unknown = elements.flat_map(&:content_models).flat_map(&:element_names).uniq - elements.map(&:name)
+
+      raise "Unknown names in the content of HTML elements: #{unknown.inspect}" if unknown.any?
+
+      elements
     end
 
     def self.boolean_attributes
-      YAML.load_file("config/html_elements.yml")["boolean_attributes"]
+      [*global_attributes, *element_attributes.values.flatten].select(&:presence?).map(&:name).uniq.sort
+    end
+
+    def self.action_view_boolean_attributes
+      YAML.load_file("config/action_view_boolean_attributes.yml")["boolean_attributes"]
+    end
+
+    def self.html_attributes
+      @html_attributes ||= YAML.load_file("config/html_attributes.yml")
+    end
+
+    def self.global_attributes
+      build_html_attributes(html_attributes["global_attributes"])
+    end
+
+    def self.aria_attributes
+      build_html_attributes(html_attributes["aria_attributes"])
+    end
+
+    def self.element_attributes
+      html_attributes["element_attributes"].transform_values { |attributes| build_html_attributes(attributes) }
+    end
+
+    def self.build_html_attributes(attributes)
+      value_types = html_attributes["value_types"]
+
+      attributes.map { |attribute| HTMLAttribute.new(attribute, value_types) }
     end
 
     def self.whitespace_preserving_elements

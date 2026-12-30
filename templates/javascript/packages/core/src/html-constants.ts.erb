@@ -5,6 +5,13 @@ export const HTML_BOOLEAN_ATTRIBUTES = new Set([
 <%- end -%>
 ])
 
+// https://github.com/rails/rails/blob/main/actionview/lib/action_view/helpers/tag_helper.rb
+export const ACTION_VIEW_BOOLEAN_ATTRIBUTES: ReadonlySet<string> = new Set([
+<%- action_view_boolean_attributes.each do |attribute| -%>
+  <%= attribute.inspect %>,
+<%- end -%>
+])
+
 export function isBooleanAttribute(attributeName: string): boolean {
   return HTML_BOOLEAN_ATTRIBUTES.has(attributeName.toLowerCase())
 }

@@ -78,6 +78,8 @@
         "./extension/libherb/prism/prism_helpers.c",
         "./extension/libherb/prism/prism_walk.c",
         "./extension/libherb/prism/ruby_parser.c",
+        "./extension/libherb/util/html_attributes.c",
+        "./extension/libherb/util/html_element_info.c",
         "./extension/libherb/util/html_util.c",
         "./extension/libherb/util/io.c",
         "./extension/libherb/util/ruby_util.c",

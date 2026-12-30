@@ -11,10 +11,10 @@ static hb_string_T void_tags[] = HB_STRING_LIST(
 <%- end -%>
 );
 
-// https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes
-static hb_string_T boolean_attributes[] = HB_STRING_LIST(
-<%- boolean_attributes.each_with_index do |attribute, index| -%>
-  <%= attribute.inspect %><%= index < boolean_attributes.size - 1 ? "," : "" %>
+// https://github.com/rails/rails/blob/main/actionview/lib/action_view/helpers/tag_helper.rb
+static hb_string_T action_view_boolean_attributes[] = HB_STRING_LIST(
+<%- action_view_boolean_attributes.each_with_index do |attribute, index| -%>
+  <%= attribute.inspect %><%= index < action_view_boolean_attributes.size - 1 ? "," : "" %>
 <%- end -%>
 );
 

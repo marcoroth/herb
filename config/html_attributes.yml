@@ -1,0 +1,3296 @@
+---
+# https://html.spec.whatwg.org/multipage/indices.html#attributes-3
+# https://html.spec.whatwg.org/multipage/obsolete.html#non-conforming-features
+# Attribute names are based on https://github.com/wooorm/html-element-attributes (MIT)
+# Obsolete flags and links are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
+#
+# type: "string" accepts any value, "boolean" is on whenever the attribute is present,
+# "number" accepts numeric values and "enum" accepts only the listed values. Any other
+# type is defined in value_types. suggestions are common values of an attribute that also
+# accepts others. presence marks an attribute that isn't a boolean but is also on whenever
+# it's present. Attributes with a value of their own, like download, don't have it. experimental
+# marks attributes that MDN considers experimental, because they come from a draft or few
+# browsers support them.
+
+value_types:
+  url:
+    base: "string"
+    description: "a URL"
+
+  urls:
+    base: "string"
+    description: "a space-separated list of URLs"
+
+  id:
+    base: "string"
+    description: "the ID of an element"
+
+  ids:
+    base: "string"
+    description: "a space-separated list of element IDs"
+
+  tokens:
+    base: "string"
+    description: "a space-separated list of tokens"
+
+  language:
+    base: "string"
+    description: "a language tag like `en` or `pt-BR`"
+
+  mime_type:
+    base: "string"
+    description: "a MIME type like `text/html`"
+
+  media_query:
+    base: "string"
+    description: "a media query"
+
+  color:
+    base: "string"
+    description: "a color"
+
+  datetime:
+    base: "string"
+    description: "a machine readable date or time"
+
+  image_candidates:
+    base: "string"
+    description: "a comma-separated list of images with their width or density"
+
+  image_sizes:
+    base: "string"
+    description: "a comma-separated list of image sizes"
+
+  target:
+    base: "string"
+    suggestions: ["_self", "_blank", "_parent", "_top"]
+
+  link_relation:
+    base: "string"
+    description: "a space-separated list of tokens"
+    suggestions: ["alternate", "author", "bookmark", "external", "help", "license", "next", "nofollow", "noopener", "noreferrer", "opener", "prev", "search", "tag"]
+
+  autocomplete:
+    base: "string"
+    suggestions: ["on", "off", "name", "honorific-prefix", "given-name", "additional-name", "family-name", "honorific-suffix", "nickname", "username", "new-password", "current-password", "one-time-code", "organization-title", "organization", "street-address", "address-line1", "address-line2", "address-line3", "address-level4", "address-level3", "address-level2", "address-level1", "country", "country-name", "postal-code", "cc-name", "cc-given-name", "cc-additional-name", "cc-family-name", "cc-number", "cc-exp", "cc-exp-month", "cc-exp-year", "cc-csc", "cc-type", "transaction-currency", "transaction-amount", "language", "bday", "bday-day", "bday-month", "bday-year", "sex", "url", "photo", "tel", "tel-country-code", "tel-national", "tel-area-code", "tel-local", "tel-extension", "email", "impp", "webauthn"]
+
+  referrer_policy:
+    base: "enum"
+    values: ["", "no-referrer", "no-referrer-when-downgrade", "origin", "origin-when-cross-origin", "same-origin", "strict-origin", "strict-origin-when-cross-origin", "unsafe-url"]
+
+  cors:
+    base: "enum"
+    values: ["", "anonymous", "use-credentials"]
+
+  fetch_priority:
+    base: "enum"
+    values: ["high", "low", "auto"]
+
+  loading:
+    base: "enum"
+    values: ["eager", "lazy"]
+
+  preload:
+    base: "enum"
+    values: ["", "none", "metadata", "auto"]
+
+  form_encoding:
+    base: "enum"
+    values: ["application/x-www-form-urlencoded", "multipart/form-data", "text/plain"]
+
+  form_method:
+    base: "enum"
+    values: ["get", "post", "dialog"]
+
+  popover_action:
+    base: "enum"
+    values: ["toggle", "show", "hide"]
+
+  true_false:
+    base: "enum"
+    values: ["true", "false"]
+
+  optional_true_false:
+    base: "enum"
+    values: ["true", "false", "undefined"]
+
+  tristate:
+    base: "enum"
+    values: ["true", "false", "mixed", "undefined"]
+
+  inherited_true_false:
+    base: "enum"
+    values: ["", "true", "false"]
+
+global_attributes:
+  - name: "about"
+    description: "RDFa subject of the element's data"
+    type: "string"
+
+  - name: "accesskey"
+    description: "Keyboard shortcut that activates or focuses the element"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/accesskey"
+    type: "string"
+
+  - name: "autocapitalize"
+    description: "How entered text is capitalized"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/autocapitalize"
+    type: "enum"
+    values: ["", "off", "none", "on", "sentences", "words", "characters"]
+
+  - name: "autocorrect"
+    description: "Whether entered text is corrected automatically"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/autocorrect"
+    type: "enum"
+    values: ["", "on", "off"]
+
+  - name: "autofocus"
+    description: "Whether the element is focused when the page loads"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/autofocus"
+    type: "boolean"
+
+  - name: "class"
+    description: "Space-separated list of classes"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/class"
+    type: "tokens"
+
+  - name: "content"
+    description: "Value of the metadata"
+    type: "string"
+
+  - name: "contenteditable"
+    description: "Whether the element is editable"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/contenteditable"
+    type: "enum"
+    values: ["", "true", "false", "plaintext-only"]
+
+  - name: "contextmenu"
+    description: "ID of the element's context menu"
+    type: "id"
+    deprecated: true
+
+  - name: "customelementregistry"
+    description: "Whether the element is parsed without a custom element registry"
+    type: "boolean"
+
+  - name: "datatype"
+    description: "RDFa datatype of the content"
+    type: "string"
+
+  - name: "dir"
+    description: "Text direction"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/dir"
+    type: "enum"
+    values: ["ltr", "rtl", "auto"]
+
+  - name: "draggable"
+    description: "Whether the element can be dragged"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/draggable"
+    type: "true_false"
+
+  - name: "elementtiming"
+    description: "Identifier for element timing measurements"
+    type: "string"
+    experimental: true
+
+  - name: "enterkeyhint"
+    description: "Label of the enter key on virtual keyboards"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/enterkeyhint"
+    type: "enum"
+    values: ["enter", "done", "go", "next", "previous", "search", "send"]
+
+  - name: "exportparts"
+    description: "Shadow parts exposed to an outer tree"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/exportparts"
+    type: "string"
+
+  - name: "headingoffset"
+    description: "Offset added to the levels of headings inside the element"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/headingoffset"
+    type: "number"
+
+  - name: "headingreset"
+    description: "Whether heading offsets of ancestors are ignored"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/headingreset"
+    type: "boolean"
+
+  - name: "hidden"
+    description: "Whether the element is hidden"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/hidden"
+    type: "string"
+    suggestions: ["", "hidden", "until-found"]
+    presence: true
+
+  - name: "id"
+    description: "Unique identifier of the element"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/id"
+    type: "string"
+
+  - name: "inert"
+    description: "Whether the element ignores user input"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/inert"
+    type: "boolean"
+
+  - name: "inlist"
+    description: "Whether RDFa values are added to a list"
+    type: "string"
+
+  - name: "inputmode"
+    description: "Kind of virtual keyboard to show"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/inputmode"
+    type: "enum"
+    values: ["none", "text", "decimal", "numeric", "tel", "search", "email", "url"]
+
+  - name: "is"
+    description: "Name of the customized built-in element"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/is"
+    type: "string"
+
+  - name: "itemid"
+    description: "Global identifier of the microdata item"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/itemid"
+    type: "url"
+
+  - name: "itemprop"
+    description: "Names of the microdata properties"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/itemprop"
+    type: "tokens"
+
+  - name: "itemref"
+    description: "IDs of elements with additional microdata properties"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/itemref"
+    type: "ids"
+
+  - name: "itemscope"
+    description: "Whether the element creates a microdata item"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/itemscope"
+    type: "boolean"
+
+  - name: "itemtype"
+    description: "Types of the microdata item"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/itemtype"
+    type: "tokens"
+
+  - name: "lang"
+    description: "Language of the element's content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/lang"
+    type: "language"
+
+  - name: "nonce"
+    description: "Value checked by the content security policy"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/nonce"
+    type: "string"
+
+  - name: "part"
+    description: "Names of the element's shadow parts"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/part"
+    type: "tokens"
+
+  - name: "popover"
+    description: "Whether the element is a popover, and its kind"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/popover"
+    type: "enum"
+    values: ["", "auto", "manual", "hint"]
+
+  - name: "prefix"
+    description: "RDFa prefix mappings"
+    type: "string"
+
+  - name: "property"
+    description: "RDFa property names"
+    type: "string"
+
+  - name: "rel"
+    description: "RDFa relationship to another resource"
+    type: "string"
+
+  - name: "resource"
+    description: "RDFa object of the relationship"
+    type: "string"
+
+  - name: "rev"
+    description: "Reverse relationship to the linked resource"
+    type: "string"
+
+  - name: "role"
+    description: "ARIA role of the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Roles"
+    type: "string"
+
+  - name: "slot"
+    description: "Name of the shadow tree slot the element is assigned to"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/slot"
+    type: "string"
+
+  - name: "spellcheck"
+    description: "Whether spelling and grammar are checked"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/spellcheck"
+    type: "inherited_true_false"
+
+  - name: "style"
+    description: "Inline CSS declarations"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/style"
+    type: "string"
+
+  - name: "tabindex"
+    description: "Position in the keyboard navigation order"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/tabindex"
+    type: "number"
+
+  - name: "title"
+    description: "Advisory text, often shown as a tooltip"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/title"
+    type: "string"
+
+  - name: "translate"
+    description: "Whether the content should be translated"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/translate"
+    type: "enum"
+    values: ["", "yes", "no"]
+
+  - name: "typeof"
+    description: "RDFa types of the resource"
+    type: "string"
+
+  - name: "virtualkeyboardpolicy"
+    description: "Whether the virtual keyboard opens automatically"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/virtualkeyboardpolicy"
+    type: "enum"
+    values: ["", "auto", "manual"]
+    experimental: true
+
+  - name: "vocab"
+    description: "RDFa vocabulary"
+    type: "string"
+
+  - name: "writingsuggestions"
+    description: "Whether the browser offers writing suggestions"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/writingsuggestions"
+    type: "inherited_true_false"
+
+# https://www.w3.org/TR/wai-aria-1.2/#state_prop_def
+aria_attributes:
+  - name: "aria-activedescendant"
+    description: "Identifies the focused descendant of a composite widget"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-activedescendant"
+    type: "id"
+
+  - name: "aria-atomic"
+    description: "Whether assistive technologies present a changed region as a whole"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-atomic"
+    type: "true_false"
+
+  - name: "aria-autocomplete"
+    description: "Kind of completion suggestions an input offers"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-autocomplete"
+    type: "enum"
+    values: ["inline", "list", "both", "none"]
+
+  - name: "aria-braillelabel"
+    description: "Braille label for the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-braillelabel"
+    type: "string"
+
+  - name: "aria-brailleroledescription"
+    description: "Braille description of the element's role"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-brailleroledescription"
+    type: "string"
+
+  - name: "aria-busy"
+    description: "Whether the element is still being updated"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-busy"
+    type: "true_false"
+
+  - name: "aria-checked"
+    description: "Checked state of a checkbox, radio button or other widget"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-checked"
+    type: "tristate"
+
+  - name: "aria-colcount"
+    description: "Total number of columns in a table or grid"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-colcount"
+    type: "number"
+
+  - name: "aria-colindex"
+    description: "Column position of the element in a table or grid"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-colindex"
+    type: "number"
+
+  - name: "aria-colspan"
+    description: "Number of columns a cell spans in a table or grid"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-colspan"
+    type: "number"
+
+  - name: "aria-controls"
+    description: "Elements this element controls"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-controls"
+    type: "ids"
+
+  - name: "aria-current"
+    description: "Marks the current item within a set"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-current"
+    type: "enum"
+    values: ["page", "step", "location", "date", "time", "true", "false"]
+
+  - name: "aria-describedby"
+    description: "Elements that describe this element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-describedby"
+    type: "ids"
+
+  - name: "aria-description"
+    description: "Text that describes the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-description"
+    type: "string"
+
+  - name: "aria-details"
+    description: "Elements that provide details about this element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-details"
+    type: "ids"
+
+  - name: "aria-disabled"
+    description: "Whether the element is visible but not operable"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-disabled"
+    type: "true_false"
+
+  - name: "aria-dropeffect"
+    description: "Operations allowed when dropping on the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-dropeffect"
+    type: "string"
+    deprecated: true
+
+  - name: "aria-errormessage"
+    description: "Element holding the error message for this element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-errormessage"
+    type: "id"
+
+  - name: "aria-expanded"
+    description: "Whether the element or what it controls is expanded"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-expanded"
+    type: "optional_true_false"
+
+  - name: "aria-flowto"
+    description: "Next elements in an alternate reading order"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-flowto"
+    type: "ids"
+
+  - name: "aria-grabbed"
+    description: "Whether the element is grabbed in a drag operation"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-grabbed"
+    type: "optional_true_false"
+    deprecated: true
+
+  - name: "aria-haspopup"
+    description: "Kind of popup the element opens"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-haspopup"
+    type: "enum"
+    values: ["true", "false", "menu", "listbox", "tree", "grid", "dialog"]
+
+  - name: "aria-hidden"
+    description: "Whether the element is hidden from assistive technologies"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-hidden"
+    type: "optional_true_false"
+
+  - name: "aria-invalid"
+    description: "Whether the entered value fails validation"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-invalid"
+    type: "enum"
+    values: ["grammar", "spelling", "true", "false"]
+
+  - name: "aria-keyshortcuts"
+    description: "Keyboard shortcuts that activate or focus the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-keyshortcuts"
+    type: "string"
+
+  - name: "aria-label"
+    description: "Text label for the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-label"
+    type: "string"
+
+  - name: "aria-labelledby"
+    description: "Elements that label this element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-labelledby"
+    type: "ids"
+
+  - name: "aria-level"
+    description: "Hierarchical level of the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-level"
+    type: "number"
+
+  - name: "aria-live"
+    description: "How assistive technologies announce updates to the region"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-live"
+    type: "enum"
+    values: ["off", "polite", "assertive"]
+
+  - name: "aria-modal"
+    description: "Whether the element is modal when displayed"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-modal"
+    type: "true_false"
+
+  - name: "aria-multiline"
+    description: "Whether a text box accepts multiple lines"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-multiline"
+    type: "true_false"
+
+  - name: "aria-multiselectable"
+    description: "Whether more than one item can be selected"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-multiselectable"
+    type: "true_false"
+
+  - name: "aria-orientation"
+    description: "Orientation of the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-orientation"
+    type: "enum"
+    values: ["horizontal", "vertical", "undefined"]
+
+  - name: "aria-owns"
+    description: "Elements owned by this element outside of the DOM hierarchy"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-owns"
+    type: "ids"
+
+  - name: "aria-placeholder"
+    description: "Short hint shown when the element has no value"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-placeholder"
+    type: "string"
+
+  - name: "aria-posinset"
+    description: "Position of the element in the current set"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-posinset"
+    type: "number"
+
+  - name: "aria-pressed"
+    description: "Pressed state of a toggle button"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-pressed"
+    type: "tristate"
+
+  - name: "aria-readonly"
+    description: "Whether the element is operable but not editable"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-readonly"
+    type: "true_false"
+
+  - name: "aria-relevant"
+    description: "Which changes to a live region are announced"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-relevant"
+    type: "string"
+
+  - name: "aria-required"
+    description: "Whether a value is required before submission"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-required"
+    type: "true_false"
+
+  - name: "aria-roledescription"
+    description: "Human readable description of the element's role"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-roledescription"
+    type: "string"
+
+  - name: "aria-rowcount"
+    description: "Total number of rows in a table or grid"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowcount"
+    type: "number"
+
+  - name: "aria-rowindex"
+    description: "Row position of the element in a table or grid"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowindex"
+    type: "number"
+
+  - name: "aria-rowspan"
+    description: "Number of rows a cell spans in a table or grid"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowspan"
+    type: "number"
+
+  - name: "aria-selected"
+    description: "Selected state of the element"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-selected"
+    type: "optional_true_false"
+
+  - name: "aria-setsize"
+    description: "Number of items in the current set"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-setsize"
+    type: "number"
+
+  - name: "aria-sort"
+    description: "Sort direction of the table or grid column"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-sort"
+    type: "enum"
+    values: ["ascending", "descending", "none", "other"]
+
+  - name: "aria-valuemax"
+    description: "Largest allowed value of a range widget"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-valuemax"
+    type: "number"
+
+  - name: "aria-valuemin"
+    description: "Smallest allowed value of a range widget"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-valuemin"
+    type: "number"
+
+  - name: "aria-valuenow"
+    description: "Current value of a range widget"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-valuenow"
+    type: "number"
+
+  - name: "aria-valuetext"
+    description: "Human readable form of the current value"
+    docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-valuetext"
+    type: "string"
+
+element_attributes:
+  a:
+    - name: "attributionsrc"
+      description: "URLs that receive attribution registrations"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#attributionsrc"
+      type: "urls"
+      deprecated: true
+
+    - name: "charset"
+      description: "Character encoding"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#charset"
+      type: "string"
+      deprecated: true
+
+    - name: "coords"
+      description: "Coordinates of the shape"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#coords"
+      type: "string"
+      deprecated: true
+
+    - name: "download"
+      description: "Whether to download the resource, and its filename"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#download"
+      type: "string"
+
+    - name: "href"
+      description: "URL of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#href"
+      type: "url"
+
+    - name: "hreflang"
+      description: "Language of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#hreflang"
+      type: "language"
+
+    - name: "interestfor"
+      description: "ID of the element shown when the user shows interest"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#interestfor"
+      type: "id"
+      experimental: true
+
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#name"
+      type: "string"
+      deprecated: true
+
+    - name: "ping"
+      description: "URLs notified when the link is followed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#ping"
+      type: "urls"
+
+    - name: "referrerpolicy"
+      description: "Referrer information sent with requests"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#referrerpolicy"
+      type: "referrer_policy"
+
+    - name: "rel"
+      description: "Relationship to the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#rel"
+      type: "link_relation"
+
+    - name: "rev"
+      description: "Reverse relationship to the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#rev"
+      type: "string"
+      deprecated: true
+
+    - name: "shape"
+      description: "Shape of the clickable area"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#shape"
+      type: "string"
+      deprecated: true
+
+    - name: "target"
+      description: "Where the linked resource is displayed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#target"
+      type: "target"
+
+    - name: "type"
+      description: "Hint for the type of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#type"
+      type: "mime_type"
+
+  applet:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "alt"
+      description: "Text shown when the image is not available"
+      type: "string"
+      deprecated: true
+
+    - name: "archive"
+      description: "Archives with resources for the object"
+      type: "string"
+      deprecated: true
+
+    - name: "code"
+      description: "Class file or name of the applet"
+      type: "string"
+      deprecated: true
+
+    - name: "codebase"
+      description: "Base URL for the object's resources"
+      type: "url"
+      deprecated: true
+
+    - name: "height"
+      description: "Height of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "hspace"
+      description: "Horizontal space around the element"
+      type: "string"
+      deprecated: true
+
+    - name: "name"
+      description: "Name of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "object"
+      description: "Serialized applet"
+      type: "string"
+      deprecated: true
+
+    - name: "vspace"
+      description: "Vertical space around the element"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      type: "string"
+      deprecated: true
+
+  area:
+    - name: "alt"
+      description: "Text shown when the image is not available"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#alt"
+      type: "string"
+
+    - name: "coords"
+      description: "Coordinates of the shape"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#coords"
+      type: "string"
+
+    - name: "download"
+      description: "Whether to download the resource, and its filename"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#download"
+      type: "string"
+
+    - name: "href"
+      description: "URL of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#href"
+      type: "url"
+
+    - name: "hreflang"
+      description: "Language of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#hreflang"
+      type: "language"
+      deprecated: true
+
+    - name: "interestfor"
+      description: "ID of the element shown when the user shows interest"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#interestfor"
+      type: "id"
+      experimental: true
+
+    - name: "nohref"
+      description: "Whether the area has no link"
+      type: "boolean"
+      deprecated: true
+
+    - name: "ping"
+      description: "URLs notified when the link is followed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#ping"
+      type: "urls"
+
+    - name: "referrerpolicy"
+      description: "Referrer information sent with requests"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#referrerpolicy"
+      type: "referrer_policy"
+
+    - name: "rel"
+      description: "Relationship to the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#rel"
+      type: "link_relation"
+
+    - name: "shape"
+      description: "Shape of the clickable area"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#shape"
+      type: "enum"
+      values: ["default", "circle", "poly", "rect"]
+
+    - name: "target"
+      description: "Where the linked resource is displayed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#target"
+      type: "target"
+
+    - name: "type"
+      description: "Type of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#type"
+      type: "mime_type"
+      deprecated: true
+
+  audio:
+    - name: "autoplay"
+      description: "Whether playback starts automatically"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#autoplay"
+      type: "boolean"
+
+    - name: "controls"
+      description: "Whether playback controls are shown"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#controls"
+      type: "boolean"
+
+    - name: "controlslist"
+      description: "Playback controls to hide"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#controlslist"
+      type: "tokens"
+
+    - name: "crossorigin"
+      description: "How cross-origin requests are made"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#crossorigin"
+      type: "cors"
+
+    - name: "disableremoteplayback"
+      description: "Whether remote playback is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#disableremoteplayback"
+      type: "boolean"
+
+    - name: "loading"
+      description: "When the resource is loaded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#loading"
+      type: "loading"
+      experimental: true
+
+    - name: "loop"
+      description: "Whether playback starts over when it ends"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#loop"
+      type: "boolean"
+
+    - name: "muted"
+      description: "Whether audio is muted by default"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#muted"
+      type: "boolean"
+
+    - name: "preload"
+      description: "What to load before playback starts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#preload"
+      type: "preload"
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#src"
+      type: "url"
+
+  base:
+    - name: "href"
+      description: "Base URL for relative URLs in the document"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/base#href"
+      type: "url"
+
+    - name: "target"
+      description: "Where the linked resource is displayed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/base#target"
+      type: "target"
+
+  basefont:
+    - name: "color"
+      description: "Color of the element"
+      type: "color"
+      deprecated: true
+
+    - name: "face"
+      description: "Font family"
+      type: "string"
+      deprecated: true
+
+    - name: "size"
+      description: "Size of the element"
+      type: "string"
+      deprecated: true
+
+  blockquote:
+    - name: "cite"
+      description: "URL of the source of the quotation or change"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/blockquote#cite"
+      type: "url"
+
+  body:
+    - name: "alink"
+      description: "Color of active links"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#alink"
+      type: "color"
+      deprecated: true
+
+    - name: "background"
+      description: "URL of a background image"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#background"
+      type: "url"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "bottommargin"
+      description: "Bottom margin of the page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#bottommargin"
+      type: "string"
+      deprecated: true
+
+    - name: "leftmargin"
+      description: "Left margin of the page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#leftmargin"
+      type: "string"
+      deprecated: true
+
+    - name: "link"
+      description: "Color of unvisited links"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#link"
+      type: "color"
+      deprecated: true
+
+    - name: "marginheight"
+      description: "Vertical margin of the content"
+      type: "string"
+      deprecated: true
+
+    - name: "marginwidth"
+      description: "Horizontal margin of the content"
+      type: "string"
+      deprecated: true
+
+    - name: "rightmargin"
+      description: "Right margin of the page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#rightmargin"
+      type: "string"
+      deprecated: true
+
+    - name: "text"
+      description: "Color of the text"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#text"
+      type: "color"
+      deprecated: true
+
+    - name: "topmargin"
+      description: "Top margin of the page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#topmargin"
+      type: "string"
+      deprecated: true
+
+    - name: "vlink"
+      description: "Color of visited links"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#vlink"
+      type: "color"
+      deprecated: true
+
+  br:
+    - name: "clear"
+      description: "Where the next line starts after a floating element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/br#clear"
+      type: "string"
+      deprecated: true
+
+  button:
+    - name: "command"
+      description: "Action performed on the controlled element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#command"
+      type: "string"
+      suggestions: ["show-modal", "close", "request-close", "show-popover", "hide-popover", "toggle-popover"]
+
+    - name: "commandfor"
+      description: "ID of the element the button controls"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#commandfor"
+      type: "id"
+
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#disabled"
+      type: "boolean"
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#form"
+      type: "id"
+
+    - name: "formaction"
+      description: "URL that processes the submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#formaction"
+      type: "url"
+
+    - name: "formenctype"
+      description: "How the form data is encoded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#formenctype"
+      type: "form_encoding"
+
+    - name: "formmethod"
+      description: "HTTP method used for the submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#formmethod"
+      type: "form_method"
+
+    - name: "formnovalidate"
+      description: "Whether validation is skipped on submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#formnovalidate"
+      type: "boolean"
+
+    - name: "formtarget"
+      description: "Where the response is displayed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#formtarget"
+      type: "target"
+
+    - name: "interestfor"
+      description: "ID of the element shown when the user shows interest"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#interestfor"
+      type: "id"
+      experimental: true
+
+    - name: "name"
+      description: "Name submitted with the form"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#name"
+      type: "string"
+
+    - name: "popovertarget"
+      description: "ID of the popover the button controls"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#popovertarget"
+      type: "id"
+
+    - name: "popovertargetaction"
+      description: "Action performed on the popover"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#popovertargetaction"
+      type: "popover_action"
+
+    - name: "type"
+      description: "Behavior of the button"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#type"
+      type: "enum"
+      values: ["submit", "reset", "button"]
+
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#value"
+      type: "string"
+
+  canvas:
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/canvas#height"
+      type: "string"
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/canvas#width"
+      type: "string"
+
+  caption:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/caption#align"
+      type: "string"
+      deprecated: true
+
+  col:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#align"
+      type: "string"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "span"
+      description: "Number of columns the element spans"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#span"
+      type: "number"
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#valign"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#width"
+      type: "string"
+      deprecated: true
+
+  colgroup:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#align"
+      type: "string"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "span"
+      description: "Number of columns the element spans"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#span"
+      type: "number"
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#valign"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#width"
+      type: "string"
+      deprecated: true
+
+  data:
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/data#value"
+      type: "string"
+
+  del:
+    - name: "cite"
+      description: "URL of the source of the quotation or change"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/del#cite"
+      type: "url"
+
+    - name: "datetime"
+      description: "Machine readable date or time"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/del#datetime"
+      type: "datetime"
+
+  details:
+    - name: "name"
+      description: "Name of a group in which only one can be open"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/details#name"
+      type: "string"
+
+    - name: "open"
+      description: "Whether the element is open"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/details#open"
+      type: "boolean"
+
+  dialog:
+    - name: "closedby"
+      description: "User actions that can close the dialog"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dialog#closedby"
+      type: "enum"
+      values: ["any", "closerequest", "none"]
+
+    - name: "open"
+      description: "Whether the element is open"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dialog#open"
+      type: "boolean"
+
+  dir:
+    - name: "compact"
+      description: "Whether the list is displayed more compactly"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dir#compact"
+      type: "boolean"
+      deprecated: true
+
+  div:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  dl:
+    - name: "compact"
+      description: "Whether the list is displayed more compactly"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dl#compact"
+      type: "boolean"
+      deprecated: true
+
+  embed:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed#height"
+      type: "string"
+
+    - name: "name"
+      description: "Name of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed#src"
+      type: "url"
+
+    - name: "type"
+      description: "Type of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed#type"
+      type: "mime_type"
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed#width"
+      type: "string"
+
+  fieldset:
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/fieldset#disabled"
+      type: "boolean"
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/fieldset#form"
+      type: "id"
+
+    - name: "name"
+      description: "Name of the fieldset"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/fieldset#name"
+      type: "string"
+
+  font:
+    - name: "color"
+      description: "Color of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/font#color"
+      type: "color"
+      deprecated: true
+
+    - name: "face"
+      description: "Font family"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/font#face"
+      type: "string"
+      deprecated: true
+
+    - name: "size"
+      description: "Size of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/font#size"
+      type: "string"
+      deprecated: true
+
+  form:
+    - name: "accept"
+      description: "File types the server accepts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#accept"
+      type: "string"
+      deprecated: true
+
+    - name: "accept-charset"
+      description: "Character encodings used for form submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#accept-charset"
+      type: "tokens"
+
+    - name: "action"
+      description: "URL that processes the form submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#action"
+      type: "url"
+
+    - name: "autocomplete"
+      description: "Hint for the browser's autofill"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#autocomplete"
+      type: "enum"
+      values: ["on", "off"]
+
+    - name: "enctype"
+      description: "How the form data is encoded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#enctype"
+      type: "form_encoding"
+
+    - name: "method"
+      description: "HTTP method used for the submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#method"
+      type: "form_method"
+
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#name"
+      type: "string"
+
+    - name: "novalidate"
+      description: "Whether validation is skipped on submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#novalidate"
+      type: "boolean"
+
+    - name: "rel"
+      description: "Relationship to the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#rel"
+      type: "tokens"
+
+    - name: "target"
+      description: "Where the linked resource is displayed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#target"
+      type: "target"
+
+  frame:
+    - name: "frameborder"
+      description: "Whether a border is drawn around the frame"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#frameborder"
+      type: "string"
+      deprecated: true
+
+    - name: "longdesc"
+      description: "URL of a long description"
+      type: "url"
+      deprecated: true
+
+    - name: "marginheight"
+      description: "Vertical margin of the content"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#marginheight"
+      type: "string"
+      deprecated: true
+
+    - name: "marginwidth"
+      description: "Horizontal margin of the content"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#marginwidth"
+      type: "string"
+      deprecated: true
+
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#name"
+      type: "string"
+      deprecated: true
+
+    - name: "noresize"
+      description: "Whether the frame cannot be resized"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#noresize"
+      type: "boolean"
+      deprecated: true
+
+    - name: "scrolling"
+      description: "Whether the frame can be scrolled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#scrolling"
+      type: "string"
+      deprecated: true
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#src"
+      type: "url"
+      deprecated: true
+
+  frameset:
+    - name: "cols"
+      description: "Sizes of the columns"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frameset#cols"
+      type: "string"
+      deprecated: true
+
+    - name: "rows"
+      description: "Sizes of the rows"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frameset#rows"
+      type: "string"
+      deprecated: true
+
+  h1:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  h2:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  h3:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  h4:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  h5:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  h6:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  head:
+    - name: "profile"
+      description: "URLs of metadata profiles"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/head#profile"
+      type: "urls"
+      deprecated: true
+
+  hr:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#align"
+      type: "string"
+      deprecated: true
+
+    - name: "color"
+      description: "Color of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#color"
+      type: "color"
+      deprecated: true
+
+    - name: "noshade"
+      description: "Whether the rule is drawn without shading"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#noshade"
+      type: "boolean"
+      deprecated: true
+
+    - name: "size"
+      description: "Size of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#size"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#width"
+      type: "string"
+      deprecated: true
+
+  html:
+    - name: "manifest"
+      description: "URL of the application cache manifest"
+      type: "url"
+      deprecated: true
+
+    - name: "version"
+      description: "HTML version of the document"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/html#version"
+      type: "string"
+      deprecated: true
+
+    - name: "xmlns"
+      description: "XML namespace of the document"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/html#xmlns"
+      type: "string"
+
+  iframe:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#align"
+      type: "string"
+      deprecated: true
+
+    - name: "allow"
+      description: "Permissions policy for the embedded page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#allow"
+      type: "string"
+
+    - name: "allowfullscreen"
+      description: "Whether the embedded page may enter fullscreen"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#allowfullscreen"
+      type: "boolean"
+
+    - name: "allowpaymentrequest"
+      description: "Whether the embedded page may request payments"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#allowpaymentrequest"
+      type: "boolean"
+      deprecated: true
+
+    - name: "allowtransparency"
+      description: "Whether the frame background may be transparent"
+      type: "string"
+      deprecated: true
+
+    - name: "allowusermedia"
+      description: "Whether the embedded page may use media devices"
+      type: "boolean"
+      deprecated: true
+
+    - name: "credentialless"
+      description: "Whether the page loads without credentials"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#credentialless"
+      type: "boolean"
+      experimental: true
+
+    - name: "csp"
+      description: "Content security policy of the embedded page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#csp"
+      type: "string"
+      experimental: true
+
+    - name: "fetchpriority"
+      description: "Priority hint for fetching the resource"
+      type: "fetch_priority"
+
+    - name: "frameborder"
+      description: "Whether a border is drawn around the frame"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#frameborder"
+      type: "string"
+      deprecated: true
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#height"
+      type: "string"
+
+    - name: "loading"
+      description: "When the resource is loaded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#loading"
+      type: "loading"
+
+    - name: "longdesc"
+      description: "URL of a long description"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#longdesc"
+      type: "url"
+      deprecated: true
+
+    - name: "marginheight"
+      description: "Vertical margin of the content"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#marginheight"
+      type: "string"
+      deprecated: true
+
+    - name: "marginwidth"
+      description: "Horizontal margin of the content"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#marginwidth"
+      type: "string"
+      deprecated: true
+
+    - name: "mozallowfullscreen"
+      description: "Whether the embedded page may enter fullscreen in old Firefox versions"
+      type: "boolean"
+      deprecated: true
+
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#name"
+      type: "string"
+
+    - name: "referrerpolicy"
+      description: "Referrer information sent with requests"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#referrerpolicy"
+      type: "referrer_policy"
+
+    - name: "sandbox"
+      description: "Restrictions lifted for the embedded page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#sandbox"
+      type: "tokens"
+      suggestions: ["allow-downloads", "allow-forms", "allow-modals", "allow-orientation-lock", "allow-pointer-lock", "allow-popups", "allow-popups-to-escape-sandbox", "allow-presentation", "allow-same-origin", "allow-scripts", "allow-top-navigation", "allow-top-navigation-by-user-activation", "allow-top-navigation-to-custom-protocols"]
+
+    - name: "scrolling"
+      description: "Whether the frame can be scrolled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#scrolling"
+      type: "string"
+      deprecated: true
+
+    - name: "seamless"
+      description: "Whether the frame is displayed as part of the page"
+      type: "boolean"
+      deprecated: true
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#src"
+      type: "url"
+
+    - name: "srcdoc"
+      description: "HTML of the embedded page"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#srcdoc"
+      type: "string"
+
+    - name: "webkitallowfullscreen"
+      description: "Whether the embedded page may enter fullscreen in old WebKit versions"
+      type: "boolean"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#width"
+      type: "string"
+
+  img:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#align"
+      type: "string"
+      deprecated: true
+
+    - name: "alt"
+      description: "Text shown when the image is not available"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#alt"
+      type: "string"
+
+    - name: "attributionsrc"
+      description: "URLs that receive attribution registrations"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#attributionsrc"
+      type: "urls"
+      deprecated: true
+
+    - name: "border"
+      description: "Width of the border"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#border"
+      type: "string"
+      deprecated: true
+
+    - name: "controls"
+      description: "Whether the browser shows controls on the image"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#controls"
+      type: "boolean"
+      experimental: true
+
+    - name: "crossorigin"
+      description: "How cross-origin requests are made"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#crossorigin"
+      type: "cors"
+
+    - name: "decoding"
+      description: "Hint for how the image is decoded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#decoding"
+      type: "enum"
+      values: ["sync", "async", "auto"]
+
+    - name: "fetchpriority"
+      description: "Priority hint for fetching the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#fetchpriority"
+      type: "fetch_priority"
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#height"
+      type: "string"
+
+    - name: "hspace"
+      description: "Horizontal space around the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#hspace"
+      type: "string"
+      deprecated: true
+
+    - name: "ismap"
+      description: "Whether the image is a server-side image map"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#ismap"
+      type: "boolean"
+
+    - name: "loading"
+      description: "When the resource is loaded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#loading"
+      type: "loading"
+
+    - name: "longdesc"
+      description: "URL of a long description"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#longdesc"
+      type: "url"
+      deprecated: true
+
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#name"
+      type: "string"
+      deprecated: true
+
+    - name: "referrerpolicy"
+      description: "Referrer information sent with requests"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#referrerpolicy"
+      type: "referrer_policy"
+
+    - name: "sizes"
+      description: "Image sizes for different page layouts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#sizes"
+      type: "image_sizes"
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#src"
+      type: "url"
+
+    - name: "srcset"
+      description: "Images to use in different situations"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#srcset"
+      type: "image_candidates"
+
+    - name: "usemap"
+      description: "Image map to use"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#usemap"
+      type: "string"
+
+    - name: "vspace"
+      description: "Vertical space around the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#vspace"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#width"
+      type: "string"
+
+  input:
+    - name: "accept"
+      description: "File types the server accepts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#accept"
+      type: "string"
+
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "alpha"
+      description: "Whether the color's alpha component can be edited"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#alpha"
+      type: "boolean"
+      experimental: true
+
+    - name: "alt"
+      description: "Text shown when the image is not available"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#alt"
+      type: "string"
+
+    - name: "autocomplete"
+      description: "Hint for the browser's autofill"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#autocomplete"
+      type: "autocomplete"
+
+    - name: "autosave"
+      description: "Name under which search terms are saved"
+      type: "string"
+      deprecated: true
+
+    - name: "capture"
+      description: "Camera or microphone used to capture new media"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#capture"
+      type: "string"
+      suggestions: ["user", "environment"]
+
+    - name: "checked"
+      description: "Whether the control is checked"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#checked"
+      type: "boolean"
+
+    - name: "colorspace"
+      description: "Color space of the chosen color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#colorspace"
+      type: "enum"
+      values: ["limited-srgb", "display-p3"]
+      experimental: true
+
+    - name: "dirname"
+      description: "Name of the field that submits the text direction"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#dirname"
+      type: "string"
+
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#disabled"
+      type: "boolean"
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#form"
+      type: "id"
+
+    - name: "formaction"
+      description: "URL that processes the submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formaction"
+      type: "url"
+
+    - name: "formenctype"
+      description: "How the form data is encoded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formenctype"
+      type: "form_encoding"
+
+    - name: "formmethod"
+      description: "HTTP method used for the submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formmethod"
+      type: "form_method"
+
+    - name: "formnovalidate"
+      description: "Whether validation is skipped on submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formnovalidate"
+      type: "boolean"
+
+    - name: "formtarget"
+      description: "Where the response is displayed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formtarget"
+      type: "target"
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#height"
+      type: "string"
+
+    - name: "incremental"
+      description: "Whether search events are sent while typing"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#incremental"
+      type: "boolean"
+      deprecated: true
+
+    - name: "ismap"
+      description: "Whether the image is a server-side image map"
+      type: "boolean"
+      deprecated: true
+
+    - name: "list"
+      description: "ID of the datalist with suggestions"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#list"
+      type: "id"
+
+    - name: "max"
+      description: "Largest allowed value"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#max"
+      type: "string"
+
+    - name: "maxlength"
+      description: "Largest number of characters allowed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#maxlength"
+      type: "number"
+
+    - name: "min"
+      description: "Smallest allowed value"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#min"
+      type: "string"
+
+    - name: "minlength"
+      description: "Smallest number of characters allowed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#minlength"
+      type: "number"
+
+    - name: "multiple"
+      description: "Whether more than one value is allowed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#multiple"
+      type: "boolean"
+
+    - name: "name"
+      description: "Name submitted with the form"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#name"
+      type: "string"
+
+    - name: "pattern"
+      description: "Regular expression the value must match"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#pattern"
+      type: "string"
+
+    - name: "placeholder"
+      description: "Hint shown when the control is empty"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#placeholder"
+      type: "string"
+
+    - name: "popovertarget"
+      description: "ID of the popover the button controls"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#popovertarget"
+      type: "id"
+
+    - name: "popovertargetaction"
+      description: "Action performed on the popover"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#popovertargetaction"
+      type: "popover_action"
+
+    - name: "readonly"
+      description: "Whether the value cannot be edited"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#readonly"
+      type: "boolean"
+
+    - name: "required"
+      description: "Whether a value is required"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#required"
+      type: "boolean"
+
+    - name: "results"
+      description: "Number of recent searches to show"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#results"
+      type: "string"
+      deprecated: true
+
+    - name: "size"
+      description: "Width in characters"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#size"
+      type: "number"
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#src"
+      type: "url"
+
+    - name: "step"
+      description: "Granularity of the value"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#step"
+      type: "string"
+
+    - name: "switch"
+      description: "Whether a checkbox is shown as a switch"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#switch"
+      type: "boolean"
+      experimental: true
+
+    - name: "type"
+      description: "Kind of form control"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#type"
+      type: "enum"
+      values: ["button", "checkbox", "color", "date", "datetime-local", "email", "file", "hidden", "image", "month", "number", "password", "radio", "range", "reset", "search", "submit", "tel", "text", "time", "url", "week"]
+
+    - name: "usemap"
+      description: "Image map to use"
+      type: "string"
+      deprecated: true
+
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#value"
+      type: "string"
+
+    - name: "webkitdirectory"
+      description: "Whether the control selects directories"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#webkitdirectory"
+      type: "boolean"
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#width"
+      type: "string"
+
+  ins:
+    - name: "cite"
+      description: "URL of the source of the quotation or change"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ins#cite"
+      type: "url"
+
+    - name: "datetime"
+      description: "Machine readable date or time"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ins#datetime"
+      type: "datetime"
+
+  isindex:
+    - name: "prompt"
+      description: "Prompt shown for the input"
+      type: "string"
+      deprecated: true
+
+  label:
+    - name: "for"
+      description: "ID of the labeled control"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/label#for"
+      type: "id"
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      type: "id"
+
+  legend:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  li:
+    - name: "type"
+      description: "Type of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/li#type"
+      type: "string"
+      deprecated: true
+
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/li#value"
+      type: "number"
+
+  link:
+    - name: "as"
+      description: "Kind of resource being preloaded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#as"
+      type: "string"
+      suggestions: ["audio", "document", "embed", "fetch", "font", "image", "json", "manifest", "object", "script", "style", "track", "video", "worker"]
+
+    - name: "blocking"
+      description: "Operations to block while the resource loads"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#blocking"
+      type: "tokens"
+
+    - name: "charset"
+      description: "Character encoding"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#charset"
+      type: "string"
+      deprecated: true
+
+    - name: "color"
+      description: "Color of the element"
+      type: "color"
+
+    - name: "crossorigin"
+      description: "How cross-origin requests are made"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#crossorigin"
+      type: "cors"
+
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#disabled"
+      type: "boolean"
+
+    - name: "fetchpriority"
+      description: "Priority hint for fetching the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#fetchpriority"
+      type: "fetch_priority"
+
+    - name: "href"
+      description: "URL of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#href"
+      type: "url"
+
+    - name: "hreflang"
+      description: "Language of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#hreflang"
+      type: "language"
+
+    - name: "imagesizes"
+      description: "Image sizes for different page layouts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#imagesizes"
+      type: "image_sizes"
+
+    - name: "imagesrcset"
+      description: "Images to preload in different situations"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#imagesrcset"
+      type: "image_candidates"
+
+    - name: "integrity"
+      description: "Hash that verifies the fetched resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#integrity"
+      type: "string"
+
+    - name: "media"
+      description: "Media the resource applies to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#media"
+      type: "media_query"
+
+    - name: "referrerpolicy"
+      description: "Referrer information sent with requests"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#referrerpolicy"
+      type: "referrer_policy"
+
+    - name: "rel"
+      description: "Relationship to the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#rel"
+      type: "tokens"
+      suggestions: ["alternate", "apple-touch-icon", "canonical", "dns-prefetch", "icon", "manifest", "modulepreload", "next", "pingback", "preconnect", "prefetch", "preload", "prev", "search", "stylesheet"]
+
+    - name: "rev"
+      description: "Reverse relationship to the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#rev"
+      type: "string"
+      deprecated: true
+
+    - name: "sizes"
+      description: "Sizes of the icon"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#sizes"
+      type: "string"
+
+    - name: "target"
+      description: "Where the linked resource is displayed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#target"
+      type: "string"
+      deprecated: true
+
+    - name: "type"
+      description: "Hint for the type of the linked resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#type"
+      type: "mime_type"
+
+  map:
+    - name: "name"
+      description: "Name that usemap refers to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/map#name"
+      type: "string"
+
+  marquee:
+    - name: "behavior"
+      description: "How the text scrolls"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#behavior"
+      type: "string"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "direction"
+      description: "Direction the text scrolls in"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#direction"
+      type: "string"
+      deprecated: true
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#height"
+      type: "string"
+      deprecated: true
+
+    - name: "hspace"
+      description: "Horizontal space around the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#hspace"
+      type: "string"
+      deprecated: true
+
+    - name: "loop"
+      description: "Number of times the text scrolls"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#loop"
+      type: "string"
+      deprecated: true
+
+    - name: "scrollamount"
+      description: "Distance scrolled in each step"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#scrollamount"
+      type: "string"
+      deprecated: true
+
+    - name: "scrolldelay"
+      description: "Time between two steps"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#scrolldelay"
+      type: "string"
+      deprecated: true
+
+    - name: "truespeed"
+      description: "Whether short scroll delays are respected"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#truespeed"
+      type: "boolean"
+      deprecated: true
+
+    - name: "vspace"
+      description: "Vertical space around the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#vspace"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#width"
+      type: "string"
+      deprecated: true
+
+  menu:
+    - name: "compact"
+      description: "Whether the list is displayed more compactly"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/menu#compact"
+      type: "boolean"
+      deprecated: true
+
+  meta:
+    - name: "charset"
+      description: "Character encoding"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta#charset"
+      type: "string"
+      suggestions: ["utf-8"]
+
+    - name: "content"
+      description: "Value of the metadata"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta#content"
+      type: "string"
+
+    - name: "http-equiv"
+      description: "Pragma directive"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta#http-equiv"
+      type: "string"
+      suggestions: ["content-security-policy", "content-type", "default-style", "refresh", "x-ua-compatible"]
+
+    - name: "media"
+      description: "Media the resource applies to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta#media"
+      type: "media_query"
+
+    - name: "name"
+      description: "Name of the metadata"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta#name"
+      type: "string"
+      suggestions: ["application-name", "author", "color-scheme", "description", "format-detection", "generator", "keywords", "referrer", "robots", "theme-color", "viewport"]
+
+    - name: "scheme"
+      description: "Scheme used to interpret the metadata"
+      type: "string"
+      deprecated: true
+
+  meter:
+    - name: "high"
+      description: "Lower bound of the high range"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meter#high"
+      type: "number"
+
+    - name: "low"
+      description: "Upper bound of the low range"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meter#low"
+      type: "number"
+
+    - name: "max"
+      description: "Largest allowed value"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meter#max"
+      type: "number"
+
+    - name: "min"
+      description: "Smallest allowed value"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meter#min"
+      type: "number"
+
+    - name: "optimum"
+      description: "Optimal value in the range"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meter#optimum"
+      type: "number"
+
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meter#value"
+      type: "number"
+
+  object:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "archive"
+      description: "Archives with resources for the object"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#archive"
+      type: "string"
+      deprecated: true
+
+    - name: "border"
+      description: "Width of the border"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#border"
+      type: "string"
+      deprecated: true
+
+    - name: "classid"
+      description: "Implementation of the object"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#classid"
+      type: "string"
+      deprecated: true
+
+    - name: "codebase"
+      description: "Base URL for the object's resources"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#codebase"
+      type: "url"
+      deprecated: true
+
+    - name: "codetype"
+      description: "Type of the data referenced by classid"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#codetype"
+      type: "mime_type"
+      deprecated: true
+
+    - name: "data"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#data"
+      type: "url"
+
+    - name: "declare"
+      description: "Whether the object is only declared"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#declare"
+      type: "boolean"
+      deprecated: true
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#form"
+      type: "id"
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#height"
+      type: "string"
+
+    - name: "hspace"
+      description: "Horizontal space around the element"
+      type: "string"
+      deprecated: true
+
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#name"
+      type: "string"
+
+    - name: "standby"
+      description: "Text shown while the object loads"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#standby"
+      type: "string"
+      deprecated: true
+
+    - name: "type"
+      description: "Type of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#type"
+      type: "mime_type"
+
+    - name: "typemustmatch"
+      description: "Whether the type must match the resource"
+      type: "boolean"
+      deprecated: true
+
+    - name: "usemap"
+      description: "Image map to use"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#usemap"
+      type: "string"
+      deprecated: true
+
+    - name: "vspace"
+      description: "Vertical space around the element"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#width"
+      type: "string"
+
+  ol:
+    - name: "compact"
+      description: "Whether the list is displayed more compactly"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol#compact"
+      type: "boolean"
+      deprecated: true
+
+    - name: "reversed"
+      description: "Whether the list counts down"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol#reversed"
+      type: "boolean"
+
+    - name: "start"
+      description: "Number of the first item"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol#start"
+      type: "number"
+
+    - name: "type"
+      description: "Kind of list marker"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol#type"
+      type: "enum"
+      values: ["1", "a", "A", "i", "I"]
+
+  optgroup:
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/optgroup#disabled"
+      type: "boolean"
+
+    - name: "label"
+      description: "Label shown to the user"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/optgroup#label"
+      type: "string"
+
+  option:
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/option#disabled"
+      type: "boolean"
+
+    - name: "label"
+      description: "Label shown to the user"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/option#label"
+      type: "string"
+
+    - name: "selected"
+      description: "Whether the option is selected by default"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/option#selected"
+      type: "boolean"
+
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/option#value"
+      type: "string"
+
+  output:
+    - name: "for"
+      description: "IDs of the elements used in the calculation"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/output#for"
+      type: "ids"
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/output#form"
+      type: "id"
+
+    - name: "name"
+      description: "Name of the output in the form"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/output#name"
+      type: "string"
+
+  p:
+    - name: "align"
+      description: "Alignment of the element"
+      type: "string"
+      deprecated: true
+
+  param:
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#name"
+      type: "string"
+      deprecated: true
+
+    - name: "type"
+      description: "Type of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#type"
+      type: "string"
+      deprecated: true
+
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#value"
+      type: "string"
+      deprecated: true
+
+    - name: "valuetype"
+      description: "How the value is interpreted"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#valuetype"
+      type: "string"
+      deprecated: true
+
+  pre:
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/pre#width"
+      type: "string"
+      deprecated: true
+
+  progress:
+    - name: "max"
+      description: "Largest allowed value"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/progress#max"
+      type: "number"
+
+    - name: "value"
+      description: "Value of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/progress#value"
+      type: "number"
+
+  q:
+    - name: "cite"
+      description: "URL of the source of the quotation or change"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/q#cite"
+      type: "url"
+
+  script:
+    - name: "async"
+      description: "Whether the script runs as soon as it is available"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#async"
+      type: "boolean"
+
+    - name: "attributionsrc"
+      description: "URLs that receive attribution registrations"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#attributionsrc"
+      type: "urls"
+      deprecated: true
+
+    - name: "blocking"
+      description: "Operations to block while the resource loads"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#blocking"
+      type: "tokens"
+
+    - name: "charset"
+      description: "Character encoding"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#charset"
+      type: "string"
+      deprecated: true
+
+    - name: "crossorigin"
+      description: "How cross-origin requests are made"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#crossorigin"
+      type: "cors"
+
+    - name: "defer"
+      description: "Whether the script runs after the document is parsed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#defer"
+      type: "boolean"
+
+    - name: "event"
+      description: "Event the script handles"
+      type: "string"
+      deprecated: true
+
+    - name: "fetchpriority"
+      description: "Priority hint for fetching the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#fetchpriority"
+      type: "fetch_priority"
+
+    - name: "for"
+      description: "Element whose event the script handles"
+      type: "string"
+      deprecated: true
+
+    - name: "integrity"
+      description: "Hash that verifies the fetched resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#integrity"
+      type: "string"
+
+    - name: "language"
+      description: "Scripting language"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#language"
+      type: "string"
+      deprecated: true
+
+    - name: "nomodule"
+      description: "Whether the script is skipped by browsers that support modules"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#nomodule"
+      type: "boolean"
+
+    - name: "referrerpolicy"
+      description: "Referrer information sent with requests"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#referrerpolicy"
+      type: "referrer_policy"
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#src"
+      type: "url"
+
+    - name: "type"
+      description: "Type of the script"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#type"
+      type: "string"
+      suggestions: ["module", "importmap", "speculationrules", "text/javascript", "application/json", "application/ld+json"]
+
+  select:
+    - name: "autocomplete"
+      description: "Hint for the browser's autofill"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#autocomplete"
+      type: "autocomplete"
+
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#disabled"
+      type: "boolean"
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#form"
+      type: "id"
+
+    - name: "multiple"
+      description: "Whether more than one value is allowed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#multiple"
+      type: "boolean"
+
+    - name: "name"
+      description: "Name submitted with the form"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#name"
+      type: "string"
+
+    - name: "required"
+      description: "Whether a value is required"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#required"
+      type: "boolean"
+
+    - name: "size"
+      description: "Number of visible options"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#size"
+      type: "number"
+
+  slot:
+    - name: "name"
+      description: "Name of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/slot#name"
+      type: "string"
+
+  source:
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#height"
+      type: "string"
+
+    - name: "media"
+      description: "Media the resource applies to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#media"
+      type: "media_query"
+
+    - name: "sizes"
+      description: "Image sizes for different page layouts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#sizes"
+      type: "image_sizes"
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#src"
+      type: "url"
+
+    - name: "srcset"
+      description: "Images to use in different situations"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#srcset"
+      type: "image_candidates"
+
+    - name: "type"
+      description: "Type of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#type"
+      type: "mime_type"
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#width"
+      type: "string"
+
+  style:
+    - name: "blocking"
+      description: "Operations to block while the resource loads"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/style#blocking"
+      type: "tokens"
+
+    - name: "media"
+      description: "Media the resource applies to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/style#media"
+      type: "media_query"
+
+    - name: "scoped"
+      description: "Whether the styles apply only to part of the document"
+      type: "boolean"
+      deprecated: true
+
+    - name: "type"
+      description: "Type of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/style#type"
+      type: "string"
+      deprecated: true
+
+  table:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#align"
+      type: "string"
+      deprecated: true
+
+    - name: "background"
+      description: "URL of a background image"
+      type: "url"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "border"
+      description: "Width of the border"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#border"
+      type: "string"
+      deprecated: true
+
+    - name: "bordercolor"
+      description: "Color of the border"
+      type: "color"
+      deprecated: true
+
+    - name: "cellpadding"
+      description: "Space between a cell's border and its content"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#cellpadding"
+      type: "string"
+      deprecated: true
+
+    - name: "cellspacing"
+      description: "Space between cells"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#cellspacing"
+      type: "string"
+      deprecated: true
+
+    - name: "frame"
+      description: "Which outer borders are shown"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#frame"
+      type: "string"
+      deprecated: true
+
+    - name: "height"
+      description: "Height of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "rules"
+      description: "Which inner borders are shown"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#rules"
+      type: "string"
+      deprecated: true
+
+    - name: "sortable"
+      description: "Whether the table can be sorted"
+      type: "boolean"
+      deprecated: true
+
+    - name: "summary"
+      description: "Description of the table's purpose"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#summary"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#width"
+      type: "string"
+      deprecated: true
+
+  tbody:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#align"
+      type: "string"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#valign"
+      type: "string"
+      deprecated: true
+
+  td:
+    - name: "abbr"
+      description: "Short form of the header cell's content"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#abbr"
+      type: "string"
+      deprecated: true
+
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#align"
+      type: "string"
+      deprecated: true
+
+    - name: "axis"
+      description: "Category of the header cell"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#axis"
+      type: "string"
+      deprecated: true
+
+    - name: "background"
+      description: "URL of a background image"
+      type: "url"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "bordercolor"
+      description: "Color of the border"
+      type: "color"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "colspan"
+      description: "Number of columns the cell spans"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#colspan"
+      type: "number"
+
+    - name: "headers"
+      description: "IDs of the header cells for this cell"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#headers"
+      type: "ids"
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#height"
+      type: "string"
+      deprecated: true
+
+    - name: "nowrap"
+      description: "Whether text wrapping is disabled"
+      type: "boolean"
+      deprecated: true
+
+    - name: "rowspan"
+      description: "Number of rows the cell spans"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#rowspan"
+      type: "number"
+
+    - name: "scope"
+      description: "Cells the header cell applies to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#scope"
+      type: "string"
+      deprecated: true
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#valign"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#width"
+      type: "string"
+      deprecated: true
+
+  template:
+    - name: "for"
+      description: "Target the template's content is patched into"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#for"
+      type: "string"
+      experimental: true
+
+    - name: "shadowrootclonable"
+      description: "Whether the shadow root can be cloned"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootclonable"
+      type: "boolean"
+
+    - name: "shadowrootcustomelementregistry"
+      description: "Whether the shadow root uses its own custom element registry"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootcustomelementregistry"
+      type: "boolean"
+
+    - name: "shadowrootdelegatesfocus"
+      description: "Whether the shadow root delegates focus"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootdelegatesfocus"
+      type: "boolean"
+
+    - name: "shadowrootmode"
+      description: "Mode of the declarative shadow root"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootmode"
+      type: "enum"
+      values: ["open", "closed"]
+
+    - name: "shadowrootserializable"
+      description: "Whether the shadow root can be serialized"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootserializable"
+      type: "boolean"
+
+    - name: "shadowrootslotassignment"
+      description: "How elements are assigned to slots"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootslotassignment"
+      type: "string"
+      experimental: true
+
+  textarea:
+    - name: "autocomplete"
+      description: "Hint for the browser's autofill"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#autocomplete"
+      type: "autocomplete"
+
+    - name: "cols"
+      description: "Width in average characters"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#cols"
+      type: "number"
+
+    - name: "dirname"
+      description: "Name of the field that submits the text direction"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#dirname"
+      type: "string"
+
+    - name: "disabled"
+      description: "Whether the element is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#disabled"
+      type: "boolean"
+
+    - name: "form"
+      description: "ID of the form the element belongs to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#form"
+      type: "id"
+
+    - name: "maxlength"
+      description: "Largest number of characters allowed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#maxlength"
+      type: "number"
+
+    - name: "minlength"
+      description: "Smallest number of characters allowed"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#minlength"
+      type: "number"
+
+    - name: "name"
+      description: "Name submitted with the form"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#name"
+      type: "string"
+
+    - name: "placeholder"
+      description: "Hint shown when the control is empty"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#placeholder"
+      type: "string"
+
+    - name: "readonly"
+      description: "Whether the value cannot be edited"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#readonly"
+      type: "boolean"
+
+    - name: "required"
+      description: "Whether a value is required"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#required"
+      type: "boolean"
+
+    - name: "rows"
+      description: "Number of visible text lines"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#rows"
+      type: "number"
+
+    - name: "wrap"
+      description: "How text is wrapped on submission"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#wrap"
+      type: "enum"
+      values: ["soft", "hard"]
+
+  tfoot:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#align"
+      type: "string"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#valign"
+      type: "string"
+      deprecated: true
+
+  th:
+    - name: "abbr"
+      description: "Short form of the header cell's content"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#abbr"
+      type: "string"
+
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#align"
+      type: "string"
+      deprecated: true
+
+    - name: "axis"
+      description: "Category of the header cell"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#axis"
+      type: "string"
+      deprecated: true
+
+    - name: "background"
+      description: "URL of a background image"
+      type: "url"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "bordercolor"
+      description: "Color of the border"
+      type: "color"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "colspan"
+      description: "Number of columns the cell spans"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#colspan"
+      type: "number"
+
+    - name: "headers"
+      description: "IDs of the header cells for this cell"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#headers"
+      type: "ids"
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#height"
+      type: "string"
+      deprecated: true
+
+    - name: "nowrap"
+      description: "Whether text wrapping is disabled"
+      type: "boolean"
+      deprecated: true
+
+    - name: "rowspan"
+      description: "Number of rows the cell spans"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#rowspan"
+      type: "number"
+
+    - name: "scope"
+      description: "Cells the header cell applies to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#scope"
+      type: "enum"
+      values: ["row", "col", "rowgroup", "colgroup"]
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#valign"
+      type: "string"
+      deprecated: true
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#width"
+      type: "string"
+      deprecated: true
+
+  thead:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#align"
+      type: "string"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#valign"
+      type: "string"
+      deprecated: true
+
+  time:
+    - name: "datetime"
+      description: "Machine readable date or time"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/time#datetime"
+      type: "datetime"
+
+  tr:
+    - name: "align"
+      description: "Alignment of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#align"
+      type: "string"
+      deprecated: true
+
+    - name: "background"
+      description: "URL of a background image"
+      type: "url"
+      deprecated: true
+
+    - name: "bgcolor"
+      description: "Background color"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#bgcolor"
+      type: "color"
+      deprecated: true
+
+    - name: "char"
+      description: "Character the cells are aligned on"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#char"
+      type: "string"
+      deprecated: true
+
+    - name: "charoff"
+      description: "Offset from the alignment character"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#charoff"
+      type: "string"
+      deprecated: true
+
+    - name: "height"
+      description: "Height of the element"
+      type: "string"
+      deprecated: true
+
+    - name: "valign"
+      description: "Vertical alignment"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#valign"
+      type: "string"
+      deprecated: true
+
+  track:
+    - name: "default"
+      description: "Whether the track is enabled by default"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/track#default"
+      type: "boolean"
+
+    - name: "kind"
+      description: "Kind of text track"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/track#kind"
+      type: "enum"
+      values: ["subtitles", "captions", "descriptions", "chapters", "metadata"]
+
+    - name: "label"
+      description: "Label shown to the user"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/track#label"
+      type: "string"
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/track#src"
+      type: "url"
+
+    - name: "srclang"
+      description: "Language of the track text"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/track#srclang"
+      type: "language"
+
+  ul:
+    - name: "compact"
+      description: "Whether the list is displayed more compactly"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ul#compact"
+      type: "boolean"
+      deprecated: true
+
+    - name: "type"
+      description: "Type of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ul#type"
+      type: "string"
+      deprecated: true
+
+  video:
+    - name: "autoplay"
+      description: "Whether playback starts automatically"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#autoplay"
+      type: "boolean"
+
+    - name: "controls"
+      description: "Whether playback controls are shown"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#controls"
+      type: "boolean"
+
+    - name: "controlslist"
+      description: "Playback controls to hide"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#controlslist"
+      type: "tokens"
+
+    - name: "crossorigin"
+      description: "How cross-origin requests are made"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#crossorigin"
+      type: "cors"
+
+    - name: "disablepictureinpicture"
+      description: "Whether picture-in-picture is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#disablepictureinpicture"
+      type: "boolean"
+
+    - name: "disableremoteplayback"
+      description: "Whether remote playback is disabled"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#disableremoteplayback"
+      type: "boolean"
+
+    - name: "height"
+      description: "Height of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#height"
+      type: "string"
+
+    - name: "loading"
+      description: "When the resource is loaded"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#loading"
+      type: "loading"
+      experimental: true
+
+    - name: "loop"
+      description: "Whether playback starts over when it ends"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#loop"
+      type: "boolean"
+
+    - name: "muted"
+      description: "Whether audio is muted by default"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#muted"
+      type: "boolean"
+
+    - name: "playsinline"
+      description: "Whether the video plays within the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#playsinline"
+      type: "boolean"
+
+    - name: "poster"
+      description: "Image shown before playback starts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#poster"
+      type: "url"
+
+    - name: "preload"
+      description: "What to load before playback starts"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#preload"
+      type: "preload"
+
+    - name: "src"
+      description: "URL of the resource"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#src"
+      type: "url"
+
+    - name: "width"
+      description: "Width of the element"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#width"
+      type: "string"

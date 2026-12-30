@@ -5,6 +5,8 @@ require_relative "elements"
 
 module Herb
   module HTML
+    autoload :Attributes, "#{__dir__}/attributes"
+
     module Util
       VOID_ELEMENTS = Elements::VOID_ELEMENTS #: Array[String]
       RCDATA_ELEMENTS = Elements::RCDATA_ELEMENTS #: Array[String]

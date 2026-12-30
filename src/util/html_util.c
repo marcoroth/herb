@@ -105,11 +105,11 @@ bool is_whitespace_preserving_element(hb_string_T tag_name) {
   return false;
 }
 
-bool is_boolean_attribute(hb_string_T attribute_name) {
+bool is_action_view_boolean_attribute(hb_string_T attribute_name) {
   if (hb_string_is_empty(attribute_name)) { return false; }
 
-  for (size_t i = 0; i < sizeof(boolean_attributes) / sizeof(boolean_attributes[0]); i++) {
-    if (hb_string_equals_case_insensitive(attribute_name, boolean_attributes[i])) { return true; }
+  for (size_t i = 0; i < sizeof(action_view_boolean_attributes) / sizeof(action_view_boolean_attributes[0]); i++) {
+    if (hb_string_equals_case_insensitive(attribute_name, action_view_boolean_attributes[i])) { return true; }
   }
 
   return false;

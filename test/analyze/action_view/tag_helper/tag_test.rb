@@ -872,5 +872,17 @@ module Analyze::ActionView::TagHelper
         <%= tag.div title: "&amp;", data: { **attributes } %>
       HTML
     end
+
+    test "tag.input with attribute only Action View treats as boolean" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "checkbox", indeterminate: true %>
+      HTML
+    end
+
+    test "tag.input with boolean attribute that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "file", webkitdirectory: false %>
+      HTML
+    end
   end
 end

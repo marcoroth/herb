@@ -293,13 +293,13 @@ static AST_NODE_T* create_attribute_from_value(
 
     return (AST_NODE_T*) attribute;
   } else if (value_node->type == PM_TRUE_NODE) {
-    if (is_boolean_attribute(hb_string((char*) name_string))) {
+    if (is_action_view_boolean_attribute(hb_string((char*) name_string))) {
       return (AST_NODE_T*) create_html_attribute_node_precise(name_string, NULL, positions, allocator);
     }
 
     return (AST_NODE_T*) create_html_attribute_node_precise(name_string, "true", positions, allocator);
   } else if (value_node->type == PM_FALSE_NODE) {
-    if (is_boolean_attribute(hb_string((char*) name_string))) { return NULL; }
+    if (is_action_view_boolean_attribute(hb_string((char*) name_string))) { return NULL; }
 
     return (AST_NODE_T*) create_html_attribute_node_precise(name_string, "false", positions, allocator);
   } else if (value_node->type == PM_INTEGER_NODE) {
@@ -329,7 +329,7 @@ static AST_NODE_T* create_attribute_from_value(
       hb_buffer_T wrapper;
       bool wrapped = false;
 
-      if (!is_nested && is_boolean_attribute(hb_string((char*) name_string))) {
+      if (!is_nested && is_action_view_boolean_attribute(hb_string((char*) name_string))) {
         AST_NODE_T* conditional_attribute =
           create_conditional_boolean_attribute(name_string, raw_content, positions, allocator);
 
@@ -621,7 +621,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 
     AST_NODE_T* attribute;
 
-    if (is_boolean_attribute(hb_string(name_string))) {
+    if (is_action_view_boolean_attribute(hb_string(name_string))) {
       attribute_positions_T positions = {
         .name_start = name_start,
         .name_end = name_end,
