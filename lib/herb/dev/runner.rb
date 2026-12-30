@@ -3,6 +3,7 @@
 
 require_relative "../colors"
 require_relative "../configuration"
+require_relative "../configuration/sync"
 require_relative "../dependencies"
 require_relative "../diagnostic"
 require_relative "../diagnostic/formatter"
@@ -71,7 +72,7 @@ module Herb
 
         watcher = Herb::Dev::Watcher.new(config: config, root: expanded_path) do |event|
           announce_first_change
-          pipeline.handle_event(event)
+          event.kind == :config ? reload_config(event, watcher, pipeline) : pipeline.handle_event(event)
         end
 
         @broken_files = Set.new(index_files(watcher, pipeline))
@@ -79,6 +80,7 @@ module Herb
         websocket.start
 
         puts "  #{fg("WebSocket:".ljust(11), 245)}#{fg(websocket.url, 250)}"
+        print_config_notice(expanded_path)
         puts
         puts "  #{fg("Ready!", 42)} #{fg("Watching for changes...", 241)}"
         puts
@@ -259,6 +261,31 @@ module Herb
         end
       end
 
+      #: (String) -> void
+      def print_config_notice(expanded_path)
+        sync = Herb::Configuration::Sync.new(expanded_path)
+        settings = outdated_settings(sync)
+
+        return if settings.empty?
+
+        puts
+        puts "  #{fg("\u26A0\uFE0F .herb.yml is #{File.exist?(sync.path) ? "outdated" : "missing"}:", 214)}"
+        puts
+        settings.each { |name, change| puts "     #{fg("#{name}:", 245)} #{fg(change, 250)}" }
+        puts
+        puts "     #{fg("Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` to update it.", 241)}"
+      rescue Herb::Configuration::Sync::Error => e
+        puts
+        puts "  #{fg("\u26A0\uFE0F #{e.message}", 214)}"
+      end
+
+      #: (Herb::Configuration::Sync) -> Array[[String, String]]
+      def outdated_settings(sync)
+        settings = sync.changes.map { |change| [change.name, change.to_s] }
+        settings << ["version", "#{sync.configured_version} \u2192 #{Herb::VERSION}"] if sync.version_hint
+        settings
+      end
+
       #: (Watcher, Pipeline) -> Array[String]
       def index_files(watcher, pipeline)
         puts "  #{fg("Indexing files...", 241)}" if interactive?
@@ -307,6 +334,28 @@ module Herb
         badge = event == :connected ? bold(fg("+ client ", 75)) : bold(fg("- client ", 241))
 
         puts "    #{timestamp} #{badge} #{fg(event.to_s, 250)} #{fg("(#{count} open)", 241)}"
+      end
+
+      #: (Watcher::Event, Watcher, Pipeline) -> void
+      def reload_config(event, watcher, pipeline)
+        timestamp = fg(Time.now.strftime("%H:%M:%S.%L"), 241)
+        config = load_changed_config
+        count = watcher.reconfigure(config, @path)
+
+        pipeline.reconfigure(config, watcher.sources)
+        @broken_files = Set.new(pipeline.broken_files)
+
+        puts "    #{timestamp} #{bold(fg("\u{21BB} config ", 75))} #{fg(event.relative_path, 250)} #{fg("(reloaded, #{pluralize(count, "template")}", 241)}#{broken_summary(@broken_files.size)}#{fg(")", 241)}"
+      rescue StandardError => e
+        puts "    #{timestamp} #{bold(fg("\u{2717} config ", 196))} #{fg(event.relative_path, 250)} #{fg("(not reloaded: #{e.message})", 241)}"
+      end
+
+      #: () -> Herb::Configuration
+      def load_changed_config
+        config = Herb::Configuration.load!(@path)
+        Herb.parse("", **config.parser_options)
+
+        config
       end
 
       #: (Watcher::Event, Classifier::Classification?) -> void

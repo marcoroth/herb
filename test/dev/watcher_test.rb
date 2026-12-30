@@ -2,6 +2,9 @@
 
 require "tmpdir"
 
+require "cruise"
+require "minitest/mock"
+
 require_relative "../test_helper"
 require_relative "../../lib/herb/dev/watcher"
 
@@ -31,6 +34,129 @@ module Dev
       File.write(path, content)
 
       path
+    end
+
+    test "a changed .herb.yml is one :config event per change" do
+      with_watcher do |root, watcher, events|
+        path = write(root, ".herb.yml", "framework: ruby\n")
+
+        2.times { watcher.send(:handle, RawEvent.new("modified", path)) }
+        File.delete(path)
+        watcher.send(:handle, RawEvent.new("removed", path))
+
+        changes = events.map { |event| [event.kind, event.relative_path, event.previous, event.current] }
+
+        assert_equal [[:config, ".herb.yml", nil, "framework: ruby\n"], [:config, ".herb.yml", "framework: ruby\n", nil]], changes
+      end
+    end
+
+    test "another configuration changes which templates are watched and keeps unreported edits" do
+      with_watcher do |root, watcher, events|
+        kept = write(root, "app/index.html.erb", "<p>Old</p>")
+        excluded = write(root, "legacy/index.html.erb", "<p>Legacy</p>")
+        watcher.index
+
+        write(root, "app/index.html.erb", "<p>New</p>")
+        write(root, ".herb.yml", "files:\n  exclude:\n    - legacy/**/*\n")
+
+        assert_equal 1, watcher.reconfigure(Herb::Configuration.load(root))
+
+        write(root, "legacy/index.html.erb", "<p>Changed</p>")
+        [kept, excluded].each { |path| watcher.send(:handle, RawEvent.new("modified", path)) }
+
+        assert_equal [[:changed, "app/index.html.erb"]], summary(events)
+      end
+    end
+
+    test "a configuration it can't use leaves the watched templates as they are" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "index.html.erb", "<p>Old</p>")
+        watcher.index
+        write(root, ".herb.yml", "files:\n  include: \"**/*.erb\"\n")
+
+        assert_raises(NoMethodError) { watcher.reconfigure(Herb::Configuration.load(root)) }
+
+        write(root, "index.html.erb", "<p>New</p>")
+        watcher.send(:handle, RawEvent.new("modified", path))
+
+        assert_equal [[:changed, "index.html.erb"]], summary(events)
+      end
+    end
+
+    test "a .herb.yml changed after it was loaded is reported when watching starts" do
+      with_watcher do |root, _watcher, events|
+        write(root, ".herb.yml", "framework: ruby\n")
+        config = Herb::Configuration.load(root)
+        write(root, ".herb.yml", "framework: actionview\n")
+
+        watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| events << event }
+
+        Cruise.stub(:watch, ->(*, **) {}) { 2.times { watcher.run } }
+
+        changes = events.map { |event| [event.kind, event.previous, event.current] }
+
+        assert_equal [[:config, "framework: ruby\n", "framework: actionview\n"]], changes
+      end
+    end
+
+    test "a .herb.yml that is unchanged when watching starts emits nothing" do
+      with_watcher do |root, _watcher, events|
+        write(root, ".herb.yml", "\uFEFFframework: ruby\n")
+
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
+
+        Cruise.stub(:watch, ->(*, **) {}) { watcher.run }
+
+        assert_equal [], summary(events)
+      end
+    end
+
+    test "a .herb.yml above the watched directory is not reported as removed" do
+      with_watcher do |root, _watcher, events|
+        write(root, ".herb.yml", "framework: ruby\n")
+        directory = File.join(root, "nested")
+        FileUtils.mkdir_p(directory)
+
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(directory), root: directory) { |event| events << event }
+
+        Cruise.stub(:watch, ->(*, **) {}) { watcher.run }
+
+        assert_equal [], summary(events)
+      end
+    end
+
+    test "a .herb.yml changed back to an earlier version after a reload is reported" do
+      with_watcher do |root, watcher, events|
+        path = write(root, ".herb.yml", "framework: ruby\n")
+        watcher.send(:handle, RawEvent.new("modified", path))
+
+        write(root, ".herb.yml", "framework: actionview\n")
+        watcher.reconfigure(Herb::Configuration.load(root))
+
+        write(root, ".herb.yml", "framework: ruby\n")
+        watcher.send(:handle, RawEvent.new("modified", path))
+
+        changes = events.map { |event| [event.kind, event.previous, event.current] }
+
+        assert_equal [[:config, nil, "framework: ruby\n"], [:config, "framework: actionview\n", "framework: ruby\n"]], changes
+      end
+    end
+
+    test "indexing and another configuration read nothing from a named pipe" do
+      with_watcher do |root, watcher, _events|
+        path = write(root, "index.html.erb", "<p>Hi</p>")
+        pipe = File.join(root, "pipe.html.erb")
+        File.mkfifo(pipe)
+
+        reading = Thread.new { [watcher.index, watcher.reconfigure(Herb::Configuration.load(root))] }
+
+        assert reading.join(2)
+        assert_equal [1, 1], reading.value
+        assert_equal({ path => "<p>Hi</p>" }, watcher.file_states)
+      ensure
+        reading&.kill
+        reading&.join(1)
+      end
     end
 
     test "indexes the templates it finds and remembers their content" do

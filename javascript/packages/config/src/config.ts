@@ -105,7 +105,7 @@ export type FilesConfig = {
 
 export type ParserConfig = {
   erb_openers?: string[]
-  ruby_version?: string
+  ruby_version?: string | number
 }
 
 import { resolveSeverity, ALL_RULES_KEY } from "./config-schema.js"
@@ -184,6 +184,13 @@ export type FromObjectOptions = {
 }
 
 export const ANCHOR_DEFINITION_PREFIX = "x-"
+
+/**
+ * YAML reads an unquoted version such as `3.4` as a number, and `4.0` as `4`.
+ */
+function normalizeRubyVersion(version: string | number): string {
+  return Number.isInteger(version) ? `${version}.0` : String(version)
+}
 
 /**
  * Remove top-level keys that only exist to hold YAML anchors.
@@ -276,7 +283,7 @@ export class Config {
     const rubyVersion = this.config.parser?.ruby_version
 
     if (erbOpeners) options.erb_openers = erbOpeners
-    if (rubyVersion) options.ruby_version = rubyVersion
+    if (rubyVersion) options.ruby_version = normalizeRubyVersion(rubyVersion)
 
     return options
   }

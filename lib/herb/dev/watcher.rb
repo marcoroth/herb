@@ -48,19 +48,38 @@ module Herb
         @assets = Assets.new
         @include_patterns = config.file_include_patterns
         @exclude_patterns = config.file_exclude_patterns
+        @config_path = File.join(root, Herb::Configuration::CONFIG_FILENAMES.first) #: String
+        @config_source = loaded_source(config) #: String?
         @thread = nil #: Thread?
         @stopped = false
       end
 
       #: (?String) -> Integer
       def index(path = @root)
-        @config.find_files(path).each do |file_path|
-          track(file_path, File.read(file_path))
-        rescue StandardError
-          nil
-        end
+        track_all(@config.find_files(path))
 
         @assets.index(path)
+
+        @file_states.size
+      end
+
+      # Switches to another configuration and returns how many templates it covers. A template
+      # it already knew keeps the last content it saw, so an edit that lands at the same time
+      # is still reported.
+      #
+      #: (Herb::Configuration, ?String) -> Integer
+      def reconfigure(config, path = @root)
+        known = @file_states
+        file_paths = config.find_files(path)
+
+        @config = config
+        @include_patterns = config.file_include_patterns
+        @exclude_patterns = config.file_exclude_patterns
+        @file_states = {}
+        @directories = Set.new
+        @config_source = loaded_source(config)
+
+        track_all(file_paths, known)
 
         @file_states.size
       end
@@ -73,6 +92,8 @@ module Herb
       #: () -> void
       def run
         Herb::Dependencies.ensure_installed("cruise")
+
+        handle_config
 
         Cruise.watch(*@watch_paths, only: KINDS) do |raw|
           break if @stopped
@@ -136,6 +157,17 @@ module Herb
         path.delete_prefix("#{@root}/")
       end
 
+      #: (Array[String], ?Hash[String, String]) -> void
+      def track_all(paths, known = {})
+        paths.each do |path|
+          source = known[path] || (File.read(path) if File.file?(path))
+
+          track(path, source) if source
+        rescue StandardError
+          nil
+        end
+      end
+
       #: (String, String) -> void
       def track(path, source)
         @file_states[path] = source
@@ -156,12 +188,36 @@ module Herb
 
         return unless path.start_with?("#{@root}/")
 
+        return handle_config if path == @config_path
+
         relative_path = relative_for(path)
 
         return handle_asset(path, relative_path) if @config.path_included?(relative_path, Assets::PATTERNS)
 
         handle_template(path, relative_path) if template?(relative_path)
         handle_directory(path) if @directories.include?(path) || (raw.kind == "renamed" && File.directory?(path))
+      end
+
+      #: () -> void
+      def handle_config
+        previous = @config_source
+        @config_source = read_config
+
+        return if @config_source == previous
+
+        @on_event.call(Event.new(kind: :config, path: @config_path, relative_path: relative_for(@config_path), previous: previous, current: @config_source))
+      end
+
+      #: (Herb::Configuration) -> String?
+      def loaded_source(config)
+        config.source if File.identical?(config.project_root.to_s, @root)
+      end
+
+      #: () -> String?
+      def read_config
+        Herb::Configuration.read(@config_path)
+      rescue Herb::Configuration::ParseError, SystemCallError
+        nil
       end
 
       #: (String, String) -> void
