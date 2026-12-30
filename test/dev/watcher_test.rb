@@ -179,6 +179,66 @@ module Dev
       end
     end
 
+    test "templates added and removed together with the configuration are reported when watching starts" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        events = []
+        write(root, ".herb.yml", "framework: ruby\n")
+        write(root, "kept.html.erb", "kept")
+        write(root, "covered.tpl", "covered")
+        removed = write(root, "removed.html.erb", "removed")
+
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) do |event|
+          events << event
+          watcher.reconfigure(Herb::Configuration.load(root)) if event.kind == :config
+        end
+        watcher.index
+
+        write(root, "added.html.erb", "added")
+        File.delete(removed)
+        write(root, ".herb.yml", "files:\n  include:\n    - \"**/*.tpl\"\n")
+
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
+
+        assert_equal [[:config, ".herb.yml"], [:removed, "removed.html.erb"], [:added, "added.html.erb"]], summary(events)
+        assert_equal({ "added.html.erb" => "added", "covered.tpl" => "covered", "kept.html.erb" => "kept" }, watcher.sources.sort.to_h)
+      end
+    end
+
+    test "a file event reports a template added or removed right before the configuration changed" do
+      with_watcher do |root, watcher, events|
+        removed = write(root, "removed.html.erb", "removed")
+        watcher.index
+
+        added = write(root, "added.html.erb", "added")
+        File.delete(removed)
+        watcher.reconfigure(Herb::Configuration.load(root))
+
+        watcher.send(:handle, RawEvent.new("created", added))
+        watcher.send(:handle, RawEvent.new("removed", removed))
+
+        assert_equal [[:added, "added.html.erb"], [:removed, "removed.html.erb"]], summary(events)
+      end
+    end
+
+    test "an indexed directory that links outside the project keeps its path in the project" do
+      with_watcher(config: "files:\n  exclude:\n    - \"views/private/**/*\"\n") do |root, watcher, events|
+        Dir.mktmpdir do |shared|
+          write(shared, "card.html.erb", "card")
+          write(shared, "private/secret.html.erb", "secret")
+          File.symlink(shared, File.join(root, "views"))
+
+          assert_equal 1, watcher.index(File.join(root, "views"))
+          assert_equal({ "views/card.html.erb" => "card" }, watcher.sources)
+
+          write(shared, "card.html.erb", "new")
+          Cruise.stub(:watch, READY) { watcher.run }
+
+          assert_equal [[:changed, "views/card.html.erb"]], summary(events)
+        end
+      end
+    end
+
     test "a template the project excludes stays quiet when only a subdirectory is indexed" do
       with_watcher(config: <<~YAML) do |root, watcher, events|
         files:

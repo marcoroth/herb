@@ -394,6 +394,7 @@ module Dev
         change = Struct.new(:kind, :path).new("modified", config_path)
 
         File.write(File.join(root, "a.html.erb"), "<% x = 1\n&& true %>")
+        watcher.index
 
         output, = capture_io do
           ["parser:\n  ruby_version: \"3.4\"\n", "parser:\n  ruby_version: \"9.9\"\n", "- a\n", "false\n", "files:\n  exclude: \"tmp/**\"\n", "parser:\n  ruby_version: \"4.0\"\n"].each do |content|

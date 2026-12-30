@@ -49,8 +49,8 @@ module Herb
       def index: (?String) -> Integer
 
       # Switches to another configuration and returns how many templates it covers. A template
-      # it already knew keeps the last content it saw, so an edit that lands at the same time
-      # is still reported.
+      # it already knew keeps the last content it saw, and one that was added or removed in the
+      # meantime stays out of the switch, so an edit that lands at the same time is still reported.
       #
       # : (Herb::Configuration) -> Integer
       def reconfigure: (Herb::Configuration) -> Integer
@@ -79,6 +79,14 @@ module Herb
       # : (Herb::Configuration) -> Array[String]
       def indexed_templates: (Herb::Configuration) -> Array[String]
 
+      # The path below the root, also for a directory that links to somewhere outside of it.
+      #
+      # : (String) -> String
+      def project_path: (String) -> String
+
+      # : (String) -> Array[String]
+      def entries: (String) -> Array[String]
+
       # : (Array[String]?) -> Array[String]
       def resolve_watch_paths: (Array[String]?) -> Array[String]
 
@@ -88,14 +96,14 @@ module Herb
       # : (String) -> String
       def relative_for: (String) -> String
 
-      # : (Array[String], ?Hash[String, String]) -> void
-      def track_all: (Array[String], ?Hash[String, String]) -> void
+      # : (Array[String]) -> void
+      def track_all: (Array[String]) -> void
 
       # : (String, String) -> void
       def track: (String, String) -> void
 
-      # : (String) -> bool
-      def template?: (String) -> bool
+      # : (String, ?Herb::Configuration) -> bool
+      def template?: (String, ?Herb::Configuration) -> bool
 
       # : (Cruise::Event) -> void
       def handle: (Cruise::Event) -> void
