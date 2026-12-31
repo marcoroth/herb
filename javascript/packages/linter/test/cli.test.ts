@@ -691,6 +691,20 @@ describe("CLI Output Formatting", () => {
         expect(JSON.parse(stdout).message).toContain("every matching file was skipped")
       })
 
+      test.each([["a glob without matches", "views/**/*.html.erb"], ["a directory with only plain templates", "views"]])("fails for %s", (_description, pattern) => {
+        const { stderr, status } = runIn(plainTemplates(), pattern)
+
+        expect(status).toBe(1)
+        expect(stderr).toContain(`✗ No files found matching pattern: ${pattern}`)
+      })
+
+      test("passes when the configured patterns match nothing", () => {
+        const { stdout, status } = runIn(plainTemplates())
+
+        expect(status).toBe(0)
+        expect(stdout).toContain("No files found matching patterns: from config")
+      })
+
       test("passes when only explicit paths are given, like from a git hook", () => {
         const { stderr, status } = runIn(plainTemplates(), "views/a.erb")
 

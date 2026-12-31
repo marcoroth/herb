@@ -204,7 +204,7 @@ npx @herb-tools/linter template.html.erb --no-github
 
 **Skipped Files:**
 
-`herb-lint` skips files that don't match the configured file patterns. It exits with `1` when a glob matches only such files, for example `herb-lint 'views/**/*.erb'` in a project with plain `.erb` files and no matching `include` pattern. Naming only skipped files by their path exits with `0`, because [git hooks](https://herb-tools.dev/integrations/git-hooks) pass the paths of all staged files.
+`herb-lint` skips files that don't match the configured file patterns. It exits with `1` when a glob matches only such files, for example `herb-lint 'views/**/*.erb'` in a project with plain `.erb` files and no matching `include` pattern. It also exits with `1` when any glob or directory you name has no matching files. Running `herb-lint` without arguments in a project without any templates exits with `0`. Naming only skipped files by their path exits with `0`, because [git hooks](https://herb-tools.dev/integrations/git-hooks) pass the paths of all staged files.
 
 **Exit Behavior:** <Badge type="info" text="v0.8.7+" />
 

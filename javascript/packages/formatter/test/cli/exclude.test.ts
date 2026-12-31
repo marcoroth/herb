@@ -111,18 +111,18 @@ describe("CLI exclude patterns", () => {
   })
 
   it.each([
-    ["mail", ["mail/notice.html.erb"], "."],
-    ["mail/", ["mail/notice.html.erb"], "."],
-    ["mail", ["notice.html.erb"], "mail"],
-    ["mail/", ["."], "mail"],
-    ["**/mail*", ["mail/notice.html.erb"], "."],
-    ["**/mail*", ["."], "mail"],
-  ])("skips the files of a directory excluded as %s, given %j from %s", async (pattern, args, cwd) => {
+    ["mail", ["mail/notice.html.erb"], ".", 0],
+    ["mail/", ["mail/notice.html.erb"], ".", 0],
+    ["mail", ["notice.html.erb"], "mail", 0],
+    ["mail/", ["."], "mail", 1],
+    ["**/mail*", ["mail/notice.html.erb"], ".", 0],
+    ["**/mail*", ["."], "mail", 1],
+  ])("skips the files of a directory excluded as %s, given %j from %s", async (pattern, args, cwd, exitCode) => {
     await writeFile(join(project, ".herb.yml"), `formatter:\n  enabled: true\n  exclude:\n    - "${pattern}"\n`)
 
     const result = await execBinary(args, undefined, { cwd: join(project, cwd) })
 
-    expectExitCode(result, 0)
+    expectExitCode(result, exitCode)
     expect(await readFile(excluded, "utf-8")).toBe(UNFORMATTED)
   })
 
@@ -139,7 +139,7 @@ describe("CLI exclude patterns", () => {
 
     const result = await execBinary(args, undefined, { cwd: parent })
 
-    expectExitCode(result, 0)
+    expectExitCode(result, 1)
     expect(await readFile(nested, "utf-8")).toBe(UNFORMATTED)
   })
 

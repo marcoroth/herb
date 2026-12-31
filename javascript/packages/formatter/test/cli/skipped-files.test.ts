@@ -282,14 +282,60 @@ describe("CLI reporting for files the formatter declines to format", () => {
       expect(result.stderr).toBe("")
     })
 
-    it("passes when a glob matches nothing", async () => {
+    it.each([
+      ["a glob without matches", ["views/**/*.html.erb"]],
+      ["a directory with only plain templates", ["views"]],
+      ["--force and a glob without matches", ["--force", "views/**/*.html.erb"]],
+      ["several globs without matches", ["views/*.html.erb", "veiws/**/*.erb"]],
+    ])("fails for %s", async (_description, args) => {
       await writeProject()
 
-      const result = await run("views/**/*.html.erb")
+      for (const flags of [[], ["--check"], ["--quiet"]]) {
+        const result = await run(...flags, ...args)
+
+        expectExitCode(result, 1)
+        expect(result.stderr).toContain(`✗ No files found matching patterns: ${args.filter(arg => arg !== "--force").join(", ")}`)
+        expect(result.stderr).not.toContain(SKIPPED_MESSAGE)
+      }
+    })
+
+    it("fails when a glob matches nothing and the explicit paths are skipped", async () => {
+      await writeProject()
+
+      const result = await run("views/a.erb", "veiws/**/*.erb")
+
+      expectExitCode(result, 1)
+      expect(result.stdout).toContain("No files found matching pattern: veiws/**/*.erb")
+      expect(result.stderr).toContain(SKIPPED_MESSAGE)
+    })
+
+    it("passes when only one of several globs matches nothing", async () => {
+      await writeProject()
+      await writeFile(join(DIRECTORY, "views", "page.html.erb"), "<div></div>\n")
+
+      const result = await run("--check", "views/**/*.html.erb", "veiws/**/*.html.erb")
 
       expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching patterns: views/**/*.html.erb")
-      expect(result.stderr).not.toContain(SKIPPED_MESSAGE)
+      expect(result.stdout).toContain("No files found matching pattern: veiws/**/*.html.erb")
+    })
+
+    it("passes when the configured patterns match nothing", async () => {
+      await writeProject()
+
+      const result = await run("--check")
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toContain("No files found matching configured patterns")
+    })
+
+    it("passes when the only explicit path is excluded", async () => {
+      await writeFile(join(DIRECTORY, ".herb.yml"), 'formatter:\n  enabled: true\n  exclude:\n    - "excluded.html.erb"\n')
+      await writeFile(join(DIRECTORY, "excluded.html.erb"), "<div></div>\n")
+
+      const result = await run("--check", "excluded.html.erb")
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain("is excluded by configuration patterns")
     })
   })
 

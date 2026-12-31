@@ -436,6 +436,8 @@ export class CLI {
           try {
             const { files, isExplicitFile } = await this.resolvePatternToFiles(pattern, config, isForceMode)
 
+            selectedByPattern ||= !isExplicitFile
+
             if (files.length === 0) {
               const isLikelySpecificFile = !pattern.includes('*') && !pattern.includes('?') &&
                                            !pattern.includes('[') && !pattern.includes('{')
@@ -452,7 +454,6 @@ export class CLI {
             }
 
             allFiles.push(...files)
-            selectedByPattern ||= !isExplicitFile
           } catch (error: any) {
             console.error(`Error: ${error.message}`)
             hasErrors = true
@@ -465,7 +466,14 @@ export class CLI {
         }
 
         if (allFiles.length === 0) {
-          console.log(`No files found matching patterns: ${positionals.join(', ')}`)
+          const message = `No files found matching patterns: ${positionals.join(', ')}`
+
+          if (selectedByPattern) {
+            console.error(`${colorize("✗", "brightRed")} ${message}`)
+            process.exit(1)
+          }
+
+          console.log(message)
           process.exit(0)
         }
 
