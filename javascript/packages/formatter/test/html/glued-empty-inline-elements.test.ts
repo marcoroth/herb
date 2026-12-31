@@ -12,16 +12,16 @@ function expectFormatted(source: string, expected: string) {
   expect(formatter.format(expected)).toBe(expected)
 }
 
-describe("Empty inline elements glued to their neighbours", () => {
-  beforeAll(async () => {
-    await Herb.load()
+beforeAll(async () => {
+  await Herb.load()
 
-    formatter = new Formatter(Herb, {
-      indentWidth: 2,
-      maxLineLength: 80
-    })
+  formatter = new Formatter(Herb, {
+    indentWidth: 2,
+    maxLineLength: 80
   })
+})
 
+describe("Empty inline elements glued to their neighbours", () => {
   test.each([".", ",", "%"])("keeps %s attached to the element before it (issue #3288)", (punctuation) => {
     expectFormatted(
       `<p>We sent a login link to <strong data-login-target="email"></strong>${punctuation} It can take a minute to arrive, please check your inbox.</p>`,
