@@ -17,7 +17,7 @@ input: |2-
     │      end
     │      if x then " (location: (1:2)-(4:13))
     │   ├── tag_closing: "%>" (location: (4:13)-(4:15))
-    │   ├── then_keyword: (location: (4:10)-(4:14))
+    │   ├── then_keyword: (location: (4:8)-(4:12))
     │   ├── statements: (3 items)
     │   │   ├── @ HTMLTextNode (location: (4:15)-(5:2))
     │   │   │   └── content: "\n  "
