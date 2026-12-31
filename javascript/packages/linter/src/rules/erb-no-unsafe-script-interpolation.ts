@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, isJavaScriptTagBlock, javaScriptTagBlockContent } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, isJavaScriptTagBlock, javaScriptTagBlockContent, javaScriptTagTypeOption } from "../utils/rule-utils.js"
 import { JavaScriptStringTracker } from "../utils/javascript-string-tracker.js"
 import { PrismVisitor } from "@herb-tools/core"
 
@@ -133,8 +133,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
 
   visitERBBlockNode(node: ERBBlockNode): void {
     if (isJavaScriptTagBlock(node)) {
-      this.remainingLoopReplays = MAX_LEXICAL_STATES
-      this.checkNodesForUnsafeOutput(javaScriptTagBlockContent(node))
+      this.checkScriptBody(javaScriptTagBlockContent(node), javaScriptTagTypeOption(node))
     }
 
     super.visitERBBlockNode(node)
@@ -149,8 +148,12 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
     if (typeValue === "text/html") return
     if (!node.body || node.body.length === 0) return
 
+    this.checkScriptBody(node.body, typeValue)
+  }
+
+  private checkScriptBody(body: Node[], typeValue: string | null): void {
     this.remainingLoopReplays = MAX_LEXICAL_STATES
-    this.checkNodesForUnsafeOutput(node.body, [new JavaScriptStringTracker(typeValue?.trim().toLowerCase() !== "module")])
+    this.checkNodesForUnsafeOutput(body, [new JavaScriptStringTracker(typeValue?.trim().toLowerCase() !== "module")])
   }
 
   // Each distinct loop entry is also a possible exit (including zero trips).
@@ -177,7 +180,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
   // An empty array means unknown context after too many divergent lexical
   // paths. Continue visiting every output, conservatively allowing for a
   // string until the end of this script. Never discard only some paths.
-  private checkNodesForUnsafeOutput(nodes: Node[], states = [new JavaScriptStringTracker()]): JavaScriptStringTracker[] {
+  private checkNodesForUnsafeOutput(nodes: Node[], states: JavaScriptStringTracker[]): JavaScriptStringTracker[] {
     for (const child of nodes) {
       if (isLiteralNode(child) || isHTMLTextNode(child)) {
         for (const state of states) state.push(child.content)

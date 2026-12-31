@@ -125,7 +125,7 @@ const NON_HASH_LITERAL_NODE_TYPES = [
  * is read when it is a hash literal and the second when the first is some
  * other literal; for anything else, such as a variable, the value is unknown.
  */
-function javaScriptTagTypeOption(node: Nodes.ERBBlockNode): string | null {
+export function javaScriptTagTypeOption(node: Nodes.ERBBlockNode): string | null {
   const call = openedBlockCall(node)
   if (!call || call.receiver || !JAVASCRIPT_TAG_HELPER.has(call.name)) return null
 

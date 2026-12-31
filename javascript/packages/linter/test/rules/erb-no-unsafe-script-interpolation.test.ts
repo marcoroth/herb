@@ -345,6 +345,15 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
   })
 
   describe("javascript_tag helper", () => {
+    test.each(["module", " MODULE "])("honors a static module type %s", (type) => {
+      expectError(INSIDE_STRING_MESSAGE)
+      assertOffenses('<%= javascript_tag type: "' + type + '" do %>if (a<<%# separator %>!--b) { const x = "<%= @name.to_json %>"; }<% end %>')
+    })
+
+    test("a nested type does not change the script mode", () => {
+      expectNoOffenses('<%= javascript_tag data: { type: "module" } do %><<%# separator %>!-- `\nconst value = <%= @name.to_json %>;\n<% end %>')
+    })
+
     test("unsafe ERB output inside javascript_tag block", () => {
       expectError(MESSAGE)
 
@@ -593,6 +602,23 @@ describe("JavaScript lexical context across ERB", () => {
   test("a module does not enable legacy line comments", () => {
     expectError(INSIDE_STRING_MESSAGE)
     assertOffenses('<script type="module">if (a<!--b) { const x = "<%= @name.to_json %>"; }</script>')
+  })
+
+  test.each(["-->", "  -->", "\t-<%# gap %>->", "--<%# gap %>>"])("classic closing comment %s", (closing) => {
+    expectNoOffenses("<script>\n" + closing + " `\nconst value = <%= @name.to_json %>;\n</script>")
+  })
+
+  test("a closing comment can follow a line comment and CRLF", () => {
+    expectNoOffenses("<script>// previous\r\n  --> `\r\nconst value = <%= @name.to_json %>;\n</script>")
+  })
+
+  test("a closing comment can follow a multiline block comment", () => {
+    expectNoOffenses("<script>const i = 1; /*\n*/ --> `\nconst value = <%= @name.to_json %>;\n</script>")
+  })
+
+  test("a postfix decrement before greater-than stays code across silent ERB", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script>if (i<%# gap %>-->0) { const x = "<%= @name.to_json %>"; }</script>')
   })
 
   test.each(["names.each do |name|", "for name in names", "while ready", "until done"])("output on later iterations of %s", (loop) => {

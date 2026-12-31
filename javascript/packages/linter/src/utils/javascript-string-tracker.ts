@@ -13,6 +13,7 @@ export class JavaScriptStringTracker {
   private pending = ""
   private word = ""
   private previous = ""
+  private atLineStart = true
   private controlParens: boolean[] = []
   private inCharacterClass = false
   private braceDepths: number[] = []
@@ -34,7 +35,10 @@ export class JavaScriptStringTracker {
   pushValue(): void {
     // A rendered value interrupts a delimiter. A silent ERB tag does not.
     if (this.pending) this.push(" ")
-    if (this.state === "code") this.closeLiteral()
+    if (this.state === "code") {
+      this.atLineStart = false
+      this.closeLiteral()
+    }
   }
 
   push(source: string): void {
@@ -64,6 +68,7 @@ export class JavaScriptStringTracker {
       switch (this.state) {
         case "code":
           if (/[\w$]/.test(character)) {
+            this.atLineStart = false
             // Only keep enough of an identifier to recognize keywords.
             if (this.word.length < 11) this.word += character
             break
@@ -72,7 +77,25 @@ export class JavaScriptStringTracker {
             this.previous = this.previous === "." ? "value" : this.word
             this.word = ""
           }
-          if (/\s/.test(character)) break
+          if (/\s/.test(character)) {
+            if (LINE_END.test(character)) this.atLineStart = true
+            break
+          }
+
+          // In classic scripts, --> is a comment only before the first token.
+          if (this.classicScript && this.atLineStart && character === "-" && next === "-") {
+            if (index + 2 === source.length) {
+              this.pending = "--"
+              return
+            }
+            if (source[index + 2] === ">") {
+              this.state = "line-comment"
+              index += 2
+              break
+            }
+          }
+
+          if (!(character === "/" && next === "*")) this.atLineStart = false
 
           if (this.classicScript && character === "<" && source.startsWith("<!--", index)) {
             this.state = "line-comment"
@@ -145,11 +168,15 @@ export class JavaScriptStringTracker {
           break
 
         case "line-comment":
-          if (LINE_END.test(character)) this.state = "code"
+          if (LINE_END.test(character)) {
+            this.atLineStart = true
+            this.state = "code"
+          }
 
           break
 
         case "block-comment":
+          if (LINE_END.test(character)) this.atLineStart = true
           if (character === "*" && next === "/") {
             this.state = "code"
             index++
