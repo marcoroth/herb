@@ -4,7 +4,7 @@ import selectorParser from "postcss-selector-parser"
 import { getTagLocalName, hasAttribute, getAttribute, getStaticAttributeName, getStaticAttributeValue, getStaticAttributeValueContent, getStaticBodyText, forEachAttribute, isLiteralNode, isHTMLTextNode } from "@herb-tools/core"
 
 import { Location } from "@herb-tools/core"
-import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { ElementStackVisitor, locationFromContentRange } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 
 import type { ParseResult, DocumentNode, HTMLElementNode, HTMLAttributeNode, ParserOptions, Position } from "@herb-tools/core"
@@ -166,21 +166,7 @@ class ScopedStyleNoUnusedSelectorVisitor extends ElementStackVisitor {
       return block.node.open_tag!.location
     }
 
-    const start = this.position(block.base, block.css, dead.offset)
-    const end = this.position(block.base, block.css, dead.offset + dead.length)
-
-    return Location.from(start.line, start.column, end.line, end.column)
-  }
-
-  private position(base: Position, css: string, offset: number): { line: number, column: number } {
-    const before = css.slice(0, offset)
-    const newlines = (before.match(/\n/g) || []).length
-
-    if (newlines === 0) {
-      return { line: base.line, column: base.column + offset }
-    }
-
-    return { line: base.line + newlines, column: offset - before.lastIndexOf("\n") - 1 }
+    return locationFromContentRange(block.base, block.css, dead.offset, dead.length)
   }
 
   private analyzeBlock(css: string): { dead: Dead[], wholeBlock: boolean } {

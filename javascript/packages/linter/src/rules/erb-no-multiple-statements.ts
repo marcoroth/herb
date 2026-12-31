@@ -282,8 +282,8 @@ class NoMultipleStatementsVisitor extends ElementStackVisitor<MultipleStatements
 
     if (startLine === undefined || endLine === undefined) return null
 
-    const before = startLine.slice(0, start.column)
-    const after = endLine.slice(end.column)
+    const before = Array.from(startLine).slice(0, start.column).join("")
+    const after = Array.from(endLine).slice(end.column).join("")
 
     if (!WHITESPACE_ONLY.test(before) || !WHITESPACE_ONLY.test(after)) return null
 

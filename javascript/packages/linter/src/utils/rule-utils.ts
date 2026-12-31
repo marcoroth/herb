@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
@@ -1191,13 +1191,29 @@ export const ARIA_ATTRIBUTES =  new Set([
 ])
 
 /**
+ * The length of `text` in characters, the way Herb locations count columns.
+ */
+export function characterCount(text: string): number {
+  return Array.from(text).length
+}
+
+/**
+ * Locates the first line of `source`.
+ */
+export function firstLineLocation(source: string): Location {
+  const [firstLine] = source.split("\n")
+
+  return Location.from(1, 0, 1, characterCount(firstLine))
+}
+
+/**
  * Helper function to create a location at the end of the source with a 1-character range
  */
 export function createEndOfFileLocation(source: string): Location {
   const lines = source.split('\n')
   const lastLineNumber = lines.length
   const lastLine = lines[lines.length - 1]
-  const lastColumnNumber = lastLine.length
+  const lastColumnNumber = characterCount(lastLine)
 
   const startColumn = lastColumnNumber > 0 ? lastColumnNumber - 1 : 0
 
@@ -1645,17 +1661,7 @@ export function isHeadTag(tagName: string): boolean {
  * the position relative to a node's start position.
  */
 export function locationFromContentOffset(startLine: number, startColumn: number, content: string, offset: number): Location {
-  let line = startLine
-  let column = startColumn
-
-  for (let index = 0; index < offset; index++) {
-    if (content[index] === "\n") {
-      line++
-      column = 0
-    } else {
-      column++
-    }
-  }
+  const { line, column } = positionAfter(new Position(startLine, startColumn), content.slice(0, offset))
 
   return Location.from(line, column, line, column + 1)
 }
@@ -1701,12 +1707,7 @@ export function locationFromContentRange(start: Position, content: string, offse
  * Locates a Prism location, which counts UTF-8 bytes, in `source`.
  */
 export function locationFromPrismLocation(source: string, location: PrismLocation): Location {
-  const offsets = SourceOffsets.for(source)
-  const start = offsets.stringIndexFromByteOffset(location.startOffset)
-  const end = offsets.stringIndexFromByteOffset(location.startOffset + location.length)
-  const { line, column } = offsets.positionFromStringIndex(start)
-
-  return locationFromContentRange(new Position(line, 0), source.slice(start - column), column, end - start)
+  return locationFromByteOffset(source, location.startOffset, location.length)
 }
 
 /**
