@@ -23,12 +23,6 @@ typedef struct HTML_ATTRIBUTE_STRUCT {
   bool experimental;
 } html_attribute_T;
 
-/**
- * Looks up an attribute as it applies to an element. Attributes specific to the
- * element take precedence over global attributes with the same name.
- *
- * @return The attribute, or NULL when HTML doesn't define it for the element
- */
 const html_attribute_T* html_attribute_find(hb_string_T tag_name, hb_string_T attribute_name);
 
 #endif
