@@ -1,0 +1,89 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-no-aria-unsupported-elements > fails for html with role 1`] = `
+"
+The \`role\` attribute is not supported on the \`<html>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:16
+
+  →   1 │ <html lang="en" role="application"></html>
+        │                 ~~~~
+"
+`;
+
+exports[`a11y-no-aria-unsupported-elements > fails for meta with aria-hidden 1`] = `
+"
+The \`aria-hidden\` attribute is not supported on the \`<meta>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:22
+
+  →   1 │ <meta charset="UTF-8" aria-hidden="false" />
+        │                       ~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-unsupported-elements > fails for multiple ARIA attributes on unsupported element 1`] = `
+"
+The \`aria-hidden\` attribute is not supported on the \`<meta>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:6
+
+  →   1 │ <meta aria-hidden="true" aria-label="test" />
+        │       ~~~~~~~~~~~
+
+The \`aria-label\` attribute is not supported on the \`<meta>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:25
+
+  →   1 │ <meta aria-hidden="true" aria-label="test" />
+        │                          ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-unsupported-elements > fails for script with aria-hidden 1`] = `
+"
+The \`aria-hidden\` attribute is not supported on the \`<script>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:8
+
+  →   1 │ <script aria-hidden="false"></script>
+        │         ~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-unsupported-elements > fails for style with aria-label 1`] = `
+"
+The \`aria-label\` attribute is not supported on the \`<style>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:7
+
+  →   1 │ <style aria-label="styles"></style>
+        │        ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-unsupported-elements > javascript_tag helper > fails for javascript_tag with aria-hidden 1`] = `
+"
+The \`aria-hidden\` attribute is not supported on the \`<script>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:20
+
+  →   1 │ <%= javascript_tag "aria-hidden": "true" do %>
+        │                     ~~~~~~~~~~~
+      2 │   alert("hello")
+      3 │ <% end %>
+"
+`;
+
+exports[`a11y-no-aria-unsupported-elements > javascript_tag helper > fails for javascript_tag with role 1`] = `
+"
+The \`role\` attribute is not supported on the \`<script>\` element. ARIA roles, states, and properties should not be used on elements that are not visible or not interactive. (a11y-no-aria-unsupported-elements)
+
+template.html.erb:1:19
+
+  →   1 │ <%= javascript_tag role: "application" do %>
+        │                    ~~~~
+      2 │   alert("hello")
+      3 │ <% end %>
+"
+`;

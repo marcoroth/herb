@@ -1,0 +1,80 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewStrictLocalsPartialOnlyRule > flags an empty strict locals declaration in a non-partial file 1`] = `
+"
+Only partials should declare strict locals. Use instance variables in a template, or \`content_for\` in a layout. (actionview-strict-locals-partial-only)
+
+show.html.erb:1:0
+
+  →   1 │ <%# locals: () %>
+        │ ~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <div><%= @user.name %></div>
+"
+`;
+
+exports[`ActionViewStrictLocalsPartialOnlyRule > flags strict locals in component files 1`] = `
+"
+Only partials should declare strict locals. Use instance variables in a template, or \`content_for\` in a layout. (actionview-strict-locals-partial-only)
+
+app/components/card_component.html.erb:1:0
+
+  →   1 │ <%# locals: (title:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <div class="card"><%= title %></div>
+"
+`;
+
+exports[`ActionViewStrictLocalsPartialOnlyRule > flags strict locals in layout files 1`] = `
+"
+Only partials should declare strict locals. Use instance variables in a template, or \`content_for\` in a layout. (actionview-strict-locals-partial-only)
+
+application.html.erb:1:0
+
+  →   1 │ <%# locals: (title:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <html>
+"
+`;
+
+exports[`ActionViewStrictLocalsPartialOnlyRule > flags strict locals in nested non-partial paths 1`] = `
+"
+Only partials should declare strict locals. Use instance variables in a template, or \`content_for\` in a layout. (actionview-strict-locals-partial-only)
+
+app/views/users/show.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <div><%= user.name %></div>
+"
+`;
+
+exports[`ActionViewStrictLocalsPartialOnlyRule > flags strict locals in non-partial files 1`] = `
+"
+Only partials should declare strict locals. Use instance variables in a template, or \`content_for\` in a layout. (actionview-strict-locals-partial-only)
+
+show.html.erb:1:0
+
+  →   1 │ <%# locals: (user:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <div><%= user.name %></div>
+"
+`;
+
+exports[`ActionViewStrictLocalsPartialOnlyRule > flags strict locals not on the first line in non-partial files 1`] = `
+"
+Only partials should declare strict locals. Use instance variables in a template, or \`content_for\` in a layout. (actionview-strict-locals-partial-only)
+
+show.html.erb:2:2
+
+      1 │ <div class="wrapper">
+  →   2 │   <%# locals: (user:) %>
+        │   ~~~~~~~~~~~~~~~~~~~~~~
+      3 │   <%= user.name %>
+      4 │ </div>
+"
+`;

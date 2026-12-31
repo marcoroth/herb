@@ -1,0 +1,107 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb:linter ignore directive > directive must be exact match 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:1
+
+      1 │ <%# herb:linter  ignore %>
+  →   2 │ <DIV>content</DIV>
+        │  ~~~
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:14
+
+      1 │ <%# herb:linter  ignore %>
+  →   2 │ <DIV>content</DIV>
+        │               ~~~
+"
+`;
+
+exports[`herb:linter ignore directive > should not match herb:disable all 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:1
+
+      1 │ <%# herb:disable all %>
+  →   2 │ <DIV>
+        │  ~~~
+      3 │   <SPAN>content</SPAN>
+      4 │ </DIV>
+
+Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:3
+
+      1 │ <%# herb:disable all %>
+      2 │ <DIV>
+  →   3 │   <SPAN>content</SPAN>
+        │    ~~~~
+      4 │ </DIV>
+
+Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:17
+
+      1 │ <%# herb:disable all %>
+      2 │ <DIV>
+  →   3 │   <SPAN>content</SPAN>
+        │                  ~~~~
+      4 │ </DIV>
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:4:2
+
+      2 │ <DIV>
+      3 │   <SPAN>content</SPAN>
+  →   4 │ </DIV>
+        │   ~~~
+"
+`;
+
+exports[`herb:linter ignore directive > should not match herb:linter ignore with extra text 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:1
+
+      1 │ <%# herb:linter ignore some-rule %>
+  →   2 │ <DIV>
+        │  ~~~
+      3 │   <SPAN>content</SPAN>
+      4 │ </DIV>
+
+Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:3
+
+      1 │ <%# herb:linter ignore some-rule %>
+      2 │ <DIV>
+  →   3 │   <SPAN>content</SPAN>
+        │    ~~~~
+      4 │ </DIV>
+
+Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:17
+
+      1 │ <%# herb:linter ignore some-rule %>
+      2 │ <DIV>
+  →   3 │   <SPAN>content</SPAN>
+        │                  ~~~~
+      4 │ </DIV>
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:4:2
+
+      2 │ <DIV>
+      3 │   <SPAN>content</SPAN>
+  →   4 │ </DIV>
+        │   ~~~
+"
+`;

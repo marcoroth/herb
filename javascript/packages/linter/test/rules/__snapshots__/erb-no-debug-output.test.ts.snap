@@ -1,0 +1,259 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for binding.irb 1`] = `
+"
+Avoid using \`binding.irb\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% binding.irb %>
+        │    ~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for binding.irb used as a condition 1`] = `
+"
+Avoid using \`binding.irb\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:6
+
+  →   1 │ <% if binding.irb %>
+        │       ~~~~~~~~~~~
+      2 │   1
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for binding.pry 1`] = `
+"
+Avoid using \`binding.pry\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% binding.pry %>
+        │    ~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for binding.pry used as a condition 1`] = `
+"
+Avoid using \`binding.pry\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:6
+
+  →   1 │ <% if binding.pry %>
+        │       ~~~~~~~~~~~
+      2 │   1
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for byebug 1`] = `
+"
+Avoid using \`byebug\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% byebug %>
+        │    ~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for debug in output tag 1`] = `
+"
+Avoid using \`debug @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= debug @user %>
+        │     ~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for debug in silent tag 1`] = `
+"
+Avoid using \`debug @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% debug @user %>
+        │    ~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for debug output inside conditionals 1`] = `
+"
+Avoid using \`puts @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:2:5
+
+      1 │ <% if debug? %>
+  →   2 │   <% puts @user %>
+        │      ~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for multiple debug calls 1`] = `
+"
+Avoid using \`puts "hello"\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% puts "hello" %>
+        │    ~~~~~~~~~~~~
+      2 │ <% p @user %>
+
+Avoid using \`p @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:2:3
+
+      1 │ <% puts "hello" %>
+  →   2 │ <% p @user %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for p in output tag 1`] = `
+"
+Avoid using \`p @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= p @user %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for p in silent tag 1`] = `
+"
+Avoid using \`p @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% p @user %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for p with interpolated string 1`] = `
+"
+Avoid using \`p "User: #{@user.name}"\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% p "User: #{@user.name}" %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for pp in output tag 1`] = `
+"
+Avoid using \`pp @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= pp @user %>
+        │     ~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for pp in silent tag 1`] = `
+"
+Avoid using \`pp @user\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% pp @user %>
+        │    ~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for print in output tag 1`] = `
+"
+Avoid using \`print "debug"\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= print "debug" %>
+        │     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for print in silent tag 1`] = `
+"
+Avoid using \`print "debug"\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% print "debug" %>
+        │    ~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for puts in output tag 1`] = `
+"
+Avoid using \`puts "hello"\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= puts "hello" %>
+        │     ~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for puts in silent tag 1`] = `
+"
+Avoid using \`puts "hello"\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% puts "hello" %>
+        │    ~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for puts with multiple arguments 1`] = `
+"
+Avoid using \`puts "name:", @user.name\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% puts "name:", @user.name %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for puts with no arguments 1`] = `
+"
+Avoid using \`puts\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% puts %>
+        │    ~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > fails for warn in silent tag 1`] = `
+"
+Avoid using \`warn "something went wrong"\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:1:3
+
+  →   1 │ <% warn "something went wrong" %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoDebugOutputRule > invalid cases > reports the correct message and location when preceded by a multi-byte character 1`] = `
+"
+Avoid using \`binding.pry\` in ERB templates. Remove the debug output or use \`<%= ... %>\` to display content. (erb-no-debug-output)
+
+template.html.erb:2:3
+
+      1 │ <%# é %>
+  →   2 │ <% binding.pry %>
+        │    ~~~~~~~~~~~
+"
+`;

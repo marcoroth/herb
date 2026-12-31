@@ -1,0 +1,49 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbSlotsValidModeRule > flags a misspelled mode 1`] = `
+"
+\`herb:slots clien\` does not name a single mode, and the engine silently resolves it to \`server\`. Write \`<%# herb:slots client %>\` or \`<%# herb:slots server %>\`. (herb-slots-valid-mode)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:slots clien %>
+        │                ~~~~~
+      2 │ <div><%= @name %></div>
+"
+`;
+
+exports[`HerbSlotsValidModeRule > flags a transposed mode 1`] = `
+"
+\`herb:slots cilent\` does not name a single mode, and the engine silently resolves it to \`server\`. Write \`<%# herb:slots client %>\` or \`<%# herb:slots server %>\`. (herb-slots-valid-mode)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:slots cilent %>
+        │                ~~~~~~
+      2 │ <div><%= @name %></div>
+"
+`;
+
+exports[`HerbSlotsValidModeRule > flags an unknown token beside a mode 1`] = `
+"
+\`herb:slots clien client\` does not name a single mode, and the engine silently resolves it to \`client\`. Write \`<%# herb:slots client %>\` or \`<%# herb:slots server %>\`. (herb-slots-valid-mode)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:slots clien client %>
+        │                ~~~~~~~~~~~~
+      2 │ <div><%= @name %></div>
+"
+`;
+
+exports[`HerbSlotsValidModeRule > flags two modes and names the one that wins 1`] = `
+"
+\`herb:slots client server\` does not name a single mode, and the engine silently resolves it to \`client\`. Write \`<%# herb:slots client %>\` or \`<%# herb:slots server %>\`. (herb-slots-valid-mode)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:slots client server %>
+        │                ~~~~~~~~~~~~~
+      2 │ <div><%= @name %></div>
+"
+`;

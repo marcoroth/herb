@@ -1,0 +1,172 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBClosingTagIndentRule > Ruby comments > checks a tag when only another tag carries a comment 1`] = `
+"
+Put the tag on one line as \`<%= ... %>\`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block. (erb-closing-tag-indent)
+
+template.html.erb:5:0
+
+      3 │ <%=
+      4 │   subtitle
+  →   5 │ %>
+        │ ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > incorrect indentation > handles a closing tag that is one space off 1`] = `
+"
+Indent \`%>\` to line up with the opening \`<%=\`. Expected 1 space but found 3. (erb-closing-tag-indent)
+
+template.html.erb:6:3
+
+      4 │      arg1
+      5 │    )
+  →   6 │    %>
+        │    ~~
+      7 │ </div>
+"
+`;
+
+exports[`ERBClosingTagIndentRule > incorrect indentation > handles closing tag indented less than opening tag 1`] = `
+"
+Indent \`%>\` to line up with the opening \`<%=\`. Expected 2 spaces but found 0. (erb-closing-tag-indent)
+
+template.html.erb:6:0
+
+      4 │       arg1
+      5 │     )
+  →   6 │ %>
+        │ ~~
+      7 │ </div>
+"
+`;
+
+exports[`ERBClosingTagIndentRule > incorrect indentation > handles closing tag indented more than opening tag 1`] = `
+"
+Indent \`%>\` to line up with the opening \`<%=\`. Expected 0 spaces but found 2. (erb-closing-tag-indent)
+
+template.html.erb:5:2
+
+      3 │     arg1
+      4 │   )
+  →   5 │   %>
+        │   ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > missing newline before closing tag > handles closing tag not followed by matching newline 1`] = `
+"
+Move \`%>\` onto its own line, lined up with the opening \`<%=\`. The opening tag stands on its own line, so a closing tag at the end of the code hides where the tag ends. (erb-closing-tag-indent)
+
+template.html.erb:5:4
+
+      3 │     arg1,
+      4 │     arg2
+  →   5 │   ) %>
+        │     ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > missing newline before closing tag > handles horizontal whitespace before the opening newline 1`] = `
+"
+Move \`%>\` onto its own line, lined up with the opening \`<%=\`. The opening tag stands on its own line, so a closing tag at the end of the code hides where the tag ends. (erb-closing-tag-indent)
+
+template.html.erb:5:4
+
+      3 │     arg1,
+      4 │     arg2
+  →   5 │   ) %>
+        │     ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > reports a misindented closing tag after a heredoc 1`] = `
+"
+Indent \`%>\` to line up with the opening \`<%=\`. Expected 0 spaces but found 2. (erb-closing-tag-indent)
+
+template.html.erb:4:2
+
+      2 │   hello
+      3 │ TEXT
+  →   4 │   %>
+        │   ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > single line of code split across lines > handles a control-flow tag 1`] = `
+"
+Put the tag on one line as \`<% ... %>\`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block. (erb-closing-tag-indent)
+
+template.html.erb:3:0
+
+      1 │ <%
+      2 │   if admin?
+  →   3 │ %>
+        │ ~~
+      4 │   <h1>Content</h1>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBClosingTagIndentRule > single line of code split across lines > handles a leading and a trailing newline 1`] = `
+"
+Put the tag on one line as \`<%= ... %>\`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block. (erb-closing-tag-indent)
+
+template.html.erb:3:0
+
+      1 │ <%=
+      2 │   title
+  →   3 │ %>
+        │ ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > single line of code split across lines > handles a leading newline only 1`] = `
+"
+Put the tag on one line as \`<%= ... %>\`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block. (erb-closing-tag-indent)
+
+template.html.erb:2:8
+
+      1 │ <%=
+  →   2 │   title %>
+        │         ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > single line of code split across lines > handles a trailing newline only 1`] = `
+"
+Put the tag on one line as \`<%= ... %>\`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block. (erb-closing-tag-indent)
+
+template.html.erb:2:0
+
+      1 │ <%= title
+  →   2 │ %>
+        │ ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > single line of code split across lines > handles horizontal whitespace before the opening newline 1`] = `
+"
+Put the tag on one line as \`<%= ... %>\`. It holds a single line of Ruby, so the newlines inside it make it read as a multi-line block. (erb-closing-tag-indent)
+
+template.html.erb:3:0
+
+      1 │ <%= 	
+      2 │   title
+  →   3 │ %>
+        │ ~~
+"
+`;
+
+exports[`ERBClosingTagIndentRule > superfluous newline before closing tag > handles closing tag followed by additional newline 1`] = `
+"
+Move \`%>\` up to the end of the last line of code. The opening \`<%=\` shares its line with code, so a closing tag alone on a line adds a line that carries nothing. (erb-closing-tag-indent)
+
+template.html.erb:5:0
+
+      3 │   arg2
+      4 │ )
+  →   5 │ %>
+        │ ~~
+"
+`;

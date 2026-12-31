@@ -1,0 +1,78 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbIntoRequiresCollectionRule > a bare herb:key directive does not make the loop keyed 1`] = `
+"
+\`data-herb-into="messages"\` names a slot that is not a keyed collection. A send inserts an item, so name the element around a keyed loop. (herb-into-requires-collection)
+
+template.html.erb:7:6
+
+      5 │   <% end %>
+      6 │ </ul>
+  →   7 │ <form data-herb-into="messages"><input name="body"></form>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbIntoRequiresCollectionRule > a loop with two root elements is not keyed 1`] = `
+"
+\`data-herb-into="messages"\` names a slot that is not a keyed collection. A send inserts an item, so name the element around a keyed loop. (herb-into-requires-collection)
+
+template.html.erb:7:6
+
+      5 │   <% end %>
+      6 │ </ul>
+  →   7 │ <form data-herb-into="messages"><input name="body"></form>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbIntoRequiresCollectionRule > flags a dynamic target 1`] = `
+"
+\`data-herb-into\` must be a static, non-empty value. Write the collection's name out, since a send target is an address client code resolves. (herb-into-requires-collection)
+
+template.html.erb:7:39
+
+      5 │   <% end %>
+      6 │ </ul>
+  →   7 │ <form action="/messages" method="post" data-herb-into="<%= target %>"></form>
+        │                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbIntoRequiresCollectionRule > flags a target naming a slot that is not a collection 1`] = `
+"
+\`data-herb-into="summary"\` names a slot that is not a keyed collection. A send inserts an item, so name the element around a keyed loop. (herb-into-requires-collection)
+
+template.html.erb:2:39
+
+      1 │ <p data-herb-name="summary"><%= @summary %></p>
+  →   2 │ <form action="/messages" method="post" data-herb-into="summary"></form>
+        │                                        ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbIntoRequiresCollectionRule > flags a target naming an unkeyed loop 1`] = `
+"
+\`data-herb-into="messages"\` names a slot that is not a keyed collection. A send inserts an item, so name the element around a keyed loop. (herb-into-requires-collection)
+
+template.html.erb:6:39
+
+      4 │   <% end %>
+      5 │ </ul>
+  →   6 │ <form action="/messages" method="post" data-herb-into="messages"></form>
+        │                                        ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbIntoRequiresCollectionRule > flags a target nothing names, listing the collections 1`] = `
+"
+\`data-herb-into="posts"\` names nothing in this template. Name a keyed collection with \`data-herb-name\` on the element around the loop. Collections in this template: \`messages\`. (herb-into-requires-collection)
+
+template.html.erb:7:39
+
+      5 │   <% end %>
+      6 │ </ul>
+  →   7 │ <form action="/messages" method="post" data-herb-into="posts"></form>
+        │                                        ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

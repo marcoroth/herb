@@ -1,0 +1,79 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbDisableCommentUnnecessaryRule > handles multiple disable comments correctly 1`] = `
+"
+No offenses from \`html-tag-name-lowercase\` on this line. Remove the \`herb:disable\` comment. (herb-disable-comment-unnecessary)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <DIV>test</DIV> <%# herb:disable html-tag-name-lowercase %>
+"
+`;
+
+exports[`HerbDisableCommentUnnecessaryRule > ignores invalid rule names when reporting unnecessary ones 1`] = `
+"
+No offenses from \`html-tag-name-lowercase\` on this line. Remove the \`herb:disable\` comment. (herb-disable-comment-unnecessary)
+
+template.html.erb:1:11
+
+  →   1 │ <div></div><%# herb:disable invalid-rule-name, html-tag-name-lowercase %>
+        │            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentUnnecessaryRule > warns about specific unused rule when one of multiple rules is used 1`] = `
+"
+No offenses from \`html-tag-name-lowercase\` on this line. Remove it from the \`herb:disable\` comment. (herb-disable-comment-unnecessary)
+
+template.html.erb:1:46
+
+  →   1 │ <div id='test'>content</div> <%# herb:disable html-tag-name-lowercase, html-attribute-double-quotes %>
+        │                                               ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentUnnecessaryRule > warns about specific unused rule with uppercase tag example 1`] = `
+"
+No offenses from \`erb-comment-syntax\` on this line. Remove it from the \`herb:disable\` comment. (herb-disable-comment-unnecessary)
+
+template.html.erb:1:53
+
+  →   1 │ <DIV></DIV><%# herb:disable html-tag-name-lowercase, erb-comment-syntax %>
+        │                                                      ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentUnnecessaryRule > warns when 'all' doesn't disable anything 1`] = `
+"
+No offenses to disable on this line. Remove the \`herb:disable all\` comment. (herb-disable-comment-unnecessary)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable all %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentUnnecessaryRule > warns when disable comment doesn't disable anything 1`] = `
+"
+No offenses from \`html-tag-name-lowercase\` on this line. Remove the \`herb:disable\` comment. (herb-disable-comment-unnecessary)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable html-tag-name-lowercase %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentUnnecessaryRule > warns when disable comment for multiple rules doesn't disable anything 1`] = `
+"
+No offenses from rules \`html-tag-name-lowercase\`, \`html-attribute-double-quotes\` on this line. Remove them from the \`herb:disable\` comment. (herb-disable-comment-unnecessary)
+
+template.html.erb:1:29
+
+  →   1 │ <div id="test">content</div> <%# herb:disable html-tag-name-lowercase, html-attribute-double-quotes %>
+        │                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

@@ -1,0 +1,92 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoSilentTagInAttributeNameRule > invalid attribute with comment ERB tag 1`] = `
+"
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%#\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:1:10
+
+  →   1 │ <div data-<%# comment %>-target="value"></div>
+        │           ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSilentTagInAttributeNameRule > invalid attribute with silent ERB tag 1`] = `
+"
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:1:10
+
+  →   1 │ <div data-<% key %>-target="value"></div>
+        │           ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSilentTagInAttributeNameRule > invalid attribute with trimming silent ERB tag 1`] = `
+"
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%-\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:1:10
+
+  →   1 │ <div data-<%- key -%>-id="thing"></div>
+        │           ~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSilentTagInAttributeNameRule > mixed valid and invalid ERB tags in different attributes 1`] = `
+"
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:3:9
+
+      1 │ <div
+      2 │   data-<%= valid_key %>-target="value"
+  →   3 │   prefix-<% invalid_key %>-id="test"
+        │          ~~~~~~~~~~~~~~~~~
+      4 │   class="<%= valid_class %>"
+      5 │ ></div>
+"
+`;
+
+exports[`ERBNoSilentTagInAttributeNameRule > multiple invalid attributes in same element 1`] = `
+"
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:1:10
+
+  →   1 │ <div data-<% key %>-target="value" id-<% another %>-suffix="test"></div>
+        │           ~~~~~~~~~
+
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:1:38
+
+  →   1 │ <div data-<% key %>-target="value" id-<% another %>-suffix="test"></div>
+        │                                       ~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSilentTagInAttributeNameRule > nested HTML elements with various ERB patterns 1`] = `
+"
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:3:15
+
+      1 │ <form>
+      2 │   <input data-<%= user.id %>-field="text">
+  →   3 │   <button data-<% collection %>-list="options"></button>
+        │                ~~~~~~~~~~~~~~~~
+      4 │   <select prefix-<%# comment %>-suffix="value"></select>
+      5 │ </form>
+
+Remove silent ERB tag from HTML attribute name. Silent ERB tags (\`<%#\`) do not output content and should not be used in attribute names. (erb-no-silent-tag-in-attribute-name)
+
+template.html.erb:4:17
+
+      2 │   <input data-<%= user.id %>-field="text">
+      3 │   <button data-<% collection %>-list="options"></button>
+  →   4 │   <select prefix-<%# comment %>-suffix="value"></select>
+        │                  ~~~~~~~~~~~~~~
+      5 │ </form>
+"
+`;

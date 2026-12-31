@@ -5,15 +5,12 @@ import { describe, test } from "vitest"
 import { ERBNoOutputInAttributePositionRule } from "../../src/rules/erb-no-output-in-attribute-position.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoOutputInAttributePositionRule)
-
-const MESSAGE = "Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead."
-const CONDITIONAL_MESSAGE = "Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead."
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoOutputInAttributePositionRule)
 
 describe("ERBNoOutputInAttributePositionRule", () => {
   describe("not allowed", () => {
     test("ERB output tag in attribute position", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%= data_attributes %>></div>
@@ -21,7 +18,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("ERB raw output tag in attribute position", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%== raw_attributes %>></div>
@@ -29,8 +26,8 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("multiple ERB output tags in attribute position", () => {
-      expectError(MESSAGE)
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%= first_attrs %> <%= second_attrs %>></div>
@@ -38,7 +35,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.div in attribute position is not allowed", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%= tag.div %>>Content</div>
@@ -46,7 +43,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.attributes with trailing non-tag.attributes expression is not allowed", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%= tag.attributes(id: "main") && "extra" %>></div>
@@ -54,7 +51,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.attributes inside string interpolation is not allowed", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%= "#{output} #{tag.attributes(id: "main")}" %>></div>
@@ -62,7 +59,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("other tag helper in attribute position is not allowed", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%= tag.attributes_for(:div) %>></div>
@@ -70,7 +67,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("attributes called on another tag object is not allowed", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.")
 
       assertOffenses(dedent`
         <div <%= user.tag.attributes(id: "main") %>></div>
@@ -78,7 +75,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.attributes with inline if is not allowed", () => {
-      expectError(CONDITIONAL_MESSAGE)
+      expectOffense("Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.")
 
       assertOffenses(dedent`
         <div <%= tag.attributes(id: "main") if condition %>></div>
@@ -86,7 +83,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.attributes with inline unless is not allowed", () => {
-      expectError(CONDITIONAL_MESSAGE)
+      expectOffense("Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.")
 
       assertOffenses(dedent`
         <div <%= tag.attributes(id: "main") unless disabled %>></div>
@@ -94,7 +91,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.attributes with ternary is not allowed", () => {
-      expectError(CONDITIONAL_MESSAGE)
+      expectOffense("Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.")
 
       assertOffenses(dedent`
         <div <%= condition ? tag.attributes(id: "a") : tag.attributes(id: "b") %>></div>
@@ -102,7 +99,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.attributes with && operator is not allowed", () => {
-      expectError(CONDITIONAL_MESSAGE)
+      expectOffense("Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.")
 
       assertOffenses(dedent`
         <div <%= condition && tag.attributes(id: "main") %>></div>
@@ -110,7 +107,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("tag.attributes with || operator is not allowed", () => {
-      expectError(CONDITIONAL_MESSAGE)
+      expectOffense("Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.")
 
       assertOffenses(dedent`
         <div <%= tag.attributes(id: "a") || tag.attributes(id: "b") %>></div>
@@ -120,7 +117,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
 
   describe("allowed", () => {
     test("static attributes", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <div class="container" id="main"></div>
         <img src="/logo.png" alt="Logo">
         <input type="text" name="field">
@@ -128,7 +125,7 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("ERB output in attribute values", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <div class="<%= css_class %>"></div>
         <input value="<%= user.name %>">
         <a href="<%= path %>">Link</a>
@@ -136,26 +133,26 @@ describe("ERBNoOutputInAttributePositionRule", () => {
     })
 
     test("ERB control flow in attribute position", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <div <% if active? %>class="active"<% end %>></div>
         <input <% unless disabled %>enabled<% end %>>
       `)
     })
 
     test("tag.attributes in attribute position", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <input <%= tag.attributes(type: :text, aria: { label: "Search" }) %>>
       `)
     })
 
     test("tag.attributes called on self", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <input <%= self.tag.attributes(id: "main") %>>
       `)
     })
 
     test("tag.attributes mixed with HTML attributes", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <button class="primary" <%= tag.attributes(id: "cta", aria: { expanded: false }) %>>Click</button>
       `)
     })

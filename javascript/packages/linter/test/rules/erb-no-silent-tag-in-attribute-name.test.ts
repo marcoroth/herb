@@ -5,7 +5,7 @@ import { describe, test } from "vitest"
 import { ERBNoSilentTagInAttributeNameRule } from "../../src/rules/erb-no-silent-tag-in-attribute-name.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoSilentTagInAttributeNameRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoSilentTagInAttributeNameRule)
 
 describe("ERBNoSilentTagInAttributeNameRule", () => {
   test("valid attributes with output ERB tags", () => {
@@ -15,7 +15,7 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       <input data-<%= user.id %>-field="text">
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
   test("valid static attribute names", () => {
@@ -25,7 +25,7 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       <input type="text" data-target="value">
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
   test("valid conditional attributes with ERB control flow", () => {
@@ -35,7 +35,7 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       <input <% unless disabled %>enabled="true"<% end %>>
     `
 
-    expectNoOffenses(html)
+    assertNoOffenses(html)
   })
 
   test("invalid attribute with silent ERB tag", () => {
@@ -43,7 +43,7 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       <div data-<% key %>-target="value"></div>
     `
 
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
     assertOffenses(html)
   })
 
@@ -52,7 +52,7 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       <div data-<%- key -%>-id="thing"></div>
     `
 
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%-`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%-`) do not output content and should not be used in attribute names.")
     assertOffenses(html)
   })
 
@@ -61,7 +61,7 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       <div data-<%# comment %>-target="value"></div>
     `
 
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%#`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%#`) do not output content and should not be used in attribute names.")
     assertOffenses(html)
   })
 
@@ -70,8 +70,8 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       <div data-<% key %>-target="value" id-<% another %>-suffix="test"></div>
     `
 
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
     assertOffenses(html)
   })
 
@@ -84,7 +84,7 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       ></div>
     `
 
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
     assertOffenses(html)
   })
 
@@ -97,8 +97,8 @@ describe("ERBNoSilentTagInAttributeNameRule", () => {
       </form>
     `
 
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
-    expectError("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%#`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%`) do not output content and should not be used in attribute names.")
+    expectOffense("Remove silent ERB tag from HTML attribute name. Silent ERB tags (`<%#`) do not output content and should not be used in attribute names.")
     assertOffenses(html)
   })
 })

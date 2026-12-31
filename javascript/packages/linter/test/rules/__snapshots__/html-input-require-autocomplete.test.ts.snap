@@ -1,0 +1,12 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HTMLInputRequireAutocompleteRule > when input type requires autocomplete attribute and it is not present 1`] = `
+"
+Add an \`autocomplete\` attribute to improve form accessibility. Use a specific value (e.g., \`autocomplete="email"\`), \`autocomplete="on"\` for defaults, or \`autocomplete="off"\` to disable. (html-input-require-autocomplete)
+
+template.html.erb:1:1
+
+  →   1 │ <input type="email">
+        │  ~~~~~
+"
+`;

@@ -1,0 +1,102 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-aria-attribute-must-be-valid > ActionView tag helpers > fails for content_tag with an invalid ARIA attribute 1`] = `
+"
+The attribute \`aria-labl\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:41
+
+  →   1 │ <%= content_tag :div, "content", aria: { labl: "Close" } %>
+        │                                          ~~~~
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > ActionView tag helpers > fails for tag.div with an invalid ARIA attribute 1`] = `
+"
+The attribute \`aria-labl\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:20
+
+  →   1 │ <%= tag.div aria: { labl: "Close" } %>
+        │                     ~~~~
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > ActionView tag helpers > still fails with a dynamic value, since the attribute name is what's invalid 1`] = `
+"
+The attribute \`aria-labl\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:20
+
+  →   1 │ <%= tag.div aria: { labl: label_text } %>
+        │                     ~~~~
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > ActionView tag helpers > still fails with a nil value, since the attribute name is what's invalid 1`] = `
+"
+The attribute \`aria-labl\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:20
+
+  →   1 │ <%= tag.div aria: { labl: nil } %>
+        │                     ~~~~
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > fails for aria- 1`] = `
+"
+The attribute \`aria-\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" aria-="Search" />
+        │                    ~~~~~
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > fails for aria-described-by 1`] = `
+"
+The attribute \`aria-described-by\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:23
+
+  →   1 │ <input type="password" aria-described-by="pwd-help">
+        │                        ~~~~~~~~~~~~~~~~~
+      2 │ <div id="pwd-help">Password must be at least 8 characters</div>
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > fails for aria-labelled-by 1`] = `
+"
+The attribute \`aria-labelled-by\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:56
+
+  →   1 │ <span role="checkbox" aria-checked="false" tabindex="0" aria-labelled-by="tac"></span>
+        │                                                         ~~~~~~~~~~~~~~~~
+      2 │ <span id="tac">I agree to the Terms and Conditions.</span>
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > fails for mistyped aria name 1`] = `
+"
+The attribute \`aria-lable\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" aria-lable="Search" />
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-attribute-must-be-valid > fails when a div has an invalid aria attribute 1`] = `
+"
+The attribute \`aria-bogus\` is not a valid ARIA attribute. ARIA attributes must match the WAI-ARIA specification. (html-aria-attribute-must-be-valid)
+
+template.html.erb:1:5
+
+  →   1 │ <div aria-bogus="foo"></div>
+        │      ~~~~~~~~~~
+"
+`;

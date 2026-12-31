@@ -1,0 +1,151 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-cookies-in-partials > flags a lookup and names the local 1`] = `
+"
+Avoid reading \`cookies[:consent]\` in partials. Pass \`consent\` in as a local instead, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:1:4
+
+  →   1 │ <%= cookies[:consent] %>
+        │     ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-cookies-in-partials > flags a strict locals default 1`] = `
+"
+Avoid defaulting \`consent\` to \`cookies[:consent]\` in partials. Make \`consent\` a required local and pass it from the caller, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:1:22
+
+  →   1 │ <%# locals: (consent: cookies[:consent]) %>
+        │                       ~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <%= consent %>
+"
+`;
+
+exports[`actionview-no-cookies-in-partials > flags any other method called on cookies 1`] = `
+"
+Avoid using \`cookies\` in partials. Pass the values the partial needs in as locals, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`cookies\` in the controller. If \`cookies\` is a local that the caller passes in, declare it as a strict local. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:1:4
+
+  →   1 │ <%= cookies.count %>
+        │     ~~~~~~~
+      2 │ <%= cookies.permanent.size %>
+      3 │ <%= cookies.baking_time %>
+
+Avoid using \`cookies\` in partials. Pass the values the partial needs in as locals, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`cookies\` in the controller. If \`cookies\` is a local that the caller passes in, declare it as a strict local. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:2:4
+
+      1 │ <%= cookies.count %>
+  →   2 │ <%= cookies.permanent.size %>
+        │     ~~~~~~~
+      3 │ <%= cookies.baking_time %>
+
+Avoid using \`cookies\` in partials. Pass the values the partial needs in as locals, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`cookies\` in the controller. If \`cookies\` is a local that the caller passes in, declare it as a strict local. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:3:4
+
+      1 │ <%= cookies.count %>
+      2 │ <%= cookies.permanent.size %>
+  →   3 │ <%= cookies.baking_time %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`actionview-no-cookies-in-partials > flags assignments 1`] = `
+"
+Avoid changing \`cookies[:shown]\` in partials. Change it in the controller instead, since rendering a partial should not change \`cookies\` for the requests that follow. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:1:3
+
+  →   1 │ <% cookies[:shown] = true %>
+        │    ~~~~~~~~~~~~~~~
+      2 │ <% cookies[:shown] ||= true %>
+      3 │ <% cookies.permanent[:shown] = true %>
+
+Avoid changing \`cookies[:shown]\` in partials. Change it in the controller instead, since rendering a partial should not change \`cookies\` for the requests that follow. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:2:3
+
+      1 │ <% cookies[:shown] = true %>
+  →   2 │ <% cookies[:shown] ||= true %>
+        │    ~~~~~~~~~~~~~~~
+      3 │ <% cookies.permanent[:shown] = true %>
+      4 │ <% cookies.signed[:shown] ||= true %>
+
+Avoid changing \`cookies.permanent[:shown]\` in partials. Change it in the controller instead, since rendering a partial should not change \`cookies\` for the requests that follow. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:3:3
+
+      1 │ <% cookies[:shown] = true %>
+      2 │ <% cookies[:shown] ||= true %>
+  →   3 │ <% cookies.permanent[:shown] = true %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% cookies.signed[:shown] ||= true %>
+
+Avoid changing \`cookies.signed[:shown]\` in partials. Change it in the controller instead, since rendering a partial should not change \`cookies\` for the requests that follow. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:4:3
+
+      2 │ <% cookies[:shown] ||= true %>
+      3 │ <% cookies.permanent[:shown] = true %>
+  →   4 │ <% cookies.signed[:shown] ||= true %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-cookies-in-partials > flags deleting a cookie 1`] = `
+"
+Avoid using \`cookies\` in partials. Pass the values the partial needs in as locals, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`cookies\` in the controller. If \`cookies\` is a local that the caller passes in, declare it as a strict local. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:1:3
+
+  →   1 │ <% cookies.delete(:shown) %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`actionview-no-cookies-in-partials > flags signed and encrypted lookups 1`] = `
+"
+Avoid reading \`cookies.signed[:user_id]\` in partials. Pass \`user_id\` in as a local instead, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-cookies-in-partials)
+
+_user.html.erb:1:4
+
+  →   1 │ <%= cookies.signed[:user_id] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= cookies.encrypted[:token] %>
+
+Avoid reading \`cookies.encrypted[:token]\` in partials. Pass \`token\` in as a local instead, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-cookies-in-partials)
+
+_user.html.erb:2:4
+
+      1 │ <%= cookies.signed[:user_id] %>
+  →   2 │ <%= cookies.encrypted[:token] %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-cookies-in-partials > flags the shorthand hash syntax 1`] = `
+"
+Avoid using \`cookies\` in partials. Pass the values the partial needs in as locals, since \`cookies\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`cookies\` in the controller. If \`cookies\` is a local that the caller passes in, declare it as a strict local. (actionview-no-cookies-in-partials)
+
+_menu.html.erb:1:20
+
+  →   1 │ <%= render("items", cookies:) %>
+        │                     ~~~~~~~
+"
+`;
+
+exports[`actionview-no-cookies-in-partials > reports a chained accessor once 1`] = `
+"
+Avoid changing \`cookies.permanent.signed[:shown]\` in partials. Change it in the controller instead, since rendering a partial should not change \`cookies\` for the requests that follow. (actionview-no-cookies-in-partials)
+
+_consent.html.erb:1:3
+
+  →   1 │ <% cookies.permanent.signed[:shown] = true %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

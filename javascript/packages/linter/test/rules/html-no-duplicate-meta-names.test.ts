@@ -5,11 +5,11 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 import { HTMLNoDuplicateMetaNamesRule } from "../../src/rules/html-no-duplicate-meta-names.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoDuplicateMetaNamesRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLNoDuplicateMetaNamesRule)
 
 describe("html-no-duplicate-meta-names", () => {
   test("passes when meta names are unique", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <meta name="description" content="Welcome to our site">
@@ -24,7 +24,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("passes when http-equiv values are unique", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
@@ -39,7 +39,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("passes when mixing name and http-equiv attributes", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <meta name="description" content="Welcome to our site">
@@ -54,7 +54,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("fails when meta names are duplicated", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -70,7 +70,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("fails when http-equiv values are duplicated", () => {
-    expectError('Duplicate `<meta>` tag with `http-equiv="X-UA-Compatible"`. `http-equiv` values should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `http-equiv="X-UA-Compatible"`. `http-equiv` values should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -86,7 +86,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles case insensitive duplicates", () => {
-    expectError('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -102,8 +102,8 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("fails with multiple duplicates", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
-    expectError('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -121,7 +121,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("ignores meta tags without name or http-equiv attributes", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <meta charset="UTF-8">
@@ -137,7 +137,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("only checks meta tags inside head", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -151,7 +151,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("works with ERB templates", () => {
-    expectError('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -167,7 +167,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles self-closing meta tags", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -183,8 +183,8 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles mixed name and http-equiv duplicates", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
-    expectError('Duplicate `<meta>` tag with `http-equiv="refresh"`. `http-equiv` values should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `http-equiv="refresh"`. `http-equiv` values should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -202,7 +202,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles erb conditionals", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <% if mobile? %>
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -216,7 +216,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicates when meta tags are outside and inside erb conditionals", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -230,7 +230,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicates between global meta tag and erb else branch", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -246,7 +246,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicates when meta tag is outside erb conditional block", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -262,7 +262,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles nested erb conditionals", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <% if mobile? %>
           <% if ios? %>
@@ -276,7 +276,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test.todo("detects duplicates in nested conditionals within same execution path", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the same control flow branch.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the same control flow branch.')
 
     assertOffenses(dedent`
       <head>
@@ -291,7 +291,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects static duplicate meta tags in loops", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"` within the same control flow branch. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"` within the same control flow branch. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -304,7 +304,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("allows dynamic meta tags in loops", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <% keywords.each do |keyword| %>
           <meta name="keyword" content="<%= keyword %>">
@@ -314,7 +314,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicate in loop and outside loop", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -327,7 +327,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("resets checking for each head tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <meta name="viewport" content="width=device-width">
@@ -348,8 +348,8 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicates within each head tag separately", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
-    expectError('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="description"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <html>
@@ -368,7 +368,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles meta tags with whitespace in attribute values", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -379,7 +379,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("treats empty name attributes as different from missing", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <meta name="" content="value1">
         <meta name="" content="value2">
@@ -390,7 +390,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicates in elsif branches", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"` within the same control flow branch. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"` within the same control flow branch. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -407,7 +407,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("allows same meta across if and elsif branches", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <% if mobile? %>
           <meta name="viewport" content="width=device-width">
@@ -419,7 +419,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles conditional inside loop", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <% items.each do |item| %>
           <% if item.mobile? %>
@@ -431,7 +431,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test.todo("detects static duplicate in conditional inside loop", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the same loop iteration.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the same loop iteration.')
 
     assertOffenses(dedent`
       <head>
@@ -448,7 +448,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles http-equiv case insensitivity", () => {
-    expectError('Duplicate `<meta>` tag with `http-equiv="x-ua-compatible"`. `http-equiv` values should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `http-equiv="x-ua-compatible"`. `http-equiv` values should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -459,8 +459,8 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects all duplicate occurrences when there are three or more", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -472,7 +472,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles ERB output in name attribute", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <meta name="<%= meta_name_1 %>" content="value1">
         <meta name="<%= meta_name_2 %>" content="value2">
@@ -481,7 +481,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test.todo("detects duplicates with partial ERB in name", () => {
-    expectError('Duplicate `<meta>` tag with `name="prefix-viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="prefix-viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -492,7 +492,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles unless conditionals", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <% unless mobile? %>
           <meta name="viewport" content="width=1024">
@@ -504,7 +504,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicates in unless branch", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"` within the same control flow branch. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"` within the same control flow branch. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -517,7 +517,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles document without head tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <body>
           <meta name="viewport" content="width=device-width">
@@ -528,7 +528,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicate when meta has both name and http-equiv (edge case)", () => {
-    expectError('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="viewport"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -539,7 +539,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("allows same meta in different loop iterations with conditionals", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <% items.each do |item| %>
           <% if item.active? %>
@@ -551,7 +551,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("allows multiple theme-color meta tags with different media attributes", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <html>
         <head>
           <meta
@@ -573,7 +573,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("allows multiple meta tags with same name but different media attributes", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <meta name="viewport" content="width=device-width" media="screen">
         <meta name="viewport" content="width=800" media="print">
@@ -582,7 +582,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicate meta tags with same name and same media attribute", () => {
-    expectError('Duplicate `<meta>` tag with `name="theme-color"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="theme-color"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -593,7 +593,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("detects duplicate meta tags with same name and no media attribute", () => {
-    expectError('Duplicate `<meta>` tag with `name="theme-color"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="theme-color"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -604,7 +604,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("allows meta tag with media and another without media for same name", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <meta name="theme-color" content="#ffffff">
         <meta name="theme-color" content="#212529" media="(prefers-color-scheme: dark)">
@@ -613,7 +613,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("handles media attribute case insensitivity", () => {
-    expectError('Duplicate `<meta>` tag with `name="theme-color"`. Meta names should be unique within the `<head>` section.')
+    expectOffense('Duplicate `<meta>` tag with `name="theme-color"`. Meta names should be unique within the `<head>` section.')
 
     assertOffenses(dedent`
       <head>
@@ -624,7 +624,7 @@ describe("html-no-duplicate-meta-names", () => {
   })
 
   test("allows different meta names with same media attribute", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <head>
         <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
         <meta name="description" content="Light mode page" media="(prefers-color-scheme: light)">

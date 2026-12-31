@@ -1,0 +1,136 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-aria-hidden-on-focusable > fails for anchor with href and aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:12
+
+  →   1 │ <a href="/" aria-hidden="true">Link</a>
+        │             ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > fails for button with aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:8
+
+  →   1 │ <button aria-hidden="true">Hidden button</button>
+        │         ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > fails for div with tabindex='0' and aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:18
+
+  →   1 │ <div tabindex="0" aria-hidden="true">Focusable div</div>
+        │                   ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > fails for input with aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" aria-hidden="true">
+        │                    ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > fails for select with aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:8
+
+  →   1 │ <select aria-hidden="true"><option>Test</option></select>
+        │         ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > fails for span with tabindex='1' and aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:19
+
+  →   1 │ <span tabindex="1" aria-hidden="true">Focusable span</span>
+        │                    ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > fails for summary with aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:18
+
+  →   1 │ <details><summary aria-hidden="true">Details</summary><p>Content</p></details>
+        │                   ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > fails for textarea with aria-hidden='true' 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:10
+
+  →   1 │ <textarea aria-hidden="true"></textarea>
+        │           ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > handles mixed case attributes 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:8
+
+  →   1 │ <button ARIA-HIDDEN="true">Hidden button</button>
+        │         ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > handles mixed case element names 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:1:8
+
+  →   1 │ <BUTTON aria-hidden="true">Hidden button</BUTTON>
+        │         ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-focusable > handles multiple elements 1`] = `
+"
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:2:14
+
+      1 │ 
+  →   2 │       <button aria-hidden="true">Bad button</button>
+        │               ~~~~~~~~~~~
+      3 │       <div aria-hidden="true">OK div</div>
+      4 │       <input type="text" aria-hidden="true">
+
+Elements that are focusable should not have \`aria-hidden="true"\` because it will cause confusion for assistive technology users. (html-no-aria-hidden-on-focusable)
+
+template.html.erb:4:25
+
+      2 │       <button aria-hidden="true">Bad button</button>
+      3 │       <div aria-hidden="true">OK div</div>
+  →   4 │       <input type="text" aria-hidden="true">
+        │                          ~~~~~~~~~~~
+      5 │       <div tabindex="0" aria-hidden="false">OK focusable div</div>
+      6 │
+"
+`;

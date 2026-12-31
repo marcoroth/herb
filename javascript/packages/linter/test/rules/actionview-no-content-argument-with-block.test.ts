@@ -3,15 +3,15 @@ import { describe, test } from "vitest"
 import { ActionViewNoContentArgumentWithBlockRule } from "../../src/rules/actionview-no-content-argument-with-block.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoContentArgumentWithBlockRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoContentArgumentWithBlockRule)
 
 describe("actionview-no-content-argument-with-block", () => {
   test("passes for `tag` with only a content argument", () => {
-    expectNoOffenses(`<%= tag.div "Hello" %>`)
+    assertNoOffenses(`<%= tag.div "Hello" %>`)
   })
 
   test("passes for `tag` with only a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= tag.div do %>
         Hello
       <% end %>
@@ -19,7 +19,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `tag` with keyword options and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= tag.div class: "card" do %>
         Hello
       <% end %>
@@ -27,11 +27,11 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `content_tag` with only a content argument", () => {
-    expectNoOffenses(`<%= content_tag :div, "Hello" %>`)
+    assertNoOffenses(`<%= content_tag :div, "Hello" %>`)
   })
 
   test("passes for `content_tag` with only a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= content_tag :div do %>
         Hello
       <% end %>
@@ -39,7 +39,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `content_tag` with keyword options and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= content_tag :div, class: "card" do %>
         Hello
       <% end %>
@@ -47,7 +47,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `content_tag` with a literal options hash and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= content_tag(:div, { class: "card" }) do %>
         Hello
       <% end %>
@@ -55,7 +55,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `content_tag` with an options variable and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= content_tag :div, wrapper_options do %>
         Hello
       <% end %>
@@ -63,11 +63,11 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `link_to` with content and URL but no block", () => {
-    expectNoOffenses(`<%= link_to "Dashboard", root_path %>`)
+    assertNoOffenses(`<%= link_to "Dashboard", root_path %>`)
   })
 
   test("passes for `link_to` with a URL and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= link_to root_path do %>
         Dashboard
       <% end %>
@@ -75,7 +75,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `link_to` with a URL, keyword options and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= link_to root_path, class: "nav-link" do %>
         Dashboard
       <% end %>
@@ -83,7 +83,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `button_to` with a URL and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= button_to root_path do %>
         Delete
       <% end %>
@@ -91,7 +91,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `mail_to` with only an address and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= mail_to "support@example.com" do %>
         Contact us
       <% end %>
@@ -99,7 +99,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `button_tag` with only a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= button_tag do %>
         Save
       <% end %>
@@ -107,7 +107,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `button_tag` with keyword options and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= button_tag class: "primary" do %>
         Save
       <% end %>
@@ -115,7 +115,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `label_tag` with only a name and a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= label_tag :email do %>
         Email address
       <% end %>
@@ -123,7 +123,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `field_set_tag`, whose first argument renders as a legend", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= field_set_tag "Account" do %>
         Body
       <% end %>
@@ -131,7 +131,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `link_to_if`, whose block only renders when the condition fails", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= link_to_if signed_in?, "Profile", profile_path do %>
         Sign in
       <% end %>
@@ -139,7 +139,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `truncate`, whose block is appended to the text", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= truncate article.body, length: 100 do %>
         <%= link_to "Read more", article_path(article) %>
       <% end %>
@@ -147,7 +147,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for a form builder `label` with a receiver", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= form.label :email, "Email" do %>
         Email address
       <% end %>
@@ -155,21 +155,21 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for a block argument instead of a literal block", () => {
-    expectNoOffenses(`<%= content_tag :div, "Hello", &wrapper %>`)
+    assertNoOffenses(`<%= content_tag :div, "Hello", &wrapper %>`)
   })
 
   test("passes for the call inside an ERB comment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# content_tag :div, "Hello" do %>
     `)
   })
 
   test("passes for the call inside a string", () => {
-    expectNoOffenses(`<%= tag.code 'content_tag :div, "Hello" do' %>`)
+    assertNoOffenses(`<%= tag.code 'content_tag :div, "Hello" do' %>`)
   })
 
   test("passes for `tag.send`, whose first argument names the tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= tag.send(:div, class: "card") do %>
         Hello
       <% end %>
@@ -177,7 +177,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("passes for `tag.public_send`, whose first argument names the tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= tag.public_send(element, **arguments) do %>
         Hello
       <% end %>
@@ -185,7 +185,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `tag` with a content argument and a block", () => {
-    expectError('The `tag.div` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.', [1, 12])
+    expectOffense('The `tag.div` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.', [1, 12])
 
     assertOffenses(dedent`
       <%= tag.div "Hello" do %>
@@ -195,7 +195,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `tag` with a content argument, keyword options and a block", () => {
-    expectError('The `tag.div` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
+    expectOffense('The `tag.div` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= tag.div "Hello", class: "card" do %>
@@ -205,7 +205,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `content_tag` with a content argument and a block", () => {
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Intro"` is silently discarded and never reaches the page. Remove `"Intro"`, or remove the block and let the argument render the content.')
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Intro"` is silently discarded and never reaches the page. Remove `"Intro"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= content_tag :section, "Intro" do %>
@@ -215,7 +215,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `content_tag` with a content argument, keyword options and a block", () => {
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= content_tag :div, "Hello", class: "card" do %>
@@ -225,7 +225,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for a symbol content argument", () => {
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `:intro` is silently discarded and never reaches the page. Remove `:intro`, or remove the block and let the argument render the content.')
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `:intro` is silently discarded and never reaches the page. Remove `:intro`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= content_tag :div, :intro do %>
@@ -235,7 +235,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for an interpolated content argument", () => {
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hi #{user.name}"` is silently discarded and never reaches the page. Remove `"Hi #{user.name}"`, or remove the block and let the argument render the content.')
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hi #{user.name}"` is silently discarded and never reaches the page. Remove `"Hi #{user.name}"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= content_tag :div, "Hi #{user.name}" do %>
@@ -245,7 +245,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `link_to` with content, URL and a block", () => {
-    expectError('The `link_to` helper shifts its arguments when it is given a block, so `"Go"` is read as `options` and `root_path` as `html_options` instead of as content. Rails expects a Hash in `html_options` and raises when it is not one. Remove `"Go"` and let the block render the content.', [1, 12])
+    expectOffense('The `link_to` helper shifts its arguments when it is given a block, so `"Go"` is read as `options` and `root_path` as `html_options` instead of as content. Rails expects a Hash in `html_options` and raises when it is not one. Remove `"Go"` and let the block render the content.', [1, 12])
 
     assertOffenses(dedent`
       <%= link_to "Go", root_path do %>
@@ -255,7 +255,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `button_to` with content, URL and a block", () => {
-    expectError('The `button_to` helper shifts its arguments when it is given a block, so `"Delete"` is read as `options` and `article_path(article)` as `html_options` instead of as content. Rails expects a Hash in `html_options` and raises when it is not one. Remove `"Delete"` and let the block render the content.')
+    expectOffense('The `button_to` helper shifts its arguments when it is given a block, so `"Delete"` is read as `options` and `article_path(article)` as `html_options` instead of as content. Rails expects a Hash in `html_options` and raises when it is not one. Remove `"Delete"` and let the block render the content.')
 
     assertOffenses(dedent`
       <%= button_to "Delete", article_path(article) do %>
@@ -265,7 +265,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `mail_to` with a name argument and a block", () => {
-    expectError('The `mail_to` helper renders either its content argument or its block, never both, and the block wins, so `"Support"` is silently discarded and never reaches the page. Remove `"Support"`, or remove the block and let the argument render the content.')
+    expectOffense('The `mail_to` helper renders either its content argument or its block, never both, and the block wins, so `"Support"` is silently discarded and never reaches the page. Remove `"Support"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= mail_to "support@example.com", "Support" do %>
@@ -275,7 +275,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `phone_to` with a name argument and a block", () => {
-    expectError('The `phone_to` helper renders either its content argument or its block, never both, and the block wins, so `"Call"` is silently discarded and never reaches the page. Remove `"Call"`, or remove the block and let the argument render the content.')
+    expectOffense('The `phone_to` helper renders either its content argument or its block, never both, and the block wins, so `"Call"` is silently discarded and never reaches the page. Remove `"Call"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= phone_to "+41000000000", "Call" do %>
@@ -285,7 +285,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `sms_to` with a name argument and a block", () => {
-    expectError('The `sms_to` helper renders either its content argument or its block, never both, and the block wins, so `"Text"` is silently discarded and never reaches the page. Remove `"Text"`, or remove the block and let the argument render the content.')
+    expectOffense('The `sms_to` helper renders either its content argument or its block, never both, and the block wins, so `"Text"` is silently discarded and never reaches the page. Remove `"Text"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= sms_to "+41000000000", "Text" do %>
@@ -295,7 +295,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `button_tag` with a content argument and a block", () => {
-    expectError('The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Save"` is silently discarded and never reaches the page. Remove `"Save"`, or remove the block and let the argument render the content.')
+    expectOffense('The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Save"` is silently discarded and never reaches the page. Remove `"Save"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= button_tag "Save" do %>
@@ -305,7 +305,7 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for `label_tag` with a content argument and a block", () => {
-    expectError('The `label_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Email"` is silently discarded and never reaches the page. Remove `"Email"`, or remove the block and let the argument render the content.')
+    expectOffense('The `label_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Email"` is silently discarded and never reaches the page. Remove `"Email"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <%= label_tag :email, "Email" do %>
@@ -315,13 +315,13 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails for an inline brace block", () => {
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
 
     assertOffenses(`<%= content_tag(:div, "Hello") { "World" } %>`)
   })
 
   test("fails inside a silent ERB tag", () => {
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
 
     assertOffenses(dedent`
       <% content_tag :div, "Hello" do %>
@@ -331,15 +331,15 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("fails inside an HTML attribute value", () => {
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Hello"` is silently discarded and never reaches the page. Remove `"Hello"`, or remove the block and let the argument render the content.')
 
     assertOffenses(`<div title="<%= content_tag(:span, "Hello") { "World" } %>"></div>`)
   })
 
   test("reports every offending helper in one template", () => {
-    expectError('The `tag.span` helper renders either its content argument or its block, never both, and the block wins, so `"One"` is silently discarded and never reaches the page. Remove `"One"`, or remove the block and let the argument render the content.', [2])
-    expectError('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Two"` is silently discarded and never reaches the page. Remove `"Two"`, or remove the block and let the argument render the content.', [6])
-    expectError('The `link_to` helper shifts its arguments when it is given a block, so `"Three"` is read as `options` and `root_path` as `html_options` instead of as content. Rails expects a Hash in `html_options` and raises when it is not one. Remove `"Three"` and let the block render the content.', [10])
+    expectOffense('The `tag.span` helper renders either its content argument or its block, never both, and the block wins, so `"One"` is silently discarded and never reaches the page. Remove `"One"`, or remove the block and let the argument render the content.', [2])
+    expectOffense('The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Two"` is silently discarded and never reaches the page. Remove `"Two"`, or remove the block and let the argument render the content.', [6])
+    expectOffense('The `link_to` helper shifts its arguments when it is given a block, so `"Three"` is read as `options` and `root_path` as `html_options` instead of as content. Rails expects a Hash in `html_options` and raises when it is not one. Remove `"Three"` and let the block render the content.', [10])
 
     assertOffenses(dedent`
       <div>
@@ -359,14 +359,14 @@ describe("actionview-no-content-argument-with-block", () => {
   })
 
   test("reports a nested offending helper", () => {
-    expectError('The `tag.span` helper renders either its content argument or its block, never both, and the block wins, so `"Inner"` is silently discarded and never reaches the page. Remove `"Inner"`, or remove the block and let the argument render the content.')
+    expectOffense('The `tag.span` helper renders either its content argument or its block, never both, and the block wins, so `"Inner"` is silently discarded and never reaches the page. Remove `"Inner"`, or remove the block and let the argument render the content.')
 
     assertOffenses(`<%= content_tag(:div, tag.span("Inner") { "Nested" }) %>`)
   })
 
   describe("real templates from herb-corpus", () => {
     test("passes for an options hash reaching `content_tag` as a method call", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= content_tag(:div, container_attributes) do %>
           <%= content %>
         <% end %>
@@ -374,7 +374,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("passes for an options hash reaching `content_tag` as an instance variable", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= content_tag(list_tag, @system_arguments) do %>
           <%= content %>
         <% end %>
@@ -382,7 +382,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("passes for an options hash reaching `button_tag` as a local variable", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= button_tag opts do %>
           Save
         <% end %>
@@ -390,7 +390,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("passes for `link_to` given a URL and an options hash as instance variables", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= link_to @url, @params do %>
           <%= content %>
         <% end %>
@@ -398,7 +398,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("passes for `label_tag` given a name and options as instance variables", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= label_tag(@name, @label_options) do %>
           <%= content %>
         <% end %>
@@ -406,7 +406,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("passes for `label_tag` given explicit `nil` arguments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= label_tag(nil, nil, class: radio_label) do %>
           <%= content %>
         <% end %>
@@ -414,7 +414,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("passes for an options hash built by a trailing conditional", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= content_tag "tr", ({ data: { href: donor_path(donor_id) } } if donor_id) do %>
           <%= content %>
         <% end %>
@@ -422,7 +422,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("passes for `tag.send` and `tag.public_send` with a dynamic tag name", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= tag.send(tag_name, **tag_params) do %>
           <%= content %>
         <% end %>
@@ -430,7 +430,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("fizzy: button label argument next to a block that renders an icon and its own label", () => {
-      expectError('The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Create a new tag"` is silently discarded and never reaches the page. Remove `"Create a new tag"`, or remove the block and let the argument render the content.')
+      expectOffense('The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `"Create a new tag"` is silently discarded and never reaches the page. Remove `"Create a new tag"`, or remove the block and let the argument render the content.')
 
       assertOffenses(dedent`
         <li class="popup__item" data-navigable-list-target="item">
@@ -443,7 +443,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("workshop.codes: `tag.span` called with a leading symbol as if it were `label_tag`", () => {
-      expectError('The `tag.span` helper renders either its content argument or its block, never both, and the block wins, so `:categories` is silently discarded and never reaches the page. Remove `:categories`, or remove the block and let the argument render the content.')
+      expectOffense('The `tag.span` helper renders either its content argument or its block, never both, and the block wins, so `:categories` is silently discarded and never reaches the page. Remove `:categories`, or remove the block and let the argument render the content.')
 
       assertOffenses(dedent`
         <div class="form-group">
@@ -456,7 +456,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("SearchWorks: label text duplicated between the argument and the block", () => {
-      expectError("The `label_tag` helper renders either its content argument or its block, never both, and the block wins, so `'Show collections only'` is silently discarded and never reaches the page. Remove `'Show collections only'`, or remove the block and let the argument render the content.")
+      expectOffense("The `label_tag` helper renders either its content argument or its block, never both, and the block wins, so `'Show collections only'` is silently discarded and never reaches the page. Remove `'Show collections only'`, or remove the block and let the argument render the content.")
 
       assertOffenses(dedent`
         <%= label_tag('digital_collection_all', 'Show collections only', class: 'position-relative') do %>
@@ -468,7 +468,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("timeoverflow: label argument dropped in favour of a block", () => {
-      expectError('The `label_tag` helper renders either its content argument or its block, never both, and the block wins, so `"avatar"` is silently discarded and never reaches the page. Remove `"avatar"`, or remove the block and let the argument render the content.')
+      expectOffense('The `label_tag` helper renders either its content argument or its block, never both, and the block wins, so `"avatar"` is silently discarded and never reaches the page. Remove `"avatar"`, or remove the block and let the argument render the content.')
 
       assertOffenses(dedent`
         <%= label_tag "avatar-js", "avatar", class: "form-label" do %>
@@ -480,7 +480,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("open-source-billing: an option passed positionally instead of as a keyword", () => {
-      expectError('The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `:submit` is silently discarded and never reaches the page. Remove `:submit`, or remove the block and let the argument render the content.')
+      expectOffense('The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `:submit` is silently discarded and never reaches the page. Remove `:submit`, or remove the block and let the argument render the content.')
 
       assertOffenses(dedent`
         <%= button_tag :submit, name: 'save_as_draft', value: true, title: t('views.common.save'), class: 'invoice_submit_button' do %>
@@ -490,7 +490,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("helpy: empty content argument alongside an interpolated class", () => {
-      expectError("The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `''` is silently discarded and never reaches the page. Remove `''`, or remove the block and let the argument render the content.")
+      expectOffense("The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `''` is silently discarded and never reaches the page. Remove `''`, or remove the block and let the argument render the content.")
 
       assertOffenses(dedent`
         <%= content_tag(:li, '' , class: "click-loader new-discussion #{new_active_class}") do %>
@@ -500,7 +500,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("pageflow: empty content argument on a call using a trim marker", () => {
-      expectError("The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `''` is silently discarded and never reaches the page. Remove `''`, or remove the block and let the argument render the content.")
+      expectOffense("The `content_tag` helper renders either its content argument or its block, never both, and the block wins, so `''` is silently discarded and never reaches the page. Remove `''`, or remove the block and let the argument render the content.")
 
       assertOffenses(dedent`
         <%= content_tag(:div, '', data: {widget: name}) do -%>
@@ -512,7 +512,7 @@ describe("actionview-no-content-argument-with-block", () => {
     })
 
     test("hyrax: empty content argument on a call whose options span several lines", () => {
-      expectError("The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `''` is silently discarded and never reaches the page. Remove `''`, or remove the block and let the argument render the content.", [1, 15])
+      expectOffense("The `button_tag` helper renders either its content argument or its block, never both, and the block wins, so `''` is silently discarded and never reaches the page. Remove `''`, or remove the block and let the argument render the content.", [1, 15])
 
       assertOffenses(dedent`
         <%= button_tag '',

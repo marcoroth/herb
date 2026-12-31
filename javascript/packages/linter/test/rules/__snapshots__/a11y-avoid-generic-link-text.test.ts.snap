@@ -1,0 +1,595 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-avoid-generic-link-text > decodes character references in a block body "<%= link_to root_path do %>Learn&nbsp;more<% end %>" 1`] = `
+"
+Avoid using generic link text such as "Learn&nbsp;more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:27
+
+  →   1 │ <%= link_to root_path do %>Learn&nbsp;more<% end %>
+        │                            ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > decodes character references in a block body "<a href=\\"/guide\\"><%= content_tag :span do %>Learn&nbsp;more<% end %></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn&nbsp;more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:44
+
+  →   1 │ <a href="/guide"><%= content_tag :span do %>Learn&nbsp;more<% end %></a>
+        │                                             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > does not decode character references in a tag.attributes aria-label "<a href=\\"/pricing\\" <%= tag.attributes \\"aria-label\\": \\"Learn&nbsp;\\" \\"more about pricing\\" %>>Learn more</a>" 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:39
+
+  →   1 │ <a href="/pricing" <%= tag.attributes "aria-label": "Learn&nbsp;" "more about pricing" %>>Learn more</a>
+        │                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > does not decode character references in a tag.attributes aria-label "<a href=\\"/pricing\\" <%= tag.attributes \\"aria-label\\": \\"Learn&nbsp;more about pricing\\" %>>Learn more</a>" 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:52
+
+  →   1 │ <a href="/pricing" <%= tag.attributes "aria-label": "Learn&nbsp;more about pricing" %>>Learn more</a>
+        │                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > does not decode character references in a tag.attributes aria-label "<a href=\\"/pricing\\" <%= tag.attributes aria: { label: \\"Learn&nbsp;\\" \\"more about pricing\\" } %>>Learn more</a>" 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:46
+
+  →   1 │ <a href="/pricing" <%= tag.attributes aria: { label: "Learn&nbsp;" "more about pricing" } %>>Learn more</a>
+        │                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > does not decode character references in a tag.attributes aria-label "<a href=\\"/pricing\\" <%= tag.attributes aria: { label: \\"Learn&nbsp;more about pricing\\" } %>>Learn more</a>" 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:53
+
+  →   1 │ <a href="/pricing" <%= tag.attributes aria: { label: "Learn&nbsp;more about pricing" } %>>Learn more</a>
+        │                                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for aria-label "Baltimore office" that only contains "More" inside another word 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "More" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label="Baltimore office">More</a>
+        │                             ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for aria-label "LinkedIn profile" that only contains "Link" inside another word 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Link" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label="LinkedIn profile">Link</a>
+        │                             ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for aria-label "Linkö profile" that only contains "Link" inside another word 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Link" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label="Linkö profile">Link</a>
+        │                             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for aria-label "Spread more joy" that only contains "Read more" inside another word 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Read more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label="Spread more joy">Read more</a>
+        │                             ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for aria-label "Where to find us" that only contains "Here" inside another word 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Here" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label="Where to find us">Here</a>
+        │                             ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic aria-label "Click here!" on link with "Click here" 1`] = `
+"
+Avoid using generic link text such as "Click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:42
+
+  →   1 │ <a href="/guide" aria-label="Click here!">Click here</a>
+        │                                           ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic aria-label "Learn more" on link with "Learn more" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:41
+
+  →   1 │ <a href="/guide" aria-label="Learn more">Learn more</a>
+        │                                          ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic aria-label "Read more" on link with "More" 1`] = `
+"
+Avoid using generic link text such as "More". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:40
+
+  →   1 │ <a href="/guide" aria-label="Read more">More</a>
+        │                                         ~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by hidden text "<a href=\\"/pricing\\">Learn more<%= tag.span \\" about pricing\\", hidden: true %></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<%= tag.span " about pricing", hidden: true %></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by hidden text "<a href=\\"/pricing\\">Learn more<span aria-hidden=\\"TRUE\\"> about pricing</span></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<span aria-hidden="TRUE"> about pricing</span></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by hidden text "<a href=\\"/pricing\\">Learn more<span aria-hidden=\\"true\\"> about pricing</span></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<span aria-hidden="true"> about pricing</span></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by hidden text "<a href=\\"/pricing\\">Learn more<span hidden=\\"until-found\\"> about pricing</span></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<span hidden="until-found"> about pricing</span></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by hidden text "<a href=\\"/pricing\\">Learn more<span hidden> about pricing</span></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<span hidden> about pricing</span></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by hidden text "<a href=\\"/pricing\\">Learn more<span hidden><%= topic %></span></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<span hidden><%= topic %></span></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by non-rendered content "<a href=\\"/pricing\\">Learn more<%= javascript_tag \\"track('pricing')\\" %></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<%= javascript_tag "track('pricing')" %></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by non-rendered content "<a href=\\"/pricing\\">Learn more<script type=\\"application/json\\">{\\"topic\\":\\"pricing\\"}</script></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<script type="application/json">{"topic":"pricing"}</script></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by non-rendered content "<a href=\\"/pricing\\">Learn more<script><%= topic.to_json %></script></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<script><%= topic.to_json %></script></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by non-rendered content "<a href=\\"/pricing\\">Learn more<style>.pricing { color: red }</style></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<style>.pricing { color: red }</style></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text followed by non-rendered content "<a href=\\"/pricing\\">Learn more<template> about pricing</template></a>" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:19
+
+  →   1 │ <a href="/pricing">Learn more<template> about pricing</template></a>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text inside a nested element 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:23
+
+  →   1 │ <a href="/guide"><span>Learn more</span></a>
+        │                        ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text inside a nested element with mismatched aria-label 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label="Documentation"><span>Learn more</span></a>
+        │                             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text next to an ERB comment 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:17
+
+  →   1 │ <a href="/guide">Learn more<%# TODO: name the guide %></a>
+        │                  ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for generic text written with character references 1`] = `
+"
+Avoid using generic link text such as "Learn&nbsp;more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:17
+
+  →   1 │ <a href="/guide">Learn&nbsp;more</a>
+        │                  ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with 'Click here' 1`] = `
+"
+Avoid using generic link text such as "Click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:25
+
+  →   1 │ <a href="github.com/new">Click here</a>
+        │                          ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with 'Here' 1`] = `
+"
+Avoid using generic link text such as "Here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:21
+
+  →   1 │ <a href="github.com">Here</a>
+        │                      ~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with 'Learn more' 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:27
+
+  →   1 │ <a href="github.com/about">Learn more</a>
+        │                            ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with 'Link' 1`] = `
+"
+Avoid using generic link text such as "Link". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:21
+
+  →   1 │ <a href="github.com">Link</a>
+        │                      ~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with 'More' 1`] = `
+"
+Avoid using generic link text such as "More". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:21
+
+  →   1 │ <a href="github.com">More</a>
+        │                      ~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with 'Read more' 1`] = `
+"
+Avoid using generic link text such as "Read more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:27
+
+  →   1 │ <a href="github.com/about">Read more</a>
+        │                            ~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with case-insensitive banned text 1`] = `
+"
+Avoid using generic link text such as "CLICK HERE". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:25
+
+  →   1 │ <a href="github.com/new">CLICK HERE</a>
+        │                          ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with empty aria-label 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label>Learn more</a>
+        │                             ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with empty aria-label="   " 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:34
+
+  →   1 │ <a href="/guide" aria-label="   ">Learn more</a>
+        │                                   ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with empty aria-label="" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:31
+
+  →   1 │ <a href="/guide" aria-label="">Learn more</a>
+        │                                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with empty aria-label="&nbsp;" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:37
+
+  →   1 │ <a href="/guide" aria-label="&nbsp;">Learn more</a>
+        │                                      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with empty aria-labelledby 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:33
+
+  →   1 │ <a href="/guide" aria-labelledby>Learn more</a>
+        │                                  ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with empty aria-labelledby="  " 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:38
+
+  →   1 │ <a href="/guide" aria-labelledby="  ">Learn more</a>
+        │                                       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with empty aria-labelledby="" 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:36
+
+  →   1 │ <a href="/guide" aria-labelledby="">Learn more</a>
+        │                                     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with extra whitespace in banned text 1`] = `
+"
+Avoid using generic link text such as "Learn more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:29
+
+  →   1 │ <a href="github.com/about">  Learn more  </a>
+        │                              ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link with mismatched aria-label 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:28
+
+  →   1 │ <a href="/guide" aria-label="Documentation">Learn more</a>
+        │                             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link_to block form with generic text 1`] = `
+"
+Avoid using generic link text such as "Read more". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:27
+
+  →   1 │ <%= link_to root_path do %>Read more<% end %>
+        │                            ~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link_to with 'Click here' 1`] = `
+"
+Avoid using generic link text such as "Click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:4
+
+  →   1 │ <%= link_to "Click here", "#" %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > fails for link_to with generic text 1`] = `
+"
+Avoid using generic link text such as "More". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:4
+
+  →   1 │ <%= link_to "More", root_path %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > link_to with aria hash > does not decode character references in a static aria-label 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:52
+
+  →   1 │ <%= link_to "Learn more", root_path, aria: { label: "Learn&nbsp;more about pricing" } %>
+        │                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > link_to with aria hash > fails for a mismatched static aria-label 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:52
+
+  →   1 │ <%= link_to "Learn more", root_path, aria: { label: "Documentation" } %>
+        │                                                     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > link_to with aria hash > fails for a static aria-label that is itself generic 1`] = `
+"
+Avoid using generic link text such as "Click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:4
+
+  →   1 │ <%= link_to "Click here", root_path, aria: { label: "Click here" } %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > link_to with string key > does not decode character references in a static aria-label 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:51
+
+  →   1 │ <%= link_to "Learn more", root_path, "aria-label": "Learn&nbsp;more about pricing" %>
+        │                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > link_to with string key > fails for a mismatched static aria-label 1`] = `
+"
+The \`aria-label\` of a link with generic text such as "Learn more" should contain that text. Speech input users activate links by saying the visible text, so WCAG 2.5.3 (Label in Name) requires the accessible name to include it. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:51
+
+  →   1 │ <%= link_to "Learn more", root_path, "aria-label": "Documentation" %>
+        │                                                    ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-avoid-generic-link-text > link_to with string key > fails for a static aria-label that is itself generic 1`] = `
+"
+Avoid using generic link text such as "Click here". Screen reader users often navigate by links, and generic text like "Read more", "Learn more", "Click here", "More", "Link", or "Here" is not meaningful out of context. (a11y-avoid-generic-link-text)
+
+template.html.erb:1:4
+
+  →   1 │ <%= link_to "Click here", root_path, "aria-label": "Click here" %>
+        │     ~~~~~~~
+"
+`;

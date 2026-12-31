@@ -1,0 +1,1196 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > duplicates within a single <template> > fails for duplicate IDs inside a <template> that also exist outside it 1`] = `
+"
+Duplicate ID \`thing\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:5:10
+
+      3 │ <template>
+      4 │   <div id="thing">One</div>
+  →   5 │   <div id="thing">Two</div>
+        │           ~~~~~~~
+      6 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > duplicates within a single <template> > fails for duplicate IDs inside the same <template> 1`] = `
+"
+Duplicate ID \`thing\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <template>
+      2 │   <div id="thing">One</div>
+  →   3 │   <div id="thing">Two</div>
+        │           ~~~~~~~
+      4 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > duplicates within a single <template> > fails for duplicate IDs nested at different depths inside one <template> 1`] = `
+"
+Duplicate ID \`deep\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:13
+
+      2 │   <div id="deep"></div>
+      3 │   <section>
+  →   4 │     <span id="deep"></span>
+        │              ~~~~~~
+      5 │   </section>
+      6 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > duplicates within a single <template> > fails for the same templated static ID string twice in one <template> 1`] = `
+"
+Duplicate ID \`my-thing-:templated-value\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <template>
+      2 │   <div id="my-thing-:templated-value"></div>
+  →   3 │   <div id="my-thing-:templated-value"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > duplicates within a single <template> > fails once per duplicate for several distinct duplicates in one <template> 1`] = `
+"
+Duplicate ID \`first\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:10
+
+      2 │   <div id="first"></div>
+      3 │   <div id="second"></div>
+  →   4 │   <div id="first"></div>
+        │           ~~~~~~~
+      5 │   <div id="second"></div>
+      6 │ </template>
+
+Duplicate ID \`second\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:5:10
+
+      3 │   <div id="second"></div>
+      4 │   <div id="first"></div>
+  →   5 │   <div id="second"></div>
+        │           ~~~~~~~~
+      6 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > interaction with ERB control flow > fails for duplicate IDs in the same branch inside a <template> 1`] = `
+"
+Duplicate ID \`a\` found within the same control flow branch. IDs must be unique within the same control flow branch. (html-no-duplicate-ids)
+
+template.html.erb:4:12
+
+      2 │   <% if condition %>
+      3 │     <div id="a"></div>
+  →   4 │     <div id="a"></div>
+        │             ~~~
+      5 │   <% end %>
+      6 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > interaction with ERB control flow > fails for static IDs in separate blocks inside one <template> 1`] = `
+"
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:12
+
+      1 │ <template>
+      2 │   <% first.each do |item| %>
+  →   3 │     <div id="static-id"></div>
+        │             ~~~~~~~~~~~
+      4 │   <% end %>
+      5 │
+
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:7:12
+
+      5 │ 
+      6 │   <% second.each do |item| %>
+  →   7 │     <div id="static-id"></div>
+        │             ~~~~~~~~~~~
+      8 │   <% end %>
+      9 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > interaction with ERB control flow > matches outside-template behavior for a static ID in a single block 1`] = `
+"
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:12
+
+      1 │ <template>
+      2 │   <% items.each do |item| %>
+  →   3 │     <div id="static-id"></div>
+        │             ~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > interaction with ERB control flow > reports static IDs in blocks in separate <template> elements 1`] = `
+"
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:12
+
+      1 │ <template>
+      2 │   <% first.each do |item| %>
+  →   3 │     <div id="static-id"></div>
+        │             ~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ </template>
+
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:9:12
+
+      7 │ <template>
+      8 │   <% second.each do |item| %>
+  →   9 │     <div id="static-id"></div>
+        │             ~~~~~~~~~~~
+     10 │   <% end %>
+     11 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > interaction with dynamic IDs > hints for a duplicate dynamic ID within the same <template> 1`] = `
+"
+[hint] Potential duplicate ID \`<%= user.id %>\` found. If this expression evaluates to the same value, IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <template>
+      2 │   <div id="<%= user.id %>"></div>
+  →   3 │   <div id="<%= user.id %>"></div>
+        │           ~~~~~~~~~~~~~~~~
+      4 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > nested <template> elements > fails for duplicate IDs inside a nested <template> 1`] = `
+"
+Duplicate ID \`x\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:12
+
+      2 │   <template>
+      3 │     <div id="x"></div>
+  →   4 │     <div id="x"></div>
+        │             ~~~
+      5 │   </template>
+      6 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > nested <template> elements > restores the outer <template> scope after a nested <template> 1`] = `
+"
+Duplicate ID \`outer\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:8:10
+
+      6 │   </template>
+      7 │ 
+  →   8 │   <div id="outer"></div>
+        │           ~~~~~~~
+      9 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > scope restoration > still detects duplicate IDs outside a <template> after visiting one 1`] = `
+"
+Duplicate ID \`outside\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:7:8
+
+      5 │ </template>
+      6 │ 
+  →   7 │ <div id="outside"></div>
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > scope restoration > still detects duplicate IDs outside after several <template> elements 1`] = `
+"
+Duplicate ID \`outside\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:6:8
+
+      4 │ <template><div id="a"></div></template>
+      5 │ 
+  →   6 │ <div id="outside"></div>
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > the <template> element's own id > fails for duplicate ID between a <template> element and an outside element 1`] = `
+"
+Duplicate ID \`shared\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:8
+
+      2 │   <div id="inner"></div>
+      3 │ </template>
+  →   4 │ <div id="shared"></div>
+        │         ~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > the <template> element's own id > fails for duplicate ID between an outside element and a later <template> element 1`] = `
+"
+Duplicate ID \`shared\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:13
+
+      1 │ <div id="shared"></div>
+  →   2 │ <template id="shared"></template>
+        │              ~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > <template> elements (issue #1728) > the <template> element's own id > fails for duplicate IDs on the <template> elements themselves 1`] = `
+"
+Duplicate ID \`my-template\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:13
+
+      1 │ <template id="my-template"></template>
+  →   2 │ <template id="my-template"></template>
+        │              ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > Ruby interpolation in Action View helper attributes > hints for the same Ruby expression helper ID twice 1`] = `
+"
+[hint] Potential duplicate ID \`#{dom_id(user)}\` found. If this expression evaluates to the same value, IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:17
+
+      1 │ <%= tag.div id: dom_id(user) %>
+  →   2 │ <%= tag.span id: dom_id(user) %>
+        │                  ~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > Ruby interpolation in Action View helper attributes > hints for the same interpolated helper ID across two helpers 1`] = `
+"
+[hint] Potential duplicate ID \`#{event["name"]}-pending\` found. If this expression evaluates to the same value, IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:5:26
+
+      3 │ <% end %>
+      4 │ 
+  →   5 │ <%= link_to event["url"], id: "#{event["name"]}-pending" do %>
+        │                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <div></div>
+      7 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > Ruby interpolation in Action View helper attributes > hints for the same interpolated helper ID twice 1`] = `
+"
+[hint] Potential duplicate ID \`#{user.id}-pending\` found. If this expression evaluates to the same value, IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:13
+
+      1 │ <%= tag.div id: "#{user.id}-pending" %>
+  →   2 │ <%= tag.span id: "#{user.id}-pending" %>
+        │              ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > Ruby interpolation in Action View helper attributes > still fails for the same static helper ID twice 1`] = `
+"
+Duplicate ID \`pending\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:17
+
+      1 │ <%= tag.div id: "pending" %>
+  →   2 │ <%= tag.span id: "pending" %>
+        │                  ~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > IDs that do not vary with the block argument > fails for a dynamic ID referencing only the outer block argument 1`] = `
+"
+Duplicate ID \`group-<%= group.id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:12
+
+      1 │ <% groups.each do |group| %>
+      2 │   <% group.items.each do |item| %>
+  →   3 │     <div id="group-<%= group.id %>"></div>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > IDs that do not vary with the block argument > fails for a dynamic ID that never references the block argument 1`] = `
+"
+Duplicate ID \`item-<%= unrelated.id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <div id="item-<%= unrelated.id %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > IDs that do not vary with the block argument > fails for an interpolated helper ID that never references the block argument 1`] = `
+"
+Duplicate ID \`#{unrelated.name}-published\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:28
+
+      1 │ <% events.each do |event| %>
+  →   2 │   <%= link_to event["url"], id: "#{unrelated.name}-published" do %>
+        │                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │     <div></div>
+      4 │   <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > IDs that do not vary with the block argument > fails when the block argument name is only a prefix of the referenced name 1`] = `
+"
+Duplicate ID \`item-<%= items_count %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <div id="item-<%= items_count %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > local variables derived from the block argument > does not treat a comparison as an assignment 1`] = `
+"
+Duplicate ID \`<%= id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% items.each do |item| %>
+      2 │   <% id == item.id %>
+  →   3 │   <div id="<%= id %>"></div>
+        │           ~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > local variables derived from the block argument > fails for a variable derived from the outer block argument in the inner loop 1`] = `
+"
+Duplicate ID \`<%= id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:12
+
+      2 │   <% id = group.id %>
+      3 │   <% group.items.each do |item| %>
+  →   4 │     <div id="<%= id %>"></div>
+        │             ~~~~~~~~~~~
+      5 │   <% end %>
+      6 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > local variables derived from the block argument > fails for an ID assigned from a static string 1`] = `
+"
+Duplicate ID \`<%= id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% items.each do |item| %>
+      2 │   <% id = "always static" %>
+  →   3 │   <div id="<%= id %>"></div>
+        │           ~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > local variables derived from the block argument > fails for an ID assigned from a string that spells the block argument 1`] = `
+"
+Duplicate ID \`<%= id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% items.each do |item| %>
+      2 │   <% id = "item" %>
+  →   3 │   <div id="<%= id %>"></div>
+        │           ~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > local variables derived from the block argument > fails for an ID assigned from a value unrelated to the block argument 1`] = `
+"
+Duplicate ID \`<%= id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% items.each do |item| %>
+      2 │   <% id = unrelated.id %>
+  →   3 │   <div id="<%= id %>"></div>
+        │           ~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > local variables derived from the block argument > fails once the derived variable is reassigned to an unrelated value 1`] = `
+"
+Duplicate ID \`<%= id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:10
+
+      2 │   <% id = item.id %>
+      3 │   <% id = "static" %>
+  →   4 │   <div id="<%= id %>"></div>
+        │           ~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > regression guard: duplicates within one iteration > still reports a duplicate dynamic ID within one each iteration 1`] = `
+"
+[hint] Potential duplicate ID \`item-<%= item.id %>\` found within the same loop iteration. If this expression evaluates to the same value, IDs must be unique. (html-no-duplicate-ids)
+
+template.html.erb:3:11
+
+      1 │ <% items.each do |item| %>
+      2 │   <div id="item-<%= item.id %>"></div>
+  →   3 │   <span id="item-<%= item.id %>"></span>
+        │            ~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > regression guard: duplicates within one iteration > still reports a duplicate dynamic ID within one each iteration inside a <template> 1`] = `
+"
+[hint] Potential duplicate ID \`item-<%= item.id %>\` found within the same loop iteration. If this expression evaluates to the same value, IDs must be unique. (html-no-duplicate-ids)
+
+template.html.erb:4:13
+
+      2 │   <% items.each do |item| %>
+      3 │     <div id="item-<%= item.id %>"></div>
+  →   4 │     <span id="item-<%= item.id %>"></span>
+        │              ~~~~~~~~~~~~~~~~~~~~~
+      5 │   <% end %>
+      6 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID in a map block 1`] = `
+"
+Duplicate ID \`item\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% items.map do |item| %>
+  →   2 │   <div id="item"></div>
+        │           ~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID in a single each block 1`] = `
+"
+Duplicate ID \`item\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <div id="item"></div>
+        │           ~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID in a times block 1`] = `
+"
+Duplicate ID \`row\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% 3.times do |index| %>
+  →   2 │   <div id="row"></div>
+        │           ~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID in an each block inside a <template> 1`] = `
+"
+Duplicate ID \`item\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:12
+
+      1 │ <template>
+      2 │   <% items.each do |item| %>
+  →   3 │     <div id="item"></div>
+        │             ~~~~~~
+      4 │   <% end %>
+      5 │ </template>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID in an each block nested in an if branch 1`] = `
+"
+Duplicate ID \`item\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:12
+
+      1 │ <% if condition %>
+      2 │   <% items.each do |item| %>
+  →   3 │     <div id="item"></div>
+        │             ~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID in an upto block 1`] = `
+"
+Duplicate ID \`row\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% 1.upto(5) do |index| %>
+  →   2 │   <div id="row"></div>
+        │           ~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID in nested each blocks 1`] = `
+"
+Duplicate ID \`item\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:12
+
+      1 │ <% groups.each do |group| %>
+      2 │   <% group.items.each do |item| %>
+  →   3 │     <div id="item"></div>
+        │             ~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for a static ID nested deep inside an each block 1`] = `
+"
+Duplicate ID \`deep\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:13
+
+      1 │ <% items.each do |item| %>
+      2 │   <section>
+  →   3 │     <span id="deep"></span>
+        │              ~~~~~~
+      4 │   </section>
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > block iteration nodes (ERBIterationBlockNode) > static IDs repeat once per iteration > fails for an effectively-static ID in an each block 1`] = `
+"
+Duplicate ID \`item-\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <div id="item-<% 'static' %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > component fallback branches > fails for a duplicate inside one fallback 1`] = `
+"
+Duplicate ID \`card\` found within the same control flow branch. IDs must be unique within the same control flow branch. (html-no-duplicate-ids)
+
+template.html.erb:5:12
+
+      3 │   <Fallback>
+      4 │     <div id="card"></div>
+  →   5 │     <div id="card"></div>
+        │             ~~~~~~
+      6 │   </Fallback>
+      7 │ </Fragment>
+"
+`;
+
+exports[`html-no-duplicate-ids > component fallback branches > fails for the same ID in two sibling components 1`] = `
+"
+Duplicate ID \`card\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:6:10
+
+      4 │ </Fragment>
+      5 │ <Fragment>
+  →   6 │   <div id="card"></div>
+        │           ~~~~~~
+      7 │   <Fallback><div id="two"></div></Fallback>
+      8 │ </Fragment>
+"
+`;
+
+exports[`html-no-duplicate-ids > component fallback branches > fails when an ID from a component body repeats after it 1`] = `
+"
+Duplicate ID \`card\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:5:8
+
+      3 │   <Fallback><div id="skeleton"></div></Fallback>
+      4 │ </Fragment>
+  →   5 │ <div id="card"></div>
+        │         ~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > does not carry derived locals between blocks with implicit parameters 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:7:10
+
+      5 │ <% @groups.each do %>
+      6 │   <% record = @default_record %>
+  →   7 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      8 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > does not treat assignments to block-local variables as loop-derived locals 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:10
+
+      2 │   <% record = @default_record %>
+      3 │   <% @records.each { |record| record = group.primary_record } %>
+  →   4 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for IDs duplicated outside after control flow 1`] = `
+"
+Duplicate ID \`global-duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:5:8
+
+      3 │ <% end %>
+      4 │ 
+  →   5 │ <div id="global-duplicate">outside</div>
+        │         ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for IDs duplicated outside after control flow 2`] = `
+"
+Duplicate ID \`global-duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:9:8
+
+      7 │ <% end %>
+      8 │ 
+  →   9 │ <div id="global-duplicate">outside</div>
+        │         ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for IDs duplicated outside after control flow 3`] = `
+"
+Duplicate ID \`global-duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:7:8
+
+      5 │ <% end %>
+      6 │ 
+  →   7 │ <div id="global-duplicate">outside</div>
+        │         ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for IDs duplicated outside before control flow 1`] = `
+"
+Duplicate ID \`global-duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:11
+
+      2 │ 
+      3 │ <% if some_condition? %>
+  →   4 │   <span id="global-duplicate">inside branch</span>
+        │            ~~~~~~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for IDs duplicated outside of control flow 1`] = `
+"
+Duplicate ID \`global-duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:7:8
+
+      5 │ <% end %>
+      6 │ 
+  →   7 │ <div id="global-duplicate">outside again</div>
+        │         ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for IDs in mutually exclusive case/when branches and global 1`] = `
+"
+Duplicate ID \`status-indicator\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:5:10
+
+      3 │ <% case status %>
+      4 │ <% when 'active' %>
+  →   5 │   <div id="status-indicator">Active</div>
+        │           ~~~~~~~~~~~~~~~~~~
+      6 │ <% when 'inactive' %>
+      7 │   <div id="status-indicator">Inactive</div>
+
+Duplicate ID \`status-indicator\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:7:10
+
+      5 │   <div id="status-indicator">Active</div>
+      6 │ <% when 'inactive' %>
+  →   7 │   <div id="status-indicator">Inactive</div>
+        │           ~~~~~~~~~~~~~~~~~~
+      8 │ <% else %>
+      9 │   <div id="status-indicator">Unknown</div>
+
+Duplicate ID \`status-indicator\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:9:10
+
+      7 │   <div id="status-indicator">Inactive</div>
+      8 │ <% else %>
+  →   9 │   <div id="status-indicator">Unknown</div>
+        │           ~~~~~~~~~~~~~~~~~~
+     10 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for IDs in mutually exclusive unless/else branches and global 1`] = `
+"
+Duplicate ID \`my-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:11
+
+      2 │ 
+      3 │ <% unless some_condition? %>
+  →   4 │   <span id="my-id">content1</span>
+        │            ~~~~~~~
+      5 │ <% else %>
+      6 │   <span id="my-id">content2</span>
+
+Duplicate ID \`my-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:6:11
+
+      4 │   <span id="my-id">content1</span>
+      5 │ <% else %>
+  →   6 │   <span id="my-id">content2</span>
+        │            ~~~~~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for a dynamic ID in a block that does not reference the block argument 1`] = `
+"
+Duplicate ID \`user-<%= user.id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:10
+
+      2 │ 
+      3 │ <% items.each do |item| %>
+  →   4 │   <div id="user-<%= user.id %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for a dynamic ID in a block that does not reference the block argument, block first 1`] = `
+"
+Duplicate ID \`user-<%= user.id %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% items.each do |item| %>
+  →   2 │   <div id="user-<%= user.id %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+      4 │
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for an ID built from a local that does not read the loop variable 1`] = `
+"
+Duplicate ID \`<%= dom_id(fallback) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% fallback = @default_record %>
+  →   3 │   <div id="<%= dom_id(fallback) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for duplicate IDs 1`] = `
+"
+Duplicate ID \`duplicate\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:1:35
+
+  →   1 │ <div id="duplicate"></div><span id="duplicate"></span>
+        │                                    ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for duplicate IDs between tag helper and HTML element 1`] = `
+"
+Duplicate ID \`my-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:8
+
+      2 │   content
+      3 │ <% end %>
+  →   4 │ <div id="my-id">content</div>
+        │         ~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for duplicate IDs between two tag helpers 1`] = `
+"
+Duplicate ID \`my-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:17
+
+      2 │   content
+      3 │ <% end %>
+  →   4 │ <%= tag.span id: "my-id" %>
+        │                  ~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for duplicate IDs in same branch with block tag helper and HTML 1`] = `
+"
+Duplicate ID \`my-id\` found within the same control flow branch. IDs must be unique within the same control flow branch. (html-no-duplicate-ids)
+
+template.html.erb:5:10
+
+      3 │     content
+      4 │   <% end %>
+  →   5 │   <div id="my-id">content</div>
+        │           ~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for duplicate IDs in same branch with void tag helper and HTML 1`] = `
+"
+Duplicate ID \`my-id\` found within the same control flow branch. IDs must be unique within the same control flow branch. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% if condition? %>
+      2 │   <%= tag.img id: "my-id", src: "/image.png", alt: "Photo" %>
+  →   3 │   <img id="my-id" src="/other.png" alt="Other">
+        │           ~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for duplicate IDs within same control flow branch 1`] = `
+"
+Duplicate ID \`duplicate-in-branch\` found within the same control flow branch. IDs must be unique within the same control flow branch. (html-no-duplicate-ids)
+
+template.html.erb:3:11
+
+      1 │ <% if some_condition? %>
+      2 │   <span id="duplicate-in-branch">content1</span>
+  →   3 │   <span id="duplicate-in-branch">content2</span>
+        │            ~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for image_tag with duplicate id and HTML element 1`] = `
+"
+Duplicate ID \`logo\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:23
+
+      1 │ <%= image_tag "logo.png", id: "logo" %>
+  →   2 │ <img src="logo.png" id="logo">
+        │                        ~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for link_to with duplicate id and HTML element 1`] = `
+"
+Duplicate ID \`home-link\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:15
+
+      1 │ <%= link_to "Home", root_path, id: "home-link" %>
+  →   2 │ <a href="/" id="home-link">Home</a>
+        │                ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for non-dynamic ID in until loops 1`] = `
+"
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% until condition %>
+  →   2 │   <div id="static-id">Item</div>
+        │           ~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for non-output ERB IDs in loops (same value repeated) 1`] = `
+"
+Duplicate ID \`user-\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% users.each do |user| %>
+  →   2 │   <div id="user-<% 'static' %>">User</div>
+        │           ~~~~~~~~~~~~~~~~~~~~~
+      3 │   <div id="user-<% 'static' %>">Duplicate</div>
+      4 │ <% end %>
+
+Duplicate ID \`user-\` found within the same loop iteration. IDs must be unique within the same loop iteration. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% users.each do |user| %>
+      2 │   <div id="user-<% 'static' %>">User</div>
+  →   3 │   <div id="user-<% 'static' %>">Duplicate</div>
+        │           ~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for static ID in while loops 1`] = `
+"
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% while condition %>
+  →   2 │   <div id="static-id">Item</div>
+        │           ~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for static IDs in separate each blocks 1`] = `
+"
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% first.each do |item| %>
+  →   2 │   <div id="static-id"></div>
+        │           ~~~~~~~~~~~
+      3 │ <% end %>
+      4 │
+
+Duplicate ID \`static-id\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:6:10
+
+      4 │ 
+      5 │ <% second.each do |item| %>
+  →   6 │   <div id="static-id"></div>
+        │           ~~~~~~~~~~~
+      7 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for static attribute in a loop context 1`] = `
+"
+Duplicate ID \`user\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:2:10
+
+      1 │ <% @users.each do |user| %>
+  →   2 │   <div id="user"></div>
+        │           ~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails for turbo_frame_tag with duplicate id from positional argument and another element 1`] = `
+"
+Duplicate ID \`my-frame\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:4:8
+
+      2 │   content
+      3 │ <% end %>
+  →   4 │ <div id="my-frame">content</div>
+        │         ~~~~~~~~~~
+"
+`;
+
+exports[`html-no-duplicate-ids > fails when an assignment mentions the loop variable without reading it: "group" 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% record = "group" %>
+  →   3 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails when an assignment mentions the loop variable without reading it: :group 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% record = :group %>
+  →   3 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails when an assignment mentions the loop variable without reading it: @default_record # group 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% record = @default_record # group %>
+  →   3 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails when an assignment mentions the loop variable without reading it: @default_record.group 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% record = @default_record.group %>
+  →   3 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails when an assignment mentions the loop variable without reading it: @group 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% record = @group %>
+  →   3 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails when an assignment mentions the loop variable without reading it: @records.map { |group| group.id } 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% record = @records.map { |group| group.id } %>
+  →   3 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > fails when an assignment mentions the loop variable without reading it: group() 1`] = `
+"
+Duplicate ID \`<%= dom_id(record) %>\` found. IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% @groups.each do |group| %>
+      2 │   <% record = group() %>
+  →   3 │   <div id="<%= dom_id(record) %>"></div>
+        │           ~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > hints for duplicate dynamic IDs within same block 1`] = `
+"
+[hint] Potential duplicate ID \`item-<%= item.id %>\` found within the same loop iteration. If this expression evaluates to the same value, IDs must be unique. (html-no-duplicate-ids)
+
+template.html.erb:3:11
+
+      1 │ <% items.each do |item| %>
+      2 │   <div id="item-<%= item.id %>"></div>
+  →   3 │   <span id="item-<%= item.id %>"></span>
+        │            ~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > hints for duplicate output ERB IDs within same conditional branch 1`] = `
+"
+[hint] Potential duplicate ID \`user-<%= user.id %>\` found within the same control flow branch. If this expression evaluates to the same value, IDs must be unique. (html-no-duplicate-ids)
+
+template.html.erb:3:10
+
+      1 │ <% if condition %>
+      2 │   <div id="user-<%= user.id %>">User A</div>
+  →   3 │   <div id="user-<%= user.id %>">User A duplicate</div>
+        │           ~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-duplicate-ids > hints for multiple duplicate IDs in ERB in the same context 1`] = `
+"
+[hint] Potential duplicate ID \`<%= user.id %>\` found. If this expression evaluates to the same value, IDs must be unique within a document. (html-no-duplicate-ids)
+
+template.html.erb:1:40
+
+  →   1 │ <div id="<%= user.id %>"></div><span id="<%= user.id %>"></span>
+        │                                         ~~~~~~~~~~~~~~~~
+"
+`;

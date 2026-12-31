@@ -1,0 +1,253 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > between attributes 1`] = `
+"
+Extra space detected where there should be a single space. (html-no-space-in-tag)
+
+template.html.erb:1:14
+
+  →   1 │ <div foo='foo'      bar='bar'></div>
+        │               ~~~~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > between last attribute and end of tag 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:1:17
+
+  →   1 │ <img class="hide"    >
+        │                  ~~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > between last attribute and solidus 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:1:16
+
+  →   1 │ <br class="hide"   />
+        │                 ~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > between name and end of tag 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:1:4
+
+  →   1 │ <div  ></div>
+        │     ~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > between name and end solidus 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:1:3
+
+  →   1 │ <br   />
+        │    ~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > between name and first attribute 1`] = `
+"
+Extra space detected where there should be a single space. (html-no-space-in-tag)
+
+template.html.erb:1:4
+
+  →   1 │ <img   class="hide">
+        │     ~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > blank line between unindented attributes on separate lines 1`] = `
+"
+Extra space detected where there should be a single space or a single line break. (html-no-space-in-tag)
+
+template.html.erb:3:0
+
+      1 │ <a
+      2 │ href="x"
+  →   3 │ 
+        │ ~
+      4 │ target="_blank">y</a>
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > closing bracket over-indented in a nested tag 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:4:0
+
+      2 │   <input
+      3 │     type="password"
+  →   4 │       >
+        │ ~~~~~~
+      5 │ </div>
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > end of tag is on newline 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:4:0
+
+      2 │   type="password"
+      3 │   class="foo"
+  →   4 │   >
+        │ ~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > end solidus is on newline 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:4:0
+
+      2 │   type="password"
+      3 │   class="foo"
+  →   4 │   />
+        │ ~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > extra newline between attributes 1`] = `
+"
+Extra space detected where there should be a single space or a single line break. (html-no-space-in-tag)
+
+template.html.erb:3:0
+
+      1 │ <input
+      2 │   type="password"
+  →   3 │ 
+        │ ~
+      4 │   class="foo" />
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > extra newline between name and end of tag 1`] = `
+"
+Extra space detected where there should be a single space or a single line break. (html-no-space-in-tag)
+
+template.html.erb:2:0
+
+      1 │ <input
+  →   2 │ 
+        │ ~
+      3 │   />
+
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:3:0
+
+      1 │ <input
+      2 │ 
+  →   3 │   />
+        │ ~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > extra newline between name and first attribute 1`] = `
+"
+Extra space detected where there should be a single space or a single line break. (html-no-space-in-tag)
+
+template.html.erb:2:0
+
+      1 │ <input
+  →   2 │ 
+        │ ~
+      3 │   type="password" />
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > extra space before the closing bracket on an attribute line 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:2:14
+
+      1 │ <div
+  →   2 │   data-a="foo" >
+        │               ~
+      3 │ </div>
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > extra space between attributes on a continuation line 1`] = `
+"
+Extra space detected where there should be a single space. (html-no-space-in-tag)
+
+template.html.erb:2:14
+
+      1 │ <div
+  →   2 │   data-a="foo"  data-b="bar">
+        │               ~~
+      3 │ </div>
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when extra space is present > extra space between name and first attribute on the opening line of a multiline tag 1`] = `
+"
+Extra space detected where there should be a single space. (html-no-space-in-tag)
+
+template.html.erb:1:4
+
+  →   1 │ <div  data-a="foo"
+        │     ~~
+      2 │   data-b="bar">
+      3 │ </div>
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when no space should be present > after name 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:1:4
+
+  →   1 │ <div   ></div>
+        │     ~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when no space should be present > after start solidus 1`] = `
+"
+Extra space detected where there should be no space. (html-no-space-in-tag)
+
+template.html.erb:1:7
+
+  →   1 │ <div></   div>
+        │        ~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when space is missing > between last attribute and solidus 1`] = `
+"
+No space detected where there should be a single space. (html-no-space-in-tag)
+
+template.html.erb:1:5
+
+  →   1 │ <div foo='bar'/>
+        │      ~~~~~~~~~
+"
+`;
+
+exports[`HTMLNoSpaceInTagRule > when space is missing > between name and solidus 1`] = `
+"
+No space detected where there should be a single space. (html-no-space-in-tag)
+
+template.html.erb:1:1
+
+  →   1 │ <div/>
+        │  ~~~
+"
+`;

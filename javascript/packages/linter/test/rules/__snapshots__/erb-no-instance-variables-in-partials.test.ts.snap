@@ -1,0 +1,146 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoInstanceVariablesInPartialsRule > control flow @ruby/prism drops from traversal > reports instance variables assigned by a multiple assignment 1`] = `
+"
+Avoid setting instance variables in partials. Assign the local variable \`first\` instead of \`@first\`. (erb-no-instance-variables-in-partials)
+
+_card.html.erb:1:3
+
+  →   1 │ <% @first, @second = 1, 2 %>
+        │    ~~~~~~
+
+Avoid setting instance variables in partials. Assign the local variable \`second\` instead of \`@second\`. (erb-no-instance-variables-in-partials)
+
+_card.html.erb:1:11
+
+  →   1 │ <% @first, @second = 1, 2 %>
+        │            ~~~~~~~
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > control flow @ruby/prism drops from traversal > reports instance variables inside a case/in branch 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`user\` instead of \`@user\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_card.html.erb:3:6
+
+      1 │ <% case [kind, active] %>
+      2 │ <% in [:admin, true] %>
+  →   3 │   <%= @user %>
+        │       ~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > control flow @ruby/prism drops from traversal > reports instance variables inside a case/when branch 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`user\` instead of \`@user\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_card.html.erb:3:6
+
+      1 │ <% case kind %>
+      2 │ <% when :admin %>
+  →   3 │   <%= @user %>
+        │       ~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > flags instance variable writes in partials 1`] = `
+"
+Avoid setting instance variables in partials. Assign the local variable \`record\` instead of \`@record\`. (erb-no-instance-variables-in-partials)
+
+_form.html.erb:1:3
+
+  →   1 │ <% @record = "hello" %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > flags instance variables in deeply nested partials path 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`user\` instead of \`@user\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+app/views/users/_profile.html.erb:1:4
+
+  →   1 │ <%= @user.name %>
+        │     ~~~~~
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > flags instance variables in if conditions 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`show\` instead of \`@show\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_toggle.html.erb:1:6
+
+  →   1 │ <% if @show %>
+        │       ~~~~~
+      2 │   <p>Visible</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > flags instance variables in partials 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`post\` instead of \`@post\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_card.html.erb:2:6
+
+      1 │ <div>
+  →   2 │   <%= @post.title %>
+        │       ~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > flags instance variables in silent ERB tags in partials 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`posts\` instead of \`@posts\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_list.html.erb:1:3
+
+  →   1 │ <% @posts.each do |post| %>
+        │    ~~~~~~
+      2 │   <div><%= post.title %></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > flags multiple instance variables in partials 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`post\` instead of \`@post\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_card.html.erb:2:6
+
+      1 │ <div>
+  →   2 │   <%= @post.title %>
+        │       ~~~~~
+      3 │   <%= @user.name %>
+      4 │ </div>
+
+Avoid using instance variables in partials. Use the local variable \`user\` instead of \`@user\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_card.html.erb:3:6
+
+      1 │ <div>
+      2 │   <%= @post.title %>
+  →   3 │   <%= @user.name %>
+        │       ~~~~~
+      4 │ </div>
+"
+`;
+
+exports[`ERBNoInstanceVariablesInPartialsRule > reports the correct location when preceded by a multi-byte character 1`] = `
+"
+Avoid using instance variables in partials. Use the local variable \`show\` instead of \`@show\` and pass it in via \`locals\`. (erb-no-instance-variables-in-partials)
+
+_toggle.html.erb:2:6
+
+      1 │ <%# é %>
+  →   2 │ <% if @show %>
+        │       ~~~~~
+      3 │   <p>Visible</p>
+      4 │ <% end %>
+"
+`;

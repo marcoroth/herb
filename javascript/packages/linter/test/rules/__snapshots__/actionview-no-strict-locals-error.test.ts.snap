@@ -1,0 +1,239 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-strict-locals-error > absolute file names > resolves a qualified partial name from an absolute file name 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+/Users/dev/blog/app/views/users/index.html.erb:1:11
+
+  →   1 │ <%= render "users/card" %>
+        │            ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > absolute file names > resolves an unqualified partial name from an absolute file name 1`] = `
+"
+The partial \`card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+/Users/dev/blog/app/views/users/index.html.erb:1:11
+
+  →   1 │ <%= render "card" %>
+        │            ~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > does not treat exponentiation as a splat 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "users/card", size: 2 ** 3 %>
+        │            ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > flags a local the partial does not declare 1`] = `
+"
+The partial \`users/card\` does not declare the \`color:\` local. Rails raises an \`ActionView::StrictLocalsError\` when a caller passes an undeclared local, so remove it from this \`render\` call, or add it to the partial's \`<%# locals: () %>\` declaration. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:37
+
+  →   1 │ <%= render "users/card", user: user, color: "red" %>
+        │                                      ~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > flags a render call that omits a required local 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "users/card" %>
+        │            ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > flags a render in a block whose result is assigned 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:2:13
+
+      1 │ <% content = capture do %>
+  →   2 │   <%= render "users/card", size: 2 %>
+        │              ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-strict-locals-error > flags a render nested in markup 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:2:13
+
+      1 │ <div class="cards">
+  →   2 │   <%= render "users/card", size: 2 %>
+        │              ~~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`actionview-no-strict-locals-error > flags an undeclared local in the explicit partial form 1`] = `
+"
+The partial \`users/card\` does not declare the \`color:\` local. Rails raises an \`ActionView::StrictLocalsError\` when a caller passes an undeclared local, so remove it from this \`render\` call, or add it to the partial's \`<%# locals: () %>\` declaration. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:56
+
+  →   1 │ <%= render partial: "users/card", locals: { user: user, color: "red" } %>
+        │                                                         ~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > flags the explicit partial form 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:20
+
+  →   1 │ <%= render partial: "users/card", locals: { size: 2 } %>
+        │                     ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > lists three missing locals 1`] = `
+"
+The partial \`users/avatar\` requires the \`user:\`, \`shape:\` and \`border:\` locals to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add them to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "users/avatar" %>
+        │            ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > lists two missing locals 1`] = `
+"
+The partial \`users/avatar\` requires the \`shape:\` and \`border:\` locals to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add them to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "users/avatar", user: user %>
+        │            ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > reports a missing and an undeclared local from the same call 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "users/card", color: "red" %>
+        │            ~~~~~~~~~~~~
+
+The partial \`users/card\` does not declare the \`color:\` local. Rails raises an \`ActionView::StrictLocalsError\` when a caller passes an undeclared local, so remove it from this \`render\` call, or add it to the partial's \`<%# locals: () %>\` declaration. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:25
+
+  →   1 │ <%= render "users/card", color: "red" %>
+        │                          ~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > reports each undeclared local separately 1`] = `
+"
+The partial \`users/card\` does not declare the \`color:\` local. Rails raises an \`ActionView::StrictLocalsError\` when a caller passes an undeclared local, so remove it from this \`render\` call, or add it to the partial's \`<%# locals: () %>\` declaration. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:37
+
+  →   1 │ <%= render "users/card", user: user, color: "red", shape: "round" %>
+        │                                      ~~~~~~
+
+The partial \`users/card\` does not declare the \`shape:\` local. Rails raises an \`ActionView::StrictLocalsError\` when a caller passes an undeclared local, so remove it from this \`render\` call, or add it to the partial's \`<%# locals: () %>\` declaration. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:51
+
+  →   1 │ <%= render "users/card", user: user, color: "red", shape: "round" %>
+        │                                                    ~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > reports the offense on the partial name 1`] = `
+"
+The partial \`users/card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "users/card" %>
+        │            ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > reports the offense on the undeclared local 1`] = `
+"
+The partial \`users/card\` does not declare the \`color:\` local. Rails raises an \`ActionView::StrictLocalsError\` when a caller passes an undeclared local, so remove it from this \`render\` call, or add it to the partial's \`<%# locals: () %>\` declaration. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:37
+
+  →   1 │ <%= render "users/card", user: user, color: "red" %>
+        │                                      ~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > resolves a bare partial name against the rendering template's directory 1`] = `
+"
+The partial \`card\` requires the \`user:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/users/show.html.erb:1:11
+
+  →   1 │ <%= render "card" %>
+        │            ~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > resolves a bare partial name through the application directory 1`] = `
+"
+The partial \`flash\` requires the \`message:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "flash" %>
+        │            ~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > still flags a required local when the declaration has a keyword rest 1`] = `
+"
+The partial \`posts/loose\` requires the \`post:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "posts/loose" %>
+        │            ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > template variants > checks a caller of another variant against the base partial 1`] = `
+"
+The partial \`things/item\` requires the \`b:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/things/show.html+tablet.erb:1:20
+
+  →   1 │ <%= render(partial: "things/item", locals: { a: 1 }) %>
+        │                     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-strict-locals-error > template variants > still checks a base caller against the base partial 1`] = `
+"
+The partial \`things/item\` requires the \`b:\` local to be passed. Rails raises an \`ActionView::StrictLocalsError\` when a required local is missing, so add it to this \`render\` call. (actionview-no-strict-locals-error)
+
+app/views/things/show.html.erb:1:20
+
+  →   1 │ <%= render(partial: "things/item", locals: { a: 1 }) %>
+        │                     ~~~~~~~~~~~~~
+"
+`;

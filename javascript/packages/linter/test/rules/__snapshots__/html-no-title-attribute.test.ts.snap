@@ -1,0 +1,159 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-title-attribute > fails for abbr with title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:6
+
+  →   1 │ <abbr title="World Wide Web">WWW</abbr>
+        │       ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > fails for anchor with title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:12
+
+  →   1 │ <a href="/" title="Go to homepage">Home</a>
+        │             ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > fails for button with title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:8
+
+  →   1 │ <button title="Click to submit">Submit</button>
+        │         ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > fails for div with title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:5
+
+  →   1 │ <div title="Additional information">Content</div>
+        │      ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > fails for img with title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:39
+
+  →   1 │ <img src="image.jpg" alt="Description" title="Additional info">
+        │                                        ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > fails for input with title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" title="Enter your name" placeholder="Name">
+        │                    ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > fails for self-closing elements with title 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" title="Enter name" />
+        │                    ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > fails for span with title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:6
+
+  →   1 │ <span title="Tooltip text">Hover me</span>
+        │       ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > handles mixed case element names 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:8
+
+  →   1 │ <BUTTON title="Submit form">Submit</BUTTON>
+        │         ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > handles mixed case title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:8
+
+  →   1 │ <button TITLE="Submit form">Submit</button>
+        │         ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > handles multiple elements 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:3:14
+
+      1 │ 
+      2 │       <iframe src="https://example.com" title="OK iframe"></iframe>
+  →   3 │       <button title="Bad button">Click</button>
+        │               ~~~~~
+      4 │       <link rel="stylesheet" href="styles.css" title="OK link">
+      5 │       <div title="Bad div">Content</div>
+
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:5:11
+
+      3 │       <button title="Bad button">Click</button>
+      4 │       <link rel="stylesheet" href="styles.css" title="OK link">
+  →   5 │       <div title="Bad div">Content</div>
+        │            ~~~~~
+      6 │       <span>OK span</span>
+      7 │
+"
+`;
+
+exports[`html-no-title-attribute > passes for empty title attribute 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:8
+
+  →   1 │ <button title="">Empty title</button>
+        │         ~~~~~
+"
+`;
+
+exports[`html-no-title-attribute > passes for title attribute with ERB content 1`] = `
+"
+The \`title\` attribute should never be used as it is inaccessible for several groups of users. Use \`aria-label\` or \`aria-describedby\` instead. Exceptions are provided for \`<iframe>\` and \`<link>\` elements. (html-no-title-attribute)
+
+template.html.erb:1:8
+
+  →   1 │ <button title="<%= tooltip_text %>">Dynamic tooltip</button>
+        │         ~~~~~
+"
+`;

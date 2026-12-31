@@ -1,0 +1,155 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`if\` in a raw output tag 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if render_markup? %><%== markup %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:12
+
+  →   1 │ <%== markup if render_markup? %>
+        │             ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`if\` in an output tag 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if user.avatar? %><%= avatar_for(user) %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:21
+
+  →   1 │ <%= avatar_for(user) if user.avatar? %>
+        │                      ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`if\` in attribute position 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if selected %><%= 'aria-current=page' %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:36
+
+  →   1 │ <a href="/" <%= 'aria-current=page' if selected %>>About</a>
+        │                                     ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`if\` inside an HTML element 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if done? %><%= icon(:check) %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:2:19
+
+      1 │ <div>
+  →   2 │   <%= icon(:check) if done? %>
+        │                    ~~
+      3 │ </div>
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`if\` inside an attribute value 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if selected %>active<% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:25
+
+  →   1 │ <div class="<%= "active" if selected %>"></div>
+        │                          ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`if\` with a compound condition 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if user.present? && user.admin? %><%= label %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:10
+
+  →   1 │ <%= label if user.present? && user.admin? %>
+        │           ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`if\` wrapping a ternary 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if user %><% if user.admin? %><%= admin_badge %><% else %><%= user_badge %><% end %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:45
+
+  →   1 │ <%= (user.admin? ? admin_badge : user_badge) if user %>
+        │                                              ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags an inline \`unless\` in an output tag 1`] = `
+"
+Prefer an explicit \`<% unless %>\` block over an inline \`unless\` condition. Use \`<% unless user.admin? %><%= badge %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:10
+
+  →   1 │ <%= badge unless user.admin? %>
+        │           ~~~~~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > flags each inline conditional in a document 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if done? %><%= icon(:check) %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:17
+
+  →   1 │ <%= icon(:check) if done? %>
+        │                  ~~
+      2 │ <%= badge unless user.admin? %>
+
+Prefer an explicit \`<% unless %>\` block over an inline \`unless\` condition. Use \`<% unless user.admin? %><%= badge %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:2:10
+
+      1 │ <%= icon(:check) if done? %>
+  →   2 │ <%= badge unless user.admin? %>
+        │           ~~~~~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > keeps the output tag when the literal would be HTML-escaped 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if comparison? %><%= "5 > 3" %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:12
+
+  →   1 │ <%= "5 > 3" if comparison? %>
+        │             ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > keeps the output tag when the string is interpolated 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if greeting? %><%= "Hello #{name}" %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:20
+
+  →   1 │ <%= "Hello #{name}" if greeting? %>
+        │                     ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > reports the offense on the conditional keyword 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if user.avatar? %><%= avatar_for(user) %><% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:21
+
+  →   1 │ <%= avatar_for(user) if user.avatar? %>
+        │                      ~~
+"
+`;
+
+exports[`erb-prefer-explicit-conditionals > suggests the literal as static text when the output is a string literal 1`] = `
+"
+Prefer an explicit \`<% if %>\` block over an inline \`if\` condition. Use \`<% if notice? %>Saved<% end %>\` instead. (erb-prefer-explicit-conditionals)
+
+template.html.erb:1:12
+
+  →   1 │ <%= "Saved" if notice? %>
+        │             ~~
+"
+`;

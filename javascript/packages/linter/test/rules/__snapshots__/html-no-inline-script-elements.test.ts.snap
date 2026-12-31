@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-inline-script-elements > ActionView tag helpers > fails with content_tag :script helper 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and include it with \`javascript_include_tag\`. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <%= content_tag(:script, "alert(1)") %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-inline-script-elements > ActionView tag helpers > fails with tag.script helper 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and include it with \`javascript_include_tag\`. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <%= tag.script %>
+        │ ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-inline-script-elements > ActionView tag helpers > suggests javascript_include_tag for an inline script tag 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and include it with \`javascript_include_tag\`. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <script>alert('hello')</script>
+        │ ~~~~~~~~
+"
+`;
+
+exports[`html-no-inline-script-elements > fails with empty inline script tag 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and deliver it through your framework's asset pipeline. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <script></script>
+        │ ~~~~~~~~
+"
+`;
+
+exports[`html-no-inline-script-elements > fails with inline script tag 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and deliver it through your framework's asset pipeline. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <script>alert('hello')</script>
+        │ ~~~~~~~~
+"
+`;
+
+exports[`html-no-inline-script-elements > fails with script tag with src and inline body 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and deliver it through your framework's asset pipeline. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <script src="https://example.com/app.js">
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   alert("hello")
+      3 │ </script>
+"
+`;
+
+exports[`html-no-inline-script-elements > fails with script tag with unallowed type 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and deliver it through your framework's asset pipeline. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <script type="text/javascript">alert("hello")</script>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-inline-script-elements > suggests an external JavaScript file for a non-Action View framework 1`] = `
+"
+Avoid inline \`<script>\` tags. Extract the JavaScript into a separate \`.js\` file and deliver it through your framework's asset pipeline. (html-no-inline-script-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <script>alert('hello')</script>
+        │ ~~~~~~~~
+"
+`;

@@ -1,0 +1,820 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-no-heading-label-override > decodes character references in the role 1`] = `
+"
+The \`aria-label\` attribute on \`<div role="heading">\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:25
+
+  →   1 │ <div role="&#104;eading" aria-label="Other">Section</div>
+        │                          ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for ERB output 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><%= @post.title %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for ERB output 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><%== @post.title %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a conditional open tag with content in the labelled branch 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:20
+
+  →   1 │ <% if compact %><h1 aria-label="A"><span>Title</span><% else %><h1><% end %></h1>
+        │                     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a dynamic aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="<%= label %>">Page title</h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a dynamic aria-labelledby on a heading without an id 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-labelledby="<%= other_id %>">Page title</h1>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a heading inside a helper element nested in a branch of a conditional open tag 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:55
+
+  →   1 │ <% if compact %><div><%= content_tag :section do %><h1 aria-label="Other">Title</h1><% end %><% else %><div><% end %>Outside</div>
+        │                                                        ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a helper heading before a hidden wrapper in a branch of a conditional open tag 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:47
+
+  →   1 │ <% if compact %><%= content_tag :h1, "Title", "aria-label": "Other" %><div hidden><% else %><div><% end %>Outside</div>
+        │                                                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a helper heading before a hidden wrapper in a branch of a conditional open tag 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:47
+
+  →   1 │ <% if compact %><%= content_tag :h1, "Title", "aria-label": "Other" %><div hidden><% else %><div hidden><% end %>Outside</div>
+        │                                                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a helper heading before the wrapper in a branch of a conditional open tag 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:47
+
+  →   1 │ <% if compact %><%= content_tag :h1, "Title", "aria-label": "Other" %><div><% else %><div><% end %>Outside</div>
+        │                                                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a helper heading before the wrapper in a branch of a conditional open tag 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:62
+
+  →   1 │ <% if compact %><div><% else %><%= content_tag :h1, "Title", "aria-label": "Other" %><div><% end %>Outside</div>
+        │                                                               ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a helper heading before the wrapper in a branch of a conditional open tag 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:77
+
+  →   1 │ <% if compact %><%= content_tag :section do %><%= content_tag :h1, "Title", "aria-label": "Other" %><% end %><div><% else %><div><% end %>Outside</div>
+        │                                                                              ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a label in one branch of a conditional open tag 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:34
+
+  →   1 │ <% if compact %><h1><% else %><h1 aria-label="B"><% end %>Title</h1>
+        │                                   ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a label in one branch of a conditional open tag 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:61
+
+  →   1 │ <% if compact %><h1 id="a" aria-labelledby="a"><% else %><h1 aria-label="B"><% end %>Title</h1>
+        │                                                              ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a label in one branch of a conditional open tag 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:56
+
+  →   1 │ <% if compact %><h1 hidden aria-label="A"><% else %><h1 aria-label="B"><% end %>Title</h1>
+        │                                                         ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for a label in one branch of a conditional open tag 4`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:24
+
+  →   1 │ <% unless compact %><h1 aria-label="A"><% else %><h1><% end %>Title</h1>
+        │                         ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for aria-label next to an aria-labelledby that includes the heading itself 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:15
+
+  →   1 │ <h1 id="title" aria-label="Other title" aria-labelledby="title status">Page title</h1>
+        │                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for aria-labelledby that references another element 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-labelledby="other">Page title</h1>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for aria-labelledby that references another element 2`] = `
+"
+The \`aria-labelledby\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:15
+
+  →   1 │ <h1 id="title" aria-labelledby="other">Page title</h1>
+        │                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for aria-labelledby that references another element 3`] = `
+"
+The \`aria-labelledby\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:15
+
+  →   1 │ <h1 id="title" aria-labelledby="title-suffix">Page title</h1>
+        │                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for content in any control flow branch 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% if a? %><% elsif b? %><% else %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for content in any control flow branch 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% unless a? %><% else %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for content in any control flow branch 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% case a %><% when 1 %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for content in any control flow branch 4`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% case a %><% when 1 %><% else %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for content in any control flow branch 5`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% words.each do |word| %><%= word %><% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for content in any control flow branch 6`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% begin %><% rescue %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for elements with the heading role 1`] = `
+"
+The \`aria-label\` attribute on \`<div role="heading">\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:35
+
+  →   1 │ <div role="heading" aria-level="2" aria-label="Other">Section</div>
+        │                                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for elements with the heading role 2`] = `
+"
+The \`aria-label\` attribute on \`<div role="heading">\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:20
+
+  →   1 │ <div role="HEADING" aria-label="Other">Section</div>
+        │                     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for elements with the heading role 3`] = `
+"
+The \`aria-label\` attribute on \`<div role="heading">\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:35
+
+  →   1 │ <div role="unknown heading button" aria-label="Other">Section</div>
+        │                                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for elements with the heading role 4`] = `
+"
+The \`aria-label\` attribute on \`<h2>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:19
+
+  →   1 │ <h2 role="heading" aria-label="Other">Section</h2>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for every labelled branch of a conditional open tag 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:20
+
+  →   1 │ <% if compact %><h1 aria-label="A"><% else %><h1 aria-label="B"><% end %>Title</h1>
+        │                     ~~~~~~~~~~
+
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:49
+
+  →   1 │ <% if compact %><h1 aria-label="A"><% else %><h1 aria-label="B"><% end %>Title</h1>
+        │                                                  ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for h1 with aria-label and content 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title">Page title</h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for h2 with aria-label and content 1`] = `
+"
+The \`aria-label\` attribute on \`<h2>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h2 aria-label="Other title">Page title</h2>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for h3 with aria-label and content 1`] = `
+"
+The \`aria-label\` attribute on \`<h3>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h3 aria-label="Other title">Page title</h3>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for h4 with aria-label and content 1`] = `
+"
+The \`aria-label\` attribute on \`<h4>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h4 aria-label="Other title">Page title</h4>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for h5 with aria-label and content 1`] = `
+"
+The \`aria-label\` attribute on \`<h5>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h5 aria-label="Other title">Page title</h5>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for h6 with aria-label and content 1`] = `
+"
+The \`aria-label\` attribute on \`<h6>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h6 aria-label="Other title">Page title</h6>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings after a hidden element 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:26
+
+  →   1 │ <div hidden>Text</div><h1 aria-label="Other">Title</h1>
+        │                           ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings nested in a branch of a conditional open tag 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:25
+
+  →   1 │ <% if compact %><div><h1 aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>
+        │                          ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings nested in a branch of a conditional open tag 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:49
+
+  →   1 │ <% if compact %><div><% else %><div><section><h1 aria-label="Other">Title</h1></section><% end %>Outside</div>
+        │                                                  ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings nested in a branch of a conditional open tag 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:29
+
+  →   1 │ <% unless compact %><div><h1 aria-label="Other">Title</h1><% else %><div><% end %>Outside</div>
+        │                              ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings nested in a branch of a conditional open tag 4`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:39
+
+  →   1 │ <% if compact %><div><% if title %><h1 aria-label="Other">Title</h1><% end %><% else %><div><% end %>Outside</div>
+        │                                        ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings nested in a branch of a conditional open tag 5`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:51
+
+  →   1 │ <% if compact %><div><% items.each do |item| %><h1 aria-label="Other">Title</h1><% end %><% else %><div><% end %>Outside</div>
+        │                                                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content in a block with default values in its parameters 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% items.each do |item = nil| %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content in a block with default values in its parameters 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% items.each do |item = nil| %><%= item %><% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content next to or inside a block that renders in place 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><%= capture do %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content next to or inside a block that renders in place 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% cache title do %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content next to or inside a block that renders in place 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% helper.content_for :head do %>Title<% end %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content next to or inside a block that renders in place 4`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% content_for :head do %>Other<% end %>Title</h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content next to or inside a block that renders in place 5`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% label = capture do %>Title<% end %><%= label %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings with content next to or inside a block that renders in place 6`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><%= content_for :title %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings without a recognized role 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:12
+
+  →   1 │ <h1 role="" aria-label="Other title">Page title</h1>
+        │             ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for headings without a recognized role 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:19
+
+  →   1 │ <h1 role="unknown" aria-label="Other title">Page title</h1>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for nested content 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><a href="/"><span>Page title</span></a></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for nested content 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><svg><title>Acme</title></svg></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for nested content that is named by an attribute 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><img src="logo.svg" alt="Acme"></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for nested content that is named by an attribute 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><img src="logo.svg" alt="<%= name %>"></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for nested content that is named by an attribute 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><svg aria-label="Acme"></svg></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails for uppercase tag and attribute names 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <H1 ARIA-LABEL="Other title">Page title</H1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails when a non-breaking space joins the heading id to another id 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:15
+
+  →   1 │ <h1 id="title" aria-labelledby="title&#160;status">Title</h1>
+        │                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails when a presentational image may be exposed by conditional attributes 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Acme"><img src="logo.svg" alt="Logo" role="presentation" <% if link %>tabindex="0"<% end %>></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails when only part of the content is hidden 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Hello"><span aria-hidden="true">*</span> Page title</h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails when only part of the content is hidden 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Hello"><span aria-hidden="false">Page title</span></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails when the content is before a conditional open tag 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% if compact %><%= title %><span><% else %><span><% end %></span></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails when the content is before a conditional open tag 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% if compact %><span><% else %><%= content_tag :b, "Title" %><span><% end %></span></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > fails when the content is before a conditional open tag 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other"><% if compact %><%= title %><span hidden><% else %><span hidden><% end %></span></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > reports a helper heading nested in a branch of a conditional open tag once 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:52
+
+  →   1 │ <% if compact %><div><%= content_tag :h1, "Title", "aria-label": "Other" %><% else %><div><% end %>Outside</div>
+        │                                                     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > reports both attributes 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title" aria-labelledby="other">Page title</h1>
+        │     ~~~~~~~~~~
+
+The \`aria-labelledby\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:29
+
+  →   1 │ <h1 aria-label="Other title" aria-labelledby="other">Page title</h1>
+        │                              ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > reports the location of the attribute 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:2:2
+
+      1 │ <h1
+  →   2 │   aria-label="Other title"
+        │   ~~~~~~~~~~
+      3 │ >Page title</h1>
+"
+`;
+
+exports[`a11y-no-heading-label-override > supports Action View tag helpers 1`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:33
+
+  →   1 │ <%= tag.h1 "Page title", aria: { label: "Other title" } %>
+        │                                  ~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > supports Action View tag helpers 2`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:30
+
+  →   1 │ <%= content_tag :h1, @title, "aria-label": "Other title" %>
+        │                               ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > supports Action View tag helpers 3`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><%= link_to "Home", root_path %></h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-heading-label-override > supports Action View tag helpers 4`] = `
+"
+The \`aria-label\` attribute on \`<h1>\` replaces the heading's content for assistive technologies. Use visible text content instead. (a11y-no-heading-label-override)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Other title"><%= image_tag "logo.svg", alt: "Acme" %></h1>
+        │     ~~~~~~~~~~
+"
+`;

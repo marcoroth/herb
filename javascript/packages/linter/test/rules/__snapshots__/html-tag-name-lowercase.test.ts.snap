@@ -1,0 +1,384 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-tag-name-lowercase > across call sites > still lowercases HTML tag names without a render graph 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+app/views/shared/_icon.html.erb:1:1
+
+  →   1 │ <DIV></DIV>
+        │  ~~~
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+app/views/shared/_icon.html.erb:1:7
+
+  →   1 │ <DIV></DIV>
+        │        ~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > across call sites > still lowercases when no call site renders the file inside an svg 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+app/views/shared/_icon.html.erb:1:1
+
+  →   1 │ <DIV></DIV>
+        │  ~~~
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+app/views/shared/_icon.html.erb:1:7
+
+  →   1 │ <DIV></DIV>
+        │        ~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > across call sites > still lowercases when nothing renders the file 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+app/views/shared/_icon.html.erb:1:1
+
+  →   1 │ <DIV></DIV>
+        │  ~~~
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+app/views/shared/_icon.html.erb:1:7
+
+  →   1 │ <DIV></DIV>
+        │        ~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > fails for mixed case tag names 1`] = `
+"
+Opening tag name \`<Div>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:1
+
+  →   1 │ <Div class="container"><Span>Hello</Span></Div>
+        │  ~~~
+
+Opening tag name \`<Span>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:24
+
+  →   1 │ <Div class="container"><Span>Hello</Span></Div>
+        │                         ~~~~
+
+Closing tag name \`</Span>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:36
+
+  →   1 │ <Div class="container"><Span>Hello</Span></Div>
+        │                                     ~~~~
+
+Closing tag name \`</Div>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:43
+
+  →   1 │ <Div class="container"><Span>Hello</Span></Div>
+        │                                            ~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > fails for uppercase HTML5 elements 1`] = `
+"
+Opening tag name \`<ARTICLE>\` should be lowercase. Use \`<article>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:1
+
+  →   1 │ <ARTICLE>
+        │  ~~~~~~~
+      2 │   <HEADER><H1>Title</H1></HEADER>
+      3 │   <SECTION>
+
+Opening tag name \`<HEADER>\` should be lowercase. Use \`<header>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:3
+
+      1 │ <ARTICLE>
+  →   2 │   <HEADER><H1>Title</H1></HEADER>
+        │    ~~~~~~
+      3 │   <SECTION>
+      4 │     <P>Content</P>
+
+Opening tag name \`<H1>\` should be lowercase. Use \`<h1>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:11
+
+      1 │ <ARTICLE>
+  →   2 │   <HEADER><H1>Title</H1></HEADER>
+        │            ~~
+      3 │   <SECTION>
+      4 │     <P>Content</P>
+
+Closing tag name \`</H1>\` should be lowercase. Use \`</h1>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:21
+
+      1 │ <ARTICLE>
+  →   2 │   <HEADER><H1>Title</H1></HEADER>
+        │                      ~~
+      3 │   <SECTION>
+      4 │     <P>Content</P>
+
+Closing tag name \`</HEADER>\` should be lowercase. Use \`</header>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:26
+
+      1 │ <ARTICLE>
+  →   2 │   <HEADER><H1>Title</H1></HEADER>
+        │                           ~~~~~~
+      3 │   <SECTION>
+      4 │     <P>Content</P>
+
+Opening tag name \`<SECTION>\` should be lowercase. Use \`<section>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:3
+
+      1 │ <ARTICLE>
+      2 │   <HEADER><H1>Title</H1></HEADER>
+  →   3 │   <SECTION>
+        │    ~~~~~~~
+      4 │     <P>Content</P>
+      5 │     <ASIDE>Sidebar</ASIDE>
+
+Opening tag name \`<P>\` should be lowercase. Use \`<p>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:4:5
+
+      2 │   <HEADER><H1>Title</H1></HEADER>
+      3 │   <SECTION>
+  →   4 │     <P>Content</P>
+        │      ~
+      5 │     <ASIDE>Sidebar</ASIDE>
+      6 │   </SECTION>
+
+Closing tag name \`</P>\` should be lowercase. Use \`</p>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:4:16
+
+      2 │   <HEADER><H1>Title</H1></HEADER>
+      3 │   <SECTION>
+  →   4 │     <P>Content</P>
+        │                 ~
+      5 │     <ASIDE>Sidebar</ASIDE>
+      6 │   </SECTION>
+
+Opening tag name \`<ASIDE>\` should be lowercase. Use \`<aside>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:5:5
+
+      3 │   <SECTION>
+      4 │     <P>Content</P>
+  →   5 │     <ASIDE>Sidebar</ASIDE>
+        │      ~~~~~
+      6 │   </SECTION>
+      7 │   <FOOTER>Footer</FOOTER>
+
+Closing tag name \`</ASIDE>\` should be lowercase. Use \`</aside>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:5:20
+
+      3 │   <SECTION>
+      4 │     <P>Content</P>
+  →   5 │     <ASIDE>Sidebar</ASIDE>
+        │                     ~~~~~
+      6 │   </SECTION>
+      7 │   <FOOTER>Footer</FOOTER>
+
+Closing tag name \`</SECTION>\` should be lowercase. Use \`</section>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:6:4
+
+      4 │     <P>Content</P>
+      5 │     <ASIDE>Sidebar</ASIDE>
+  →   6 │   </SECTION>
+        │     ~~~~~~~
+      7 │   <FOOTER>Footer</FOOTER>
+      8 │ </ARTICLE>
+
+Opening tag name \`<FOOTER>\` should be lowercase. Use \`<footer>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:7:3
+
+      5 │     <ASIDE>Sidebar</ASIDE>
+      6 │   </SECTION>
+  →   7 │   <FOOTER>Footer</FOOTER>
+        │    ~~~~~~
+      8 │ </ARTICLE>
+
+Closing tag name \`</FOOTER>\` should be lowercase. Use \`</footer>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:7:18
+
+      5 │     <ASIDE>Sidebar</ASIDE>
+      6 │   </SECTION>
+  →   7 │   <FOOTER>Footer</FOOTER>
+        │                   ~~~~~~
+      8 │ </ARTICLE>
+
+Closing tag name \`</ARTICLE>\` should be lowercase. Use \`</article>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:8:2
+
+      6 │   </SECTION>
+      7 │   <FOOTER>Footer</FOOTER>
+  →   8 │ </ARTICLE>
+        │   ~~~~~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > fails for uppercase tag names 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:1
+
+  →   1 │ <DIV class="container"><SPAN>Hello</SPAN></DIV>
+        │  ~~~
+
+Opening tag name \`<SPAN>\` should be lowercase. Use \`<span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:24
+
+  →   1 │ <DIV class="container"><SPAN>Hello</SPAN></DIV>
+        │                         ~~~~
+
+Closing tag name \`</SPAN>\` should be lowercase. Use \`</span>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:36
+
+  →   1 │ <DIV class="container"><SPAN>Hello</SPAN></DIV>
+        │                                     ~~~~
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:43
+
+  →   1 │ <DIV class="container"><SPAN>Hello</SPAN></DIV>
+        │                                            ~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > handles self-closing tags 1`] = `
+"
+Opening tag name \`<IMG>\` should be lowercase. Use \`<img>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:1
+
+  →   1 │ <IMG src="photo.jpg" />
+        │  ~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > still checks SVG tag itself for lowercase 1`] = `
+"
+Opening tag name \`<SVG>\` should be lowercase. Use \`<svg>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:7
+
+      1 │ 
+  →   2 │       <SVG>
+        │        ~~~
+      3 │         <linearGradient id="grad1">
+      4 │           <stop offset="0%" />
+
+Closing tag name \`</SVG>\` should be lowercase. Use \`</svg>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:6:8
+
+      4 │           <stop offset="0%" />
+      5 │         </linearGradient>
+  →   6 │       </SVG>
+        │         ~~~
+      7 │
+"
+`;
+
+exports[`html-tag-name-lowercase > still works normally for regular .erb files 1`] = `
+"
+Opening tag name \`<DIV>\` should be lowercase. Use \`<div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:1
+
+  →   1 │ <DIV>
+        │  ~~~
+      2 │   <%= render 'shared/header' %>
+      3 │   <SECTION>Content</SECTION>
+
+Opening tag name \`<SECTION>\` should be lowercase. Use \`<section>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:3
+
+      1 │ <DIV>
+      2 │   <%= render 'shared/header' %>
+  →   3 │   <SECTION>Content</SECTION>
+        │    ~~~~~~~
+      4 │ </DIV>
+
+Closing tag name \`</SECTION>\` should be lowercase. Use \`</section>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:20
+
+      1 │ <DIV>
+      2 │   <%= render 'shared/header' %>
+  →   3 │   <SECTION>Content</SECTION>
+        │                     ~~~~~~~
+      4 │ </DIV>
+
+Closing tag name \`</DIV>\` should be lowercase. Use \`</div>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:4:2
+
+      2 │   <%= render 'shared/header' %>
+      3 │   <SECTION>Content</SECTION>
+  →   4 │ </DIV>
+        │   ~~~
+"
+`;
+
+exports[`html-tag-name-lowercase > still works normally without XMLDeclarationNode 1`] = `
+"
+Opening tag name \`<ROOT>\` should be lowercase. Use \`<root>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:1:1
+
+  →   1 │ <ROOT>
+        │  ~~~~
+      2 │   <ELEMENT>Content</ELEMENT>
+      3 │ </ROOT>
+
+Opening tag name \`<ELEMENT>\` should be lowercase. Use \`<element>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:3
+
+      1 │ <ROOT>
+  →   2 │   <ELEMENT>Content</ELEMENT>
+        │    ~~~~~~~
+      3 │ </ROOT>
+
+Closing tag name \`</ELEMENT>\` should be lowercase. Use \`</element>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:2:20
+
+      1 │ <ROOT>
+  →   2 │   <ELEMENT>Content</ELEMENT>
+        │                     ~~~~~~~
+      3 │ </ROOT>
+
+Closing tag name \`</ROOT>\` should be lowercase. Use \`</root>\` instead. (html-tag-name-lowercase)
+
+template.html.erb:3:2
+
+      1 │ <ROOT>
+      2 │   <ELEMENT>Content</ELEMENT>
+  →   3 │ </ROOT>
+        │   ~~~~
+"
+`;

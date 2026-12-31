@@ -1,0 +1,139 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute value with ERB and spaces after equals 1`] = `
+"
+Remove whitespace after \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:10
+
+  →   1 │ <div class=   <%= key %>></div>
+        │           ~~~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute value without quotes and spaces after equals 1`] = `
+"
+Remove whitespace after \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:10
+
+  →   1 │ <div class=  data></div>
+        │           ~~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute with ERB before equals 1`] = `
+"
+Remove whitespace before \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:15
+
+  →   1 │ <div <%= key %>  ="value"></div>
+        │                ~~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute with space after equals 1`] = `
+"
+Remove whitespace after \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:8
+
+  →   1 │ <img src= "/logo.png">
+        │         ~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute with space before equals 1`] = `
+"
+Remove whitespace before \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:10
+
+  →   1 │ <div class ="container"></div>
+        │           ~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute with spaces both before and after equals 1`] = `
+"
+Remove whitespace before \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:11
+
+  →   1 │ <input type = "text">
+        │            ~~~
+
+Remove whitespace after \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:11
+
+  →   1 │ <input type = "text">
+        │            ~~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute with static and dynamic ERB before equals 1`] = `
+"
+Remove whitespace before \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:20
+
+  →   1 │ <div data-<%= key %>  ="value"></div>
+        │                     ~~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute with static, dynamic ERB, static after equals 1`] = `
+"
+Remove whitespace after \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:10
+
+  →   1 │ <div class=  "data-<%= key %>-user  "></div>
+        │           ~~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > attribute with static, dynamic ERB, static before equals 1`] = `
+"
+Remove whitespace before \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:25
+
+  →   1 │ <div data-<%= key %>-user  ="value"></div>
+        │                          ~~~
+"
+`;
+
+exports[`HTMLAttributeEqualsSpacingRule > multiple attributes with various spacing issues 1`] = `
+"
+Remove whitespace before \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:10
+
+  →   1 │ <div class ="container" id= "main" data-value = "test"></div>
+        │           ~~
+
+Remove whitespace after \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:26
+
+  →   1 │ <div class ="container" id= "main" data-value = "test"></div>
+        │                           ~~
+
+Remove whitespace before \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:45
+
+  →   1 │ <div class ="container" id= "main" data-value = "test"></div>
+        │                                              ~~~
+
+Remove whitespace after \`=\` in HTML attribute (html-attribute-equals-spacing)
+
+template.html.erb:1:45
+
+  →   1 │ <div class ="container" id= "main" data-value = "test"></div>
+        │                                              ~~~
+"
+`;

@@ -1,0 +1,63 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoInterpolatedClassNamesRule > invalid cases > ERB at end of class name, attached by hyphen 1`] = `
+"
+Avoid ERB interpolation inside class names: \`bg-<%= suffix %>\`. Use standalone ERB expressions that output complete class names instead. (erb-no-interpolated-class-names)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="bg-<%= suffix %>"></div>
+        │             ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoInterpolatedClassNamesRule > invalid cases > ERB at start of class name, attached by hyphen 1`] = `
+"
+Avoid ERB interpolation inside class names: \`<%= prefix %>-blue-500\`. Use standalone ERB expressions that output complete class names instead. (erb-no-interpolated-class-names)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="<%= prefix %>-blue-500"></div>
+        │             ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoInterpolatedClassNamesRule > invalid cases > ERB in middle of class name 1`] = `
+"
+Avoid ERB interpolation inside class names: \`bg-<%= color %>-400\`. Use standalone ERB expressions that output complete class names instead. (erb-no-interpolated-class-names)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="bg-<%= color %>-400"></div>
+        │             ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoInterpolatedClassNamesRule > invalid cases > only interpolated class flagged, standalone and static left alone 1`] = `
+"
+Avoid ERB interpolation inside class names: \`bg-<%= color %>-400\`. Use standalone ERB expressions that output complete class names instead. (erb-no-interpolated-class-names)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="bg-<%= color %>-400 <%= standalone %> text-white"></div>
+        │             ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoInterpolatedClassNamesRule > invalid cases > two interpolated classes produce two offenses 1`] = `
+"
+Avoid ERB interpolation inside class names: \`foo-<%= bar %>-100\`. Use standalone ERB expressions that output complete class names instead. (erb-no-interpolated-class-names)
+
+template.html.erb:1:12
+
+  →   1 │ <div class="foo-<%= bar %>-100 baz-<%= qux %>-200"></div>
+        │             ~~~~~~~~~~~~~~~~~~
+
+Avoid ERB interpolation inside class names: \`baz-<%= qux %>-200\`. Use standalone ERB expressions that output complete class names instead. (erb-no-interpolated-class-names)
+
+template.html.erb:1:31
+
+  →   1 │ <div class="foo-<%= bar %>-100 baz-<%= qux %>-200"></div>
+        │                                ~~~~~~~~~~~~~~~~~~
+"
+`;

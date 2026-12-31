@@ -1,0 +1,220 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-require-whitespace-inside-tags > should handle mixed correct and incorrect ERB tags 1`] = `
+"
+Add whitespace after \`<%=\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:2:0
+
+      1 │ <%= user.name %>
+  →   2 │ <%=user.email%>
+        │ ~~~
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:2:13
+
+      1 │ <%= user.name %>
+  →   2 │ <%=user.email%>
+        │              ~~
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+
+Add whitespace after \`<%\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:5:0
+
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+  →   5 │ <%end%>
+        │ ~~
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:5:5
+
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+  →   5 │ <%end%>
+        │      ~~
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should report ERB comment tags with double equals and no space after 1`] = `
+"
+[info] Add whitespace after \`<%#==\`. This looks like a temporarily commented ERB tag. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%#==raw_content %>
+        │ ~~~
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should report ERB comment tags with equals sign and no space after 1`] = `
+"
+[info] Add whitespace after \`<%#=\`. This looks like a temporarily commented ERB tag. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%#=link_to "New watch list", new_watch_list_path, class: "btn btn-ghost"%>
+        │ ~~~
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:73
+
+  →   1 │ <%#=link_to "New watch list", new_watch_list_path, class: "btn btn-ghost"%>
+        │                                                                          ~~
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should report errors for only missing closing whitespace 1`] = `
+"
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:11
+
+  →   1 │ <% if admin%>
+        │            ~~
+      2 │   Hello, admin.
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should report errors for only missing opening whitespace 1`] = `
+"
+Add whitespace after \`<%\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%if user %>
+        │ ~~
+      2 │   Hello, user.
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should report multiple errors for multiple offenses 1`] = `
+"
+Add whitespace after \`<%=\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%=user.name%>
+        │ ~~~
+      2 │ <%if admin%>
+      3 │   Hello, admin.
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:12
+
+  →   1 │ <%=user.name%>
+        │             ~~
+      2 │ <%if admin%>
+      3 │   Hello, admin.
+
+Add whitespace after \`<%\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:2:0
+
+      1 │ <%=user.name%>
+  →   2 │ <%if admin%>
+        │ ~~
+      3 │   Hello, admin.
+      4 │ <%end%>
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:2:10
+
+      1 │ <%=user.name%>
+  →   2 │ <%if admin%>
+        │           ~~
+      3 │   Hello, admin.
+      4 │ <%end%>
+
+Add whitespace after \`<%\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:4:0
+
+      2 │ <%if admin%>
+      3 │   Hello, admin.
+  →   4 │ <%end%>
+        │ ~~
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:4:5
+
+      2 │ <%if admin%>
+      3 │   Hello, admin.
+  →   4 │ <%end%>
+        │      ~~
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should require a space after <% and before %> in ERB tags 1`] = `
+"
+Add whitespace after \`<%\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%if true%>
+        │ ~~
+      2 │ <% end %>
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:9
+
+  →   1 │ <%if true%>
+        │          ~~
+      2 │ <% end %>
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should require a space after <%= and before %> in ERB output tags 1`] = `
+"
+Add whitespace after \`<%=\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%=user.name%>
+        │ ~~~
+      2 │ <%= user.name %>
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:1:12
+
+  →   1 │ <%=user.name%>
+        │             ~~
+      2 │ <%= user.name %>
+"
+`;
+
+exports[`erb-require-whitespace-inside-tags > should require whitespace after # in ERB comment tags 1`] = `
+"
+Add whitespace after \`<%#\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:2:0
+
+      1 │ <%# This is a comment %>
+  →   2 │ <%#This is a comment without spaces%>
+        │ ~~~
+      3 │ <%# %>
+
+Add whitespace before \`%>\`. (erb-require-whitespace-inside-tags)
+
+template.html.erb:2:35
+
+      1 │ <%# This is a comment %>
+  →   2 │ <%#This is a comment without spaces%>
+        │                                    ~~
+      3 │ <%# %>
+"
+`;

@@ -1,0 +1,112 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewNoVoidElementContentRule > content_tag :br with content argument is not allowed 1`] = `
+"
+Void element \`br\` cannot have content. \`content_tag :br\` does not accept a positional argument for content. (actionview-no-void-element-content)
+
+template.html.erb:1:21
+
+  →   1 │ <%= content_tag :br, "hello" %>
+        │                      ~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > content_tag :img with content argument is not allowed 1`] = `
+"
+Void element \`img\` cannot have content. \`content_tag :img\` does not accept a positional argument for content. (actionview-no-void-element-content)
+
+template.html.erb:1:22
+
+  →   1 │ <%= content_tag :img, "hello" %>
+        │                       ~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > content_tag :input with do...end block is not allowed 1`] = `
+"
+Void element \`input\` cannot have content. \`content_tag :input\` does not accept a block for content. (actionview-no-void-element-content)
+
+template.html.erb:1:0
+
+  →   1 │ <%= content_tag :input do %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  →   2 │   content
+        │   ~~~~~~~
+  →   3 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > tag.br with content argument is not allowed 1`] = `
+"
+Void element \`br\` cannot have content. \`tag.br\` does not accept a positional argument for content. (actionview-no-void-element-content)
+
+template.html.erb:1:11
+
+  →   1 │ <%= tag.br "hello" %>
+        │            ~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > tag.br with inline block is not allowed 1`] = `
+"
+Void element \`br\` cannot have content. \`tag.br\` does not accept a block for content. (actionview-no-void-element-content)
+
+template.html.erb:1:0
+
+  →   1 │ <%= tag.br { "content" } %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > tag.img with content argument and data attributes is not allowed 1`] = `
+"
+Void element \`img\` cannot have content. \`tag.img\` does not accept a positional argument for content. (actionview-no-void-element-content)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.img "/image.png", data: { controller: "image" } %>
+        │             ~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > tag.img with content argument is not allowed 1`] = `
+"
+Void element \`img\` cannot have content. \`tag.img\` does not accept a positional argument for content. (actionview-no-void-element-content)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.img "/image.png" %>
+        │             ~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > tag.img with do...end block is not allowed 1`] = `
+"
+Void element \`img\` cannot have content. \`tag.img\` does not accept a block for content. (actionview-no-void-element-content)
+
+template.html.erb:1:0
+
+  →   1 │ <%= tag.img alt: "hello" do %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  →   2 │   a
+        │   ~
+  →   3 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoVoidElementContentRule > tag.input with do...end block is not allowed 1`] = `
+"
+Void element \`input\` cannot have content. \`tag.input\` does not accept a block for content. (actionview-no-void-element-content)
+
+template.html.erb:1:0
+
+  →   1 │ <%= tag.input do %>
+        │ ~~~~~~~~~~~~~~~~~~~
+  →   2 │   content
+        │   ~~~~~~~
+  →   3 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;

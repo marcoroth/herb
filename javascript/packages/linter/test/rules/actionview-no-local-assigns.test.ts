@@ -3,57 +3,40 @@ import { describe, test } from "vitest"
 import { ActionViewNoLocalAssignsRule } from "../../src/rules/actionview-no-local-assigns.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectInfo, assertOffenses } = createLinterTest(ActionViewNoLocalAssignsRule)
-
-const DECLARATION = "`<%# locals: (...) %>` declaration at the top of the template"
-
-const readMessage = (code: string, declared: string, replacement: string) =>
-  `\`${code}\` reads a local the template does not declare. Declare \`${declared}\` in a ${DECLARATION} and read \`${replacement}\` instead.`
-
-const presenceMessage = (code: string, name: string) =>
-  `\`${code}\` checks for a local the template does not declare. Declare \`${name}: nil\` in a ${DECLARATION}, and keep the check only if it needs to tell an omitted \`${name}\` from one passed as \`nil\`.`
-
-const declaredPresenceMessage = (code: string, name: string) =>
-  `\`${code}\` checks whether a caller passed strict local \`${name}\`, which the declaration cannot express. Check \`!${name}.nil?\` instead when an omitted \`${name}\` and one passed as \`nil\` can be treated the same, or keep it with a \`herb:disable\` comment if the template needs to tell them apart.`
-
-const declaredBareMessage =
-  "`local_assigns` is used next to a strict locals declaration. Read the declared locals by name, or keep it with a `herb:disable` comment where it forwards every local on purpose."
-
-const bareMessage =
-  `\`local_assigns\` is used in a template without a strict locals declaration. Declare the locals the template takes in a ${DECLARATION}, so Rails raises when a caller passes one it does not list.`
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoLocalAssignsRule)
 
 describe("actionview-no-local-assigns", () => {
   test("passes for a template without local_assigns", () => {
-    expectNoOffenses(`<h1><%= title %></h1>`, { fileName: "_card.html.erb" })
+    assertNoOffenses(`<h1><%= title %></h1>`, { fileName: "_card.html.erb" })
   })
 
   test("passes for a local variable named local_assigns", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% local_assigns = { title: "Hello" } %>
       <%= local_assigns[:title] %>
     `, { fileName: "_card.html.erb" })
   })
 
   test("passes for local_assigns called on a receiver", () => {
-    expectNoOffenses(`<%= presenter.local_assigns[:title] %>`, { fileName: "_card.html.erb" })
+    assertNoOffenses(`<%= presenter.local_assigns[:title] %>`, { fileName: "_card.html.erb" })
   })
 
   test("passes for local_assigns inside an ERB comment", () => {
-    expectNoOffenses(`<%# local_assigns[:title] %>`, { fileName: "_card.html.erb" })
+    assertNoOffenses(`<%# local_assigns[:title] %>`, { fileName: "_card.html.erb" })
   })
 
   test("passes for local_assigns inside a String", () => {
-    expectNoOffenses(`<%= "local_assigns[:title]" %>`, { fileName: "_card.html.erb" })
+    assertNoOffenses(`<%= "local_assigns[:title]" %>`, { fileName: "_card.html.erb" })
   })
 
   test("fails for a lookup with a Symbol key", () => {
-    expectInfo(readMessage("local_assigns[:title]", "title: nil", "title"), [1, 4])
+    expectOffense("`local_assigns[:title]` reads a local the template does not declare. Declare `title: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `title` instead.", [1, 4])
 
     assertOffenses(`<%= local_assigns[:title] %>`, { fileName: "_card.html.erb" })
   })
 
   test("fails for fetch with a default and names it in the declaration", () => {
-    expectInfo(readMessage("local_assigns.fetch(:alerts, [])", "alerts: []", "alerts"))
+    expectOffense("`local_assigns.fetch(:alerts, [])` reads a local the template does not declare. Declare `alerts: []` in a `<%# locals: (...) %>` declaration at the top of the template and read `alerts` instead.")
 
     assertOffenses(dedent`
       <% local_assigns.fetch(:alerts, []).each do |alert| %>
@@ -63,19 +46,19 @@ describe("actionview-no-local-assigns", () => {
   })
 
   test("fails for fetch without a default and declares the local as required", () => {
-    expectInfo(readMessage("local_assigns.fetch(:user)", "user:", "user"))
+    expectOffense("`local_assigns.fetch(:user)` reads a local the template does not declare. Declare `user:` in a `<%# locals: (...) %>` declaration at the top of the template and read `user` instead.")
 
     assertOffenses(`<%= local_assigns.fetch(:user).name %>`, { fileName: "_card.html.erb" })
   })
 
   test("fails for fetch with a block default without quoting the block", () => {
-    expectInfo("`local_assigns.fetch(:alerts) { [] }` reads a local the template does not declare. Declare `alerts` with that default value in a `<%# locals: (...) %>` declaration at the top of the template and read `alerts` instead.")
+    expectOffense("`local_assigns.fetch(:alerts) { [] }` reads a local the template does not declare. Declare `alerts` with that default value in a `<%# locals: (...) %>` declaration at the top of the template and read `alerts` instead.")
 
     assertOffenses(`<%= local_assigns.fetch(:alerts) { [] } %>`, { fileName: "_card.html.erb" })
   })
 
   test("fails for fetch with a multi-line default without quoting it", () => {
-    expectInfo("`local_assigns` reads a local the template does not declare. Declare `alerts` with that default value in a `<%# locals: (...) %>` declaration at the top of the template and read `alerts` instead.")
+    expectOffense("`local_assigns` reads a local the template does not declare. Declare `alerts` with that default value in a `<%# locals: (...) %>` declaration at the top of the template and read `alerts` instead.")
 
     assertOffenses(dedent`
       <% alerts = local_assigns.fetch(:alerts, Alert.where(
@@ -86,8 +69,8 @@ describe("actionview-no-local-assigns", () => {
   })
 
   test("fails for dig and keeps the remaining keys", () => {
-    expectInfo(readMessage("local_assigns.dig(:user, :name)", "user: nil", "user&.dig(:name)"))
-    expectInfo(readMessage("local_assigns.dig(:user)", "user: nil", "user"))
+    expectOffense("`local_assigns.dig(:user, :name)` reads a local the template does not declare. Declare `user: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `user&.dig(:name)` instead.")
+    expectOffense("`local_assigns.dig(:user)` reads a local the template does not declare. Declare `user: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `user` instead.")
 
     assertOffenses(dedent`
       <%= local_assigns.dig(:user, :name) %>
@@ -96,10 +79,10 @@ describe("actionview-no-local-assigns", () => {
   })
 
   test("fails for presence checks without telling to read the local", () => {
-    expectInfo(presenceMessage("local_assigns.key?(:size)", "size"))
-    expectInfo(presenceMessage("local_assigns.has_key?(:admin)", "admin"))
-    expectInfo(presenceMessage("local_assigns.include?(:footer)", "footer"))
-    expectInfo(presenceMessage("local_assigns.member?(:header)", "header"))
+    expectOffense("`local_assigns.key?(:size)` checks for a local the template does not declare. Declare `size: nil` in a `<%# locals: (...) %>` declaration at the top of the template, and keep the check only if it needs to tell an omitted `size` from one passed as `nil`.")
+    expectOffense("`local_assigns.has_key?(:admin)` checks for a local the template does not declare. Declare `admin: nil` in a `<%# locals: (...) %>` declaration at the top of the template, and keep the check only if it needs to tell an omitted `admin` from one passed as `nil`.")
+    expectOffense("`local_assigns.include?(:footer)` checks for a local the template does not declare. Declare `footer: nil` in a `<%# locals: (...) %>` declaration at the top of the template, and keep the check only if it needs to tell an omitted `footer` from one passed as `nil`.")
+    expectOffense("`local_assigns.member?(:header)` checks for a local the template does not declare. Declare `header: nil` in a `<%# locals: (...) %>` declaration at the top of the template, and keep the check only if it needs to tell an omitted `header` from one passed as `nil`.")
 
     assertOffenses(dedent`
       <% if local_assigns.key?(:size) %><span></span><% end %>
@@ -110,25 +93,25 @@ describe("actionview-no-local-assigns", () => {
   })
 
   test("fails for a lookup with a dynamic key", () => {
-    expectInfo(bareMessage, [1, 4])
+    expectOffense("`local_assigns` is used in a template without a strict locals declaration. Declare the locals the template takes in a `<%# locals: (...) %>` declaration at the top of the template, so Rails raises when a caller passes one it does not list.", [1, 4])
 
     assertOffenses(`<%= local_assigns[key] %>`, { fileName: "_card.html.erb" })
   })
 
   test("fails for a lookup with a String key", () => {
-    expectInfo(bareMessage)
+    expectOffense("`local_assigns` is used in a template without a strict locals declaration. Declare the locals the template takes in a `<%# locals: (...) %>` declaration at the top of the template, so Rails raises when a caller passes one it does not list.")
 
     assertOffenses(`<%= local_assigns["title"] %>`, { fileName: "_card.html.erb" })
   })
 
   test("fails for forwarding local_assigns to another partial", () => {
-    expectInfo(bareMessage, [1, 20])
+    expectOffense("`local_assigns` is used in a template without a strict locals declaration. Declare the locals the template takes in a `<%# locals: (...) %>` declaration at the top of the template, so Rails raises when a caller passes one it does not list.", [1, 20])
 
     assertOffenses(`<%= render "row", **local_assigns %>`, { fileName: "_card.html.erb" })
   })
 
   test("fails for pattern matching on local_assigns", () => {
-    expectInfo(bareMessage)
+    expectOffense("`local_assigns` is used in a template without a strict locals declaration. Declare the locals the template takes in a `<%# locals: (...) %>` declaration at the top of the template, so Rails raises when a caller passes one it does not list.")
 
     assertOffenses(dedent`
       <% local_assigns => { headline: } %>
@@ -137,7 +120,7 @@ describe("actionview-no-local-assigns", () => {
   })
 
   test("fails for iterating over local_assigns", () => {
-    expectInfo(bareMessage)
+    expectOffense("`local_assigns` is used in a template without a strict locals declaration. Declare the locals the template takes in a `<%# locals: (...) %>` declaration at the top of the template, so Rails raises when a caller passes one it does not list.")
 
     assertOffenses(dedent`
       <% local_assigns.each do |name, value| %>
@@ -147,9 +130,9 @@ describe("actionview-no-local-assigns", () => {
   })
 
   test("fails once per read", () => {
-    expectInfo(readMessage("local_assigns[:title]", "title: nil", "title"), [1, 4])
-    expectInfo(readMessage("local_assigns[:title]", "title: nil", "title"), [2, 4])
-    expectInfo(bareMessage, [3, 4])
+    expectOffense("`local_assigns[:title]` reads a local the template does not declare. Declare `title: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `title` instead.", [1, 4])
+    expectOffense("`local_assigns[:title]` reads a local the template does not declare. Declare `title: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `title` instead.", [2, 4])
+    expectOffense("`local_assigns` is used in a template without a strict locals declaration. Declare the locals the template takes in a `<%# locals: (...) %>` declaration at the top of the template, so Rails raises when a caller passes one it does not list.", [3, 4])
 
     assertOffenses(dedent`
       <%= local_assigns[:title] %>
@@ -159,19 +142,19 @@ describe("actionview-no-local-assigns", () => {
   })
 
   test("fails in templates that are not partials", () => {
-    expectInfo(readMessage("local_assigns[:title]", "title: nil", "title"))
+    expectOffense("`local_assigns[:title]` reads a local the template does not declare. Declare `title: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `title` instead.")
 
     assertOffenses(`<%= local_assigns[:title] %>`, { fileName: "app/views/posts/show.html.erb" })
   })
 
   test("fails in layouts", () => {
-    expectInfo(readMessage("local_assigns[:title]", "title: nil", "title"))
+    expectOffense("`local_assigns[:title]` reads a local the template does not declare. Declare `title: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `title` instead.")
 
     assertOffenses(`<title><%= local_assigns[:title] %></title>`, { fileName: "app/views/layouts/application.html.erb" })
   })
 
   test("fails for a declaration written as a plain ERB comment", () => {
-    expectInfo(readMessage("local_assigns[:title]", "title: nil", "title"))
+    expectOffense("`local_assigns[:title]` reads a local the template does not declare. Declare `title: nil` in a `<%# locals: (...) %>` declaration at the top of the template and read `title` instead.")
 
     assertOffenses(dedent`
       <% # locals: (title:) %>
@@ -181,7 +164,7 @@ describe("actionview-no-local-assigns", () => {
 
   describe("with a strict locals declaration", () => {
     test("leaves lookups of required locals to actionview-no-redundant-local-assigns", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%# locals: (title:) %>
 
         <h1><%= local_assigns[:title] %></h1>
@@ -190,7 +173,7 @@ describe("actionview-no-local-assigns", () => {
     })
 
     test("leaves lookups of undeclared locals to actionview-no-redundant-local-assigns", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%# locals: (title:) %>
 
         <%= local_assigns[:subtitle] %>
@@ -198,7 +181,7 @@ describe("actionview-no-local-assigns", () => {
     })
 
     test("fails for a value lookup of an optional local", () => {
-      expectInfo("`local_assigns[:size]` reads strict local `size` through `local_assigns`. Read `size` instead, which uses the declared default when a caller omits `size`.", [3, 4])
+      expectOffense("`local_assigns[:size]` reads strict local `size` through `local_assigns`. Read `size` instead, which uses the declared default when a caller omits `size`.", [3, 4])
 
       assertOffenses(dedent`
         <%# locals: (size: nil) %>
@@ -208,7 +191,7 @@ describe("actionview-no-local-assigns", () => {
     })
 
     test("fails for a presence check of an optional local", () => {
-      expectInfo(declaredPresenceMessage("local_assigns.key?(:size)", "size"))
+      expectOffense("`local_assigns.key?(:size)` checks whether a caller passed strict local `size`, which the declaration cannot express. Check `!size.nil?` instead when an omitted `size` and one passed as `nil` can be treated the same, or keep it with a `herb:disable` comment if the template needs to tell them apart.")
 
       assertOffenses(dedent`
         <%# locals: (title:, size: nil) %>
@@ -221,7 +204,7 @@ describe("actionview-no-local-assigns", () => {
     })
 
     test("fails for a lookup of an undeclared local when the declaration has keyword rest", () => {
-      expectInfo("`local_assigns[:extra]` reads a local the template does not declare. Declare `extra: nil` in the template's `locals:` declaration and read `extra` instead.")
+      expectOffense("`local_assigns[:extra]` reads a local the template does not declare. Declare `extra: nil` in the template's `locals:` declaration and read `extra` instead.")
 
       assertOffenses(dedent`
         <%# locals: (title:, **) %>
@@ -231,7 +214,7 @@ describe("actionview-no-local-assigns", () => {
     })
 
     test("fails for forwarding local_assigns", () => {
-      expectInfo(declaredBareMessage, [3, 20])
+      expectOffense("`local_assigns` is used next to a strict locals declaration. Read the declared locals by name, or keep it with a `herb:disable` comment where it forwards every local on purpose.", [3, 20])
 
       assertOffenses(dedent`
         <%# locals: (user:, **) %>
@@ -241,7 +224,7 @@ describe("actionview-no-local-assigns", () => {
     })
 
     test("fails for local_assigns next to an empty declaration", () => {
-      expectInfo(declaredBareMessage)
+      expectOffense("`local_assigns` is used next to a strict locals declaration. Read the declared locals by name, or keep it with a `herb:disable` comment where it forwards every local on purpose.")
 
       assertOffenses(dedent`
         <%# locals: () %>
@@ -251,8 +234,8 @@ describe("actionview-no-local-assigns", () => {
     })
 
     test("fails for lookups of required locals in templates that are not partials", () => {
-      expectInfo("`local_assigns[:title]` reads strict local `title` through `local_assigns`. Read `title` instead.")
-      expectInfo("`local_assigns.key?(:title)` checks for strict local `title`, which is required, so the check is always `true`. Remove the condition, or give `title` a default value to make it optional.")
+      expectOffense("`local_assigns[:title]` reads strict local `title` through `local_assigns`. Read `title` instead.")
+      expectOffense("`local_assigns.key?(:title)` checks for strict local `title`, which is required, so the check is always `true`. Remove the condition, or give `title` a default value to make it optional.")
 
       assertOffenses(dedent`
         <%# locals: (title:) %>

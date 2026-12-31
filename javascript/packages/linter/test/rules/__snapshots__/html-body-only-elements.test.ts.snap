@@ -1,0 +1,360 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-body-only-elements > across call sites > fails when only some call sites render the partial into the head 1`] = `
+"
+Element \`<div>\` must be placed inside the \`<body>\` tag. At least one call site renders this file inside the \`<head>\`. (html-body-only-elements)
+
+app/views/shared/_widget.html.erb:1:1
+
+  →   1 │ <div>Widget</div>
+        │  ~~~
+"
+`;
+
+exports[`html-body-only-elements > across call sites > fails when the only call site renders the partial into the head 1`] = `
+"
+Element \`<div>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+app/views/shared/_widget.html.erb:1:1
+
+  →   1 │ <div>Widget</div>
+        │  ~~~
+"
+`;
+
+exports[`html-body-only-elements > across call sites > still trusts the local stack over the call sites for a whole document 1`] = `
+"
+Element \`<div>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+app/views/layouts/application.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <div>Widget</div>
+        │      ~~~
+      4 │   </head>
+      5 │ </html>
+"
+`;
+
+exports[`html-body-only-elements > fails when header is in head 1`] = `
+"
+Element \`<header>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <header>This should not be here</header>
+        │      ~~~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > fails when heading is in head 1`] = `
+"
+Element \`<h1>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <h1>Wrong place</h1>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > fails when multiple elements are in head 1`] = `
+"
+Element \`<nav>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <nav>Navigation</nav>
+        │      ~~~
+      4 │     <p>Paragraph</p>
+      5 │     <form>Form</form>
+
+Element \`<p>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:4:5
+
+      2 │   <head>
+      3 │     <nav>Navigation</nav>
+  →   4 │     <p>Paragraph</p>
+        │      ~
+      5 │     <form>Form</form>
+      6 │   </head>
+
+Element \`<form>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:5:5
+
+      3 │     <nav>Navigation</nav>
+      4 │     <p>Paragraph</p>
+  →   5 │     <form>Form</form>
+        │      ~~~~
+      6 │   </head>
+      7 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests article body-only elements 1`] = `
+"
+Element \`<article>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <article>Content</article>
+        │      ~~~~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests aside body-only elements 1`] = `
+"
+Element \`<aside>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <aside>Content</aside>
+        │      ~~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests footer body-only elements 1`] = `
+"
+Element \`<footer>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <footer>Content</footer>
+        │      ~~~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests form body-only elements 1`] = `
+"
+Element \`<form>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <form>Content</form>
+        │      ~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests h1 body-only elements 1`] = `
+"
+Element \`<h1>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <h1>Content</h1>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests h2 body-only elements 1`] = `
+"
+Element \`<h2>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <h2>Content</h2>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests h3 body-only elements 1`] = `
+"
+Element \`<h3>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <h3>Content</h3>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests h4 body-only elements 1`] = `
+"
+Element \`<h4>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <h4>Content</h4>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests h5 body-only elements 1`] = `
+"
+Element \`<h5>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <h5>Content</h5>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests h6 body-only elements 1`] = `
+"
+Element \`<h6>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <h6>Content</h6>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests header body-only elements 1`] = `
+"
+Element \`<header>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <header>Content</header>
+        │      ~~~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests main body-only elements 1`] = `
+"
+Element \`<main>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <main>Content</main>
+        │      ~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests nav body-only elements 1`] = `
+"
+Element \`<nav>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <nav>Content</nav>
+        │      ~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests p body-only elements 1`] = `
+"
+Element \`<p>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <p>Content</p>
+        │      ~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests section body-only elements 1`] = `
+"
+Element \`<section>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <section>Content</section>
+        │      ~~~~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests table body-only elements 1`] = `
+"
+Element \`<table>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <table>Content</table>
+        │      ~~~~~
+      4 │   </head>
+      5 │   <body>
+"
+`;
+
+exports[`html-body-only-elements > tests all body-only elements > tests ul body-only elements 1`] = `
+"
+Element \`<ul>\` must be placed inside the \`<body>\` tag. (html-body-only-elements)
+
+template.html.erb:3:5
+
+      1 │ <html>
+      2 │   <head>
+  →   3 │     <ul>Content</ul>
+        │      ~~
+      4 │   </head>
+      5 │   <body>
+"
+`;

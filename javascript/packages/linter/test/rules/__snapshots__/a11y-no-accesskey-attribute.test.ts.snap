@@ -1,0 +1,100 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-no-accesskey-attribute > Action View helpers > fails for content_tag with accesskey 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:33
+
+  →   1 │ <%= content_tag :div, "content", accesskey: "h" %>
+        │                                  ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > Action View helpers > fails for link_to with accesskey 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:31
+
+  →   1 │ <%= link_to "About", "/about", accesskey: "a" %>
+        │                                ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > Action View helpers > fails for tag.div with accesskey 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div accesskey: "h" %>
+        │             ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > fails for accesskey with ERB value 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:5
+
+  →   1 │ <div accesskey="<%= key %>"></div>
+        │      ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > fails for accesskey with boolean attribute (no value) 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:5
+
+  →   1 │ <div accesskey></div>
+        │      ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > fails for anchor with accesskey 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:17
+
+  →   1 │ <a href="/about" accesskey="a">About</a>
+        │                  ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > fails for button with accesskey 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:8
+
+  →   1 │ <button accesskey="s">Submit</button>
+        │         ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > fails for element with accesskey 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:5
+
+  →   1 │ <div accesskey="h"></div>
+        │      ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-accesskey-attribute > fails for input with accesskey 1`] = `
+"
+Avoid using the \`accesskey\` attribute. Inconsistencies between keyboard shortcuts and keyboard commands used by screen readers and keyboard-only users create accessibility complications. (a11y-no-accesskey-attribute)
+
+template.html.erb:1:7
+
+  →   1 │ <input accesskey="n" />
+        │        ~~~~~~~~~
+"
+`;

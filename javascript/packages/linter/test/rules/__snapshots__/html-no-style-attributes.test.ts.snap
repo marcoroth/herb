@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-style-attributes > Action View helpers > fails for content_tag with style 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:33
+
+  →   1 │ <%= content_tag :div, "content", style: "color: red" %>
+        │                                  ~~~~~
+"
+`;
+
+exports[`html-no-style-attributes > Action View helpers > fails for link_to block with style 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:35
+
+  →   1 │ <%= link_to "https://example.com", style: "display: inline-block;" do %>
+        │                                    ~~~~~
+      2 │   <span>Click here</span>
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-style-attributes > Action View helpers > fails for link_to with style 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:31
+
+  →   1 │ <%= link_to "About", "/about", style: "color: red" %>
+        │                                ~~~~~
+"
+`;
+
+exports[`html-no-style-attributes > Action View helpers > fails for tag.div with style 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div style: "color: red" %>
+        │             ~~~~~
+"
+`;
+
+exports[`html-no-style-attributes > fails with ERB interpolation within style value 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div style="max-width: <%= yield(:content_max_width).presence || "600px" %>;">Content</div>
+        │      ~~~~~
+"
+`;
+
+exports[`html-no-style-attributes > fails with ERB tag in style attribute 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div style="<%= custom_styles %>">Content</div>
+        │      ~~~~~
+"
+`;
+
+exports[`html-no-style-attributes > fails with inline style attribute 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:8
+
+  →   1 │ <button style="color: red;">Submit</button>
+        │         ~~~~~
+"
+`;
+
+exports[`html-no-style-attributes > fails with url() containing ERB in style attribute 1`] = `
+"
+Avoid inline \`style\` attribute. Use CSS classes or an external stylesheet instead. (html-no-style-attributes)
+
+template.html.erb:1:5
+
+  →   1 │ <div style="background-image: url(<%= asset_path('bg.svg') %>); width: 593px;">Content</div>
+        │      ~~~~~
+"
+`;

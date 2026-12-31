@@ -1,0 +1,494 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoEmptyControlFlowRule > begin/rescue/ensure blocks > detects empty begin block 1`] = `
+"
+Empty begin block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% begin %>
+        │ ~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > begin/rescue/ensure blocks > detects empty ensure block 1`] = `
+"
+Empty ensure block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% begin %>
+      2 │   <p>Try this</p>
+  →   3 │ <% ensure %>
+        │ ~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > begin/rescue/ensure blocks > detects empty rescue block 1`] = `
+"
+Empty rescue block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% begin %>
+      2 │   <p>Try this</p>
+  →   3 │ <% rescue %>
+        │ ~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > block statements > detects empty block 1`] = `
+"
+Empty do block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% foo do %>
+        │ ~~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > block statements > detects empty body and empty rescue in block 1`] = `
+"
+Empty do block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% 5.times do %>
+        │ ~~~~~~~~~~~~~~~~
+  →   2 │ <% rescue %>
+        │ ~~~~~~~~~~~~
+  →   3 │ <% end %>
+        │ ~~~~~~~~~
+
+Empty rescue block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:2:0
+
+      1 │ <% 5.times do %>
+  →   2 │ <% rescue %>
+        │ ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > block statements > detects empty else in block with rescue 1`] = `
+"
+Empty else block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:5:0
+
+      3 │ <% rescue %>
+      4 │   <p>Error</p>
+  →   5 │ <% else %>
+        │ ~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > block statements > detects empty ensure in block 1`] = `
+"
+Empty ensure block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% 5.times do %>
+      2 │   <p>Content</p>
+  →   3 │ <% ensure %>
+        │ ~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > block statements > detects empty rescue in block 1`] = `
+"
+Empty rescue block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% 5.times do %>
+      2 │   <p>Content</p>
+  →   3 │ <% rescue %>
+        │ ~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > combined scenarios > detects empty nested blocks 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:2:2
+
+      1 │ <% if outer %>
+  →   2 │   <% if inner %>
+        │   ~~~~~~~~~~~~~~
+  →   3 │   <% end %>
+        │   ~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > combined scenarios > detects multiple empty blocks in same template 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition %>
+        │ ~~~~~~~~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+      3 │ 
+      4 │ <% unless other %>
+
+Empty unless block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:4:0
+
+      2 │ <% end %>
+      3 │ 
+  →   4 │ <% unless other %>
+        │ ~~~~~~~~~~~~~~~~~~
+  →   5 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > else statements > detects completely empty if/else block 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if true %>
+        │ ~~~~~~~~~~~~~
+      2 │ 
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+      4 │ 
+  →   5 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > else statements > flags empty else block with whitespace when if has content 1`] = `
+"
+Empty else block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% if true %>
+      2 │   a
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+      4 │ 
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > else statements > flags empty else when if has content 1`] = `
+"
+Empty else block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% if condition %>
+      2 │   <p>Content</p>
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > escaped ERB tags > detects empty escaped do block 1`] = `
+"
+Empty do block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%% items.each do |item| %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  →   2 │ <%% end %>
+        │ ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > escaped ERB tags > detects empty escaped if block 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%% if condition %>
+        │ ~~~~~~~~~~~~~~~~~~~
+  →   2 │ <%% end %>
+        │ ~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > for loops > detects empty for loop 1`] = `
+"
+Empty for block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% for item in items %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > if statements > detects completely empty if/elsif/else chain 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition1 %>
+        │ ~~~~~~~~~~~~~~~~~~~
+  →   2 │ <% elsif condition2 %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+  →   4 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > if statements > detects empty if block 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition %>
+        │ ~~~~~~~~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > if statements > detects if block with only whitespace 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition %>
+        │ ~~~~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ 
+  →   4 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > if statements > flags empty if block even when else has content 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if true %>
+        │ ~~~~~~~~~~~~~
+      2 │ 
+      3 │ <% else %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > if statements > flags empty if block when elsif has content 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition1 %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │ <% elsif condition2 %>
+      3 │   <p>Content in elsif</p>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > if statements > flags multiple empty blocks in if/elsif/else chain 1`] = `
+"
+Empty if block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% if condition1 %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │ <% elsif condition2 %>
+      3 │   a
+
+Empty else block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:4:0
+
+      2 │ <% elsif condition2 %>
+      3 │   a
+  →   4 │ <% else %>
+        │ ~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > if statements > flags only empty elsif when if and else have content 1`] = `
+"
+Empty elsif block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% if condition1 %>
+      2 │   a
+  →   3 │ <% elsif condition2 %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% else %>
+      5 │   b
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > in statements > detects empty in block 1`] = `
+"
+Empty in block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:2:0
+
+      1 │ <% case value %>
+  →   2 │ <% in String %>
+        │ ~~~~~~~~~~~~~~~
+      3 │ <% in Integer %>
+      4 │   <p>Number</p>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > in statements > detects empty in block with a ternary guard containing then in a string 1`] = `
+"
+Empty in block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:2:0
+
+      1 │ <% case value %>
+  →   2 │ <% in Integer if x == "then" ? a : b %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% in String %>
+      4 │   <p>String</p>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > unless statements > detects completely empty unless/else block 1`] = `
+"
+Empty unless block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% unless condition %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+  →   2 │ <% else %>
+        │ ~~~~~~~~~~
+  →   3 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > unless statements > detects empty unless block 1`] = `
+"
+Empty unless block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% unless condition %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > unless statements > flags empty else when unless has content 1`] = `
+"
+Empty else block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% unless true %>
+      2 │   a
+  →   3 │ <% else %>
+        │ ~~~~~~~~~~
+      4 │ 
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > unless statements > flags empty unless block even when else has content 1`] = `
+"
+Empty unless block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% unless condition %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <% else %>
+      3 │   <p>Content in else</p>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > until loops > detects empty until loop 1`] = `
+"
+Empty until block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% until condition %>
+        │ ~~~~~~~~~~~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > when statements > detects empty when block 1`] = `
+"
+Empty when block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:2:0
+
+      1 │ <% case value %>
+  →   2 │ <% when "a" %>
+        │ ~~~~~~~~~~~~~~
+      3 │ <% when "b" %>
+      4 │   <p>B</p>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > when statements > detects empty when block with a ternary condition containing then in a string 1`] = `
+"
+Empty when block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:2:0
+
+      1 │ <% case value %>
+  →   2 │ <% when a == "then" ? 1 : 2 %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% when "b" %>
+      4 │   <p>B</p>
+"
+`;
+
+exports[`ERBNoEmptyControlFlowRule > while loops > detects empty while loop 1`] = `
+"
+Empty while block: this control flow statement has no content (erb-no-empty-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <% while condition %>
+        │ ~~~~~~~~~~~~~~~~~~~~~
+  →   2 │ <% end %>
+        │ ~~~~~~~~~
+"
+`;

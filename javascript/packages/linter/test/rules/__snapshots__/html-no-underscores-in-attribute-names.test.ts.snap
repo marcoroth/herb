@@ -1,0 +1,63 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-underscores-in-attribute-names > fails for attribute names with underscores 1`] = `
+"
+Attribute \`data_user_id\` should not contain underscores. Use hyphens (-) instead. (html-no-underscores-in-attribute-names)
+
+template.html.erb:1:5
+
+  →   1 │ <div data_user_id="123"></div>
+        │      ~~~~~~~~~~~~
+      2 │ <img aria_label="Close">
+      3 │ <custom-element custom_attr="x"></custom-element>
+
+Attribute \`aria_label\` should not contain underscores. Use hyphens (-) instead. (html-no-underscores-in-attribute-names)
+
+template.html.erb:2:5
+
+      1 │ <div data_user_id="123"></div>
+  →   2 │ <img aria_label="Close">
+        │      ~~~~~~~~~~
+      3 │ <custom-element custom_attr="x"></custom-element>
+
+Attribute \`custom_attr\` should not contain underscores. Use hyphens (-) instead. (html-no-underscores-in-attribute-names)
+
+template.html.erb:3:16
+
+      1 │ <div data_user_id="123"></div>
+      2 │ <img aria_label="Close">
+  →   3 │ <custom-element custom_attr="x"></custom-element>
+        │                 ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-underscores-in-attribute-names > fails for dynamic attribute names with underscores 1`] = `
+"
+Attribute \`data_<%= key %>\` should not contain underscores. Use hyphens (-) instead. (html-no-underscores-in-attribute-names)
+
+template.html.erb:1:5
+
+  →   1 │ <div data_<%= key %>="value"></div>
+        │      ~~~~~~~~~~~~~~~
+      2 │ <div data_<%= key %>-test="value"></div>
+      3 │ <div data-<%= key %>_test="value"></div>
+
+Attribute \`data_<%= key %>-test\` should not contain underscores. Use hyphens (-) instead. (html-no-underscores-in-attribute-names)
+
+template.html.erb:2:5
+
+      1 │ <div data_<%= key %>="value"></div>
+  →   2 │ <div data_<%= key %>-test="value"></div>
+        │      ~~~~~~~~~~~~~~~~~~~~
+      3 │ <div data-<%= key %>_test="value"></div>
+
+Attribute \`data-<%= key %>_test\` should not contain underscores. Use hyphens (-) instead. (html-no-underscores-in-attribute-names)
+
+template.html.erb:3:5
+
+      1 │ <div data_<%= key %>="value"></div>
+      2 │ <div data_<%= key %>-test="value"></div>
+  →   3 │ <div data-<%= key %>_test="value"></div>
+        │      ~~~~~~~~~~~~~~~~~~~~
+"
+`;

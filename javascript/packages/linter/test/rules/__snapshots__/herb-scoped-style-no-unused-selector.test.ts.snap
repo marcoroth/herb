@@ -1,0 +1,339 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-scoped-style-no-unused-selector > flags a child selector when the element is not a direct child 1`] = `
+"
+The \`div > a\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   div > a { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags a class selector that matches nothing 1`] = `
+"
+The \`.crad\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .crad { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags a data attribute selector when no element has that attribute 1`] = `
+"
+The \`[data-state="open"]\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   [data-state="open"] { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags a descendant selector when nothing matches the structure 1`] = `
+"
+The \`.card span\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .card span { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags a tag selector when no element has that tag 1`] = `
+"
+The \`a\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   a { color: red; }
+        │   ~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags a token-list attribute selector whose class matches nothing 1`] = `
+"
+The \`[class~="crad"]\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   [class~="crad"] { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an attribute value selector whose value matches no element 1`] = `
+"
+The \`a[target="_self"]\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   a[target="_self"] { display: none; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an attribute-presence selector whose attribute is absent 1`] = `
+"
+The \`[data-controller]\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   [data-controller] { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an id selector that matches nothing 1`] = `
+"
+The \`#hreo\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   #hreo { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused class selector when only an id is dynamic 1`] = `
+"
+The \`.crad\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .crad { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused id selector when only a class is dynamic 1`] = `
+"
+The \`#hreo\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   #hreo { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused selector even when a class is built from an expression 1`] = `
+"
+The \`.typo\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .typo { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused selector even when an unrelated \`.render\` method is called 1`] = `
+"
+The \`.crad\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .crad { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused selector even when the file renders a partial 1`] = `
+"
+The \`.typo\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .typo { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused selector even when the file yields 1`] = `
+"
+The \`.typo\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .typo { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused selector when the file emits raw HTML 1`] = `
+"
+The \`.typo\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .typo { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags an unused selector when the file marks output html_safe 1`] = `
+"
+The \`.typo\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .typo { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags each unused selector in the block 1`] = `
+"
+The \`.crad\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .crad { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │   .card { color: blue; }
+      4 │   .titel { color: green; }
+
+The \`.titel\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:4:2
+
+      2 │   .crad { color: red; }
+      3 │   .card { color: blue; }
+  →   4 │   .titel { color: green; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │ </style>
+      6 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags rules individually when only some are unused 1`] = `
+"
+The \`.crad\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .crad { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │   .card { color: blue; }
+      4 │ </style>
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags the whole block when every rule is unused 1`] = `
+"
+Every rule in this \`<style scoped>\` block matches no element in this file, so the block never applies. Remove it, or point its selectors at markup the file uses. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:1:0
+
+  →   1 │ <style scoped>
+        │ ~~~~~~~~~~~~~~
+  →   2 │   .crad { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+  →   3 │   .titel { color: blue; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~
+  →   4 │ </style>
+        │ ~~~~~~~~
+      5 │ 
+      6 │ <div class="card">Hi</div>
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > flags when the required class is absent even with :not() 1`] = `
+"
+The \`.crad:not(.active)\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .crad:not(.active) { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > points at the individual selector inside a list 1`] = `
+"
+The \`.crad\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:6
+
+      1 │ <style scoped>
+  →   2 │   .a, .crad { color: red; }
+        │       ~~~~~
+      3 │ </style>
+      4 │
+"
+`;
+
+exports[`herb-scoped-style-no-unused-selector > spans the whole rule when its only selector is unused 1`] = `
+"
+The \`.crad\` selector in this \`<style scoped>\` block matches no element in this file, so it never applies. Correct it to a class or id the file uses, or remove it. (herb-scoped-style-no-unused-selector)
+
+template.html.erb:2:2
+
+      1 │ <style scoped>
+  →   2 │   .crad { color: red; }
+        │   ~~~~~~~~~~~~~~~~~~~~~
+      3 │ </style>
+      4 │
+"
+`;

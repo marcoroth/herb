@@ -1,0 +1,164 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HTMLAriaLevelMustBeValidRule > ActionView tag helpers > fails for content_tag with an out-of-range aria-level 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`9\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:63
+
+  →   1 │ <%= content_tag :div, "Title", role: "heading", aria: { level: 9 } %>
+        │                                                                ~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > ActionView tag helpers > fails for tag.div with an out-of-range aria-level 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`9\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:44
+
+  →   1 │ <%= tag.div role: "heading", aria: { level: 9 } %>
+        │                                             ~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > disallows mixed ERB expressions with no output in aria-level values 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`-1\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:16
+
+  →   1 │ <div aria-level="-1<% @level %>">Dynamic level</div>
+        │                 ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > disallows mixed ERB expressions with valid static value and dynamic ERB output 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`1\` and the ERB expression \`<%= @level %>\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:16
+
+  →   1 │ <div aria-level="1<%= @level %>">Dynamic level</div>
+        │                 ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > flags aria-level values greater than 6 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`7\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level="7">Too deep</div>
+        │                                ~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > flags empty aria-level attribute 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got an empty value. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level="">Empty value</div>
+        │                                ~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > flags multiple invalid aria-level values 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`-1\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level="-1">Negative</div>
+        │                                ~~~~
+      2 │ <div role="heading" aria-level="0">Zero</div>
+      3 │ <div role="heading" aria-level="7">Too deep</div>
+
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`0\`. (html-aria-level-must-be-valid)
+
+template.html.erb:2:31
+
+      1 │ <div role="heading" aria-level="-1">Negative</div>
+  →   2 │ <div role="heading" aria-level="0">Zero</div>
+        │                                ~~~
+      3 │ <div role="heading" aria-level="7">Too deep</div>
+      4 │ <div role="heading" aria-level="foo">Invalid</div>
+
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`7\`. (html-aria-level-must-be-valid)
+
+template.html.erb:3:31
+
+      1 │ <div role="heading" aria-level="-1">Negative</div>
+      2 │ <div role="heading" aria-level="0">Zero</div>
+  →   3 │ <div role="heading" aria-level="7">Too deep</div>
+        │                                ~~~
+      4 │ <div role="heading" aria-level="foo">Invalid</div>
+
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`foo\`. (html-aria-level-must-be-valid)
+
+template.html.erb:4:31
+
+      2 │ <div role="heading" aria-level="0">Zero</div>
+      3 │ <div role="heading" aria-level="7">Too deep</div>
+  →   4 │ <div role="heading" aria-level="foo">Invalid</div>
+        │                                ~~~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > flags negative aria-level values 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`-1\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level="-1">Negative</div>
+        │                                ~~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > flags non-numeric aria-level values 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`foo\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level="foo">Invalid</div>
+        │                                ~~~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > flags whitespace in aria-level values 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \` 2 \`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level=" 2 ">Whitespace</div>
+        │                                ~~~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > flags zero aria-level value 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`0\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level="0">Main</div>
+        │                                ~~~
+"
+`;
+
+exports[`HTMLAriaLevelMustBeValidRule > handles floating point numbers 1`] = `
+"
+The \`aria-level\` attribute must be an integer between 1 and 6, got \`1.5\`. (html-aria-level-must-be-valid)
+
+template.html.erb:1:31
+
+  →   1 │ <div role="heading" aria-level="1.5">Float</div>
+        │                                ~~~~~
+"
+`;

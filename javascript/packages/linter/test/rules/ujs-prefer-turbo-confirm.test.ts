@@ -6,33 +6,30 @@ import { UJSPreferTurboConfirmRule } from "../../src/rules/ujs-prefer-turbo-conf
 import { Linter } from "../../src/linter.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(UJSPreferTurboConfirmRule)
-
-const ATTRIBUTE_MESSAGE = "`data-confirm` is a deprecated `@rails/ujs` attribute. Use `data-turbo-confirm` instead, which only works once the app has migrated from `@rails/ujs` to Turbo."
-const OPTION_MESSAGE = "This option renders `data-confirm`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_confirm: ... }` instead, which renders `data-turbo-confirm` and only works once the app has migrated from `@rails/ujs` to Turbo."
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(UJSPreferTurboConfirmRule)
 
 describe("ujs-prefer-turbo-confirm", () => {
   describe("HTML attributes", () => {
     test("passes for the Turbo equivalent", () => {
-      expectNoOffenses(`<a href="/posts/1" data-turbo-confirm="Are you sure?">Delete</a>`)
+      assertNoOffenses(`<a href="/posts/1" data-turbo-confirm="Are you sure?">Delete</a>`)
     })
 
     test("passes for a near-miss attribute name", () => {
-      expectNoOffenses(`<a href="/posts/1" data-confirmation="Are you sure?">Delete</a>`)
+      assertNoOffenses(`<a href="/posts/1" data-confirmation="Are you sure?">Delete</a>`)
     })
 
     test("passes for the attributes owned by the sibling rules", () => {
-      expectNoOffenses(`<a href="/posts/1" data-method="delete" data-disable-with="Saving..." data-remote="true">Delete</a>`)
+      assertNoOffenses(`<a href="/posts/1" data-method="delete" data-disable-with="Saving..." data-remote="true">Delete</a>`)
     })
 
     test("fails for `data-confirm`", () => {
-      expectWarning(ATTRIBUTE_MESSAGE, { line: 1, column: 19 })
+      expectOffense("`data-confirm` is a deprecated `@rails/ujs` attribute. Use `data-turbo-confirm` instead, which only works once the app has migrated from `@rails/ujs` to Turbo.", { line: 1, column: 19 })
 
       assertOffenses(`<a href="/posts/1" data-confirm="Are you sure?">Delete</a>`)
     })
 
     test("fails for an uppercase attribute name", () => {
-      expectWarning(ATTRIBUTE_MESSAGE)
+      expectOffense("`data-confirm` is a deprecated `@rails/ujs` attribute. Use `data-turbo-confirm` instead, which only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<a href="/posts/1" DATA-CONFIRM="Are you sure?">Delete</a>`)
     })
@@ -40,29 +37,29 @@ describe("ujs-prefer-turbo-confirm", () => {
 
   describe("Action View helpers", () => {
     test("passes for the Turbo equivalent", () => {
-      expectNoOffenses(`<%= link_to "Delete", post_path(@post), data: { turbo_confirm: "Are you sure?" } %>`)
+      assertNoOffenses(`<%= link_to "Delete", post_path(@post), data: { turbo_confirm: "Are you sure?" } %>`)
     })
 
     test("fails for `data: { confirm: ... }` on `link_to`", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-confirm`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_confirm: ... }` instead, which renders `data-turbo-confirm` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= link_to "Delete", post_path(@post), data: { confirm: "Are you sure?" } %>`)
     })
 
     test("fails for `data: { confirm: ... }` on `button_to`", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-confirm`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_confirm: ... }` instead, which renders `data-turbo-confirm` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= button_to "Delete", post_path(@post), data: { confirm: "Are you sure?" } %>`)
     })
 
     test("fails for a dynamic value", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectOffense("This option renders `data-confirm`, a deprecated `@rails/ujs` attribute. Use `data: { turbo_confirm: ... }` instead, which renders `data-turbo-confirm` and only works once the app has migrated from `@rails/ujs` to Turbo.")
 
       assertOffenses(`<%= link_to "Delete", post_path(@post), data: { confirm: t(".sure") } %>`)
     })
 
     test("passes for a `data:` hash nested in another option", () => {
-      expectNoOffenses(`<%= render "form", locals: { data: { confirm: "Are you sure?" } } %>`)
+      assertNoOffenses(`<%= render "form", locals: { data: { confirm: "Are you sure?" } } %>`)
     })
   })
 

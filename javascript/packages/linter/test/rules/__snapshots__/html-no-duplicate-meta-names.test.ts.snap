@@ -1,0 +1,367 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-duplicate-meta-names > detects all duplicate occurrences when there are three or more 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:3:2
+
+      1 │ <head>
+      2 │   <meta name="viewport" content="first">
+  →   3 │   <meta name="viewport" content="second">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <meta name="viewport" content="third">
+      5 │ </head>
+
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:2
+
+      2 │   <meta name="viewport" content="first">
+      3 │   <meta name="viewport" content="second">
+  →   4 │   <meta name="viewport" content="third">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicate in loop and outside loop 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <meta name="viewport" content="width=1024">
+      3 │   <% items.each do |item| %>
+  →   4 │     <meta name="viewport" content="width=device-width">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   <% end %>
+      6 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicate meta tags with same name and no media attribute 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="theme-color"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:3:2
+
+      1 │ <head>
+      2 │   <meta name="theme-color" content="#ffffff">
+  →   3 │   <meta name="theme-color" content="#000000">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicate meta tags with same name and same media attribute 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="theme-color"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:3:2
+
+      1 │ <head>
+      2 │   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  →   3 │   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicate when meta has both name and http-equiv (edge case) 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:3:2
+
+      1 │ <head>
+      2 │   <meta name="viewport" http-equiv="refresh" content="value1">
+  →   3 │   <meta name="viewport" content="value2">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicates between global meta tag and erb else branch 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:7:4
+
+      5 │     <meta http-equiv="refresh" content="30">
+      6 │   <% else %>
+  →   7 │     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      8 │   <% end %>
+      9 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicates in elsif branches 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\` within the same control flow branch. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:6:4
+
+      4 │   <% elsif tablet? %>
+      5 │     <meta name="viewport" content="width=device-width">
+  →   6 │     <meta name="viewport" content="width=1024">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      7 │   <% else %>
+      8 │     <meta name="description" content="Desktop">
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicates in unless branch 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\` within the same control flow branch. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <% unless mobile? %>
+      3 │     <meta name="viewport" content="width=1024">
+  →   4 │     <meta name="viewport" content="width=768">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   <% end %>
+      6 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicates when meta tag is outside erb conditional block 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:8:2
+
+      6 │   <% end %>
+      7 │ 
+  →   8 │   <meta name="viewport" content="width=1024">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      9 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicates when meta tags are outside and inside erb conditionals 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:5:4
+
+      3 │ 
+      4 │   <% if mobile? %>
+  →   5 │     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <% end %>
+      7 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects duplicates within each head tag separately 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta name="viewport" content="width=device-width">
+  →   4 │     <meta name="viewport" content="width=1024">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   </head>
+      6 │ </html>
+
+Duplicate \`<meta>\` tag with \`name="description"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:10:4
+
+      8 │   <head>
+      9 │     <meta name="description" content="First">
+  →  10 │     <meta name="description" content="Second">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+     11 │   </head>
+     12 │ </html>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > detects static duplicate meta tags in loops 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\` within the same control flow branch. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <% items.each do |item| %>
+      3 │     <meta name="viewport" content="width=device-width">
+  →   4 │     <meta name="viewport" content="width=1024">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   <% end %>
+      6 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > fails when http-equiv values are duplicated 1`] = `
+"
+Duplicate \`<meta>\` tag with \`http-equiv="X-UA-Compatible"\`. \`http-equiv\` values should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  →   4 │     <meta http-equiv="X-UA-Compatible" content="chrome=1">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   </head>
+      6 │   <body>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > fails when meta names are duplicated 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  →   4 │     <meta name="viewport" content="width=1024">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   </head>
+      6 │   <body>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > fails with multiple duplicates 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  →   4 │     <meta name="viewport" content="width=1024">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │     <meta name="description" content="First description">
+      6 │     <meta name="description" content="Second description">
+
+Duplicate \`<meta>\` tag with \`name="description"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:6:4
+
+      4 │     <meta name="viewport" content="width=1024">
+      5 │     <meta name="description" content="First description">
+  →   6 │     <meta name="description" content="Second description">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      7 │   </head>
+      8 │   <body>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > handles case insensitive duplicates 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="description"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta name="Description" content="Welcome to our site">
+  →   4 │     <meta name="description" content="Another description">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   </head>
+      6 │   <body>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > handles http-equiv case insensitivity 1`] = `
+"
+Duplicate \`<meta>\` tag with \`http-equiv="x-ua-compatible"\`. \`http-equiv\` values should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:3:2
+
+      1 │ <head>
+      2 │   <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  →   3 │   <meta http-equiv="x-ua-compatible" content="chrome=1">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > handles media attribute case insensitivity 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="theme-color"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:3:2
+
+      1 │ <head>
+      2 │   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: LIGHT)">
+  →   3 │   <meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > handles meta tags with whitespace in attribute values 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:3:2
+
+      1 │ <head>
+      2 │   <meta name="  viewport  " content="width=device-width">
+  →   3 │   <meta name="viewport" content="width=1024">
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ </head>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > handles mixed name and http-equiv duplicates 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  →   4 │     <meta name="viewport" content="width=1024">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │     <meta http-equiv="refresh" content="30">
+      6 │     <meta http-equiv="refresh" content="60">
+
+Duplicate \`<meta>\` tag with \`http-equiv="refresh"\`. \`http-equiv\` values should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:6:4
+
+      4 │     <meta name="viewport" content="width=1024">
+      5 │     <meta http-equiv="refresh" content="30">
+  →   6 │     <meta http-equiv="refresh" content="60">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      7 │   </head>
+      8 │   <body>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > handles self-closing meta tags 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="viewport"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  →   4 │     <meta name="viewport" content="width=1024" />
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   </head>
+      6 │   <body>
+"
+`;
+
+exports[`html-no-duplicate-meta-names > works with ERB templates 1`] = `
+"
+Duplicate \`<meta>\` tag with \`name="description"\`. Meta names should be unique within the \`<head>\` section. (html-no-duplicate-meta-names)
+
+template.html.erb:4:4
+
+      2 │   <head>
+      3 │     <meta name="description" content="<%= @page_description %>">
+  →   4 │     <meta name="description" content="<%= @fallback_description %>">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │   </head>
+      6 │   <body>
+"
+`;

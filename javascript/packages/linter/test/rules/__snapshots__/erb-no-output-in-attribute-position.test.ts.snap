@@ -1,0 +1,151 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > ERB output tag in attribute position 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= data_attributes %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > ERB raw output tag in attribute position 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%== raw_attributes %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > attributes called on another tag object is not allowed 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= user.tag.attributes(id: "main") %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > multiple ERB output tags in attribute position 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= first_attrs %> <%= second_attrs %>></div>
+        │      ~~~~~~~~~~~~~~~~~~
+
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:24
+
+  →   1 │ <div <%= first_attrs %> <%= second_attrs %>></div>
+        │                         ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > other tag helper in attribute position is not allowed 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= tag.attributes_for(:div) %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.attributes inside string interpolation is not allowed 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= "#{output} #{tag.attributes(id: "main")}" %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.attributes with && operator is not allowed 1`] = `
+"
+Avoid using conditional \`tag.attributes\` in attribute position. Use \`<% if ... %><%= tag.attributes(...) %><% end %>\` instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= condition && tag.attributes(id: "main") %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.attributes with || operator is not allowed 1`] = `
+"
+Avoid using conditional \`tag.attributes\` in attribute position. Use \`<% if ... %><%= tag.attributes(...) %><% end %>\` instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= tag.attributes(id: "a") || tag.attributes(id: "b") %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.attributes with inline if is not allowed 1`] = `
+"
+Avoid using conditional \`tag.attributes\` in attribute position. Use \`<% if ... %><%= tag.attributes(...) %><% end %>\` instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= tag.attributes(id: "main") if condition %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.attributes with inline unless is not allowed 1`] = `
+"
+Avoid using conditional \`tag.attributes\` in attribute position. Use \`<% if ... %><%= tag.attributes(...) %><% end %>\` instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= tag.attributes(id: "main") unless disabled %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.attributes with ternary is not allowed 1`] = `
+"
+Avoid using conditional \`tag.attributes\` in attribute position. Use \`<% if ... %><%= tag.attributes(...) %><% end %>\` instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= condition ? tag.attributes(id: "a") : tag.attributes(id: "b") %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.attributes with trailing non-tag.attributes expression is not allowed 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= tag.attributes(id: "main") && "extra" %>></div>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoOutputInAttributePositionRule > not allowed > tag.div in attribute position is not allowed 1`] = `
+"
+Avoid \`<%= %>\` in attribute position. Use \`<% if ... %>\` with static attributes instead. (erb-no-output-in-attribute-position)
+
+template.html.erb:1:5
+
+  →   1 │ <div <%= tag.div %>>Content</div>
+        │      ~~~~~~~~~~~~~~
+"
+`;

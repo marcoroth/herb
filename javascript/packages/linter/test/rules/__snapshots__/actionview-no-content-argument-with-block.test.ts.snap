@@ -1,0 +1,358 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-content-argument-with-block > fails for \`button_tag\` with a content argument and a block 1`] = `
+"
+The \`button_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Save"\` is silently discarded and never reaches the page. Remove \`"Save"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:15
+
+  →   1 │ <%= button_tag "Save" do %>
+        │                ~~~~~~
+      2 │   Submit
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`button_to\` with content, URL and a block 1`] = `
+"
+The \`button_to\` helper shifts its arguments when it is given a block, so \`"Delete"\` is read as \`options\` and \`article_path(article)\` as \`html_options\` instead of as content. Rails expects a Hash in \`html_options\` and raises when it is not one. Remove \`"Delete"\` and let the block render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:14
+
+  →   1 │ <%= button_to "Delete", article_path(article) do %>
+        │               ~~~~~~~~
+      2 │   Delete now
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`content_tag\` with a content argument and a block 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Intro"\` is silently discarded and never reaches the page. Remove \`"Intro"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:26
+
+  →   1 │ <%= content_tag :section, "Intro" do %>
+        │                           ~~~~~~~
+      2 │   Welcome
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`content_tag\` with a content argument, keyword options and a block 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Hello"\` is silently discarded and never reaches the page. Remove \`"Hello"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:22
+
+  →   1 │ <%= content_tag :div, "Hello", class: "card" do %>
+        │                       ~~~~~~~
+      2 │   World
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`label_tag\` with a content argument and a block 1`] = `
+"
+The \`label_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Email"\` is silently discarded and never reaches the page. Remove \`"Email"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:22
+
+  →   1 │ <%= label_tag :email, "Email" do %>
+        │                       ~~~~~~~
+      2 │   Email address
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`link_to\` with content, URL and a block 1`] = `
+"
+The \`link_to\` helper shifts its arguments when it is given a block, so \`"Go"\` is read as \`options\` and \`root_path\` as \`html_options\` instead of as content. Rails expects a Hash in \`html_options\` and raises when it is not one. Remove \`"Go"\` and let the block render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:12
+
+  →   1 │ <%= link_to "Go", root_path do %>
+        │             ~~~~
+      2 │   Go now
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`mail_to\` with a name argument and a block 1`] = `
+"
+The \`mail_to\` helper renders either its content argument or its block, never both, and the block wins, so \`"Support"\` is silently discarded and never reaches the page. Remove \`"Support"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:35
+
+  →   1 │ <%= mail_to "support@example.com", "Support" do %>
+        │                                    ~~~~~~~~~
+      2 │   Contact us
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`phone_to\` with a name argument and a block 1`] = `
+"
+The \`phone_to\` helper renders either its content argument or its block, never both, and the block wins, so \`"Call"\` is silently discarded and never reaches the page. Remove \`"Call"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:29
+
+  →   1 │ <%= phone_to "+41000000000", "Call" do %>
+        │                              ~~~~~~
+      2 │   Call us
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`sms_to\` with a name argument and a block 1`] = `
+"
+The \`sms_to\` helper renders either its content argument or its block, never both, and the block wins, so \`"Text"\` is silently discarded and never reaches the page. Remove \`"Text"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:27
+
+  →   1 │ <%= sms_to "+41000000000", "Text" do %>
+        │                            ~~~~~~
+      2 │   Text us
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`tag\` with a content argument and a block 1`] = `
+"
+The \`tag.div\` helper renders either its content argument or its block, never both, and the block wins, so \`"Hello"\` is silently discarded and never reaches the page. Remove \`"Hello"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div "Hello" do %>
+        │             ~~~~~~~
+      2 │   World
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for \`tag\` with a content argument, keyword options and a block 1`] = `
+"
+The \`tag.div\` helper renders either its content argument or its block, never both, and the block wins, so \`"Hello"\` is silently discarded and never reaches the page. Remove \`"Hello"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div "Hello", class: "card" do %>
+        │             ~~~~~~~
+      2 │   World
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for a symbol content argument 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`:intro\` is silently discarded and never reaches the page. Remove \`:intro\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:22
+
+  →   1 │ <%= content_tag :div, :intro do %>
+        │                       ~~~~~~
+      2 │   World
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for an inline brace block 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Hello"\` is silently discarded and never reaches the page. Remove \`"Hello"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:22
+
+  →   1 │ <%= content_tag(:div, "Hello") { "World" } %>
+        │                       ~~~~~~~
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails for an interpolated content argument 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Hi #{user.name}"\` is silently discarded and never reaches the page. Remove \`"Hi #{user.name}"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:22
+
+  →   1 │ <%= content_tag :div, "Hi #{user.name}" do %>
+        │                       ~~~~~~~~~~~~~~~~~
+      2 │   World
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails inside a silent ERB tag 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Hello"\` is silently discarded and never reaches the page. Remove \`"Hello"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:21
+
+  →   1 │ <% content_tag :div, "Hello" do %>
+        │                      ~~~~~~~
+      2 │   World
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > fails inside an HTML attribute value 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Hello"\` is silently discarded and never reaches the page. Remove \`"Hello"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:35
+
+  →   1 │ <div title="<%= content_tag(:span, "Hello") { "World" } %>"></div>
+        │                                    ~~~~~~~
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > SearchWorks: label text duplicated between the argument and the block 1`] = `
+"
+The \`label_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`'Show collections only'\` is silently discarded and never reaches the page. Remove \`'Show collections only'\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:40
+
+  →   1 │ <%= label_tag('digital_collection_all', 'Show collections only', class: 'position-relative') do %>
+        │                                         ~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <%= link_to(digital_collections_only_path, class: 'ms-1') do %>
+      3 │     <%= 'Show collections only' %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > fizzy: button label argument next to a block that renders an icon and its own label 1`] = `
+"
+The \`button_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Create a new tag"\` is silently discarded and never reaches the page. Remove \`"Create a new tag"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:2:17
+
+      1 │ <li class="popup__item" data-navigable-list-target="item">
+  →   2 │   <%= button_tag "Create a new tag", type: "submit", form: dom_id(@card, :tags_form), class: "btn popup__btn", data: { form_target: "submit" } do %>
+        │                  ~~~~~~~~~~~~~~~~~~
+      3 │     <%= icon_tag "add" %>
+      4 │     <span>Create tag</span>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > helpy: empty content argument alongside an interpolated class 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`''\` is silently discarded and never reaches the page. Remove \`''\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:21
+
+  →   1 │ <%= content_tag(:li, '' , class: "click-loader new-discussion #{new_active_class}") do %>
+        │                      ~~
+      2 │   <%= navbar_expanding_link(new_admin_topic_path, "fas fa-plus") %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > hyrax: empty content argument on a call whose options span several lines 1`] = `
+"
+The \`button_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`''\` is silently discarded and never reaches the page. Remove \`''\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:15
+
+  →   1 │ <%= button_tag '',
+        │                ~~
+      2 │               class: 'btn btn-primary add-to-collection',
+      3 │               title: t("hyrax.collection.actions.nested_subcollection.desc"),
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > open-source-billing: an option passed positionally instead of as a keyword 1`] = `
+"
+The \`button_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`:submit\` is silently discarded and never reaches the page. Remove \`:submit\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:15
+
+  →   1 │ <%= button_tag :submit, name: 'save_as_draft', value: true, title: t('views.common.save'), class: 'invoice_submit_button' do %>
+        │                ~~~~~~~
+      2 │   <i class="material-icons">done</i>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > pageflow: empty content argument on a call using a trim marker 1`] = `
+"
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`''\` is silently discarded and never reaches the page. Remove \`''\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:22
+
+  →   1 │ <%= content_tag(:div, '', data: {widget: name}) do -%>
+        │                       ~~
+      2 │   <% if server_rendering -%>
+      3 │     <% concat render_widget_react_component(entry, name) %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > timeoverflow: label argument dropped in favour of a block 1`] = `
+"
+The \`label_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"avatar"\` is silently discarded and never reaches the page. Remove \`"avatar"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:27
+
+  →   1 │ <%= label_tag "avatar-js", "avatar", class: "form-label" do %>
+        │                            ~~~~~~~~
+      2 │   <a class="btn btn-link">
+      3 │     <%= t ".change_your_image" %>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > real templates from herb-corpus > workshop.codes: \`tag.span\` called with a leading symbol as if it were \`label_tag\` 1`] = `
+"
+The \`tag.span\` helper renders either its content argument or its block, never both, and the block wins, so \`:categories\` is silently discarded and never reaches the page. Remove \`:categories\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:2:15
+
+      1 │ <div class="form-group">
+  →   2 │   <%= tag.span :categories, class: "form-label" do %>
+        │                ~~~~~~~~~~~
+      3 │     Categories
+      4 │     <span class="form-required">(Required)</span>
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > reports a nested offending helper 1`] = `
+"
+The \`tag.span\` helper renders either its content argument or its block, never both, and the block wins, so \`"Inner"\` is silently discarded and never reaches the page. Remove \`"Inner"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:1:31
+
+  →   1 │ <%= content_tag(:div, tag.span("Inner") { "Nested" }) %>
+        │                                ~~~~~~~
+"
+`;
+
+exports[`actionview-no-content-argument-with-block > reports every offending helper in one template 1`] = `
+"
+The \`tag.span\` helper renders either its content argument or its block, never both, and the block wins, so \`"One"\` is silently discarded and never reaches the page. Remove \`"One"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:2:15
+
+      1 │ <div>
+  →   2 │   <%= tag.span "One" do %>
+        │                ~~~~~
+      3 │     <%= one %>
+      4 │   <% end %>
+
+The \`content_tag\` helper renders either its content argument or its block, never both, and the block wins, so \`"Two"\` is silently discarded and never reaches the page. Remove \`"Two"\`, or remove the block and let the argument render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:6:22
+
+      4 │   <% end %>
+      5 │ 
+  →   6 │   <%= content_tag :p, "Two" do %>
+        │                       ~~~~~
+      7 │     <%= two %>
+      8 │   <% end %>
+
+The \`link_to\` helper shifts its arguments when it is given a block, so \`"Three"\` is read as \`options\` and \`root_path\` as \`html_options\` instead of as content. Rails expects a Hash in \`html_options\` and raises when it is not one. Remove \`"Three"\` and let the block render the content. (actionview-no-content-argument-with-block)
+
+template.html.erb:10:14
+
+      8 │   <% end %>
+      9 │ 
+  →  10 │   <%= link_to "Three", root_path do %>
+        │               ~~~~~~~
+     11 │     <%= three %>
+     12 │   <% end %>
+"
+`;

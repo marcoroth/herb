@@ -1,0 +1,89 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HTMLNoLiteralNBSPRule > should report an error for a non-breaking space in an attribute value 1`] = `
+"
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:1:13
+
+  →   1 │ <div title="a b">hello</div>
+        │              ~
+"
+`;
+
+exports[`HTMLNoLiteralNBSPRule > should report an error for a non-breaking space in an attribute value on a script element 1`] = `
+"
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:1:14
+
+  →   1 │ <script src="a b"></script>
+        │               ~
+"
+`;
+
+exports[`HTMLNoLiteralNBSPRule > should report an error for a non-breaking space in text content 1`] = `
+"
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:1:10
+
+  →   1 │ <div>hello there</div>
+        │           ~
+"
+`;
+
+exports[`HTMLNoLiteralNBSPRule > should report an error for a non-breaking space inside a pre element 1`] = `
+"
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:1:6
+
+  →   1 │ <pre>a b</pre>
+        │       ~
+"
+`;
+
+exports[`HTMLNoLiteralNBSPRule > should report an error for text made up of only a non-breaking space 1`] = `
+"
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:1:5
+
+  →   1 │ <div> </div>
+        │      ~
+"
+`;
+
+exports[`HTMLNoLiteralNBSPRule > should report an error on the correct line in a multi line template 1`] = `
+"
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:3:3
+
+      1 │ <div>
+      2 │   <span>
+  →   3 │   a b
+        │    ~
+      4 │   </span>
+      5 │ </div>
+"
+`;
+
+exports[`HTMLNoLiteralNBSPRule > should report one error per occurrence 1`] = `
+"
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:1:6
+
+  →   1 │ <div>a b c</div>
+        │       ~
+
+Use \`&nbsp;\` instead of a literal non-breaking space (U+00A0). The literal character is invisible in an editor, so it reads as a regular space and is easily lost when the file is edited. (html-no-literal-nbsp)
+
+template.html.erb:1:8
+
+  →   1 │ <div>a b c</div>
+        │         ~
+"
+`;

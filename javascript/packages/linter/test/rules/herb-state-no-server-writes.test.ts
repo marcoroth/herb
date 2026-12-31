@@ -3,11 +3,11 @@ import { describe, test } from "vitest"
 import { HerbStateNoServerWritesRule } from "../../src/rules/herb-state-no-server-writes.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbStateNoServerWritesRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HerbStateNoServerWritesRule)
 
 describe("HerbStateNoServerWritesRule", () => {
   test("allows a template that never assigns a state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false, draft: "") %>
       <% copy = draft %>
       <p><%= copy %></p>
@@ -16,7 +16,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("allows a conditional counting fold", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending_count: 0) %>
       <ul>
         <% @messages.each do |message| %>
@@ -30,7 +30,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("allows a bare counting fold", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (total: 0) %>
       <ul><% @items.each do |item| %><% total += 1 %><li><%= item %></li><% end %></ul>
       <p><%= total %></p>
@@ -38,7 +38,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags a plain assignment to a state", () => {
-    expectError("`<% pending = true %>` assigns the state `pending`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with `pending += 1` behind a state condition in a keyed loop, or write it at runtime with `data-herb-set` or `state.set`.")
+    expectOffense("`<% pending = true %>` assigns the state `pending`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with `pending += 1` behind a state condition in a keyed loop, or write it at runtime with `data-herb-set` or `state.set`.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false) %>
@@ -48,7 +48,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags an increment gated by a server condition", () => {
-    expectError("`<% total += 1 %>` assigns the state `total`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with `total += 1` behind a state condition in a keyed loop, or write it at runtime with `data-herb-set` or `state.set`.")
+    expectOffense("`<% total += 1 %>` assigns the state `total`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with `total += 1` behind a state condition in a keyed loop, or write it at runtime with `data-herb-set` or `state.set`.")
 
     assertOffenses(dedent`
       <%# herb:state (total: 0) %>
@@ -58,7 +58,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags an assignment inside an output tag", () => {
-    expectError("`<%= draft = \"x\" %>` assigns the state `draft`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with `draft += 1` behind a state condition in a keyed loop, or write it at runtime with `data-herb-set` or `state.set`.")
+    expectOffense("`<%= draft = \"x\" %>` assigns the state `draft`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with `draft += 1` behind a state condition in a keyed loop, or write it at runtime with `data-herb-set` or `state.set`.")
 
     assertOffenses(dedent`
       <%# herb:state (draft: "") %>
@@ -68,7 +68,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags a fold into an item state", () => {
-    expectError("`mine += 1` counts into `mine`, which is an item state. A count lives once per region, not once per item. Declare `mine` at the top of the template, outside the loop.")
+    expectOffense("`mine += 1` counts into `mine`, which is an item state. A count lives once per region, not once per item. Declare `mine` at the top of the template, outside the loop.")
 
     assertOffenses(dedent`
       <%# herb:slots client %>
@@ -77,7 +77,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags a fold into a non-integer state", () => {
-    expectError("`label += 1` counts into the String state `label`. A count is a number. Declare `label` as an Integer, like `(label: 0)`.")
+    expectOffense("`label += 1` counts into the String state `label`. A count is a number. Declare `label` as an Integer, like `(label: 0)`.")
 
     assertOffenses(dedent`
       <%# herb:state (label: "x") %>
@@ -86,7 +86,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags a fold into a derived state", () => {
-    expectError("`busy += 1` counts into `busy`, which is derived from `pending`. A state is either derived or counted, never both. Drop the derivation from `busy`, or count into a second state.")
+    expectOffense("`busy += 1` counts into `busy`, which is derived from `pending`. A state is either derived or counted, never both. Drop the derivation from `busy`, or count into a second state.")
 
     assertOffenses(dedent`
       <%# herb:state (pending: false, busy: pending) %>
@@ -95,7 +95,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags a state counted twice", () => {
-    expectError("`total` is counted twice. One state holds one count. Declare a second state for the second count.")
+    expectOffense("`total` is counted twice. One state holds one count. Declare a second state for the second count.")
 
     assertOffenses(dedent`
       <%# herb:state (total: 0) %>
@@ -105,7 +105,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags a count read before its loop", () => {
-    expectError("`total` is read before its count is complete. The server renders that read mid-count and the client cannot keep it current. Move the read below the loop that counts `total`.")
+    expectOffense("`total` is read before its count is complete. The server renders that read mid-count and the client cannot keep it current. Move the read below the loop that counts `total`.")
 
     assertOffenses(dedent`
       <%# herb:state (total: 0) %>
@@ -115,7 +115,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("flags a count read inside its loop", () => {
-    expectError("`total` is read inside the loop that counts it. The count is complete only after the loop. Move the read below the loop.")
+    expectOffense("`total` is read inside the loop that counts it. The count is complete only after the loop. Move the read below the loop.")
 
     assertOffenses(dedent`
       <%# herb:state (total: 0) %>
@@ -124,7 +124,7 @@ describe("HerbStateNoServerWritesRule", () => {
   })
 
   test("checks nothing in a template with no declarations", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% total = 0 %>
       <ul><% @items.each do |item| %><% total += 1 %><li><%= item %></li><% end %></ul>
       <p><%= total %></p>

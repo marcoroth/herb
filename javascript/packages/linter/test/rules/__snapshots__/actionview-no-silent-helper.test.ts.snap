@@ -1,0 +1,124 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewNoSilentHelperRule > silent tag with content_tag is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`content_tag\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% content_tag :div, "Hello", class: "greeting" %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with helper inside a conditional else branch is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`link_to\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% if admin? then admin_path else link_to "Home", root_path end %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with helper inside an unless else branch is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`link_to\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% unless admin? then admin_path else link_to "Home", root_path end %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with helper on the right side of an or is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`link_to\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% show_link || link_to("Home", root_path) %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with link_to is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`link_to\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% link_to "Home", root_path %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with parenthesized helper is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`link_to\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% (link_to "Home", root_path) %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with postfix conditional is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`link_to\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% link_to "Home", root_path if show_link %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with tag.div inside conditional is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`tag\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:2:2
+
+      1 │ <% if true %>
+  →   2 │   <% tag.div "Hello" %>
+        │   ~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with tag.div is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`tag\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% tag.div "Hello" %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > silent tag with turbo_frame_tag is not allowed 1`] = `
+"
+Avoid using \`<% %>\` with \`turbo_frame_tag\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <% turbo_frame_tag "test" %>
+        │ ~~
+"
+`;
+
+exports[`ActionViewNoSilentHelperRule > trimmed silent tag with link_to is not allowed 1`] = `
+"
+Avoid using \`<%- %>\` with \`link_to\`. Use \`<%= %>\` to ensure the helper's output is rendered. (actionview-no-silent-helper)
+
+template.html.erb:1:0
+
+  →   1 │ <%- link_to "Home", root_path %>
+        │ ~~~
+"
+`;

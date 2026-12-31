@@ -1,0 +1,283 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-extra-whitespace-inside-tags > reports leading double space in multi-line tag 1`] = `
+"
+Remove extra whitespace after \`<%=\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:2:5
+
+      1 │ <h3>
+  →   2 │   <%=  render partial: "posts/post",
+        │      ~~
+      3 │               locals: {},
+      4 │               as: :post
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should handle ERB comment tags with extra whitespace 1`] = `
+"
+Remove extra whitespace after \`<%#\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:2:3
+
+      1 │ <%# This is a comment %>
+  →   2 │ <%#  This is a comment with extra spaces  %>
+        │    ~~
+      3 │ <%# %>
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:2:40
+
+      1 │ <%# This is a comment %>
+  →   2 │ <%#  This is a comment with extra spaces  %>
+        │                                         ~~
+      3 │ <%# %>
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should handle ERB tags with tabs and spaces 1`] = `
+"
+Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:2
+
+  →   1 │ <%  	if true %>
+        │   ~~~
+      2 │   Hello
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should handle ERB tags with three or more spaces 1`] = `
+"
+Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:2
+
+  →   1 │ <%    if admin    %>
+        │   ~~~~
+      2 │   Hello
+      3 │ <% end %>
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:14
+
+  →   1 │ <%    if admin    %>
+        │               ~~~~
+      2 │   Hello
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should handle mixed correct and incorrect ERB tags 1`] = `
+"
+Remove extra whitespace after \`<%=\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:2:3
+
+      1 │ <%= user.name %>
+  →   2 │ <%=  user.email  %>
+        │    ~~
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:2:15
+
+      1 │ <%= user.name %>
+  →   2 │ <%=  user.email  %>
+        │                ~~
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+
+Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:5:2
+
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+  →   5 │ <%  end  %>
+        │   ~~
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:5:7
+
+      3 │ <% if admin %>
+      4 │   <h1>Hello, admin.</h1>
+  →   5 │ <%  end  %>
+        │        ~~
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report ERB comment tags with equals sign and extra whitespace 1`] = `
+"
+[info] Remove extra whitespace after \`<%#=\`. This looks like a temporarily commented ERB tag. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:4
+
+  →   1 │ <%#=  link_to "New watch list", new_watch_list_path, class: "btn btn-ghost"  %>
+        │     ~~
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:75
+
+  →   1 │ <%#=  link_to "New watch list", new_watch_list_path, class: "btn btn-ghost"  %>
+        │                                                                            ~~
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report both extra opening and closing whitespace 1`] = `
+"
+Remove extra whitespace after \`<%=\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:3
+
+  →   1 │ <%=  user.name  %>
+        │    ~~
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:14
+
+  →   1 │ <%=  user.name  %>
+        │               ~~
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report extra whitespace after <% opening tag 1`] = `
+"
+Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:2
+
+  →   1 │ <%  if true %>
+        │   ~~
+      2 │ <% end %>
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report extra whitespace before %> closing tag 1`] = `
+"
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:11
+
+  →   1 │ <% if admin  %>
+        │            ~~
+      2 │   Hello, admin.
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report extra whitespace in ERB output tags after opening 1`] = `
+"
+Remove extra whitespace after \`<%=\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:3
+
+  →   1 │ <%=  user.name %>
+        │    ~~
+      2 │ <%= user.name %>
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report extra whitespace in ERB output tags before closing 1`] = `
+"
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:13
+
+  →   1 │ <%= user.name  %>
+        │              ~~
+      2 │ <%= user.email %>
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report multiple errors for multiple offenses 1`] = `
+"
+Remove extra whitespace after \`<%=\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:3
+
+  →   1 │ <%=  user.name  %>
+        │    ~~
+      2 │ <%  if admin  %>
+      3 │   Hello, admin.
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:1:14
+
+  →   1 │ <%=  user.name  %>
+        │               ~~
+      2 │ <%  if admin  %>
+      3 │   Hello, admin.
+
+Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:2:2
+
+      1 │ <%=  user.name  %>
+  →   2 │ <%  if admin  %>
+        │   ~~
+      3 │   Hello, admin.
+      4 │ <%  end  %>
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:2:12
+
+      1 │ <%=  user.name  %>
+  →   2 │ <%  if admin  %>
+        │             ~~
+      3 │   Hello, admin.
+      4 │ <%  end  %>
+
+Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:4:2
+
+      2 │ <%  if admin  %>
+      3 │   Hello, admin.
+  →   4 │ <%  end  %>
+        │   ~~
+
+Remove extra whitespace before \`%>\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:4:7
+
+      2 │ <%  if admin  %>
+      3 │   Hello, admin.
+  →   4 │ <%  end  %>
+        │        ~~
+"
+`;
+
+exports[`erb-no-extra-whitespace-inside-tags > should report only tags with multiple consecutive spaces 1`] = `
+"
+Remove extra whitespace after \`<%\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:4:2
+
+      2 │   Valid
+      3 │ <% end %>
+  →   4 │ <%  if false %>
+        │   ~~
+      5 │   Invalid
+      6 │ <% end %>
+
+Remove extra whitespace after \`<%=\`. (erb-no-extra-whitespace-inside-tags)
+
+template.html.erb:8:3
+
+      6 │ <% end %>
+      7 │ <%= output %>
+  →   8 │ <%=   another %>
+        │    ~~~
+"
+`;

@@ -5,14 +5,12 @@ import { describe, test } from "vitest"
 import { ERBNoOutputInAttributeNameRule } from "../../src/rules/erb-no-output-in-attribute-name.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoOutputInAttributeNameRule)
-
-const MESSAGE = "Avoid ERB output in attribute names. Use static attribute names with dynamic values instead."
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoOutputInAttributeNameRule)
 
 describe("ERBNoOutputInAttributeNameRule", () => {
   describe("not allowed", () => {
     test("ERB output in attribute name", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid ERB output in attribute names. Use static attribute names with dynamic values instead.")
 
       assertOffenses(dedent`
         <div data-<%= key %>="value"></div>
@@ -21,7 +19,7 @@ describe("ERBNoOutputInAttributeNameRule", () => {
 
     // Parser rejects this: else/end cross the HTML scope boundary
     test.fails("ERB output if in attribute name is not allowed", () => {
-      expectError(MESSAGE)
+      expectOffense("Avoid ERB output in attribute names. Use static attribute names with dynamic values instead.")
 
       assertOffenses(dedent`
         <div data-<%= if true? %>abc<% else %>def<% end %>="value"></div>
@@ -29,8 +27,8 @@ describe("ERBNoOutputInAttributeNameRule", () => {
     })
 
     test("multiple ERB outputs in attribute names across elements", () => {
-      expectError(MESSAGE)
-      expectError(MESSAGE)
+      expectOffense("Avoid ERB output in attribute names. Use static attribute names with dynamic values instead.")
+      expectOffense("Avoid ERB output in attribute names. Use static attribute names with dynamic values instead.")
 
       assertOffenses(dedent`
         <div data-<%= key1 %>="value1"></div>
@@ -41,14 +39,14 @@ describe("ERBNoOutputInAttributeNameRule", () => {
 
   describe("allowed", () => {
     test("static attribute names", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <div class="container"></div>
         <input type="text" data-target="value">
       `)
     })
 
     test("ERB silent tag in attribute name is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <div data-<% key %>-target="value"></div>
       `)
     })

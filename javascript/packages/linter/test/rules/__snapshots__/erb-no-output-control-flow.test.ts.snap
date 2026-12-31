@@ -1,0 +1,274 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-output-control-flow > collapses a multi-line condition onto one line in the suggestion 1`] = `
+"
+Control flow statements like \`if\` should not be used with output tags. Use \`<% if first_condition? && second_condition? %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= if first_condition? &&
+        │ ~~~
+      2 │       second_condition? %>
+      3 │   ...
+"
+`;
+
+exports[`erb-no-output-control-flow > collapses a multi-line iteration block onto one line in the suggestion 1`] = `
+"
+Iteration blocks like \`each\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% [ 1, 2 ].each do |i| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= [
+        │ ~~~
+      2 │   1,
+      3 │   2
+"
+`;
+
+exports[`erb-no-output-control-flow > names \`elsif\` instead of \`if\` and suggests the actual condition 1`] = `
+"
+Control flow statements like \`elsif\` should not be used with output tags. Use \`<% elsif another_condition? %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% if condition? %>
+      2 │   ...
+  →   3 │ <%= elsif another_condition? %>
+        │ ~~~
+      4 │   ...
+      5 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > names the iteration method in the message 1`] = `
+"
+Iteration blocks like \`times\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% 3.times do |i| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= 3.times do |i| %>
+        │ ~~~
+      2 │   <%= i %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > preserves trim tags in the suggested control flow replacement 1`] = `
+"
+Control flow statements like \`if\` should not be used with output tags. Use \`<% if condition? -%>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= if condition? -%>
+        │ ~~~
+      2 │   ...
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > preserves trim tags in the suggested replacement 1`] = `
+"
+Iteration blocks like \`each\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% items.each do |item| -%>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= items.each do |item| -%>
+        │ ~~~
+      2 │   <%= item %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should flag a nested each block with an output tag 1`] = `
+"
+Iteration blocks like \`each\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% group.items.each do |item| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:2:2
+
+      1 │ <% groups.each do |group| %>
+  →   2 │   <%= group.items.each do |item| %>
+        │   ~~~
+      3 │     <%= item %>
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should flag each iteration block that uses an output tag 1`] = `
+"
+Iteration blocks like \`each\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% first.each do |item| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= first.each do |item| %>
+        │ ~~~
+      2 │   <%= item %>
+      3 │ <% end %>
+
+Iteration blocks like \`map\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% second.map do |item| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:5:0
+
+      3 │ <% end %>
+      4 │ 
+  →   5 │ <%= second.map do |item| %>
+        │ ~~~
+      6 │   <%= item %>
+      7 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should not allow brace iteration blocks with output tags 1`] = `
+"
+Iteration blocks like \`each\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% items.each { |item| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= items.each { |item| %>
+        │ ~~~
+      2 │   <%= item %>
+      3 │ <% } %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should not allow each blocks with output tags 1`] = `
+"
+Iteration blocks like \`each\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% [1, 2, 3, 4, 5].each do |i| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= [1, 2, 3, 4, 5].each do |i| %>
+        │ ~~~
+      2 │   <%= i * i %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should not allow end statements with output tags 1`] = `
+"
+\`end\` should not be used with an output tag. Use \`<% end %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% if true %>
+      2 │   <div>Text1</div>
+  →   3 │ <%= end %>
+        │ ~~~
+"
+`;
+
+exports[`erb-no-output-control-flow > should not allow if statments with output tags 1`] = `
+"
+Control flow statements like \`if\` should not be used with output tags. Use \`<% if true %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= if true %>
+        │ ~~~
+      2 │   <div>Text1</div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should not allow nested control flow blocks with output tags 1`] = `
+"
+Control flow statements like \`if\` should not be used with output tags. Use \`<% if true %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:3:2
+
+      1 │ <% if true %>
+      2 │   <div>Text1</div>
+  →   3 │   <%= if true %>
+        │   ~~~
+      4 │     <div>Nested Text</div>
+      5 │   <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should not allow select blocks on a collection with output tags 1`] = `
+"
+Iteration blocks like \`select\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% @users.select do |user| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= @users.select do |user| %>
+        │ ~~~
+      2 │   <%= user %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should not allow unless statements with output tags 1`] = `
+"
+Control flow statements like \`unless\` should not be used with output tags. Use \`<% unless false %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= unless false %>
+        │ ~~~
+      2 │   <div>Text1</div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should show an error for outputting control flow blocks with nested control flow blocks 1`] = `
+"
+Control flow statements like \`if\` should not be used with output tags. Use \`<% if true %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:2:2
+
+      1 │ <% unless something? %>
+  →   2 │   <%= if true %>
+        │   ~~~
+      3 │     thing
+      4 │   <% end %>
+"
+`;
+
+exports[`erb-no-output-control-flow > should show multiple errors for multiple output tags 1`] = `
+"
+Control flow statements like \`elsif\` should not be used with output tags. Use \`<% elsif false %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:3:0
+
+      1 │ <% if true %>
+      2 │   <div>Text1</div>
+  →   3 │ <%= elsif false %>
+        │ ~~~
+      4 │   <div>Text2</div>
+      5 │ <%= else %>
+
+Control flow statements like \`else\` should not be used with output tags. Use \`<% else %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:5:0
+
+      3 │ <%= elsif false %>
+      4 │   <div>Text2</div>
+  →   5 │ <%= else %>
+        │ ~~~
+      6 │   <div>Text3</div>
+      7 │ <%= end %>
+
+\`end\` should not be used with an output tag. Use \`<% end %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:7:0
+
+      5 │ <%= else %>
+      6 │   <div>Text3</div>
+  →   7 │ <%= end %>
+        │ ~~~
+"
+`;
+
+exports[`erb-no-output-control-flow > suggests the replacement for a call with arguments 1`] = `
+"
+Iteration blocks like \`each_slice\` should not be used with output tags, they return the collection instead of the rendered output. Use \`<% items.each_slice(3) do |group| %>\` instead. (erb-no-output-control-flow)
+
+template.html.erb:1:0
+
+  →   1 │ <%= items.each_slice(3) do |group| %>
+        │ ~~~
+      2 │   <%= group %>
+      3 │ <% end %>
+"
+`;

@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-aria-role-heading-requires-level > ActionView tag helpers > fails for content_tag with role heading and no aria-level 1`] = `
+"
+Element with \`role="heading"\` must have an \`aria-level\` attribute. (html-aria-role-heading-requires-level)
+
+template.html.erb:1:31
+
+  →   1 │ <%= content_tag :div, "Title", role: "heading" %>
+        │                                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-heading-requires-level > ActionView tag helpers > fails for role heading with a nil aria-level, which ActionView omits entirely 1`] = `
+"
+Element with \`role="heading"\` must have an \`aria-level\` attribute. (html-aria-role-heading-requires-level)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div role: "heading", aria: { level: nil } %>
+        │             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-heading-requires-level > ActionView tag helpers > fails for tag.div with role heading and no aria-level 1`] = `
+"
+Element with \`role="heading"\` must have an \`aria-level\` attribute. (html-aria-role-heading-requires-level)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.div role: "heading" %>
+        │             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-role-heading-requires-level > fails when role=heading is used without aria-level 1`] = `
+"
+Element with \`role="heading"\` must have an \`aria-level\` attribute. (html-aria-role-heading-requires-level)
+
+template.html.erb:1:5
+
+  →   1 │ <div role="heading">Section Title</div>
+        │      ~~~~~~~~~~~~~~
+"
+`;

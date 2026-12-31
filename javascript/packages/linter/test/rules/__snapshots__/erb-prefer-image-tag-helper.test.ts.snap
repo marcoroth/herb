@@ -1,0 +1,133 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-prefer-image-tag-helper > fails for img with ERB expression containing string literal 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag "#{root_path}#{"icon.png"}", alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= root_path %><%= "icon.png" %>" alt="Icon">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with ERB expression containing string literal followed by another ERB tag 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag "#{root_path}/assets/#{"icon.png"}", alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= root_path %>/assets/<%= "icon.png" %>" alt="Icon">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with Rails URL helpers 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag "#{Rails.application.routes.url_helpers.root_url}/icon.png", alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= Rails.application.routes.url_helpers.root_url %>/icon.png" alt="Logo">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with any ERB expression 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag @company.logo_path, alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= @company.logo_path %>" alt="Company logo">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with asset_path helper 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag asset_path("banner.jpg"), alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= asset_path("banner.jpg") %>" alt="Banner">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with custom path helpers 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag "#{admin_path}/icon.png", alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= admin_path %>/icon.png" alt="Admin icon">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with dynamic product image 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag product.image, alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= product.image %>" alt="Product image">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with dynamic user avatar URL 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag user.avatar.url, alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= user.avatar.url %>" alt="User avatar">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with image_path helper 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag image_path("logo.png"), alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= image_path("logo.png") %>" alt="Logo">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with multiple ERB expressions 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag "#{base_url}#{image_path("logo.png")}", alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= base_url %><%= image_path("logo.png") %>" alt="Logo">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > fails for img with root_url helper 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag "#{root_url}/banner.jpg", alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= root_url %>/banner.jpg" alt="Banner">
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-image-tag-helper > handles self-closing img tags with image_path 1`] = `
+"
+Prefer \`image_tag\` helper over manual \`<img>\` with dynamic ERB expressions. Use \`<%= image_tag image_path("logo.png"), alt: "..." %>\` instead. (erb-prefer-image-tag-helper)
+
+template.html.erb:1:5
+
+  →   1 │ <img src="<%= image_path("logo.png") %>" alt="Logo" />
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

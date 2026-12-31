@@ -1,0 +1,185 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-slots-valid-components > flags a component name Herb does not know 1`] = `
+"
+\`<Skeleton>\` is not a component Herb knows. (herb-slots-valid-components)
+
+template.html.erb:2:1
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <Skeleton><p>x</p></Skeleton>
+        │  ~~~~~~~~
+"
+`;
+
+exports[`herb-slots-valid-components > flags a deferred block inside a collection 1`] = `
+"
+A \`<Async>\` sits inside a collection, and a deferred block cannot stand per item yet. (herb-slots-valid-components)
+
+template.html.erb:5:7
+
+      3 │   <% @tiles.each do |tile| %>
+      4 │     <li>
+  →   5 │       <Async>
+        │        ~~~~~
+      6 │         <p><%= Metrics.load(tile) %></p>
+      7 │         <Fallback><p>tile loading</p></Fallback>
+"
+`;
+
+exports[`herb-slots-valid-components > flags a fallback outside a fragment 1`] = `
+"
+\`<Fallback>\` sits outside a \`<Fragment>\`, so there is nothing for it to stand in for. (herb-slots-valid-components)
+
+template.html.erb:2:1
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <Fallback><p>alone</p></Fallback>
+        │  ~~~~~~~~
+"
+`;
+
+exports[`herb-slots-valid-components > flags a fallback under a plain element inside a fragment, like the engine 1`] = `
+"
+[warning] \`<Fragment>\` holds no \`<Fallback>\`, so it wraps nothing and compiles away. (herb-slots-valid-components)
+
+template.html.erb:2:1
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <Fragment>
+        │  ~~~~~~~~
+      3 │   <p><%= @a %></p>
+      4 │   <div><Fallback><p>f</p></Fallback></div>
+
+\`<Fallback>\` sits outside a \`<Fragment>\`, so there is nothing for it to stand in for. (herb-slots-valid-components)
+
+template.html.erb:4:8
+
+      2 │ <Fragment>
+      3 │   <p><%= @a %></p>
+  →   4 │   <div><Fallback><p>f</p></Fallback></div>
+        │         ~~~~~~~~
+      5 │ </Fragment>
+"
+`;
+
+exports[`herb-slots-valid-components > flags a fragment nested inside a fallback 1`] = `
+"
+[warning] \`<Fragment>\` holds no \`<Fallback>\`, so it wraps nothing and compiles away. (herb-slots-valid-components)
+
+template.html.erb:5:5
+
+      3 │   <p><%= @a %></p>
+      4 │   <Fallback>
+  →   5 │     <Fragment><p><%= @b %></p></Fragment>
+        │      ~~~~~~~~
+      6 │   </Fallback>
+      7 │ </Fragment>
+
+A \`<Fragment>\` sits inside a \`<Fallback>\`, which renders once and stays static, so nothing inside it can stay live. (herb-slots-valid-components)
+
+template.html.erb:5:5
+
+      3 │   <p><%= @a %></p>
+      4 │   <Fallback>
+  →   5 │     <Fragment><p><%= @b %></p></Fragment>
+        │      ~~~~~~~~
+      6 │   </Fallback>
+      7 │ </Fragment>
+"
+`;
+
+exports[`herb-slots-valid-components > flags a timing attribute that is not a whole number 1`] = `
+"
+\`delay\` on a \`<Fragment>\` takes a whole number of milliseconds. (herb-slots-valid-components)
+
+template.html.erb:2:16
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <Fragment delay="fast">
+        │                 ~~~~~~
+      3 │   <p><%= @a %></p>
+      4 │   <Fallback><p>f</p></Fallback>
+"
+`;
+
+exports[`herb-slots-valid-components > flags an empty on attribute 1`] = `
+"
+\`on\` names the states that mask this \`<Fragment>\`, and it names none. (herb-slots-valid-components)
+
+template.html.erb:2:13
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <Fragment on="">
+        │              ~~
+      3 │   <p><%= @a %></p>
+      4 │   <Fallback><p>f</p></Fallback>
+"
+`;
+
+exports[`herb-slots-valid-components > flags an unknown attribute, listing what the component takes 1`] = `
+"
+\`<Fragment>\` only takes \`delay\` and \`hold\` and \`on\`. (herb-slots-valid-components)
+
+template.html.erb:2:10
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <Fragment id="x">
+        │           ~~
+      3 │   <p><%= @a %></p>
+      4 │   <Fallback><p>f</p></Fallback>
+
+\`<Async>\` only takes \`delay\` and \`hold\` and \`poll\`. (herb-slots-valid-components)
+
+template.html.erb:6:7
+
+      4 │   <Fallback><p>f</p></Fallback>
+      5 │ </Fragment>
+  →   6 │ <Async id="y">
+        │        ~~
+      7 │   <p><%= @b %></p>
+      8 │ </Async>
+"
+`;
+
+exports[`herb-slots-valid-components > flags attributes on a fallback 1`] = `
+"
+\`<Fallback>\` takes no attributes yet. (herb-slots-valid-components)
+
+template.html.erb:4:12
+
+      2 │ <Fragment>
+      3 │   <p><%= @a %></p>
+  →   4 │   <Fallback delay="150"><p>f</p></Fallback>
+        │             ~~~~~
+      5 │ </Fragment>
+"
+`;
+
+exports[`herb-slots-valid-components > flags two fallbacks in one component, naming it 1`] = `
+"
+A \`<Lazy>\` holds 2 \`<Fallback>\` elements, and it can only stand one in. (herb-slots-valid-components)
+
+template.html.erb:5:3
+
+      3 │   <p><%= @a %></p>
+      4 │   <Fallback><p>one</p></Fallback>
+  →   5 │   <Fallback><p>two</p></Fallback>
+        │    ~~~~~~~~
+      6 │ </Lazy>
+"
+`;
+
+exports[`herb-slots-valid-components > warns for a fragment without a fallback 1`] = `
+"
+[warning] \`<Fragment>\` holds no \`<Fallback>\`, so it wraps nothing and compiles away. (herb-slots-valid-components)
+
+template.html.erb:2:1
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <Fragment>
+        │  ~~~~~~~~
+      3 │   <p><%= @value %></p>
+      4 │ </Fragment>
+"
+`;

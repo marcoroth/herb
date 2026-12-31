@@ -1,0 +1,211 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-global-variables > flags a global variable on the right side of an assignment 1`] = `
+"
+Avoid assigning the global variable \`$total\` in templates. Use a local variable instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:1:3
+
+  →   1 │ <% $total = $count %>
+        │    ~~~~~~
+
+Avoid reading the global variable \`$count\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:1:12
+
+  →   1 │ <% $total = $count %>
+        │             ~~~~~~
+"
+`;
+
+exports[`erb-no-global-variables > flags a strict locals default after a supplementary character 1`] = `
+"
+Avoid reading the global variable \`$theme\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+_theme.html.erb:1:33
+
+  →   1 │ <%# locals: (title: "😀", theme: $theme) %>
+        │                                  ~~~~~~
+      2 │ 
+      3 │ <%= title %> <%= theme %>
+"
+`;
+
+exports[`erb-no-global-variables > flags every kind of assignment 1`] = `
+"
+Avoid assigning the global variable \`$total\` in templates. Use a local variable instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:1:3
+
+  →   1 │ <% $total = 1 %>
+        │    ~~~~~~
+      2 │ <% $total ||= 1 %>
+      3 │ <% $total &&= 1 %>
+
+Avoid assigning the global variable \`$total\` in templates. Use a local variable instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:2:3
+
+      1 │ <% $total = 1 %>
+  →   2 │ <% $total ||= 1 %>
+        │    ~~~~~~
+      3 │ <% $total &&= 1 %>
+      4 │ <% $total += 1 %>
+
+Avoid assigning the global variable \`$total\` in templates. Use a local variable instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:3:3
+
+      1 │ <% $total = 1 %>
+      2 │ <% $total ||= 1 %>
+  →   3 │ <% $total &&= 1 %>
+        │    ~~~~~~
+      4 │ <% $total += 1 %>
+      5 │ <% $total, other = 1, 2 %>
+
+Avoid assigning the global variable \`$total\` in templates. Use a local variable instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:4:3
+
+      2 │ <% $total ||= 1 %>
+      3 │ <% $total &&= 1 %>
+  →   4 │ <% $total += 1 %>
+        │    ~~~~~~
+      5 │ <% $total, other = 1, 2 %>
+
+Avoid assigning the global variable \`$total\` in templates. Use a local variable instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:5:3
+
+      3 │ <% $total &&= 1 %>
+      4 │ <% $total += 1 %>
+  →   5 │ <% $total, other = 1, 2 %>
+        │    ~~~~~~
+"
+`;
+
+exports[`erb-no-global-variables > flags global variables in app/views/layouts/application.html.erb 1`] = `
+"
+Avoid reading the global variable \`$MAIN_MENU\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+app/views/layouts/application.html.erb:1:4
+
+  →   1 │ <%= $MAIN_MENU %>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-global-variables > flags global variables in app/views/pages/show.html.erb 1`] = `
+"
+Avoid reading the global variable \`$MAIN_MENU\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+app/views/pages/show.html.erb:1:4
+
+  →   1 │ <%= $MAIN_MENU %>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-global-variables > flags global variables in app/views/shared/_menu.html.erb 1`] = `
+"
+Avoid reading the global variable \`$MAIN_MENU\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+app/views/shared/_menu.html.erb:1:4
+
+  →   1 │ <%= $MAIN_MENU %>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-global-variables > flags global variables in attribute values and interpolation 1`] = `
+"
+Avoid reading the global variable \`$theme\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:1:16
+
+  →   1 │ <div class="<%= $theme %>"><%= "Hi #{$name}" %></div>
+        │                 ~~~~~~
+
+Avoid reading the global variable \`$name\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:1:37
+
+  →   1 │ <div class="<%= $theme %>"><%= "Hi #{$name}" %></div>
+        │                                      ~~~~~
+"
+`;
+
+exports[`erb-no-global-variables > flags other special variables 1`] = `
+"
+Avoid reading the global variable \`$0\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:1:4
+
+  →   1 │ <%= $0 %>
+        │     ~~
+      2 │ <%= $PROGRAM_NAME %>
+      3 │ <% $, = ", " %>
+
+Avoid reading the global variable \`$PROGRAM_NAME\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:2:4
+
+      1 │ <%= $0 %>
+  →   2 │ <%= $PROGRAM_NAME %>
+        │     ~~~~~~~~~~~~~
+      3 │ <% $, = ", " %>
+
+Avoid assigning the global variable \`$,\` in templates. Use a local variable instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:3:3
+
+      1 │ <%= $0 %>
+      2 │ <%= $PROGRAM_NAME %>
+  →   3 │ <% $, = ", " %>
+        │    ~~
+"
+`;
+
+exports[`erb-no-global-variables > flags reading a global variable 1`] = `
+"
+Avoid reading the global variable \`$rollout\` in templates. Pass the value into the template or expose it through a helper instead, since every request and thread in the process shares the same global variable. (erb-no-global-variables)
+
+template.html.erb:1:6
+
+  →   1 │ <% if $rollout.active?(:navigation, @user) %>
+        │       ~~~~~~~~
+      2 │   <nav></nav>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-global-variables > flags the current error and its backtrace 1`] = `
+"
+Avoid reading \`$!\` in templates. Handle the error in the controller or a helper instead, since its details can expose internals of the application to visitors. (erb-no-global-variables)
+
+template.html.erb:1:46
+
+  →   1 │ <%= cluster.endpoint rescue "Error finding: #{$!}" %>
+        │                                               ~~
+      2 │ <%= $@ %>
+
+Avoid reading \`$@\` in templates. Handle the error in the controller or a helper instead, since its details can expose internals of the application to visitors. (erb-no-global-variables)
+
+template.html.erb:2:4
+
+      1 │ <%= cluster.endpoint rescue "Error finding: #{$!}" %>
+  →   2 │ <%= $@ %>
+        │     ~~
+"
+`;
+
+exports[`erb-no-global-variables > flags the process ID 1`] = `
+"
+Avoid reading \`$$\` in templates. Pass the value into the template or expose it through a helper instead, since it exposes the process ID of the server. (erb-no-global-variables)
+
+template.html.erb:1:4
+
+  →   1 │ <%= $$ %>
+        │     ~~
+"
+`;

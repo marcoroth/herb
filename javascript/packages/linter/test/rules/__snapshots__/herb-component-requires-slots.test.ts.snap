@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`herb-component-requires-slots > flags a component name Herb does not know, since nothing compiles it either 1`] = `
+"
+\`<MyWidget>\` is written like a component, but this template never opts into slots, so the browser renders it as a literal unknown element. Add \`<%# herb:slots client %>\` to compile it, or lowercase the tag if it is meant as plain HTML. (herb-component-requires-slots)
+
+template.html.erb:1:0
+
+  →   1 │ <MyWidget></MyWidget>
+        │ ~~~~~~~~~~
+"
+`;
+
+exports[`herb-component-requires-slots > flags each component tag in a template without the directive 1`] = `
+"
+\`<Fragment>\` is written like a component, but this template never opts into slots, so the browser renders it as a literal unknown element. Add \`<%# herb:slots client %>\` to compile it, or lowercase the tag if it is meant as plain HTML. (herb-component-requires-slots)
+
+template.html.erb:1:0
+
+  →   1 │ <Fragment>
+        │ ~~~~~~~~~~
+      2 │   <p><%= @value %></p>
+      3 │   <Fallback><p>waiting</p></Fallback>
+
+\`<Fallback>\` is written like a component, but this template never opts into slots, so the browser renders it as a literal unknown element. Add \`<%# herb:slots client %>\` to compile it, or lowercase the tag if it is meant as plain HTML. (herb-component-requires-slots)
+
+template.html.erb:3:2
+
+      1 │ <Fragment>
+      2 │   <p><%= @value %></p>
+  →   3 │   <Fallback><p>waiting</p></Fallback>
+        │   ~~~~~~~~~~
+      4 │ </Fragment>
+"
+`;

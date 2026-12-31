@@ -5,7 +5,7 @@ import { describe, test } from "vitest"
 import { ActionViewNoHelperShadowingRule } from "../../src/rules/actionview-no-helper-shadowing.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, expectHint, assertOffenses } = createLinterTest(ActionViewNoHelperShadowingRule)
+const { assertNoOffenses, expectWarning, expectHint, assertOffenses } = createLinterTest(ActionViewNoHelperShadowingRule)
 
 describe("ActionViewNoHelperShadowingRule", () => {
   describe("transformed helpers (warning)", () => {
@@ -168,25 +168,25 @@ describe("ActionViewNoHelperShadowingRule", () => {
 
   describe("allowed", () => {
     test("calling a method named link_to on an object is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= record.link_to %>
       `)
     })
 
     test("using the real link_to helper is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= link_to "Home", root_path %>
       `)
     })
 
     test("using the real content_tag helper is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= content_tag :div, "Hello" %>
       `)
     })
 
     test("using the real tag helper is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= tag.div do %>
           Content
         <% end %>
@@ -194,7 +194,7 @@ describe("ActionViewNoHelperShadowingRule", () => {
     })
 
     test("non-shadowing block argument is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @tags.each do |group| %>
           <%= group.name %>
         <% end %>
@@ -202,7 +202,7 @@ describe("ActionViewNoHelperShadowingRule", () => {
     })
 
     test("block without arguments is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% loop do %>
           <%= tag.br %>
         <% end %>
@@ -212,7 +212,7 @@ describe("ActionViewNoHelperShadowingRule", () => {
 
   describe("form builder helpers", () => {
     test("block argument named button is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% buttons.each do |button| %>
           <%= link_to button.title, button.path %>
         <% end %>
@@ -220,7 +220,7 @@ describe("ActionViewNoHelperShadowingRule", () => {
     })
 
     test("block argument named submit is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% actions.each do |submit| %>
           <%= submit %>
         <% end %>
@@ -228,14 +228,14 @@ describe("ActionViewNoHelperShadowingRule", () => {
     })
 
     test("local variable named button is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% button = params[:button] %>
         <%= button %>
       `)
     })
 
     test("strict local named button is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%# locals: (button:) %>
         <%= button %>
       `)
@@ -294,7 +294,7 @@ describe("ActionViewNoHelperShadowingRule", () => {
     })
 
     test("iteration block with a non-shadowing argument is allowed", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @tags.each do |item| %>
           <%= item.name %>
         <% end %>

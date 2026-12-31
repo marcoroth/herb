@@ -4,11 +4,11 @@ import { describe, test } from "vitest"
 import { ERBNoUnusedLocalVariableRule } from "../../src/rules/erb-no-unused-local-variable.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoUnusedLocalVariableRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoUnusedLocalVariableRule)
 
 describe("erb-no-unused-local-variable", () => {
   test("passes for a local variable that is output later", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% number = posts.count %>
 
       New posts today: <%= number %>!
@@ -16,7 +16,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("flags a local variable that is never used", () => {
-    expectError("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
+    expectOffense("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% number = posts.count %>
@@ -26,7 +26,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("reports the offense on the variable name", () => {
-    expectError("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.", [1, 3])
+    expectOffense("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.", [1, 3])
 
     assertOffenses(dedent`
       <% number = posts.count %>
@@ -36,12 +36,12 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable prefixed with an underscore", () => {
-    expectNoOffenses(`<% _number = posts.count %>`)
+    assertNoOffenses(`<% _number = posts.count %>`)
   })
 
   test("flags every unused local variable", () => {
-    expectError("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.")
-    expectError("Local variable `subtitle` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_subtitle` to show it is intentionally unused.")
+    expectOffense("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.")
+    expectOffense("Local variable `subtitle` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_subtitle` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% title = "Posts" %>
@@ -52,8 +52,8 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("flags every assignment to the same unused local variable", () => {
-    expectError("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.", [1, 3])
-    expectError("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.", [2, 3])
+    expectOffense("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.", [1, 3])
+    expectOffense("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.", [2, 3])
 
     assertOffenses(dedent`
       <% title = "Posts" %>
@@ -62,7 +62,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used in an attribute value", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% css_class = "card card--wide" %>
 
       <div class="<%= css_class %>">Content</div>
@@ -70,7 +70,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used inside a conditional branch", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% title = "Dashboard" %>
 
       <% if signed_in? %>
@@ -80,7 +80,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used inside a block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% separator = ", " %>
 
       <% tags.each do |tag| %>
@@ -90,7 +90,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used inside a case statement", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% label = "Draft" %>
 
       <% case post.status %>
@@ -101,7 +101,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used by a later assignment", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% first = post.title %>
       <% second = first.upcase %>
 
@@ -110,7 +110,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable that is only reassigned with an operator", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% total = 0 %>
 
       <% line_items.each do |line_item| %>
@@ -120,11 +120,11 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable assigned with `||=`", () => {
-    expectNoOffenses(`<% page_title ||= "Untitled" %>`)
+    assertNoOffenses(`<% page_title ||= "Untitled" %>`)
   })
 
   test("passes for a local variable used in string interpolation", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% name = user.name %>
 
       <%= "Hello, #{name}!" %>
@@ -132,7 +132,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used inside a captured block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% heading = "Reports" %>
 
       <% content_for :header do %>
@@ -142,7 +142,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable passed as a partial local", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% highlighted = posts.first %>
 
       <%= render "posts/post", post: highlighted %>
@@ -150,13 +150,13 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("flags a local variable assigned inside an output tag", () => {
-    expectError("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.", [1, 4])
+    expectOffense("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.", [1, 4])
 
     assertOffenses(`<%= number = posts.count %>`)
   })
 
   test("flags a local variable assigned inside a conditional branch", () => {
-    expectError("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.")
+    expectOffense("Local variable `title` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_title` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% if signed_in? %>
@@ -168,7 +168,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("flags a local variable assigned inside a block", () => {
-    expectError("Local variable `label` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_label` to show it is intentionally unused.")
+    expectOffense("Local variable `label` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_label` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% tags.each do |tag| %>
@@ -179,7 +179,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not flag block arguments", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% tags.each do |tag| %>
         <span>Tag</span>
       <% end %>
@@ -187,7 +187,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not flag multiple assignment targets", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% key, value = pair %>
 
       <%= key %>
@@ -195,7 +195,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not flag a `for` loop variable", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% for tag in tags %>
         <span>Tag</span>
       <% end %>
@@ -203,7 +203,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not flag a rescue variable", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% begin %>
         <%= render "posts/list" %>
       <% rescue => error %>
@@ -213,7 +213,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not flag a pattern matching binding", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% case payload %>
       <% in { name: String => name } %>
         <p>Matched</p>
@@ -222,11 +222,11 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not flag an instance variable assignment", () => {
-    expectNoOffenses(`<% @number = posts.count %>`)
+    assertNoOffenses(`<% @number = posts.count %>`)
   })
 
   test("does not treat a mention inside an ERB comment as a use", () => {
-    expectError("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
+    expectOffense("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% number = posts.count %>
@@ -235,7 +235,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not treat a mention inside a string as a use", () => {
-    expectError("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
+    expectOffense("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% number = posts.count %>
@@ -245,7 +245,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not treat a method with the same name as a use", () => {
-    expectError("Local variable `count` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_count` to show it is intentionally unused.")
+    expectOffense("Local variable `count` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_count` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% count = posts.size %>
@@ -255,7 +255,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("does not treat an instance variable with the same name as a use", () => {
-    expectError("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
+    expectOffense("Local variable `number` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_number` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% number = posts.count %>
@@ -265,7 +265,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a template without any Ruby", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div class="container">
         <h1>Posts</h1>
       </div>
@@ -273,7 +273,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used inside a `<script>` tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% endpoint = posts_path %>
 
       <script>
@@ -283,7 +283,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("flags a local variable assigned inside a `<script>` tag", () => {
-    expectError("Local variable `endpoint` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_endpoint` to show it is intentionally unused.")
+    expectOffense("Local variable `endpoint` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_endpoint` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <script>
@@ -294,7 +294,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used inside a `<template>` tag", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% placeholder = "Loading" %>
 
       <template>
@@ -304,50 +304,50 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used with trim markers", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%- greeting = "Hi" -%>
       <%= greeting -%>
     `)
   })
 
   test("flags an assignment in an argument list", () => {
-    expectError("Local variable `size` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `size:` if you meant a keyword argument, or drop the `size =`.")
+    expectOffense("Local variable `size` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `size:` if you meant a keyword argument, or drop the `size =`.")
 
     assertOffenses(`<%= avatar_image(user, size = 40) %>`)
   })
 
   test("reports the offense on the name of an assignment in an argument list", () => {
-    expectError("Local variable `size` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `size:` if you meant a keyword argument, or drop the `size =`.", [1, 23])
+    expectOffense("Local variable `size` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `size:` if you meant a keyword argument, or drop the `size =`.", [1, 23])
 
     assertOffenses(`<%= avatar_image(user, size = 40) %>`)
   })
 
   test("flags every assignment in an argument list", () => {
-    expectError("Local variable `style` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `style:` if you meant a keyword argument, or drop the `style =`.")
-    expectError("Local variable `classes` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `classes:` if you meant a keyword argument, or drop the `classes =`.")
+    expectOffense("Local variable `style` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `style:` if you meant a keyword argument, or drop the `style =`.")
+    expectOffense("Local variable `classes` is assigned but never used. This assignment sits in an argument list, where it still passes the value positionally. Write `classes:` if you meant a keyword argument, or drop the `classes =`.")
 
     assertOffenses(`<%= follow_button(actor, style = "", classes = "w-100") %>`)
   })
 
   test("passes for a keyword argument", () => {
-    expectNoOffenses(`<%= avatar_image(user, size: 40) %>`)
+    assertNoOffenses(`<%= avatar_image(user, size: 40) %>`)
   })
 
   test("passes for an argument list assignment that is used later", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= avatar_image(user, size = 40) %>
       <%= size %>
     `)
   })
 
   test("does not use the argument list advice for an assignment nested inside an argument", () => {
-    expectError("Local variable `total` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_total` to show it is intentionally unused.")
+    expectOffense("Local variable `total` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_total` to show it is intentionally unused.")
 
     assertOffenses(`<%= summary(items.map { |item| total = item.amount }) %>`)
   })
 
   test("flags an assignment used only as a condition", () => {
-    expectError("Local variable `visible` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_visible` to show it is intentionally unused.")
+    expectOffense("Local variable `visible` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_visible` to show it is intentionally unused.")
 
     assertOffenses(dedent`
       <% if visible = post.published? %>
@@ -357,7 +357,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("flags a local variable that is only shadowed by a block argument", () => {
-    expectError("Local variable `post` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_post` to show it is intentionally unused.", [1, 3])
+    expectOffense("Local variable `post` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_post` to show it is intentionally unused.", [1, 3])
 
     assertOffenses(dedent`
       <% post = posts.first %>
@@ -369,7 +369,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for a local variable used outside the block that shadows it", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% post = posts.first %>
 
       <h1><%= post.title %></h1>
@@ -381,7 +381,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("flags a block-local variable that is only used in a sibling block", () => {
-    expectError("Local variable `label` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_label` to show it is intentionally unused.", [2, 5])
+    expectOffense("Local variable `label` is assigned but never used. Remove the assignment, or prefix it with an underscore as `_label` to show it is intentionally unused.", [2, 5])
 
     assertOffenses(dedent`
       <% tags.each do |tag| %>
@@ -397,7 +397,7 @@ describe("erb-no-unused-local-variable", () => {
   })
 
   test("passes for an outer local variable read from inside a nested block", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% separator = " / " %>
 
       <% sections.each do |section| %>
@@ -408,7 +408,7 @@ describe("erb-no-unused-local-variable", () => {
     `)
   })
   test("does not flag an assignment to a declared state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (pending: false) %>
       <% pending = true %>
       <% if pending? %>Sending<% end %>

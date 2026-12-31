@@ -1,0 +1,95 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateDirectiveSyntaxRule > flags a leading trim marker 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (open: false) %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:3
+
+  →   1 │ <%#- herb:state (open: false) -%>
+        │    ~~
+"
+`;
+
+exports[`HerbStateDirectiveSyntaxRule > flags a missing space after the comment opening 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (open: false) %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:3
+
+  →   1 │ <%#herb:state (open: false) %>
+        │    ~
+"
+`;
+
+exports[`HerbStateDirectiveSyntaxRule > flags a missing space before the comment closing 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (open: false) %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:28
+
+  →   1 │ <%# herb:state (open: false)%>
+        │                             ~
+"
+`;
+
+exports[`HerbStateDirectiveSyntaxRule > flags a signature spread across several lines and suggests one line 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (open: false, count: 0) %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:state (
+        │                ~
+  →   2 │   open: false,
+        │   ~~~~~~~~~~~~
+  →   3 │   count: 0
+        │   ~~~~~~~~
+  →   4 │ ) %>
+        │ ~
+"
+`;
+
+exports[`HerbStateDirectiveSyntaxRule > flags a tab where a space belongs 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (open: false) %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:3
+
+  →   1 │ <%#	herb:state (open: false) %>
+        │    ~
+"
+`;
+
+exports[`HerbStateDirectiveSyntaxRule > flags a trailing trim marker 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (open: false) %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:29
+
+  →   1 │ <%# herb:state (open: false) -%>
+        │                              ~~~
+"
+`;
+
+exports[`HerbStateDirectiveSyntaxRule > flags extra whitespace before the signature 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (open: false) %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:14
+
+  →   1 │ <%# herb:state  (open: false) %>
+        │               ~~
+"
+`;
+
+exports[`HerbStateDirectiveSyntaxRule > keeps whitespace inside a string default when suggesting the canonical form 1`] = `
+"
+The \`herb:state\` directive has to be spelled \`<%# herb:state (title: "a  b") %>\`. Write it on one line as \`<%# herb:state (...) %>\`, with a single space in each gap, so the states it declares are read the same way everywhere. (herb-state-directive-syntax)
+
+template.html.erb:1:14
+
+  →   1 │ <%# herb:state  (title: "a  b") %>
+        │               ~~
+"
+`;

@@ -3,13 +3,11 @@ import { describe, test } from "vitest"
 import { HerbComponentRequiresSlotsRule } from "../../src/rules/herb-component-requires-slots.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbComponentRequiresSlotsRule)
-
-const message = (name: string) => `\`<${name}>\` is written like a component, but this template never opts into slots, so the browser renders it as a literal unknown element. Add \`<%# herb:slots client %>\` to compile it, or lowercase the tag if it is meant as plain HTML.`
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HerbComponentRequiresSlotsRule)
 
 describe("herb-component-requires-slots", () => {
   test("passes for components in a client slots template", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <Fragment>
         <p><%= @value %></p>
@@ -19,7 +17,7 @@ describe("herb-component-requires-slots", () => {
   })
 
   test("passes for components in a server slots template", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots server %>
       <Fragment>
         <p><%= @value %></p>
@@ -29,13 +27,13 @@ describe("herb-component-requires-slots", () => {
   })
 
   test("passes for plain HTML and custom elements without the directive", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div class="card"><my-widget></my-widget></div>
     `)
   })
 
   test("passes for an XML document, where uppercase tags are ordinary", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <?xml version="1.0" encoding="UTF-8"?>
       <OpenSearchDescription>
         <ShortName><%= @name %></ShortName>
@@ -44,8 +42,8 @@ describe("herb-component-requires-slots", () => {
   })
 
   test("flags each component tag in a template without the directive", () => {
-    expectError(message("Fragment"))
-    expectError(message("Fallback"))
+    expectOffense("`<Fragment>` is written like a component, but this template never opts into slots, so the browser renders it as a literal unknown element. Add `<%# herb:slots client %>` to compile it, or lowercase the tag if it is meant as plain HTML.")
+    expectOffense("`<Fallback>` is written like a component, but this template never opts into slots, so the browser renders it as a literal unknown element. Add `<%# herb:slots client %>` to compile it, or lowercase the tag if it is meant as plain HTML.")
 
     assertOffenses(dedent`
       <Fragment>
@@ -56,7 +54,7 @@ describe("herb-component-requires-slots", () => {
   })
 
   test("flags a component name Herb does not know, since nothing compiles it either", () => {
-    expectError(message("MyWidget"))
+    expectOffense("`<MyWidget>` is written like a component, but this template never opts into slots, so the browser renders it as a literal unknown element. Add `<%# herb:slots client %>` to compile it, or lowercase the tag if it is meant as plain HTML.")
 
     assertOffenses(dedent`
       <MyWidget></MyWidget>

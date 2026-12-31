@@ -1,0 +1,302 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateValidActionsRule > flags a boolean set to a non-boolean value 1`] = `
+"
+\`pending=maybe\` does not parse as a Boolean, and \`pending\` is declared as one. Use \`pending=true\` or \`pending=false\`. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (pending: false) %>
+  →   2 │ <button data-herb-set="pending=maybe">Send</button>
+        │                        ~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a clause with no event before the arrow 1`] = `
+"
+\`data-herb-toggle\` has a clause with no event before the arrow. Name one, like \`click->\`, or drop the arrow to use the element's default event. (herb-state-valid-actions)
+
+template.html.erb:2:26
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-toggle="->open">Details</button>
+        │                           ~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a clause with nothing after the event 1`] = `
+"
+\`data-herb-toggle\` has a clause with nothing after the event. Name the state to write, like \`click->open\`. (herb-state-valid-actions)
+
+template.html.erb:2:26
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-toggle="click->">Details</button>
+        │                           ~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a comma list in one clause 1`] = `
+"
+\`data-herb-set\` lists several assignments in one clause. A clause takes one assignment, so separate the clauses with spaces, like \`data-herb-set="open=true sort=date"\`. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (open: false, sort: "name") %>
+  →   2 │ <button data-herb-set="open=true,sort=date">Both</button>
+        │                        ~~~~~~~~~~~~~~~~~~~
+      3 │ <button data-herb-reset="open,sort">Reset</button>
+
+\`data-herb-reset\` lists several names in one clause. A clause takes one name, so separate the clauses with spaces, like \`data-herb-reset="open sort"\`. (herb-state-valid-actions)
+
+template.html.erb:3:25
+
+      1 │ <%# herb:state (open: false, sort: "name") %>
+      2 │ <button data-herb-set="open=true,sort=date">Both</button>
+  →   3 │ <button data-herb-reset="open,sort">Reset</button>
+        │                          ~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a data-herb-by that is not an integer 1`] = `
+"
+\`data-herb-by="two"\` is not an integer, so the step falls back to 1. Use a whole number, like \`data-herb-by="2"\`. (herb-state-valid-actions)
+
+template.html.erb:2:52
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <button data-herb-increment="attempts" data-herb-by="two">More</button>
+        │                                                     ~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a filter naming two keys 1`] = `
+"
+\`keydown.a+b\` in \`data-herb-toggle\` filters on 2 keys. Name one key per clause, with modifiers joined by \`+\`, like \`keydown.ctrl+k\`. (herb-state-valid-actions)
+
+template.html.erb:2:26
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-toggle="keydown.a+b->open">x</button>
+        │                           ~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a prefix that is not a modifier 1`] = `
+"
+\`primary+click\` in \`data-herb-set\` prefixes the event with \`primary+\`, which is not a modifier. Use \`ctrl\`, \`alt\`, \`shift\`, \`meta\` or \`cmd\`. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-set="primary+click->open=true">x</button>
+        │                        ~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a set value that does not parse to the declared kind 1`] = `
+"
+\`attempts=lots\` does not parse as an Integer, and \`attempts\` is declared as one. Use a whole number, like \`attempts=0\`. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <button data-herb-set="attempts=lots">More</button>
+        │                        ~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a state nothing declares, listing the scope 1`] = `
+"
+Nothing in scope here declares the state \`missing\`. Declare it with \`<%# herb:state (missing: ...) %>\`, or use one of the states in scope. States in scope: \`open\`. (herb-state-valid-actions)
+
+template.html.erb:2:26
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-toggle="missing">Details</button>
+        │                           ~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a target the runtime will never listen on 1`] = `
+"
+\`keydown.esc@body\` in \`data-herb-set\` names \`@body\` as its target. Use \`@window\`, \`@document\` or \`@outside\`, or drop the target to listen on the element. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-set="keydown.esc@body->open=false">x</button>
+        │                        ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags a trailing comma after an assignment 1`] = `
+"
+\`data-herb-set\` lists several assignments in one clause. A clause takes one assignment, so separate the clauses with spaces, like \`data-herb-set="open=true"\`. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-set="open=true,">x</button>
+        │                        ~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags actions on a counted state 1`] = `
+"
+\`data-herb-increment\` on \`total\` can never work, because \`total\` is counted from the template's loop. Write the item states its condition reads instead. (herb-state-valid-actions)
+
+template.html.erb:3:29
+
+      1 │ <%# herb:state (total: 0) %>
+      2 │ <ul><% @items.each do |item| %><%# herb:state (pending: false) %><% if pending? %><% total += 1 %><% end %><li><%= item %></li><% end %></ul>
+  →   3 │ <button data-herb-increment="total">More</button>
+        │                              ~~~~~
+      4 │ <button data-herb-set="total=5">Set</button>
+      5 │ <p><%= total %></p>
+
+\`total=5\` can never work, because \`total\` is counted from the template's loop. Write the item states its condition reads instead. (herb-state-valid-actions)
+
+template.html.erb:4:23
+
+      2 │ <ul><% @items.each do |item| %><%# herb:state (pending: false) %><% if pending? %><% total += 1 %><% end %><li><%= item %></li><% end %></ul>
+      3 │ <button data-herb-increment="total">More</button>
+  →   4 │ <button data-herb-set="total=5">Set</button>
+        │                        ~~~~~~~
+      5 │ <p><%= total %></p>
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags an assignment that is not a pair 1`] = `
+"
+\`pending\` in \`data-herb-set\` is not a \`state=value\` pair. Write the value to set, like \`pending=true\`, or use \`data-herb-toggle\` to flip a boolean. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (pending: false) %>
+  →   2 │ <button data-herb-set="pending">Send</button>
+        │                        ~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags an empty key filter 1`] = `
+"
+\`keydown.\` in \`data-herb-set\` has an empty key filter. Name the key after the dot, like \`keydown.esc\`, or drop the dot. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-set="keydown.->open=true">x</button>
+        │                        ~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags an item state referenced outside its loop 1`] = `
+"
+Nothing in scope here declares the state \`starred\`. Declare it with \`<%# herb:state (starred: ...) %>\`, or use one of the states in scope. States in scope: \`open\`. (herb-state-valid-actions)
+
+template.html.erb:6:26
+
+      4 │   <span></span>
+      5 │ <% end %>
+  →   6 │ <button data-herb-toggle="starred">Star</button>
+        │                           ~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags an unbalanced quote 1`] = `
+"
+\`data-herb-set="sort='oops"\` has an unbalanced quote. Close the \`'\`, since separators inside quotes stay literal. (herb-state-valid-actions)
+
+template.html.erb:2:22
+
+      1 │ <%# herb:state (sort: "name") %>
+  →   2 │ <button data-herb-set="sort='oops">Sort</button>
+        │                       ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags every action on a derived state 1`] = `
+"
+\`data-herb-toggle\` on \`busy\` can never work, because \`busy\` is derived from \`pending || failed\`. Write the states it reads instead. (herb-state-valid-actions)
+
+template.html.erb:2:26
+
+      1 │ <%# herb:state (pending: false, failed: false, busy: pending || failed) %>
+  →   2 │ <button data-herb-toggle="busy">Toggle</button>
+        │                           ~~~~
+      3 │ <button data-herb-set="busy=false">Clear</button>
+      4 │ <div><% if busy %>B<% end %></div>
+
+\`busy=false\` can never work, because \`busy\` is derived from \`pending || failed\`. Write the states it reads instead. (herb-state-valid-actions)
+
+template.html.erb:3:23
+
+      1 │ <%# herb:state (pending: false, failed: false, busy: pending || failed) %>
+      2 │ <button data-herb-toggle="busy">Toggle</button>
+  →   3 │ <button data-herb-set="busy=false">Clear</button>
+        │                        ~~~~~~~~~~
+      4 │ <div><% if busy %>B<% end %></div>
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags increment on a non-integer 1`] = `
+"
+\`data-herb-increment\` on \`open\` can never work, because \`open\` is a Boolean and it needs an Integer. Declare it as an Integer, like \`(open: 0)\`. (herb-state-valid-actions)
+
+template.html.erb:2:29
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-increment="open">More</button>
+        │                              ~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > flags toggle on a non-boolean 1`] = `
+"
+\`data-herb-toggle\` on \`sort\` can never work, because \`sort\` is a String and it needs a Boolean. Set a value instead, like \`data-herb-set="sort=..."\`, or declare a boolean flag. (herb-state-valid-actions)
+
+template.html.erb:2:26
+
+      1 │ <%# herb:state (sort: "name") %>
+  →   2 │ <button data-herb-toggle="sort">Sort</button>
+        │                           ~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > keeps the event on each clause it suggests 1`] = `
+"
+\`data-herb-set\` lists several assignments in one clause. A clause takes one assignment, so separate the clauses with spaces, like \`data-herb-set="click->open=false click->sort=name"\`. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (open: false, sort: "name") %>
+  →   2 │ <button data-herb-set="click->open=false,sort=name">Reset</button>
+        │                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > points the old dot chord at the plus form 1`] = `
+"
+\`keydown.meta.k@window\` in \`data-herb-set\` joins its filter with \`.\`. Join modifiers and key with \`+\`, like \`keydown.meta+k\`. (herb-state-valid-actions)
+
+template.html.erb:2:23
+
+      1 │ <%# herb:state (open: false) %>
+  →   2 │ <button data-herb-set="keydown.meta.k@window->open=true">x</button>
+        │                        ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateValidActionsRule > validates actions built by a tag helper 1`] = `
+"
+\`data-herb-toggle\` on \`attempts\` can never work, because \`attempts\` is an Integer and it needs a Boolean. Set a value instead, like \`data-herb-set="attempts=..."\`, or declare a boolean flag. (herb-state-valid-actions)
+
+template.html.erb:2:45
+
+      1 │ <%# herb:state (attempts: 0) %>
+  →   2 │ <%= tag.button "More", data: { herb_toggle: "attempts" } %>
+        │                                              ~~~~~~~~
+      3 │ <p><%= attempts %></p>
+"
+`;

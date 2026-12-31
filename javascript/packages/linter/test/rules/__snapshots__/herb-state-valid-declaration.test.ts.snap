@@ -1,0 +1,202 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateValidDeclarationRule > flags a Float default 1`] = `
+"
+The state \`rate\` has a Float default. Ruby and JavaScript disagree on how to print a float, so the server and the client would render different text. Declare it as an Integer or a String instead. (herb-state-valid-declaration)
+
+template.html.erb:1:22
+
+  →   1 │ <%# herb:state (rate: 1.0) %>
+        │                       ~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a Float default written with an exponent 1`] = `
+"
+The state \`rate\` has a Float default. Ruby and JavaScript disagree on how to print a float, so the server and the client would render different text. Declare it as an Integer or a String instead. (herb-state-valid-declaration)
+
+template.html.erb:1:22
+
+  →   1 │ <%# herb:state (rate: 1e3) %>
+        │                       ~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a Hash default 1`] = `
+"
+The state \`draft\` has a Hash default. Declare each leaf as its own state, like \`draft_title: ""\`. (herb-state-valid-declaration)
+
+template.html.erb:1:23
+
+  →   1 │ <%# herb:state (draft: { title: "" }) %>
+        │                        ~~~~~~~~~~~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a bare default that is not a declared strict local 1`] = `
+"
+The state \`open\` defaults to \`open_initially\`, which is not a declared strict local. Declare it, like \`<%# locals: (open_initially: false) %>\`, or use a literal default. A bare name a caller never passed raises a \`NameError\` at render. (herb-state-valid-declaration)
+
+template.html.erb:1:22
+
+  →   1 │ <%# herb:state (open: open_initially) %>
+        │                       ~~~~~~~~~~~~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a derived default mixing states with other Ruby 1`] = `
+"
+The state \`busy\` defaults to \`pending || current_user.admin?\`, which mixes state reads with other Ruby. A derived state reads only other states and a seed reads none. Split the two apart, so \`busy\` derives from states only. (herb-state-valid-declaration)
+
+template.html.erb:1:38
+
+  →   1 │ <%# herb:state (pending: false, busy: pending || current_user.admin?) %>
+        │                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <div><% if busy %>B<% end %></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a derived state reading forward 1`] = `
+"
+The state \`busy\` reads a state that is declared after it. A derived state reads only states declared before it. Move \`busy\` after the states it reads. (herb-state-valid-declaration)
+
+template.html.erb:1:22
+
+  →   1 │ <%# herb:state (busy: pending || failed, pending: false, failed: false) %>
+        │                       ~~~~~~~~~~~~~~~~~
+      2 │ <div><% if busy %>B<% end %></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a region state shadowing an earlier item state 1`] = `
+"
+The state \`open\` is declared in both an item and its region, so a later read could mean either one. Give them different names, like \`item_open\` for the one inside the loop. (herb-state-valid-declaration)
+
+template.html.erb:5:16
+
+      3 │   <div></div>
+      4 │ <% end %>
+  →   5 │ <%# herb:state (open: false) %>
+        │                 ~~~~
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a signature that is not keyword parameters 1`] = `
+"
+\`herb:state (pending)\` must declare keyword parameters with defaults, like \`(pending: false)\`. (herb-state-valid-declaration)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:state (pending) %>
+        │                ~~~~~~~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a state colliding with a strict local 1`] = `
+"
+\`open\` is both a strict local and a state. A local comes from the caller and a state is owned by the client, so the name has two owners. Rename one of the two. (herb-state-valid-declaration)
+
+template.html.erb:2:16
+
+      1 │ <%# locals: (open: false) %>
+  →   2 │ <%# herb:state (open: false) %>
+        │                 ~~~~
+      3 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a state declared twice across two directives in one scope 1`] = `
+"
+The state \`pending\` is declared twice in the same scope. Remove one of the two declarations. (herb-state-valid-declaration)
+
+template.html.erb:2:16
+
+      1 │ <%# herb:state (pending: false) %>
+  →   2 │ <%# herb:state (pending: true) %>
+        │                 ~~~~~~~
+      3 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a state declared twice in the same scope 1`] = `
+"
+The state \`pending\` is declared twice in the same scope. Remove one of the two declarations. (herb-state-valid-declaration)
+
+template.html.erb:1:32
+
+  →   1 │ <%# herb:state (pending: false, pending: true) %>
+        │                                 ~~~~~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags a state with no default 1`] = `
+"
+The state \`pending\` has no default. The server renders a value for every state, so there is nothing to render or to seed the client with. Give it a default, like \`pending: false\`. (herb-state-valid-declaration)
+
+template.html.erb:1:16
+
+  →   1 │ <%# herb:state (pending:) %>
+        │                 ~~~~~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags an Array default 1`] = `
+"
+The state \`selected\` has an Array default. A list on the page is a collection of items, not one state holding many values. Declare an item-scoped state inside the loop instead, like \`selected: false\`. (herb-state-valid-declaration)
+
+template.html.erb:1:26
+
+  →   1 │ <%# herb:state (selected: []) %>
+        │                           ~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags an item state deriving from the region 1`] = `
+"
+The state \`mirror\` reads \`open\` from an enclosing scope. A derived state reads only states from its own signature. Declare \`mirror\` beside the states it reads. (herb-state-valid-declaration)
+
+template.html.erb:3:26
+
+      1 │ <%# herb:state (open: false) %>
+      2 │ <% @rows.each do |row| %>
+  →   3 │   <%# herb:state (mirror: open) %>
+        │                           ~~~~
+      4 │   <span><% if mirror %>M<% end %></span>
+      5 │ <% end %>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags an item state shadowing a region state 1`] = `
+"
+The state \`open\` is declared in both an item and its region, so a later read could mean either one. Give them different names, like \`item_open\` for the one inside the loop. (herb-state-valid-declaration)
+
+template.html.erb:3:18
+
+      1 │ <%# herb:state (open: false) %>
+      2 │ <% @rows.each do |row| %>
+  →   3 │   <%# herb:state (open: false) %>
+        │                   ~~~~
+      4 │   <div></div>
+      5 │ <% end %>
+"
+`;
+
+exports[`HerbStateValidDeclarationRule > flags an unbalanced signature 1`] = `
+"
+\`herb:state (pending: [false)\` does not parse. Declare states as keyword parameters with defaults, like \`(pending: false)\`. (herb-state-valid-declaration)
+
+template.html.erb:1:15
+
+  →   1 │ <%# herb:state (pending: [false) %>
+        │                ~~~~~~~~~~~~~~~~~
+      2 │ <div></div>
+"
+`;

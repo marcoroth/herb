@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ActionViewNoMistypedLocalsRule > flags a String passed where the default is a Boolean 1`] = `
+"
+\`open_initially: "yes"\` passes a String where the partial \`application/menu\` declares a Boolean default (\`open_initially: false\`). Pass a Boolean, or change the partial's default, since its reads of \`open_initially\` expect one. (actionview-no-mistyped-locals)
+
+app/views/posts/index.html.erb:1:31
+
+  →   1 │ <%= render "application/menu", open_initially: "yes" %>
+        │                                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ActionViewNoMistypedLocalsRule > flags a Symbol passed where the default is a String 1`] = `
+"
+\`size: :lg\` passes a Symbol where the partial \`application/menu\` declares a String default (\`size: "md"\`). Pass a String, or change the partial's default, since its reads of \`size\` expect one. (actionview-no-mistyped-locals)
+
+app/views/posts/index.html.erb:1:31
+
+  →   1 │ <%= render "application/menu", size: :lg %>
+        │                                ~~~~~
+"
+`;
+
+exports[`ActionViewNoMistypedLocalsRule > flags an Integer local passed a String 1`] = `
+"
+\`count: "3"\` passes a String where the partial \`application/menu\` declares an Integer default (\`count: 0\`). Pass an Integer, or change the partial's default, since its reads of \`count\` expect one. (actionview-no-mistyped-locals)
+
+app/views/posts/index.html.erb:1:31
+
+  →   1 │ <%= render "application/menu", count: "3" %>
+        │                                ~~~~~~
+"
+`;
+
+exports[`ActionViewNoMistypedLocalsRule > flags through the locals: hash form 1`] = `
+"
+\`open_initially: "yes"\` passes a String where the partial \`application/menu\` declares a Boolean default (\`open_initially: false\`). Pass a Boolean, or change the partial's default, since its reads of \`open_initially\` expect one. (actionview-no-mistyped-locals)
+
+app/views/posts/index.html.erb:1:50
+
+  →   1 │ <%= render partial: "application/menu", locals: { open_initially: "yes" } %>
+        │                                                   ~~~~~~~~~~~~~~~
+"
+`;

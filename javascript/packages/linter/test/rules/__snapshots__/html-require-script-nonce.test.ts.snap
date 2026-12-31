@@ -1,0 +1,177 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-require-script-nonce > ERB javascript helpers > fails when javascript_tag is used without nonce 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:4
+
+  →   1 │ <%= javascript_tag %>
+        │     ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > HTML script tags > fails when nonce attribute has no value 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script nonce></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > HTML script tags > fails when nonce attribute is missing 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > HTML script tags > fails when type is application/javascript and nonce is missing 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script type="application/javascript"></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > HTML script tags > fails when type is text/javascript and nonce is missing 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script type="text/javascript"></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > external script tags > fails when integrity is present without src 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script integrity="sha384-abc123">alert("Hello, world!")</script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > framework-specific recommendations > recommends a generic nonce for Hanami 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use a dynamically generated nonce. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > framework-specific recommendations > recommends a generic nonce for Ruby 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use a dynamically generated nonce. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > framework-specific recommendations > recommends a generic nonce for Sinatra 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use a dynamically generated nonce. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > framework-specific recommendations > recommends content_security_policy_nonce for Action View 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:1
+
+  →   1 │ <script></script>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > literal nonce warnings for tag helpers > warns when content_tag :script uses nonce: false 1`] = `
+"
+\`nonce: false\` on \`content_tag\` outputs a literal \`nonce="false"\` attribute, which will not match the Content Security Policy header and the browser will block the script. Only \`javascript_tag\` and \`javascript_include_tag\` resolve \`nonce: true\` to the per-request \`content_security_policy_nonce\`. Use \`javascript_tag\` with \`nonce: true\` instead. (html-require-script-nonce)
+
+template.html.erb:1:37
+
+  →   1 │ <%= content_tag(:script, "alert(1)", nonce: false) %>
+        │                                      ~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > literal nonce warnings for tag helpers > warns when content_tag :script uses nonce: true 1`] = `
+"
+\`nonce: true\` on \`content_tag\` outputs a literal \`nonce="true"\` attribute, which will not match the Content Security Policy header and the browser will block the script. Only \`javascript_tag\` and \`javascript_include_tag\` resolve \`nonce: true\` to the per-request \`content_security_policy_nonce\`. Use \`javascript_tag\` with \`nonce: true\` instead. (html-require-script-nonce)
+
+template.html.erb:1:37
+
+  →   1 │ <%= content_tag(:script, "alert(1)", nonce: true) %>
+        │                                      ~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > literal nonce warnings for tag helpers > warns when tag.script uses nonce: false 1`] = `
+"
+\`nonce: false\` on \`tag.script\` outputs a literal \`nonce="false"\` attribute, which will not match the Content Security Policy header and the browser will block the script. Only \`javascript_tag\` and \`javascript_include_tag\` resolve \`nonce: true\` to the per-request \`content_security_policy_nonce\`. Use \`javascript_tag\` with \`nonce: true\` instead. (html-require-script-nonce)
+
+template.html.erb:1:15
+
+  →   1 │ <%= tag.script(nonce: false) { "alert(1)".html_safe } %>
+        │                ~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > literal nonce warnings for tag helpers > warns when tag.script uses nonce: true 1`] = `
+"
+\`nonce: true\` on \`tag.script\` outputs a literal \`nonce="true"\` attribute, which will not match the Content Security Policy header and the browser will block the script. Only \`javascript_tag\` and \`javascript_include_tag\` resolve \`nonce: true\` to the per-request \`content_security_policy_nonce\`. Use \`javascript_tag\` with \`nonce: true\` instead. (html-require-script-nonce)
+
+template.html.erb:1:15
+
+  →   1 │ <%= tag.script(nonce: true) { "alert(1)".html_safe } %>
+        │                ~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > tag.script helper > fails when tag.script is used without nonce 1`] = `
+"
+Missing a \`nonce\` attribute on \`<script>\` tag. Use \`request.content_security_policy_nonce\`. (html-require-script-nonce)
+
+template.html.erb:1:8
+
+  →   1 │ <%= tag.script %>
+        │         ~~~~~~
+"
+`;
+
+exports[`html-require-script-nonce > tag.script helper > warns when tag.script is used with nonce: true 1`] = `
+"
+\`nonce: true\` on \`tag.script\` outputs a literal \`nonce="true"\` attribute, which will not match the Content Security Policy header and the browser will block the script. Only \`javascript_tag\` and \`javascript_include_tag\` resolve \`nonce: true\` to the per-request \`content_security_policy_nonce\`. Use \`javascript_tag\` with \`nonce: true\` instead. (html-require-script-nonce)
+
+template.html.erb:1:15
+
+  →   1 │ <%= tag.script nonce: true %>
+        │                ~~~~~
+"
+`;

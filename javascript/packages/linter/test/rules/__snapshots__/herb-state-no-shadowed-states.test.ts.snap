@@ -1,0 +1,82 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateNoShadowedStatesRule > a block argument named like a state is an offense 1`] = `
+"
+Block argument \`track\` shadows the state \`track\`, so reads inside this block reach the argument and never the state. Rename the argument. (herb-state-no-shadowed-states)
+
+template.html.erb:2:18
+
+      1 │ <%# herb:state (track: "") %>
+  →   2 │ <% songs.each do |track| %>
+        │                   ~~~~~
+      3 │   <p><%= track %></p>
+      4 │ <% end %>
+"
+`;
+
+exports[`HerbStateNoShadowedStatesRule > a for loop variable named like a state is an offense 1`] = `
+"
+Block argument \`item\` shadows the state \`item\`, so reads inside this block reach the argument and never the state. Rename the argument. (herb-state-no-shadowed-states)
+
+template.html.erb:2:7
+
+      1 │ <%# herb:state (item: "") %>
+  →   2 │ <% for item in list %>
+        │        ~~~~
+      3 │   <p><%= item %></p>
+      4 │ <% end %>
+"
+`;
+
+exports[`HerbStateNoShadowedStatesRule > a name declared by an item directive counts too 1`] = `
+"
+Block argument \`starred\` shadows the state \`starred\`, so reads inside this block reach the argument and never the state. Rename the argument. (herb-state-no-shadowed-states)
+
+template.html.erb:4:23
+
+      2 │ <% rows.each do |row| %>
+      3 │   <%# herb:state (starred: false) %>
+  →   4 │   <% row.tags.each do |starred| %>
+        │                        ~~~~~~~
+      5 │     <p><%= starred %></p>
+      6 │   <% end %>
+"
+`;
+
+exports[`HerbStateNoShadowedStatesRule > a render block argument named like a state is an offense 1`] = `
+"
+Block argument \`card\` shadows the state \`card\`, so reads inside this block reach the argument and never the state. Rename the argument. (herb-state-no-shadowed-states)
+
+template.html.erb:2:30
+
+      1 │ <%# herb:state (card: "") %>
+  →   2 │ <%= render layout: "wrap" do |card| %>
+        │                               ~~~~
+      3 │   <p><%= card %></p>
+      4 │ <% end %>
+"
+`;
+
+exports[`HerbStateNoShadowedStatesRule > each argument reports on its own 1`] = `
+"
+Block argument \`track\` shadows the state \`track\`, so reads inside this block reach the argument and never the state. Rename the argument. (herb-state-no-shadowed-states)
+
+template.html.erb:2:18
+
+      1 │ <%# herb:state (track: "", number: 0) %>
+  →   2 │ <% pairs.each do |track, number| %>
+        │                   ~~~~~
+      3 │   <p><%= track %> <%= number %></p>
+      4 │ <% end %>
+
+Block argument \`number\` shadows the state \`number\`, so reads inside this block reach the argument and never the state. Rename the argument. (herb-state-no-shadowed-states)
+
+template.html.erb:2:25
+
+      1 │ <%# herb:state (track: "", number: 0) %>
+  →   2 │ <% pairs.each do |track, number| %>
+        │                          ~~~~~~
+      3 │   <p><%= track %> <%= number %></p>
+      4 │ <% end %>
+"
+`;

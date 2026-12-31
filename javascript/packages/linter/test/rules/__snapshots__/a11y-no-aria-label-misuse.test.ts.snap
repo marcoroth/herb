@@ -1,0 +1,800 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-no-aria-label-misuse > does not decode character references in a tag helper role "<%= tag.span \\"role\\" => \\"&#105;mg\\", \\"aria-label\\": \\"Warning\\" %>" 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:36
+
+  →   1 │ <%= tag.span "role" => "&#105;mg", "aria-label": "Warning" %>
+        │                                     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > does not decode character references in a tag helper role "<%= tag.span role: \\"&#105;\\" \\"mg\\", \\"aria-label\\": \\"Warning\\" %>" 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:35
+
+  →   1 │ <%= tag.span role: "&#105;" "mg", "aria-label": "Warning" %>
+        │                                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > does not decode character references in a tag helper role "<%= tag.span role: \\"&#105;mg\\", \\"aria-label\\": \\"Warning\\" %>" 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:32
+
+  →   1 │ <%= tag.span role: "&#105;mg", "aria-label": "Warning" %>
+        │                                 ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > does not decode character references in a tag helper role "<span <%= tag.attributes role: \\"&#105;\\" \\"mg\\" %> aria-label=\\"Warning\\"></span>" 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:48
+
+  →   1 │ <span <%= tag.attributes role: "&#105;" "mg" %> aria-label="Warning"></span>
+        │                                                 ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > does not decode character references in a tag helper role "<span <%= tag.attributes role: \\"&#105;mg\\" %> aria-label=\\"Warning\\"></span>" 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:45
+
+  →   1 │ <span <%= tag.attributes role: "&#105;mg" %> aria-label="Warning"></span>
+        │                                              ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for a role that cannot be named written with a character reference 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` is not allowed with ARIA role \`none\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:23
+
+  →   1 │ <span role="&#110;one" aria-label="Warning"></span>
+        │                        ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for abbr with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<abbr>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:40
+
+  →   1 │ <abbr title="HyperText Markup Language" aria-label="Override">HTML</abbr>
+        │                                         ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for b with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<b>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:3
+
+  →   1 │ <b aria-label="Override">Bold</b>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for bdi with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<bdi>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <bdi aria-label="Override">Username</bdi>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for bdo with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<bdo>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:15
+
+  →   1 │ <bdo dir="rtl" aria-label="Override">Text</bdo>
+        │                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for cite with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<cite>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:6
+
+  →   1 │ <cite aria-label="Override">The Scream</cite>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for code with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<code>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:6
+
+  →   1 │ <code aria-label="Override">Code</code>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for del with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<del>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <del aria-label="Override">Removed</del>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with aria-labelledby and no role 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<div>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <div aria-labelledby="heading1">Content</div>
+        │      ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with empty role and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<div>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:13
+
+  →   1 │ <div role="" aria-label="Label">Content</div>
+        │              ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with only unknown roles and aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<div>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:20
+
+  →   1 │ <div role="foo bar" aria-labelledby="ref">Content</div>
+        │                     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with padded role=none and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<div>\` is not allowed with ARIA role \`none\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:19
+
+  →   1 │ <div role=" none " aria-label="Label">Content</div>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with role=doc-pageheader and aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<div>\` is not allowed with ARIA role \`doc-pageheader\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-labelledby\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:27
+
+  →   1 │ <div role="doc-pageheader" aria-labelledby="ref">Chapter 1</div>
+        │                            ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with role=generic and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<div>\` is not allowed with ARIA role \`generic\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:20
+
+  →   1 │ <div role="generic" aria-label="Label">Content</div>
+        │                     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with role=none and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<div>\` is not allowed with ARIA role \`none\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:17
+
+  →   1 │ <div role="none" aria-label="Hidden">Content</div>
+        │                  ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for div with role=paragraph and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<div>\` is not allowed with ARIA role \`paragraph\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:22
+
+  →   1 │ <div role="paragraph" aria-label="Override">Content</div>
+        │                       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for em with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<em>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:4
+
+  →   1 │ <em aria-label="Override">Emphasis text</em>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for h1 with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<h1>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:4
+
+  →   1 │ <h1 aria-label="Override">Page title</h1>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for h2 with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<h2>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:4
+
+  →   1 │ <h2 aria-label="Override">Section</h2>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for h3 with aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute must not be used on the \`<h3>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:4
+
+  →   1 │ <h3 aria-labelledby="ref">Heading</h3>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for h4 with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<h4>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:4
+
+  →   1 │ <h4 aria-label="Override">Heading</h4>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for h5 with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<h5>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:4
+
+  →   1 │ <h5 aria-label="Override">Heading</h5>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for h6 with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<h6>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:4
+
+  →   1 │ <h6 aria-label="Override">Heading</h6>
+        │     ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for hard-banned element even with dynamic role 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<p>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:27
+
+  →   1 │ <p role="<%= role_name %>" aria-label="Description">Text</p>
+        │                            ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for i with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<i>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:3
+
+  →   1 │ <i aria-label="Override">Italic text</i>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for ins with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<ins>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <ins aria-label="Override">Added</ins>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for kbd with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<kbd>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <kbd aria-label="Override">Ctrl</kbd>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for mark with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<mark>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:6
+
+  →   1 │ <mark aria-label="Override">Highlighted</mark>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for p with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<p>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:3
+
+  →   1 │ <p aria-label="Override">Paragraph</p>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for p with aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute must not be used on the \`<p>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:3
+
+  →   1 │ <p aria-labelledby="ref">Paragraph</p>
+        │    ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for pre with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<pre>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <pre aria-label="Override">Preformatted</pre>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for q with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<q>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:3
+
+  →   1 │ <q aria-label="Override">Quote</q>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for rp with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<rp>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:11
+
+  →   1 │ <ruby>漢<rp aria-label="Override">(</rp><rt>kan</rt><rp>)</rp></ruby>
+        │            ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for rt with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<rt>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:11
+
+  →   1 │ <ruby>漢<rt aria-label="Override">kan</rt></ruby>
+        │            ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for s with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<s>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:3
+
+  →   1 │ <s aria-label="Override">Old price</s>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for samp with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<samp>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:6
+
+  →   1 │ <samp aria-label="Override">Output</samp>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with a Kelvin sign in place of the k in role=link and aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<small>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:19
+
+  →   1 │ <small role="linK" aria-label="Label">Fine print</small>
+        │                    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with an unknown role followed by role=generic and aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<small>\` is not allowed with ARIA role \`generic\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-labelledby\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:26
+
+  →   1 │ <small role="foo generic" aria-labelledby="ref">Fine print</small>
+        │                           ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with an uppercase role=GENERIC and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<small>\` is not allowed with ARIA role \`generic\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:22
+
+  →   1 │ <small role="GENERIC" aria-label="Label">Fine print</small>
+        │                       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<small>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:7
+
+  →   1 │ <small aria-label="Override">Fine print</small>
+        │        ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with empty role and aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<small>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:15
+
+  →   1 │ <small role="" aria-label="Label">Fine print</small>
+        │                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with only an unknown role and aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<small>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:18
+
+  →   1 │ <small role="foo" aria-label="Label">Fine print</small>
+        │                   ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with padded role=generic and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<small>\` is not allowed with ARIA role \`generic\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:24
+
+  →   1 │ <small role=" generic " aria-label="Label">Fine print</small>
+        │                         ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with role=doc-pagefooter and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<small>\` is not allowed with ARIA role \`doc-pagefooter\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:29
+
+  →   1 │ <small role="doc-pagefooter" aria-label="Footer">Page 7</small>
+        │                              ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with role=generic and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<small>\` is not allowed with ARIA role \`generic\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:22
+
+  →   1 │ <small role="generic" aria-label="Label">Fine print</small>
+        │                       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with role=generic followed by a fallback role and aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<small>\` is not allowed with ARIA role \`generic\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-labelledby\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:26
+
+  →   1 │ <small role="generic img" aria-labelledby="ref">Fine print</small>
+        │                           ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with roles separated by a non-breaking space and aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<small>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:26
+
+  →   1 │ <small role="img generic" aria-label="Label">Fine print</small>
+        │                           ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for small with whitespace-only role and aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute must not be used on the \`<small>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:17
+
+  →   1 │ <small role="  " aria-labelledby="ref">Fine print</small>
+        │                  ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for span with an unknown role followed by role=presentation and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` is not allowed with ARIA role \`presentation\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:30
+
+  →   1 │ <span role="foo presentation" aria-label="Label">Content</span>
+        │                               ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for span with aria-label and no role 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:6
+
+  →   1 │ <span aria-label="Tooltip">Text</span>
+        │       ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for span with aria-labelledby and no role 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:6
+
+  →   1 │ <span aria-labelledby="ref">Text</span>
+        │       ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for span with role=presentation and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` is not allowed with ARIA role \`presentation\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:26
+
+  →   1 │ <span role="presentation" aria-label="Hidden">Content</span>
+        │                           ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for span with role=tooltip and aria-label 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` is not allowed with ARIA role \`tooltip\` because that role cannot be named. Change the \`role\` to one that supports naming, or remove the \`aria-label\` attribute. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:21
+
+  →   1 │ <span role="tooltip" aria-label="Hint">Content</span>
+        │                      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for span with whitespace-only role and aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:15
+
+  →   1 │ <span role=" " aria-labelledby="ref">Content</span>
+        │                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for strong with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<strong>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:8
+
+  →   1 │ <strong aria-label="Override">Bold text</strong>
+        │         ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for sub with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<sub>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <sub aria-label="Override">2</sub>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for sup with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<sup>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <sup aria-label="Override">2</sup>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for tag.h1 with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<h1>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:12
+
+  →   1 │ <%= tag.h1 "aria-label": "Override" %>
+        │             ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for tag.small with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<small>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:15
+
+  →   1 │ <%= tag.small "aria-label": "Override" %>
+        │                ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for tag.span with aria-label and no role 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:14
+
+  →   1 │ <%= tag.span "aria-label": "Tooltip" %>
+        │               ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for time with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<time>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:28
+
+  →   1 │ <time datetime="2026-12-20" aria-label="Override">Today</time>
+        │                             ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for time with aria-labelledby 1`] = `
+"
+The \`aria-labelledby\` attribute must not be used on the \`<time>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:28
+
+  →   1 │ <time datetime="2026-12-20" aria-labelledby="ref">Today</time>
+        │                             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for u with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<u>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:3
+
+  →   1 │ <u aria-label="Override">Underlined</u>
+        │    ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for var with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<var>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <var aria-label="Override">x</var>
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for wbr with aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<wbr>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:5
+
+  →   1 │ <wbr aria-label="Override">
+        │      ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > fails for wbr with role and aria-label 1`] = `
+"
+The \`aria-label\` attribute must not be used on the \`<wbr>\` element. Assistive technologies do not reliably support naming on this element. Use visible text content instead, or wrap the content in an element that supports naming. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:17
+
+  →   1 │ <wbr role="none" aria-label="Override">
+        │                  ~~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-aria-label-misuse > reports offense for both aria-label and aria-labelledby on same element 1`] = `
+"
+The \`aria-label\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:6
+
+  →   1 │ <span aria-label="Tooltip" aria-labelledby="tooltip-label"></span>
+        │       ~~~~~~~~~~
+
+The \`aria-labelledby\` attribute on \`<span>\` requires a permitted ARIA \`role\`. Add a valid \`role\` attribute (e.g. \`role="region"\`, \`role="group"\`, or \`role="img"\`), or use an interactive element like \`<button>\` or \`<a>\` instead. (a11y-no-aria-label-misuse)
+
+template.html.erb:1:27
+
+  →   1 │ <span aria-label="Tooltip" aria-labelledby="tooltip-label"></span>
+        │                            ~~~~~~~~~~~~~~~
+"
+`;

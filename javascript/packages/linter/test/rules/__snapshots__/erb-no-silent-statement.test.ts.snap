@@ -1,0 +1,514 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoSilentStatementRule > should keep the render block argument when a brace block assigns its own parameter 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`items.each { |card| card = build_card }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% items.each { |card| card = build_card } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │   <% card.with_header { "Header" } %>
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after a for loop reassigns the render block argument 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:4:5
+
+      2 │   <% for card in cards %>
+      3 │   <% end %>
+  →   4 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after an assigned block call reassigns the render block argument 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_footer { "Footer" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:5
+
+      3 │     <% card.with_header { "Header" } %>
+      4 │   <% end %>
+  →   5 │   <% card.with_footer { "Footer" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned behind a modifier 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card = build_card if replace?\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% card = build_card if replace? %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │   <% card.with_header { "Header" } %>
+      4 │ <% end %>
+
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% card = build_card if replace? %>
+  →   3 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned by a local assignment 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% card = build_card %>
+  →   3 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned by a multiple assignment 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% card, other = build_cards %>
+  →   3 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in a block call argument 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:7
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% items(card = other).each do |item| %>
+  →   3 │     <% card.with_header { "Header" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in a nested assignment 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% other = (card = build_card) %>
+  →   3 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in a nested multiple assignment 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% (card, other), extra = values %>
+  →   3 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in a rescue reference 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_footer { "Footer" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:7
+
+      3 │     <% card.with_header { "Header" } %>
+      4 │   <% rescue => card %>
+  →   5 │     <% card.with_footer { "Footer" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <% end %>
+      7 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in a when condition 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_footer { "Footer" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:7
+
+      3 │     <% card.with_header { "Header" } %>
+      4 │   <% when (card = other) %>
+  →   5 │     <% card.with_footer { "Footer" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <% end %>
+      7 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in a while condition 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:7
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% while card = next_card %>
+  →   3 │     <% card.with_header { "Header" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in an elsif condition 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_footer { "Footer" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:7
+
+      3 │     <% card.with_header { "Header" } %>
+      4 │   <% elsif card = other %>
+  →   5 │     <% card.with_footer { "Footer" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <% end %>
+      7 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in an if condition 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:7
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% if card = other %>
+  →   3 │     <% card.with_header { "Header" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in an in guard 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_footer { "Footer" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:7
+
+      3 │     <% card.with_header { "Header" } %>
+      4 │   <% in 2 if (card = other) %>
+  →   5 │     <% card.with_footer { "Footer" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <% end %>
+      7 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in an in pattern 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_footer { "Footer" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:7
+
+      3 │     <% card.with_header { "Header" } %>
+      4 │   <% in [card] %>
+  →   5 │     <% card.with_footer { "Footer" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │   <% end %>
+      7 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned in an output tag 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <%= card = build_card %>
+  →   3 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned inside a nested block 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:5
+
+      3 │     <% card = build_card %>
+      4 │   <% end %>
+  →   5 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report after the render block argument is reassigned inside an assigned block 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_footer { "Footer" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:5:5
+
+      3 │     <% card = other %>
+      4 │   <% end %>
+  →   5 │   <% card.with_footer { "Footer" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report for method calls 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`some_method\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <div>
+  →   2 │   <% some_method %>
+        │      ~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report for method calls with arguments 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`helper_call(arg)\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <div>
+  →   2 │   <% helper_call(arg) %>
+        │      ~~~~~~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report for slot setters on a slot setter block argument outside a render block 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`header.with_title("Title")\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= other.with_header do |header| %>
+  →   2 │   <% header.with_title("Title") %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report for slot-like calls in a non-render block: cards.each 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= cards.each do |card| %>
+  →   2 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report for slot-like calls in a non-render block: other.render 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= other.render do |card| %>
+  →   2 │   <% card.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report for slot-like calls outside a render block 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:3
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │ <% end %>
+  →   3 │ <% card.with_header { "Header" } %>
+        │    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report when a block-local variable shadows the render block argument 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:7
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% items.each do |item; card| %>
+  →   3 │     <% card.with_header { "Header" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report when a for loop shadows the render block argument 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:7
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% for card in cards %>
+  →   3 │     <% card.with_header { "Header" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report when a for loop with a splat target shadows the render block argument 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:7
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% for item, *rest, card in rows %>
+  →   3 │     <% card.with_header { "Header" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should report when a nested block shadows the render block argument 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:3:7
+
+      1 │ <%= render CardComponent.new do |card| %>
+      2 │   <% items.each do |card| %>
+  →   3 │     <% card.with_header { "Header" } %>
+        │        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <% end %>
+      5 │   <% card.with_header { "Outer" } %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should still report for method calls guarded by a modifier 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`some_method if condition\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <div>
+  →   2 │   <% some_method if condition %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should still report unrelated calls inside render: card().with_header { "Header" } 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card().with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% card().with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should still report unrelated calls inside render: card(1).with_header { "Header" } 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card(1).with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% card(1).with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should still report unrelated calls inside render: card.child.with_header { "Header" } 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.child.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% card.child.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should still report unrelated calls inside render: card.header 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`card.header\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% card.header %>
+        │      ~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should still report unrelated calls inside render: other.with_header { "Header" } 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`other.with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% other.with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ERBNoSilentStatementRule > should still report unrelated calls inside render: with_header { "Header" } 1`] = `
+"
+Avoid using silent ERB tags for statements. Move \`with_header { "Header" }\` to a controller, helper, or presenter. (erb-no-silent-statement)
+
+template.html.erb:2:5
+
+      1 │ <%= render CardComponent.new do |card| %>
+  →   2 │   <% with_header { "Header" } %>
+        │      ~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;

@@ -1,0 +1,89 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a11y-no-autofocus-attribute > Action View Form Builder > fails for text_area with autofocus 1`] = `
+"
+Avoid using the \`autofocus\` option in form helpers. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:23
+
+  →   1 │ <%= f.text_area :body, autofocus: true %>
+        │                        ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-autofocus-attribute > Action View Form Builder > fails for text_field with autofocus 1`] = `
+"
+Avoid using the \`autofocus\` option in form helpers. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:24
+
+  →   1 │ <%= f.text_field :name, autofocus: true %>
+        │                         ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-autofocus-attribute > Action View Form Tag Helpers > fails for text_area_tag with autofocus 1`] = `
+"
+Avoid using the \`autofocus\` option in form helpers. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:36
+
+  →   1 │ <%= text_area_tag :body, "content", autofocus: true %>
+        │                                     ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-autofocus-attribute > Action View Form Tag Helpers > fails for text_field_tag with autofocus 1`] = `
+"
+Avoid using the \`autofocus\` option in form helpers. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:35
+
+  →   1 │ <%= text_field_tag :name, "value", autofocus: true %>
+        │                                    ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-autofocus-attribute > HTML attributes > fails for autofocus with ERB dynamic value 1`] = `
+"
+Avoid using the \`autofocus\` attribute. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" autofocus="<%= autofocus? %>">
+        │                    ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-autofocus-attribute > HTML attributes > fails for input with autofocus 1`] = `
+"
+Avoid using the \`autofocus\` attribute. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:19
+
+  →   1 │ <input type="text" autofocus>
+        │                    ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-autofocus-attribute > HTML attributes > fails for input with autofocus="autofocus" 1`] = `
+"
+Avoid using the \`autofocus\` attribute. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:23
+
+  →   1 │ <input type="password" autofocus="autofocus">
+        │                        ~~~~~~~~~
+"
+`;
+
+exports[`a11y-no-autofocus-attribute > HTML attributes > fails for select with autofocus 1`] = `
+"
+Avoid using the \`autofocus\` attribute. It reduces accessibility by moving users to an element without warning and context. (a11y-no-autofocus-attribute)
+
+template.html.erb:1:8
+
+  →   1 │ <select autofocus><option>A</option></select>
+        │         ~~~~~~~~~
+"
+`;

@@ -1,0 +1,229 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-prefer-direct-output > fails for double-quoted string literal 1`] = `
+"
+Avoid outputting string literal \`"Title"\`. Use \`Title\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "Title" %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for empty string literal 1`] = `
+"
+Avoid outputting string literal \`""\`. Remove the empty output tag instead. (erb-prefer-direct-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "" %>
+        │     ~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for interpolated string in a quoted attribute value 1`] = `
+"
+Avoid outputting interpolated string \`"#{a}_#{b}"\`. Use \`<%= a %>_<%= b %>\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:13
+
+  →   1 │ <div id="<%= "#{a}_#{b}" %>">y</div>
+        │              ~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for interpolated string with multiple expressions 1`] = `
+"
+Avoid outputting interpolated string \`"#{key} (#{participants.size})"\`. Use \`<%= key %> (<%= participants.size %>)\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "#{key} (#{participants.size})" %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for interpolated string with single expression 1`] = `
+"
+Avoid outputting interpolated string \`"#{key}"\`. Use \`<%= key %>\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "#{key}" %>
+        │     ~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for interpolated string with text and expression 1`] = `
+"
+Avoid outputting interpolated string \`"Hello #{name}"\`. Use \`Hello <%= name %>\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "Hello #{name}" %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for raw output with interpolated string 1`] = `
+"
+Avoid outputting interpolated string \`"#{key}"\`. Use \`<%== key %>\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:5
+
+  →   1 │ <%== "#{key}" %>
+        │      ~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for raw output with string literal 1`] = `
+"
+Avoid outputting string literal \`"Title"\`. Use \`Title\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:5
+
+  →   1 │ <%== "Title" %>
+        │      ~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for single-quoted string literal 1`] = `
+"
+Avoid outputting string literal \`'Title'\`. Use \`Title\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= 'Title' %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for string literal containing \`>\` 1`] = `
+"
+Avoid outputting string literal \`"a > b"\`. Use \`a > b\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:7
+
+  →   1 │ <p><%= "a > b" %></p>
+        │        ~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for string literal containing a quote the enclosing attribute does not use 1`] = `
+"
+Avoid outputting string literal \`"it's"\`. Use \`it's\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:16
+
+  →   1 │ <div title="<%= "it's" %>">y</div>
+        │                 ~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for string literal in attribute value 1`] = `
+"
+Avoid outputting string literal \`"active"\`. Use \`active\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:16
+
+  →   1 │ <div class="<%= "active" %>">content</div>
+        │                 ~~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for string literal inside control flow 1`] = `
+"
+Avoid outputting string literal \`"Admin"\`. Use \`Admin\` instead. (erb-prefer-direct-output)
+
+template.html.erb:2:6
+
+      1 │ <% if user.admin? %>
+  →   2 │   <%= "Admin" %>
+        │       ~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-prefer-direct-output > fails for string literal inside element 1`] = `
+"
+Avoid outputting string literal \`"Title"\`. Use \`Title\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:8
+
+  →   1 │ <h1><%= "Title" %></h1>
+        │         ~~~~~~~
+"
+`;
+
+exports[`erb-prefer-direct-output > reports mixed string and interpolated string offenses 1`] = `
+"
+Avoid outputting string literal \`"Title"\`. Use \`Title\` instead. (erb-prefer-direct-output)
+
+template.html.erb:2:6
+
+      1 │ <div>
+  →   2 │   <%= "Title" %>
+        │       ~~~~~~~
+      3 │   <%= "#{key}" %>
+      4 │ </div>
+
+Avoid outputting interpolated string \`"#{key}"\`. Use \`<%= key %>\` instead. (erb-prefer-direct-output)
+
+template.html.erb:3:6
+
+      1 │ <div>
+      2 │   <%= "Title" %>
+  →   3 │   <%= "#{key}" %>
+        │       ~~~~~~~~
+      4 │ </div>
+"
+`;
+
+exports[`erb-prefer-direct-output > reports multiple offenses 1`] = `
+"
+Avoid outputting string literal \`"Hello"\`. Use \`Hello\` instead. (erb-prefer-direct-output)
+
+template.html.erb:2:6
+
+      1 │ <div>
+  →   2 │   <%= "Hello" %>
+        │       ~~~~~~~
+      3 │   <%= "World" %>
+      4 │ </div>
+
+Avoid outputting string literal \`"World"\`. Use \`World\` instead. (erb-prefer-direct-output)
+
+template.html.erb:3:6
+
+      1 │ <div>
+      2 │   <%= "Hello" %>
+  →   3 │   <%= "World" %>
+        │       ~~~~~~~
+      4 │ </div>
+"
+`;
+
+exports[`erb-prefer-direct-output > reports offense at correct location 1`] = `
+"
+Avoid outputting string literal \`"Title"\`. Use \`Title\` instead. (erb-prefer-direct-output)
+
+template.html.erb:2:6
+
+      1 │ <div>
+  →   2 │   <%= "Title" %>
+        │       ~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`erb-prefer-direct-output > shows the exact rewrite for trailing text 1`] = `
+"
+Avoid outputting interpolated string \`"#{i + 1}."\`. Use \`<%= i + 1 %>.\` instead. (erb-prefer-direct-output)
+
+template.html.erb:1:4
+
+  →   1 │ <%= "#{i + 1}." %>
+        │     ~~~~~~~~~~~
+"
+`;

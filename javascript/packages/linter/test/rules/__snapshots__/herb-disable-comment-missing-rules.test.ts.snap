@@ -1,0 +1,23 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbDisableCommentMissingRulesRule > flags herb:disable with no rules 1`] = `
+"
+\`herb:disable\` comment is missing rule names. Specify \`all\` or list specific rules to disable. (herb-disable-comment-missing-rules)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable %>
+        │                 ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbDisableCommentMissingRulesRule > flags herb:disable with only whitespace 1`] = `
+"
+\`herb:disable\` comment is missing rule names. Specify \`all\` or list specific rules to disable. (herb-disable-comment-missing-rules)
+
+template.html.erb:1:16
+
+  →   1 │ <div>test</div> <%# herb:disable   %>
+        │                 ~~~~~~~~~~~~~~~~~~~~~
+"
+`;

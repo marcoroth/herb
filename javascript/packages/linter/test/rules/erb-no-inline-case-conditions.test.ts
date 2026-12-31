@@ -5,12 +5,12 @@ import { describe, test } from "vitest"
 import { ERBNoInlineCaseConditionsRule } from "../../src/rules/erb-no-inline-case-conditions.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ERBNoInlineCaseConditionsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoInlineCaseConditionsRule)
 
 describe("ERBNoInlineCaseConditionsRule", () => {
   describe("case/when", () => {
     test("valid case/when in separate ERB tags", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case variable %>
         <% when "a" %>
           A
@@ -23,7 +23,7 @@ describe("ERBNoInlineCaseConditionsRule", () => {
     })
 
     test("invalid inline case/when", () => {
-      expectWarning('A `case` statement and its first `when` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% when y %>`).')
+      expectOffense('A `case` statement and its first `when` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% when y %>`).')
 
       assertOffenses(dedent`
         <% case variable when "a" %>
@@ -35,7 +35,7 @@ describe("ERBNoInlineCaseConditionsRule", () => {
     })
 
     test("invalid case/when on newline in same tag", () => {
-      expectWarning('A `case` statement and its first `when` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% when y %>`).')
+      expectOffense('A `case` statement and its first `when` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% when y %>`).')
 
       assertOffenses(`<% case variable\n   when "a" %>\n  A\n<% when "b" %>\n  B\n<% end %>`)
     })
@@ -43,7 +43,7 @@ describe("ERBNoInlineCaseConditionsRule", () => {
 
   describe("case/in", () => {
     test("valid case/in in separate ERB tags", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case value %>
         <% in 1 %>
           One
@@ -56,7 +56,7 @@ describe("ERBNoInlineCaseConditionsRule", () => {
     })
 
     test("invalid case/in on newline in same tag", () => {
-      expectWarning('A `case` statement and its first `in` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% in y %>`).')
+      expectOffense('A `case` statement and its first `in` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% in y %>`).')
 
       assertOffenses(`<% case value\n   in 1 %>\n  One\n<% in 2 %>\n  Two\n<% end %>`)
     })
@@ -64,7 +64,7 @@ describe("ERBNoInlineCaseConditionsRule", () => {
 
   describe("escaped ERB tags", () => {
     test("reports inline case conditions in escaped tag", () => {
-      expectWarning('A `case` statement and its first `when` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% when y %>`).')
+      expectOffense('A `case` statement and its first `when` condition share an ERB tag. Use separate ERB tags for `case` and its conditions (e.g., `<% case x %>` followed by `<% when y %>`).')
 
       assertOffenses(`<%% case value when 1 %>\n  One\n<%% end %>`)
     })

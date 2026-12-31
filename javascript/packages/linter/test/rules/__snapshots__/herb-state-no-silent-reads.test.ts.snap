@@ -1,0 +1,43 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateNoSilentReadsRule > flags a bare state read in a silent tag 1`] = `
+"
+\`<% draft %>\` reads the state \`draft\` and discards the value, so it renders nothing and changes nothing. Show it with \`<%= draft %>\`, or write it from markup with \`data-herb-set\`. (herb-state-no-silent-reads)
+
+template.html.erb:3:0
+
+      1 │ <%# herb:slots client %>
+      2 │ <%# herb:state (draft: "") %>
+  →   3 │ <% draft %>
+        │ ~~~~~~~~~~~
+      4 │ <input value="<%= draft %>">
+"
+`;
+
+exports[`HerbStateNoSilentReadsRule > flags a predicate spelling too 1`] = `
+"
+\`<% pending? %>\` reads the state \`pending\` and discards the value, so it renders nothing and changes nothing. Show it with \`<%= pending %>\`, or write it from markup with \`data-herb-set\`. (herb-state-no-silent-reads)
+
+template.html.erb:2:0
+
+      1 │ <%# herb:state (pending: false) %>
+  →   2 │ <% pending? %>
+        │ ~~~~~~~~~~~~~~
+      3 │ <% if pending? %>Sending<% end %>
+"
+`;
+
+exports[`HerbStateNoSilentReadsRule > flags an item state read inside its loop 1`] = `
+"
+\`<% selected %>\` reads the state \`selected\` and discards the value, so it renders nothing and changes nothing. Show it with \`<%= selected %>\`, or write it from markup with \`data-herb-set\`. (herb-state-no-silent-reads)
+
+template.html.erb:4:2
+
+      2 │ <% @rows.each do |row| %>
+      3 │   <%# herb:state (selected: false) %>
+  →   4 │   <% selected %>
+        │   ~~~~~~~~~~~~~~
+      5 │   <input type="checkbox" checked="<%= selected %>">
+      6 │ <% end %>
+"
+`;

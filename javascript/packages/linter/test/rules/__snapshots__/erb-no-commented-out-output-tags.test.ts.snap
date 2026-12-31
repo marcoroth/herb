@@ -1,0 +1,67 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-commented-out-output-tags > should report a commented out output tag with whitespace after the hash 1`] = `
+"
+\`<%# =\` looks like a temporarily commented ERB output tag. Remove it, or restore it to \`<%=\` if it's still needed. (erb-no-commented-out-output-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%# = link_to "New watch list", new_watch_list_path %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-commented-out-output-tags > should report a commented out output tag without whitespace 1`] = `
+"
+\`<%#=\` looks like a temporarily commented ERB output tag. Remove it, or restore it to \`<%=\` if it's still needed. (erb-no-commented-out-output-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%#= link_to "New watch list", new_watch_list_path %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-commented-out-output-tags > should report a commented out raw output tag 1`] = `
+"
+\`<%#==\` looks like a temporarily commented ERB output tag. Remove it, or restore it to \`<%==\` if it's still needed. (erb-no-commented-out-output-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%#== raw_content %>
+        │ ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-commented-out-output-tags > should report a commented out raw output tag with whitespace after the hash 1`] = `
+"
+\`<%# ==\` looks like a temporarily commented ERB output tag. Remove it, or restore it to \`<%==\` if it's still needed. (erb-no-commented-out-output-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%# == raw_content %>
+        │ ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`erb-no-commented-out-output-tags > should report each commented out tag separately 1`] = `
+"
+\`<%#=\` looks like a temporarily commented ERB output tag. Remove it, or restore it to \`<%=\` if it's still needed. (erb-no-commented-out-output-tags)
+
+template.html.erb:1:0
+
+  →   1 │ <%#= user.name %>
+        │ ~~~~~~~~~~~~~~~~~
+      2 │ <%= user.email %>
+      3 │ <%# = user.address %>
+
+\`<%# =\` looks like a temporarily commented ERB output tag. Remove it, or restore it to \`<%=\` if it's still needed. (erb-no-commented-out-output-tags)
+
+template.html.erb:3:0
+
+      1 │ <%#= user.name %>
+      2 │ <%= user.email %>
+  →   3 │ <%# = user.address %>
+        │ ~~~~~~~~~~~~~~~~~~~~~
+"
+`;

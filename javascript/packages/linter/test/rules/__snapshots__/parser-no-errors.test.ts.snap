@@ -1,0 +1,185 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ParserNoErrorsRule > should handle the specific case from issue #359 1`] = `
+"
+Opening tag \`<h2>\` at (1:1) doesn't have a matching closing tag \`</h2>\` in the same scope. (\`MISSING_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:0
+
+  →   1 │ <h2>Some heading content<h2>
+        │ ~~~~
+
+Opening tag \`<h2>\` at (1:25) doesn't have a matching closing tag \`</h2>\` in the same scope. (\`MISSING_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:24
+
+  →   1 │ <h2>Some heading content<h2>
+        │                         ~~~~
+"
+`;
+
+exports[`ParserNoErrorsRule > should include error location information 1`] = `
+"
+Opening tag \`<h2>\` at (2:3) doesn't have a matching closing tag \`</h2>\` in the same scope. (\`MISSING_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:2:2
+
+      1 │ <div>
+  →   2 │   <h2>Content</h3>
+        │   ~~~~
+      3 │ </div>
+
+Found closing tag \`</h3>\` at (2:15) without a matching opening tag in the same scope. (\`MISSING_OPENING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:2:13
+
+      1 │ <div>
+  →   2 │   <h2>Content</h3>
+        │              ~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`ParserNoErrorsRule > should report Ruby parse errors in ERB tags 1`] = `
+"
+expect_expression_after_operator: unexpected end-of-input; expected an expression after the operator (\`RUBY_PARSE_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:6
+
+  →   1 │ <%= 1 + %>
+        │       ~
+"
+`;
+
+exports[`ParserNoErrorsRule > should report errors for mismatched quotes in attributes 1`] = `
+"
+Attribute value opened with " at (1:11) was never closed. (\`UNCLOSED_QUOTE_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:11
+
+  →   1 │ <div class="test'></div>
+        │            ~~~~~~
+"
+`;
+
+exports[`ParserNoErrorsRule > should report errors for mismatched tag names 1`] = `
+"
+Opening tag \`<h2>\` at (1:1) doesn't have a matching closing tag \`</h2>\` in the same scope. (\`MISSING_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:0
+
+  →   1 │ <h2>
+        │ ~~~~
+      2 │   Some content
+      3 │ <h3>
+
+Opening tag \`<h3>\` at (3:1) doesn't have a matching closing tag \`</h3>\` in the same scope. (\`MISSING_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:3:0
+
+      1 │ <h2>
+      2 │   Some content
+  →   3 │ <h3>
+        │ ~~~~
+"
+`;
+
+exports[`ParserNoErrorsRule > should report errors for missing opening tags 1`] = `
+"
+Found closing tag \`</div>\` at (2:2) without a matching opening tag in the same scope. (\`MISSING_OPENING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:2:0
+
+      1 │ Some content
+  →   2 │ </div>
+        │ ~~~~~~
+"
+`;
+
+exports[`ParserNoErrorsRule > should report errors for unclosed elements 1`] = `
+"
+Element \`<p>\` at (2:3) has its closing tag omitted. While valid HTML, consider adding an explicit \`</p>\` closing tag at (3:0) for clarity, or set \`strict: false\` to allow this. (\`OMITTED_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:2:2
+
+      1 │ <div>
+  →   2 │   <p>Some content
+        │   ~~~
+      3 │ </div>
+"
+`;
+
+exports[`ParserNoErrorsRule > should report errors for void elements with closing tags 1`] = `
+"
+\`img\` is a void element and should not be used as a closing tag. Use \`<img>\` or \`<img />\` instead of \`</img>\`. (\`VOID_ELEMENT_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:31
+
+  →   1 │ <img src="test.jpg" alt="test"></img>
+        │                                ~~~~~~
+"
+`;
+
+exports[`ParserNoErrorsRule > should report multiple parser errors 1`] = `
+"
+Opening tag \`<h2>\` at (1:1) doesn't have a matching closing tag \`</h2>\` in the same scope. (\`MISSING_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:0
+
+  →   1 │ <h2>
+        │ ~~~~
+      2 │   <p>Unclosed paragraph
+      3 │ </h3>
+
+Element \`<p>\` at (2:3) has its closing tag omitted. While valid HTML, consider adding an explicit \`</p>\` closing tag at (4:0) for clarity, or set \`strict: false\` to allow this. (\`OMITTED_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:2:2
+
+      1 │ <h2>
+  →   2 │   <p>Unclosed paragraph
+        │   ~~~
+      3 │ </h3>
+      4 │ </div>
+
+Found closing tag \`</h3>\` at (3:2) without a matching opening tag in the same scope. (\`MISSING_OPENING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:3:0
+
+      1 │ <h2>
+      2 │   <p>Unclosed paragraph
+  →   3 │ </h3>
+        │ ~~~~~
+      4 │ </div>
+
+Found closing tag \`</div>\` at (4:2) without a matching opening tag in the same scope. (\`MISSING_OPENING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:4:0
+
+      2 │   <p>Unclosed paragraph
+      3 │ </h3>
+  →   4 │ </div>
+        │ ~~~~~~
+"
+`;
+
+exports[`ParserNoErrorsRule > should work alongside other linting rules 1`] = `
+"
+Opening tag \`<h2>\` at (1:1) doesn't have a matching closing tag \`</h2>\` in the same scope. (\`MISSING_CLOSING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:1:0
+
+  →   1 │ <h2>
+        │ ~~~~
+      2 │   <% %>
+      3 │ </h3>
+
+Found closing tag \`</h3>\` at (3:2) without a matching opening tag in the same scope. (\`MISSING_OPENING_TAG_ERROR\`) (parser-no-errors)
+
+template.html.erb:3:0
+
+      1 │ <h2>
+      2 │   <% %>
+  →   3 │ </h3>
+        │ ~~~~~
+"
+`;

@@ -13,18 +13,15 @@ import {
   renderedFromNowhere,
 } from "../helpers/partial-caller-context.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(
   SVGNoDeprecatedTagsRule,
 )
 
 const PARTIAL = "app/views/shared/_icon.html.erb"
 
-const message = (tagName: string) =>
-  `SVG element \`<${tagName}>\` is deprecated and no longer supported in modern browsers.`
-
 describe("svg-no-deprecated-tags", () => {
   test("passes for supported SVG elements", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <svg>
         <text x="0" y="20">Hello, SVG</text>
         <use href="#glyph" />
@@ -35,7 +32,7 @@ describe("svg-no-deprecated-tags", () => {
 
   test("reports every element removed from SVG 2", () => {
     for (const tagName of DEPRECATED_SVG_ELEMENTS) {
-      expectError(message(tagName))
+      expectOffense(`SVG element \`<${tagName}>\` is deprecated and no longer supported in modern browsers.`)
     }
 
     assertOffenses(`
@@ -46,8 +43,8 @@ describe("svg-no-deprecated-tags", () => {
   })
 
   test("matches deprecated element names case-insensitively", () => {
-    expectError(message("GLYPHREF"))
-    expectError(message("ALTGLYPH"))
+    expectOffense("SVG element `<GLYPHREF>` is deprecated and no longer supported in modern browsers.")
+    expectOffense("SVG element `<ALTGLYPH>` is deprecated and no longer supported in modern browsers.")
 
     assertOffenses(`
       <svg>
@@ -58,7 +55,7 @@ describe("svg-no-deprecated-tags", () => {
   })
 
   test("ignores matching element names outside SVG", () => {
-    expectNoOffenses(`
+    assertNoOffenses(`
       <div>
         <glyphRef />
         <altGlyph />
@@ -67,8 +64,8 @@ describe("svg-no-deprecated-tags", () => {
   })
 
   test("reports deprecated tag helpers inside SVG", () => {
-    expectError(message("glyphRef"))
-    expectError(message("altGlyph"))
+    expectOffense("SVG element `<glyphRef>` is deprecated and no longer supported in modern browsers.")
+    expectOffense("SVG element `<altGlyph>` is deprecated and no longer supported in modern browsers.")
 
     assertOffenses(`
       <svg>
@@ -95,7 +92,7 @@ describe("svg-no-deprecated-tags", () => {
 
   describe("across call sites", () => {
     test("reports deprecated tags when every call site renders the file inside an svg", () => {
-      expectError(message("glyphRef"))
+      expectOffense("SVG element `<glyphRef>` is deprecated and no longer supported in modern browsers.")
 
       assertOffenses(
         `<glyphRef />`,
@@ -104,14 +101,14 @@ describe("svg-no-deprecated-tags", () => {
     })
 
     test("stays quiet when only some call sites supply an svg", () => {
-      expectNoOffenses(
+      assertNoOffenses(
         `<glyphRef />`,
         renderedFrom(PARTIAL, ["html", "body", "svg"], ["html", "body", "div"]),
       )
     })
 
     test("stays quiet when nothing renders the file", () => {
-      expectNoOffenses(`<glyphRef />`, renderedFromNowhere(PARTIAL))
+      assertNoOffenses(`<glyphRef />`, renderedFromNowhere(PARTIAL))
     })
   })
 })

@@ -1,0 +1,198 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-prefer-collection-render > does not suggest \`as:\` when the local matches the partial name in a nested path 1`] = `
+"
+Prefer \`<%= render partial: "gems/gem_card", collection: @gems %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:9
+
+  →   1 │ <% @gems.each do |gem_card| %>
+        │          ~~~~
+      2 │   <%= render partial: "gems/gem_card", locals: { gem_card: gem_card } %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > drops \`as:\` when it names the local after the partial 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: @users %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render partial: "user", object: user, as: :user %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > escapes interpolation syntax from a single quoted partial name in the suggestion 1`] = `
+"
+Prefer \`<%= render partial: "users/\\#{kind}", collection: @users, as: :user %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render 'users/#{kind}', user: user %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > escapes interpolation syntax from adjacent single quoted literals in the suggestion 1`] = `
+"
+Prefer \`<%= render partial: "users/\\#{kind}", collection: @users, as: :user %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render 'users/' '#{kind}', user: user %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > flags a loop whose body also holds an ERB comment 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: @users %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %> <%# one card per user %>
+        │           ~~~~
+      2 │   <%= render "user", user: user %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > flags a named partial rendered with the block argument as its object 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: @users %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render partial: "user", object: user %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > flags a partial rendered once per iteration with an implicit local 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: @users %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render "user", user: user %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > flags a partial rendered with an explicit locals hash 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: @users %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render partial: "user", locals: { user: user } %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > flags the inner loop of nested iteration 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: group.users %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:4:17
+
+      2 │   <h2><%= group.name %></h2>
+      3 │ 
+  →   4 │   <% group.users.each do |user| %>
+        │                  ~~~~
+      5 │     <%= render "user", user: user %>
+      6 │   <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > keeps \`as:\` when a named partial renders the block argument as its object 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: @users, as: :person %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render partial: "user", object: user, as: :person %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > keeps a string \`as:\` in hash rocket syntax 1`] = `
+"
+Prefer \`<%= render partial: "user", collection: @users, as: :person %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:10
+
+  →   1 │ <% @users.each do |user| %>
+        │           ~~~~
+      2 │   <%= render :partial => "user", :object => user, :as => "person" %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > suggests \`as:\` when the local does not match the partial name in a nested path 1`] = `
+"
+Prefer \`<%= render partial: "gems/gem_card", collection: @gems, as: :topic_gem %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:9
+
+  →   1 │ <% @gems.each do |topic_gem| %>
+        │          ~~~~
+      2 │   <%= render partial: "gems/gem_card", locals: { topic_gem: topic_gem } %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > suggests \`as:\` when the local is not named after the partial 1`] = `
+"
+Prefer \`<%= render partial: "gem_card", collection: @gems, as: :topic_gem %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:9
+
+  →   1 │ <% @gems.each do |topic_gem| %>
+        │          ~~~~
+      2 │   <%= render partial: "gem_card", locals: { topic_gem: topic_gem } %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > suggests \`as:\` when the local is not named after the partial in the shorthand form 1`] = `
+"
+Prefer \`<%= render partial: "gem_card", collection: @gems, as: :topic_gem %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:9
+
+  →   1 │ <% @gems.each do |topic_gem| %>
+        │          ~~~~
+      2 │   <%= render "gem_card", topic_gem: topic_gem %>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-prefer-collection-render > uses the full receiver expression in the suggestion 1`] = `
+"
+Prefer \`<%= render partial: "post", collection: current_user.posts %>\` over rendering a partial once per iteration. Collection rendering builds the partial once instead of for every item. (actionview-prefer-collection-render)
+
+template.html.erb:1:22
+
+  →   1 │ <% current_user.posts.each do |post| %>
+        │                       ~~~~
+      2 │   <%= render "post", post: post %>
+      3 │ <% end %>
+"
+`;

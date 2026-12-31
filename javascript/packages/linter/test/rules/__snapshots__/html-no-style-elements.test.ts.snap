@@ -1,0 +1,99 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-style-elements > action view helpers > fails with content_tag helper 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and include it with \`stylesheet_link_tag\`. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <%= content_tag :style do %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   .danger { color: red; }
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-style-elements > action view helpers > fails with tag helper 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and include it with \`stylesheet_link_tag\`. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <%= tag.style do %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │   .danger { color: red; }
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-style-elements > action view helpers > suggests stylesheet_link_tag for a style tag 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and include it with \`stylesheet_link_tag\`. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <style></style>
+        │ ~~~~~~~
+"
+`;
+
+exports[`html-no-style-elements > inline style tags > fails with empty style tag 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and deliver it through your framework's asset pipeline. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <style></style>
+        │ ~~~~~~~
+"
+`;
+
+exports[`html-no-style-elements > inline style tags > fails with style tag 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and deliver it through your framework's asset pipeline. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <style>
+        │ ~~~~~~~
+      2 │   .danger { color: red; }
+      3 │ </style>
+"
+`;
+
+exports[`html-no-style-elements > inline style tags > fails with style tag containing ERB comment 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and deliver it through your framework's asset pipeline. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <style>
+        │ ~~~~~~~
+      2 │   <%# preflight %>
+      3 │ </style>
+"
+`;
+
+exports[`html-no-style-elements > inline style tags > suggests an external stylesheet for a non-Action View framework 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and deliver it through your framework's asset pipeline. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <style></style>
+        │ ~~~~~~~
+"
+`;
+
+exports[`html-no-style-elements > scoped style blocks > fails with a style block that was not written as scoped 1`] = `
+"
+Avoid inline \`<style>\` tags. If the styles belong to this file, mark the block \`<style scoped>\`. Otherwise extract the CSS into a separate \`.css\` file and deliver it through your framework's asset pipeline. (html-no-style-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <style>
+        │ ~~~~~~~
+      2 │   .danger { color: red; }
+      3 │ </style>
+"
+`;

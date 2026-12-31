@@ -4,22 +4,22 @@ import { describe, test } from "vitest"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { HTMLRequireClosingTagsRule } from "../../src/rules/html-require-closing-tags.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLRequireClosingTagsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLRequireClosingTagsRule)
 
 describe("html-require-closing-tags", () => {
   test("passes for unrelated elements with closing tags", () => {
-    expectNoOffenses('<div><span>Hello</span></div>')
+    assertNoOffenses('<div><span>Hello</span></div>')
   })
 
   test("passes for void elements", () => {
-    expectNoOffenses('<img src="/logo.png" alt="Logo">')
-    expectNoOffenses('<br>')
-    expectNoOffenses('<hr>')
+    assertNoOffenses('<img src="/logo.png" alt="Logo">')
+    assertNoOffenses('<br>')
+    assertNoOffenses('<hr>')
   })
 
   describe("with explicit closing tags", () => {
     test("passes for list items", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <ul>
           <li>Item 1</li>
           <li>Item 2</li>
@@ -29,7 +29,7 @@ describe("html-require-closing-tags", () => {
     })
 
     test("passes for definition list", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <dl>
           <dt>Term 1</dt>
           <dd>Definition 1</dd>
@@ -40,7 +40,7 @@ describe("html-require-closing-tags", () => {
     })
 
     test("passes for table", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <table>
           <thead>
             <tr>
@@ -59,7 +59,7 @@ describe("html-require-closing-tags", () => {
     })
 
     test("passes for select options", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <select>
           <option>Option 1</option>
           <option>Option 2</option>
@@ -69,7 +69,7 @@ describe("html-require-closing-tags", () => {
     })
 
     test("passes for paragraphs", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <div>
           <p>Paragraph 1</p>
           <p>Paragraph 2</p>
@@ -80,9 +80,9 @@ describe("html-require-closing-tags", () => {
 
   describe("with omitted closing tags", () => {
     test("fails for list items", () => {
-      expectError('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
 
       assertOffenses(dedent`
         <ul>
@@ -94,10 +94,10 @@ describe("html-require-closing-tags", () => {
     })
 
     test("fails for definition list", () => {
-      expectError('Missing explicit closing tag for `<dt>`. Use `</dt>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<dd>`. Use `</dd>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<dt>`. Use `</dt>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<dd>`. Use `</dd>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<dt>`. Use `</dt>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<dd>`. Use `</dd>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<dt>`. Use `</dt>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<dd>`. Use `</dd>` instead of relying on implicit tag closing.')
 
       assertOffenses(dedent`
         <dl>
@@ -110,14 +110,14 @@ describe("html-require-closing-tags", () => {
     })
 
     test("fails for table elements", () => {
-      expectError('Missing explicit closing tag for `<thead>`. Use `</thead>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<th>`. Use `</th>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<th>`. Use `</th>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<tbody>`. Use `</tbody>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<tr>`. Use `</tr>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<td>`. Use `</td>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<td>`. Use `</td>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<tr>`. Use `</tr>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<thead>`. Use `</thead>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<th>`. Use `</th>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<th>`. Use `</th>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<tbody>`. Use `</tbody>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<tr>`. Use `</tr>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<td>`. Use `</td>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<td>`. Use `</td>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<tr>`. Use `</tr>` instead of relying on implicit tag closing.')
 
       assertOffenses(dedent`
         <table>
@@ -134,9 +134,9 @@ describe("html-require-closing-tags", () => {
     })
 
     test("fails for select options", () => {
-      expectError('Missing explicit closing tag for `<option>`. Use `</option>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<option>`. Use `</option>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<option>`. Use `</option>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<option>`. Use `</option>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<option>`. Use `</option>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<option>`. Use `</option>` instead of relying on implicit tag closing.')
 
       assertOffenses(dedent`
         <select>
@@ -148,8 +148,8 @@ describe("html-require-closing-tags", () => {
     })
 
     test("fails for paragraphs", () => {
-      expectError('Missing explicit closing tag for `<p>`. Use `</p>` instead of relying on implicit tag closing.')
-      expectError('Missing explicit closing tag for `<p>`. Use `</p>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<p>`. Use `</p>` instead of relying on implicit tag closing.')
+      expectOffense('Missing explicit closing tag for `<p>`. Use `</p>` instead of relying on implicit tag closing.')
 
       assertOffenses(dedent`
         <div>
@@ -161,8 +161,8 @@ describe("html-require-closing-tags", () => {
   });
 
   test("only flags elements with omitted closing tags when mixed", () => {
-    expectError('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
-    expectError('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
+    expectOffense('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
+    expectOffense('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
 
     assertOffenses(dedent`
       <ul>

@@ -1,0 +1,209 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-session-in-partials > flags a multiple assignment 1`] = `
+"
+Avoid changing \`session[:a]\` in partials. Change it in the controller instead, since rendering a partial should not change \`session\` for the requests that follow. (actionview-no-session-in-partials)
+
+_banner.html.erb:1:3
+
+  →   1 │ <% session[:a], other = values %>
+        │    ~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags a session that is not declared as a local 1`] = `
+"
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_talk.html.erb:1:20
+
+  →   1 │ <div id="<%= dom_id(session) %>">
+        │                     ~~~~~~~
+      2 │   <%= session.starts_at %>
+      3 │ </div>
+
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_talk.html.erb:2:6
+
+      1 │ <div id="<%= dom_id(session) %>">
+  →   2 │   <%= session.starts_at %>
+        │       ~~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags a strict locals default after a supplementary character 1`] = `
+"
+Avoid defaulting \`theme\` to \`session[:theme]\` in partials. Make \`theme\` a required local and pass it from the caller, since \`session\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-session-in-partials)
+
+_theme.html.erb:1:33
+
+  →   1 │ <%# locals: (title: "😀", theme: session[:theme]) %>
+        │                                  ~~~~~~~~~~~~~~~
+      2 │ 
+      3 │ <%= title %> <%= theme %>
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags a string lookup followed by safe navigation 1`] = `
+"
+Avoid reading \`session["user"]\` in partials. Pass \`user\` in as a local instead, since \`session\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-session-in-partials)
+
+_user.html.erb:1:4
+
+  →   1 │ <%= session["user"]&.email %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags a symbol lookup and names the local 1`] = `
+"
+Avoid reading \`session[:theme]\` in partials. Pass \`theme\` in as a local instead, since \`session\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-session-in-partials)
+
+_theme.html.erb:1:4
+
+  →   1 │ <%= session[:theme] %>
+        │     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags an assignment 1`] = `
+"
+Avoid changing \`session[:seen]\` in partials. Change it in the controller instead, since rendering a partial should not change \`session\` for the requests that follow. (actionview-no-session-in-partials)
+
+_banner.html.erb:1:3
+
+  →   1 │ <% session[:seen] = true %>
+        │    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags any method called on the session 1`] = `
+"
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_debug.html.erb:1:3
+
+  →   1 │ <% session.id %>
+        │    ~~~~~~~
+      2 │ <% session.delete(:seen) %>
+      3 │ <% session.clear %>
+
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_debug.html.erb:2:3
+
+      1 │ <% session.id %>
+  →   2 │ <% session.delete(:seen) %>
+        │    ~~~~~~~
+      3 │ <% session.clear %>
+      4 │ <% session[key] %>
+
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_debug.html.erb:3:3
+
+      1 │ <% session.id %>
+      2 │ <% session.delete(:seen) %>
+  →   3 │ <% session.clear %>
+        │    ~~~~~~~
+      4 │ <% session[key] %>
+
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_debug.html.erb:4:3
+
+      2 │ <% session.delete(:seen) %>
+      3 │ <% session.clear %>
+  →   4 │ <% session[key] %>
+        │    ~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags changes to a value inside of the session as a read of that value 1`] = `
+"
+Avoid reading \`session[:settings]\` in partials. Pass \`settings\` in as a local instead, since \`session\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-session-in-partials)
+
+_cart.html.erb:1:3
+
+  →   1 │ <% session[:settings][:theme] = "dark" %>
+        │    ~~~~~~~~~~~~~~~~~~
+      2 │ <% session[:cart] << item %>
+
+Avoid reading \`session[:cart]\` in partials. Pass \`cart\` in as a local instead, since \`session\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-session-in-partials)
+
+_cart.html.erb:2:3
+
+      1 │ <% session[:settings][:theme] = "dark" %>
+  →   2 │ <% session[:cart] << item %>
+        │    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags conditional and operator assignments 1`] = `
+"
+Avoid changing \`session[:seen]\` in partials. Change it in the controller instead, since rendering a partial should not change \`session\` for the requests that follow. (actionview-no-session-in-partials)
+
+_banner.html.erb:1:3
+
+  →   1 │ <% session[:seen] ||= true %>
+        │    ~~~~~~~~~~~~~~
+      2 │ <% session[:seen] &&= false %>
+      3 │ <% session[:count] += 1 %>
+
+Avoid changing \`session[:seen]\` in partials. Change it in the controller instead, since rendering a partial should not change \`session\` for the requests that follow. (actionview-no-session-in-partials)
+
+_banner.html.erb:2:3
+
+      1 │ <% session[:seen] ||= true %>
+  →   2 │ <% session[:seen] &&= false %>
+        │    ~~~~~~~~~~~~~~
+      3 │ <% session[:count] += 1 %>
+
+Avoid changing \`session[:count]\` in partials. Change it in the controller instead, since rendering a partial should not change \`session\` for the requests that follow. (actionview-no-session-in-partials)
+
+_banner.html.erb:3:3
+
+      1 │ <% session[:seen] ||= true %>
+      2 │ <% session[:seen] &&= false %>
+  →   3 │ <% session[:count] += 1 %>
+        │    ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags self.session when a local is named session 1`] = `
+"
+Avoid reading \`self.session[:theme]\` in partials. Pass \`theme\` in as a local instead, since \`session\` is empty when the partial is rendered from a job or a broadcast. (actionview-no-session-in-partials)
+
+_talk.html.erb:3:4
+
+      1 │ <%# locals: (session:) %>
+      2 │ 
+  →   3 │ <%= self.session[:theme] %>
+        │     ~~~~~~~~~~~~~~~~~~~~
+      4 │ <%= session.title %>
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags the shorthand hash syntax 1`] = `
+"
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_menu.html.erb:1:20
+
+  →   1 │ <%= render("items", session:) %>
+        │                     ~~~~~~~
+"
+`;
+
+exports[`actionview-no-session-in-partials > flags the whole session passed as an argument 1`] = `
+"
+Avoid using \`session\` in partials. Pass the values the partial needs in as locals, since \`session\` is empty when the partial is rendered from a job or a broadcast. Make any changes to \`session\` in the controller. If \`session\` is a local that the caller passes in, declare it as a strict local. (actionview-no-session-in-partials)
+
+_course.html.erb:1:27
+
+  →   1 │ <% if course.grants?(user, session) %><p>Edit</p><% end %>
+        │                            ~~~~~~~
+"
+`;

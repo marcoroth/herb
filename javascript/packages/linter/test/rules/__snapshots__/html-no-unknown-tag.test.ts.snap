@@ -1,0 +1,150 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-unknown-tag > ERB tag helpers > tag.hello is flagged 1`] = `
+"
+Unknown HTML tag \`<hello>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:1:8
+
+  →   1 │ <%= tag.hello do %>content<% end %>
+        │         ~~~~~
+"
+`;
+
+exports[`html-no-unknown-tag > ERB tag helpers > tag.hello is still flagged after an unrelated local variable assignment 1`] = `
+"
+Unknown HTML tag \`<hello>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:3:16
+
+      1 │ 
+      2 │         <% label = "Name" %>
+  →   3 │         <%= tag.hello do %><%= label %><% end %>
+        │                 ~~~~~
+      4 │
+"
+`;
+
+exports[`html-no-unknown-tag > SVG context is skipped > unknown elements outside svg are flagged but svg children are not 1`] = `
+"
+Unknown HTML tag \`<foo>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:2:9
+
+      1 │ 
+  →   2 │         <foo></foo>
+        │          ~~~
+      3 │         <svg viewBox="0 0 24 24">
+      4 │           <path d="M0 0h24v24H0z"></path>
+"
+`;
+
+exports[`html-no-unknown-tag > component tags (uppercase) are skipped > lowercase unknown element next to component is still flagged 1`] = `
+"
+Unknown HTML tag \`<foo>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:3:9
+
+      1 │ 
+      2 │         <Button></Button>
+  →   3 │         <foo></foo>
+        │          ~~~
+      4 │
+"
+`;
+
+exports[`html-no-unknown-tag > unknown elements are flagged > another unknown element 1`] = `
+"
+Unknown HTML tag \`<foo>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:1:1
+
+  →   1 │ <foo></foo>
+        │  ~~~
+"
+`;
+
+exports[`html-no-unknown-tag > unknown elements are flagged > multiple underscore-separated elements 1`] = `
+"
+Unknown HTML tag \`<my_component>\`. This is not a standard HTML element. Did you mean \`<my-component>\`? Custom elements must contain a hyphen. (html-no-unknown-tag)
+
+template.html.erb:2:9
+
+      1 │ 
+  →   2 │         <my_component></my_component>
+        │          ~~~~~~~~~~~~
+      3 │         <my_component_name></my_component_name>
+      4 │
+
+Unknown HTML tag \`<my_component_name>\`. This is not a standard HTML element. Did you mean \`<my-component-name>\`? Custom elements must contain a hyphen. (html-no-unknown-tag)
+
+template.html.erb:3:9
+
+      1 │ 
+      2 │         <my_component></my_component>
+  →   3 │         <my_component_name></my_component_name>
+        │          ~~~~~~~~~~~~~~~~~
+      4 │
+"
+`;
+
+exports[`html-no-unknown-tag > unknown elements are flagged > multiple unknown elements 1`] = `
+"
+Unknown HTML tag \`<hello>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:2:9
+
+      1 │ 
+  →   2 │         <hello></hello>
+        │          ~~~~~
+      3 │         <world></world>
+      4 │
+
+Unknown HTML tag \`<world>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:3:9
+
+      1 │ 
+      2 │         <hello></hello>
+  →   3 │         <world></world>
+        │          ~~~~~
+      4 │
+"
+`;
+
+exports[`html-no-unknown-tag > unknown elements are flagged > nested unknown element 1`] = `
+"
+Unknown HTML tag \`<unknown>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:3:11
+
+      1 │ 
+      2 │         <div>
+  →   3 │           <unknown></unknown>
+        │            ~~~~~~~
+      4 │         </div>
+      5 │
+"
+`;
+
+exports[`html-no-unknown-tag > unknown elements are flagged > simple unknown element 1`] = `
+"
+Unknown HTML tag \`<hello>\`. This is not a standard HTML element. (html-no-unknown-tag)
+
+template.html.erb:1:1
+
+  →   1 │ <hello></hello>
+        │  ~~~~~
+"
+`;
+
+exports[`html-no-unknown-tag > unknown elements are flagged > underscore-separated element 1`] = `
+"
+Unknown HTML tag \`<my_component>\`. This is not a standard HTML element. Did you mean \`<my-component>\`? Custom elements must contain a hyphen. (html-no-unknown-tag)
+
+template.html.erb:1:1
+
+  →   1 │ <my_component></my_component>
+        │  ~~~~~~~~~~~~
+"
+`;

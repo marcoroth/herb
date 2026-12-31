@@ -1,0 +1,192 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-request-in-partials > does not suggest a strict local for self.request 1`] = `
+"
+Avoid reading \`self.request.host\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. (actionview-no-request-in-partials)
+
+_navigation.html.erb:1:4
+
+  →   1 │ <%= self.request.host %>
+        │     ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags a bare request 1`] = `
+"
+Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_navigation.html.erb:1:10
+
+  →   1 │ <%= track(request) %>
+        │           ~~~~~~~
+      2 │ <%= !request %>
+
+Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_navigation.html.erb:2:5
+
+      1 │ <%= track(request) %>
+  →   2 │ <%= !request %>
+        │      ~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags a partial named request when its strict locals leave request out 1`] = `
+"
+Avoid reading \`request.host\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. (actionview-no-request-in-partials)
+
+app/views/requests/_request.html.erb:3:4
+
+      1 │ <%# locals: () %>
+      2 │ 
+  →   3 │ <%= request.host %>
+        │     ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags a predicate and safe navigation 1`] = `
+"
+Avoid reading \`request.xhr?\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_navigation.html.erb:1:4
+
+  →   1 │ <%= request.xhr? %>
+        │     ~~~~~~~~~~~~
+      2 │ <%= request&.host %>
+
+Avoid reading \`request&.host\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_navigation.html.erb:2:4
+
+      1 │ <%= request.xhr? %>
+  →   2 │ <%= request&.host %>
+        │     ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags a request that is not declared as a local 1`] = `
+"
+Avoid reading \`request.approved?\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_approval.html.erb:1:6
+
+  →   1 │ <% if request.approved? %>
+        │       ~~~~~~~~~~~~~~~~~
+      2 │   <%= request.title %>
+      3 │ <% end %>
+
+Avoid reading \`request.title\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_approval.html.erb:2:6
+
+      1 │ <% if request.approved? %>
+  →   2 │   <%= request.title %>
+        │       ~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags a strict locals default 1`] = `
+"
+Avoid defaulting \`current_path\` to \`request.path\` in partials. Make \`current_path\` a required local and pass it from the caller, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. (actionview-no-request-in-partials)
+
+_navigation.html.erb:1:27
+
+  →   1 │ <%# locals: (current_path: request.path) %>
+        │                            ~~~~~~~~~~~~
+      2 │ 
+      3 │ <%= current_path %>
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags reading a request attribute 1`] = `
+"
+Avoid reading \`request.path\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_navigation.html.erb:1:6
+
+  →   1 │ <% if request.path == "/about" %>
+        │       ~~~~~~~~~~~~
+      2 │   <p>About</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags self.request when request collects the remaining locals 1`] = `
+"
+Avoid reading \`self.request.host\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. (actionview-no-request-in-partials)
+
+_card.html.erb:3:4
+
+      1 │ <%# locals: (**request) %>
+      2 │ 
+  →   3 │ <%= self.request.host %>
+        │     ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > flags the shorthand hash syntax 1`] = `
+"
+Avoid reading \`request\` in partials. Pass the values the partial needs in as locals, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_menu.html.erb:1:20
+
+  →   1 │ <%= render("items", request:) %>
+        │                     ~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > includes empty parentheses 1`] = `
+"
+Avoid reading \`request()\` in partials. Pass the values the partial needs in as locals, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. (actionview-no-request-in-partials)
+
+_navigation.html.erb:1:10
+
+  →   1 │ <%= track(request()) %>
+        │           ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > points to the helper for the CSP nonce 1`] = `
+"
+Avoid reading \`request.content_security_policy_nonce\` in partials. Use the \`content_security_policy_nonce\` helper instead, which returns the same nonce without reaching into \`request\`. (actionview-no-request-in-partials)
+
+_analytics.html.erb:1:19
+
+  →   1 │ <script nonce="<%= request.content_security_policy_nonce %>"></script>
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > reports a call chain once 1`] = `
+"
+Avoid reading \`request.query_parameters\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_pagination.html.erb:1:4
+
+  →   1 │ <%= request.query_parameters.merge(page: 2).to_query %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-request-in-partials > still flags the HTTP request next to a presence check 1`] = `
+"
+Avoid reading \`request.present?\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_navigation.html.erb:1:6
+
+  →   1 │ <% if request.present? %>
+        │       ~~~~~~~~~~~~~~~~
+      2 │   <%= request.path %>
+      3 │ <% end %>
+
+Avoid reading \`request.path\` in partials. Pass the value in as a local instead, since \`request\` is not the original request when the partial is rendered from a job or a broadcast. If \`request\` is a local that the caller passes in, declare it as a strict local. (actionview-no-request-in-partials)
+
+_navigation.html.erb:2:6
+
+      1 │ <% if request.present? %>
+  →   2 │   <%= request.path %>
+        │       ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;

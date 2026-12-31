@@ -1,0 +1,71 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoCaseNodeChildrenRule > case/in > invalid case/in with HTML content 1`] = `
+"
+Do not place \`<p>Should not be here</p>\` between \`<% case value %>\` and \`<% in 1 %>\`. Content here is not part of any branch and will not be rendered. (erb-no-case-node-children)
+
+template.html.erb:2:2
+
+      1 │ <% case value %>
+  →   2 │   <p>Should not be here</p>
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% in 1 %>
+      4 │   One
+"
+`;
+
+exports[`ERBNoCaseNodeChildrenRule > case/in > invalid case/in with text content 1`] = `
+"
+Do not place \`Orphaned text\` between \`<% case value %>\` and \`<% in "a" %>\`. Content here is not part of any branch and will not be rendered. (erb-no-case-node-children)
+
+template.html.erb:1:16
+
+      1 │ <% case value %>
+  →   2 │   Orphaned text
+        │   ~~~~~~~~~~~~~
+      3 │ <% in "a" %>
+      4 │   A
+"
+`;
+
+exports[`ERBNoCaseNodeChildrenRule > case/when > invalid case/when with HTML content 1`] = `
+"
+Do not place \`<h1>Content</h1>\` between \`<% case count %>\` and \`<% when 1 %>\`. Content here is not part of any branch and will not be rendered. (erb-no-case-node-children)
+
+template.html.erb:2:2
+
+      1 │ <% case count %>
+  →   2 │   <h1>Content</h1>
+        │   ~~~~~~~~~~~~~~~~
+      3 │ <% when 1 %>
+      4 │   1
+"
+`;
+
+exports[`ERBNoCaseNodeChildrenRule > case/when > invalid case/when with mixed content 1`] = `
+"
+Do not place \`<div>Invalid</div>\` between \`<% case status %>\` and \`<% when :active %>\`. Content here is not part of any branch and will not be rendered. (erb-no-case-node-children)
+
+template.html.erb:2:2
+
+      1 │ <% case status %>
+  →   2 │   <div>Invalid</div>
+        │   ~~~~~~~~~~~~~~~~~~
+      3 │ <% when :active %>
+      4 │   Active
+"
+`;
+
+exports[`ERBNoCaseNodeChildrenRule > case/when > invalid case/when with text content 1`] = `
+"
+Do not place \`This content is outside of any when/else block!\` between \`<% case variable %>\` and \`<% when "a" %>\`. Content here is not part of any branch and will not be rendered. (erb-no-case-node-children)
+
+template.html.erb:1:19
+
+      1 │ <% case variable %>
+  →   2 │   This content is outside of any when/else block!
+        │   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <% when "a" %>
+      4 │   A
+"
+`;

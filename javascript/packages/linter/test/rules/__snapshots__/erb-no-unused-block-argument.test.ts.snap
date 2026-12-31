@@ -1,0 +1,571 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-unused-block-argument > does not claim anything about a block the rendered template drives 1`] = `
+"
+Block argument \`box\` is never used. Remove it and write \`<%= render layout: "box" do %>\`, or prefix it with an underscore as \`_box\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:29
+
+  →   1 │ <%= render layout: "box" do |box| %>
+        │                              ~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not line a destructured argument up with what the helper yields 1`] = `
+"
+Block argument \`key\` is never used. Remove it and write \`<%= content_tag :div do %>\`, or prefix it with an underscore as \`_key\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:26
+
+  →   1 │ <%= content_tag :div do |(key, value)| %>
+        │                           ~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+
+Block argument \`value\` is never used. Remove it and write \`<%= content_tag :div do %>\`, or prefix it with an underscore as \`_value\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:31
+
+  →   1 │ <%= content_tag :div do |(key, value)| %>
+        │                                ~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not rewrite a tag that spans multiple lines 1`] = `
+"
+Block argument \`panel\` is never used. Remove it, or prefix it with an underscore as \`_panel\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:2:28
+
+      1 │ <%= panel title: "Hello",
+  →   2 │       subtitle: "World" do |panel| %>
+        │                             ~~~~~
+      3 │   <p>Nothing</p>
+      4 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not rewrite a tag that would make the message unwieldy 1`] = `
+"
+Block argument \`panel\` is never used. Remove it, or prefix it with an underscore as \`_panel\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:82
+
+  →   1 │ <%= panel title: "Hello", subtitle: "World", classes: "border rounded shadow" do |panel| %>
+        │                                                                                   ~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not rewrite the tag when a block argument stays behind 1`] = `
+"
+Block argument \`user\` is never used. Remove it, or prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% @users.each do |user, &callback| %>
+        │                    ~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not suggest \`each\` for an unused argument of another iterator 1`] = `
+"
+Block argument \`index\` is never used. Prefix it with an underscore as \`_index\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:41
+
+  →   1 │ <% @users.each_with_object([]) do |user, index| %>
+        │                                          ~~~~~
+      2 │   <%= user.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not suggest \`each\` for an unused element of \`each_with_index\` 1`] = `
+"
+Block argument \`user\` is never used. Prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:30
+
+  →   1 │ <% @users.each_with_index do |user, index| %>
+        │                               ~~~~
+      2 │   <%= index %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not suggest \`each\` when the \`each_with_index\` block splats its arguments 1`] = `
+"
+Block argument \`rest\` is never used. Prefix it with an underscore as \`_rest\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:36
+
+  →   1 │ <% @users.each_with_index do |user, *rest| %>
+        │                                     ~~~~~
+      2 │   <%= user.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not suggest removing an argument that another one is used alongside 1`] = `
+"
+Block argument \`value\` is never used. Prefix it with an underscore as \`_value\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:24
+
+  →   1 │ <% @pairs.each do |key, value| %>
+        │                         ~~~~~
+      2 │   <%= key %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not suggest removing an unused destructured argument 1`] = `
+"
+Block argument \`value\` is never used. Prefix it with an underscore as \`_value\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:25
+
+  →   1 │ <% @pairs.each do |(key, value)| %>
+        │                          ~~~~~
+      2 │   <%= key %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not treat HTML text as a reference 1`] = `
+"
+Block argument \`user\` is never used. Remove it and write \`<% @users.each do %>\`, or prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% @users.each do |user| %>
+        │                    ~~~~
+      2 │   <div class="user">A user</div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not treat a longer identifier as a reference 1`] = `
+"
+Block argument \`user\` is never used. Remove it and write \`<% @users.each do %>\`, or prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% @users.each do |user| %>
+        │                    ~~~~
+      2 │   <%= users_count %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not use the helper registry for a call with a receiver 1`] = `
+"
+Block argument \`entry\` is never used. Remove it and write \`<% @view.cache do %>\`, or prefix it with an underscore as \`_entry\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% @view.cache do |entry| %>
+        │                    ~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not use the helper registry for another framework 1`] = `
+"
+Block argument \`entry\` is never used. Remove it and write \`<% cache @post do %>\`, or prefix it with an underscore as \`_entry\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% cache @post do |entry| %>
+        │                    ~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > does not use the helper registry without an Action View project 1`] = `
+"
+Block argument \`form\` is never used. Remove it and write \`<%= form_with model: @user do %>\`, or prefix it with an underscore as \`_form\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:31
+
+  →   1 │ <%= form_with model: @user do |form| %>
+        │                                ~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > flags a block argument that is never referenced 1`] = `
+"
+Block argument \`user\` is never used. Remove it and write \`<% @users.each do %>\`, or prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% @users.each do |user| %>
+        │                    ~~~~
+      2 │   <p>Hello</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > flags an unused splat argument 1`] = `
+"
+Block argument \`columns\` is never used. Remove it and write \`<% @rows.each do %>\`, or prefix it with an underscore as \`_columns\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:18
+
+  →   1 │ <% @rows.each do |*columns| %>
+        │                   ~~~~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > flags each unused argument of a multi-argument block 1`] = `
+"
+Block argument \`key\` is never used. Remove it and write \`<% @pairs.each do %>\`, or prefix it with an underscore as \`_key\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% @pairs.each do |key, value| %>
+        │                    ~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+
+Block argument \`value\` is never used. Remove it and write \`<% @pairs.each do %>\`, or prefix it with an underscore as \`_value\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:24
+
+  →   1 │ <% @pairs.each do |key, value| %>
+        │                         ~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > flags the outer argument of nested iteration when only the inner is used 1`] = `
+"
+Block argument \`group\` is never used. Remove it and write \`<% @groups.each do %>\`, or prefix it with an underscore as \`_group\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:20
+
+  →   1 │ <% @groups.each do |group| %>
+        │                     ~~~~~
+      2 │   <% @users.each do |user| %>
+      3 │     <%= user.name %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > keeps a receiverless call in the suggestion 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<% each do %>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:12
+
+  →   1 │ <% each do |page| %>
+        │             ~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > keeps safe navigation in the suggestion 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<% pages&.each do %>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% pages&.each do |page| %>
+        │                    ~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > keeps the arguments of the receiver in the suggestion 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<% pages.where(published: true).each do %>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:41
+
+  →   1 │ <% pages.where(published: true).each do |page| %>
+        │                                          ~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > keeps the trim markers of the ERB tag in the suggestion 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<%- pages.each do -%>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <%- pages.each do |page| -%>
+        │                    ~~~~
+      2 │   <div class="page"></div>
+      3 │ <%- end -%>
+"
+`;
+
+exports[`erb-no-unused-block-argument > names what the \`tag\` builder yields 1`] = `
+"
+Block argument \`builder\` is never used. It is the \`ActionView::Helpers::TagHelper::TagBuilder\` yielded by \`tag\`, so prefix it with an underscore as \`_builder\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:16
+
+  →   1 │ <%= tag.div do |builder| %>
+        │                 ~~~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > names what the helper yields for a nested form builder 1`] = `
+"
+Block argument \`fields\` is never used. It is the \`ActionView::Helpers::FormBuilder\` yielded by \`fields_for\`, so prefix it with an underscore as \`_fields\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:28
+
+  →   1 │ <%= fields_for :address do |fields| %>
+        │                             ~~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > names what the helper yields for an unused builder block argument 1`] = `
+"
+Block argument \`form\` is never used. It is the \`ActionView::Helpers::FormBuilder\` yielded by \`form_with\`, so prefix it with an underscore as \`_form\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:31
+
+  →   1 │ <%= form_with model: @user do |form| %>
+        │                                ~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > reports a \`content_tag\` argument as always \`nil\` 1`] = `
+"
+Block argument \`builder\` is never used. \`content_tag\` yields nothing to its block, so it is always \`nil\`. Remove it and write \`<%= content_tag :div do %>\`, or prefix it with an underscore as \`_builder\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:25
+
+  →   1 │ <%= content_tag :div do |builder| %>
+        │                          ~~~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > reports an argument of a helper that yields nothing as always \`nil\` 1`] = `
+"
+Block argument \`entry\` is never used. \`cache\` yields nothing to its block, so it is always \`nil\`. Remove it and write \`<% cache @post do %>\`, or prefix it with an underscore as \`_entry\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% cache @post do |entry| %>
+        │                    ~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > reports an argument past what the helper yields as always \`nil\` 1`] = `
+"
+Block argument \`extra\` is never used. \`form_with\` yields 1 argument, so it is always \`nil\`. Remove it, or prefix it with an underscore as \`_extra\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:37
+
+  →   1 │ <%= form_with model: @user do |form, extra| %>
+        │                                      ~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > reports the offense on the block argument itself 1`] = `
+"
+Block argument \`user\` is never used. Remove it and write \`<% @users.each do %>\`, or prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:19
+
+  →   1 │ <% @users.each do |user| %>
+        │                    ~~~~
+      2 │   <p>Hello</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each do\` for a chained receiver 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<% @user.pages.each do %>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:24
+
+  →   1 │ <% @user.pages.each do |page| %>
+        │                         ~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each do\` for a constant receiver 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<% Page.all.each do %>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:21
+
+  →   1 │ <% Page.all.each do |page| %>
+        │                      ~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each do\` when the only \`each\` argument is unused 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<% pages.each do %>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:18
+
+  →   1 │ <% pages.each do |page| %>
+        │                   ~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each\` for a receiverless \`each_with_index\` 1`] = `
+"
+Block argument \`index\` is never used. Use \`each\` instead of \`each_with_index\`, or prefix it with an underscore as \`_index\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:29
+
+  →   1 │ <% each_with_index do |user, index| %>
+        │                              ~~~~~
+      2 │   <%= user.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each\` when neither \`each_with_index\` argument is used 1`] = `
+"
+Block argument \`user\` is never used. Remove it and write \`<% @users.each do %>\`, or prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:30
+
+  →   1 │ <% @users.each_with_index do |user, index| %>
+        │                               ~~~~
+      2 │   <p>Hello</p>
+      3 │ <% end %>
+
+Block argument \`index\` is never used. Remove it and write \`<% @users.each do %>\`, or prefix it with an underscore as \`_index\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:36
+
+  →   1 │ <% @users.each_with_index do |user, index| %>
+        │                                     ~~~~~
+      2 │   <p>Hello</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each\` when the \`each_with_index\` block takes a single unused argument 1`] = `
+"
+Block argument \`user\` is never used. Remove it and write \`<% @users.each do %>\`, or prefix it with an underscore as \`_user\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:30
+
+  →   1 │ <% @users.each_with_index do |user| %>
+        │                               ~~~~
+      2 │   <p>Hello</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each\` when the \`each_with_index\` index is unused 1`] = `
+"
+Block argument \`index\` is never used. Use \`each\` instead of \`each_with_index\`, or prefix it with an underscore as \`_index\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:36
+
+  →   1 │ <% @users.each_with_index do |user, index| %>
+        │                                     ~~~~~
+      2 │   <%= user.name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests \`each\` when the index is unused alongside a destructured element 1`] = `
+"
+Block argument \`index\` is never used. Use \`each\` instead of \`each_with_index\`, or prefix it with an underscore as \`_index\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:44
+
+  →   1 │ <% @pairs.each_with_index do |(name, data), index| %>
+        │                                             ~~~~~
+      2 │   <%= name %>: <%= data %>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests removing every argument when all of them are destructured and unused 1`] = `
+"
+Block argument \`key\` is never used. Remove it and write \`<% @pairs.each do %>\`, or prefix it with an underscore as \`_key\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:20
+
+  →   1 │ <% @pairs.each do |(key, value)| %>
+        │                     ~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+
+Block argument \`value\` is never used. Remove it and write \`<% @pairs.each do %>\`, or prefix it with an underscore as \`_value\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:25
+
+  →   1 │ <% @pairs.each do |(key, value)| %>
+        │                          ~~~~~
+      2 │   <p>Nothing</p>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests the tag for a block that is not an iteration 1`] = `
+"
+Block argument \`index\` is never used. Remove it and write \`<% 3.times do %>\`, or prefix it with an underscore as \`_index\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:15
+
+  →   1 │ <% 3.times do |index| %>
+        │                ~~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-unused-block-argument > suggests the tag for another iterator 1`] = `
+"
+Block argument \`page\` is never used. Remove it and write \`<% pages.map do %>\`, or prefix it with an underscore as \`_page\` to show it is intentionally unused. (erb-no-unused-block-argument)
+
+template.html.erb:1:17
+
+  →   1 │ <% pages.map do |page| %>
+        │                  ~~~~
+      2 │   <div class="page"></div>
+      3 │ <% end %>
+"
+`;

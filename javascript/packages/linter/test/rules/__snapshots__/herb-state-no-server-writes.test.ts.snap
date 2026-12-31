@@ -1,0 +1,114 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateNoServerWritesRule > flags a count read before its loop 1`] = `
+"
+\`total\` is read before its count is complete. The server renders that read mid-count and the client cannot keep it current. Move the read below the loop that counts \`total\`. (herb-state-no-server-writes)
+
+template.html.erb:2:3
+
+      1 │ <%# herb:state (total: 0) %>
+  →   2 │ <p><%= total %></p>
+        │    ~~~~~~~~~~~~
+      3 │ <ul><% @items.each do |item| %><% total += 1 %><li><%= item %></li><% end %></ul>
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags a count read inside its loop 1`] = `
+"
+\`total\` is read inside the loop that counts it. The count is complete only after the loop. Move the read below the loop. (herb-state-no-server-writes)
+
+template.html.erb:2:51
+
+      1 │ <%# herb:state (total: 0) %>
+  →   2 │ <ul><% @items.each do |item| %><% total += 1 %><li><%= total %></li><% end %></ul>
+        │                                                    ~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags a fold into a derived state 1`] = `
+"
+\`busy += 1\` counts into \`busy\`, which is derived from \`pending\`. A state is either derived or counted, never both. Drop the derivation from \`busy\`, or count into a second state. (herb-state-no-server-writes)
+
+template.html.erb:2:31
+
+      1 │ <%# herb:state (pending: false, busy: pending) %>
+  →   2 │ <ul><% @items.each do |item| %><% busy += 1 %><li><%= item %></li><% end %></ul>
+        │                                ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags a fold into a non-integer state 1`] = `
+"
+\`label += 1\` counts into the String state \`label\`. A count is a number. Declare \`label\` as an Integer, like \`(label: 0)\`. (herb-state-no-server-writes)
+
+template.html.erb:2:31
+
+      1 │ <%# herb:state (label: "x") %>
+  →   2 │ <ul><% @items.each do |item| %><% label += 1 %><li><%= item %></li><% end %></ul>
+        │                                ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags a fold into an item state 1`] = `
+"
+\`mine += 1\` counts into \`mine\`, which is an item state. A count lives once per region, not once per item. Declare \`mine\` at the top of the template, outside the loop. (herb-state-no-server-writes)
+
+template.html.erb:2:58
+
+      1 │ <%# herb:slots client %>
+  →   2 │ <ul><% @items.each do |item| %><%# herb:state (mine: 0) %><% mine += 1 %><li><%= item %></li><% end %></ul>
+        │                                                           ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags a plain assignment to a state 1`] = `
+"
+\`<% pending = true %>\` assigns the state \`pending\`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with \`pending += 1\` behind a state condition in a keyed loop, or write it at runtime with \`data-herb-set\` or \`state.set\`. (herb-state-no-server-writes)
+
+template.html.erb:2:0
+
+      1 │ <%# herb:state (pending: false) %>
+  →   2 │ <% pending = true %>
+        │ ~~~~~~~~~~~~~~~~~~~~
+      3 │ <% if pending? %>Sending<% end %>
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags a state counted twice 1`] = `
+"
+\`total\` is counted twice. One state holds one count. Declare a second state for the second count. (herb-state-no-server-writes)
+
+template.html.erb:2:47
+
+      1 │ <%# herb:state (total: 0) %>
+  →   2 │ <ul><% @items.each do |item| %><% total += 1 %><% total += 1 %><li><%= item %></li><% end %></ul>
+        │                                                ~~~~~~~~~~~~~~~~
+      3 │ <p><%= total %></p>
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags an assignment inside an output tag 1`] = `
+"
+\`<%= draft = "x" %>\` assigns the state \`draft\`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with \`draft += 1\` behind a state condition in a keyed loop, or write it at runtime with \`data-herb-set\` or \`state.set\`. (herb-state-no-server-writes)
+
+template.html.erb:2:3
+
+      1 │ <%# herb:state (draft: "") %>
+  →   2 │ <p><%= draft = "x" %></p>
+        │    ~~~~~~~~~~~~~~~~~~
+      3 │ <input value="<%= draft %>">
+"
+`;
+
+exports[`HerbStateNoServerWritesRule > flags an increment gated by a server condition 1`] = `
+"
+\`<% total += 1 %>\` assigns the state \`total\`. The client never sees a server-side write, so the value it holds would drift from the one the server rendered. Seed the initial value in the declaration, derive it from other states, count items with \`total += 1\` behind a state condition in a keyed loop, or write it at runtime with \`data-herb-set\` or \`state.set\`. (herb-state-no-server-writes)
+
+template.html.erb:2:49
+
+      1 │ <%# herb:state (total: 0) %>
+  →   2 │ <ul><% @items.each do |item| %><% if item.big? %><% total += 1 %><% end %><li><%= item %></li><% end %></ul>
+        │                                                  ~~~~~~~~~~~~~~~~
+      3 │ <p><%= total %></p>
+"
+`;

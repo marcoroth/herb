@@ -1,0 +1,215 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBCommentSyntax > when ERB escaped output tag is used with incorrect syntax 1`] = `
+"
+Use \`<%#\` instead of \`<%== #\`. Ruby comments immediately after ERB tags can cause parsing issues. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <%== # escaped output comment %>
+        │ ~~~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when ERB tag has many spaces before # 1`] = `
+"
+Use \`<%#\` instead of \`<% #\`. Ruby comments immediately after ERB tags can cause parsing issues. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <%    # comment with many spaces %>
+        │ ~~~~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when ERB tag has multiple spaces before # 1`] = `
+"
+Use \`<%#\` instead of \`<%= #\`. Ruby comments immediately after ERB tags can cause parsing issues. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <%=   # comment with multiple spaces %>
+        │ ~~~~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when ERB trim tag is used with incorrect syntax 1`] = `
+"
+Use \`<%#\` instead of \`<%- #\`. Ruby comments immediately after ERB tags can cause parsing issues. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <%-  # trim tag comment %>
+        │ ~~~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when a comment line is mixed into the code 1`] = `
+"
+Move the comment in \`<% #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <% # set up the name
+        │ ~~~~
+      2 │   name = user.name
+      3 │   # and the title
+"
+`;
+
+exports[`ERBCommentSyntax > when code follows a herb:disable comment 1`] = `
+"
+Move the comment in \`<% #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <% # herb:disable erb-no-output-control-flow
+        │ ~~~~
+      2 │   name = user.name %>
+"
+`;
+
+exports[`ERBCommentSyntax > when code follows a strict locals declaration 1`] = `
+"
+Move the comment in \`<% #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <% # locals: (user:)
+        │ ~~~~
+      2 │   name = user.name %>
+"
+`;
+
+exports[`ERBCommentSyntax > when code follows the comment in a tag alone on its line 1`] = `
+"
+Move the comment in \`<% #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <% # set up the name
+        │ ~~~~
+      2 │   name = user.name %>
+      3 │ <%= # show the name
+
+Move the comment in \`<%= #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:3:0
+
+      1 │ <% # set up the name
+      2 │   name = user.name %>
+  →   3 │ <%= # show the name
+        │ ~~~~~
+      4 │   user.name %>
+"
+`;
+
+exports[`ERBCommentSyntax > when code follows the comment in a tag that shares its line 1`] = `
+"
+Move the comment in \`<% #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:1:6
+
+  →   1 │ <p>Hi <% # set up the name
+        │       ~~~~
+      2 │   name = user.name %><%= name %></p>
+"
+`;
+
+exports[`ERBCommentSyntax > when code follows the comment in a tag with trim markers 1`] = `
+"
+Move the comment in \`<%- #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <%- # set up the name
+        │ ~~~~~
+      2 │   name = user.name %>
+      3 │ <% # set up the title
+
+Move the comment in \`<% #\` into its own \`<%#\` tag. Changing the tag to \`<%#\` would also comment out the code after the comment. (erb-comment-syntax)
+
+template.html.erb:3:0
+
+      1 │ <%- # set up the name
+      2 │   name = user.name %>
+  →   3 │ <% # set up the title
+        │ ~~~~
+      4 │   title = user.title -%>
+"
+`;
+
+exports[`ERBCommentSyntax > when herb:disable all is used with incorrect ERB syntax 1`] = `
+"
+Use \`<%#\` instead of \`<% #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`). (erb-comment-syntax)
+
+template.html.erb:1:11
+
+  →   1 │ <DIV></DIV><% # herb:disable all %>
+        │            ~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when herb:disable has extra whitespace with incorrect syntax 1`] = `
+"
+Use \`<%#\` instead of \`<% #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`). (erb-comment-syntax)
+
+template.html.erb:1:11
+
+  →   1 │ <DIV></DIV><%  #  herb:disable html-tag-name-lowercase %>
+        │            ~~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when herb:disable is used with incorrect ERB output syntax 1`] = `
+"
+Use \`<%#\` instead of \`<%= #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`). (erb-comment-syntax)
+
+template.html.erb:1:11
+
+  →   1 │ <DIV></DIV><%= # herb:disable html-tag-name-lowercase %>
+        │            ~~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when herb:disable is used with incorrect ERB syntax 1`] = `
+"
+Use \`<%#\` instead of \`<% #\` for \`herb:disable\` directives. Herb directives only work with ERB comment syntax (\`<%# ... %>\`). (erb-comment-syntax)
+
+template.html.erb:1:11
+
+  →   1 │ <DIV></DIV><% # herb:disable html-tag-name-lowercase %>
+        │            ~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when the ERB comment syntax is incorrect 1`] = `
+"
+Use \`<%#\` instead of \`<% #\`. Ruby comments immediately after ERB tags can cause parsing issues. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <% # bad comment %>
+        │ ~~~~
+"
+`;
+
+exports[`ERBCommentSyntax > when the ERB comment syntax is incorrect multiple times in one file 1`] = `
+"
+Use \`<%#\` instead of \`<% #\`. Ruby comments immediately after ERB tags can cause parsing issues. (erb-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <% # first bad comment %>
+        │ ~~~~
+      2 │ <%= # second bad comment %>
+
+Use \`<%#\` instead of \`<%= #\`. Ruby comments immediately after ERB tags can cause parsing issues. (erb-comment-syntax)
+
+template.html.erb:2:0
+
+      1 │ <% # first bad comment %>
+  →   2 │ <%= # second bad comment %>
+        │ ~~~~~
+"
+`;

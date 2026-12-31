@@ -1,0 +1,27 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbStateRequiresSlotsRule > flags a state declaration with no slots directive 1`] = `
+"
+\`herb:state\` declares client-owned state, but this template never opts into slots, so the states compile to nothing. Add \`<%# herb:slots client %>\` to park branch markup up front, or \`<%# herb:slots server %>\` to fetch it on demand. (herb-state-requires-slots)
+
+template.html.erb:1:0
+
+  →   1 │ <%# herb:state (open: false) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <div></div>
+"
+`;
+
+exports[`HerbStateRequiresSlotsRule > points at the first state directive 1`] = `
+"
+\`herb:state\` declares client-owned state, but this template never opts into slots, so the states compile to nothing. Add \`<%# herb:slots client %>\` to park branch markup up front, or \`<%# herb:slots server %>\` to fetch it on demand. (herb-state-requires-slots)
+
+template.html.erb:2:0
+
+      1 │ <p>intro</p>
+  →   2 │ <%# herb:state (open: false) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      3 │ <%# herb:state (count: 0) %>
+      4 │ <div></div>
+"
+`;

@@ -4,12 +4,12 @@ import { describe, test } from "vitest"
 import { ERBNoUnusedExpressionsRule } from "../../src/rules/erb-no-unused-expressions.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, expectWarning, assertOffenses } = createLinterTest(ERBNoUnusedExpressionsRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ERBNoUnusedExpressionsRule)
 
 describe("ERBNoUnusedExpressionsRule", () => {
   describe("valid cases", () => {
     test("passes for output tags with method calls", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= @user.name %>
         <%= helper_method(arg) %>
         <%= foo.bar.baz %>
@@ -17,14 +17,14 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for output tags with variables", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= @user %>
         <%= @title %>
       `)
     })
 
     test("passes for assignments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @name = @user.name %>
         <% title = "Hello" %>
         <% @users = User.all %>
@@ -32,7 +32,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for operator assignments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @count += 1 %>
         <% @name ||= "default" %>
         <% @value &&= transform(@value) %>
@@ -40,7 +40,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for attribute writers", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% row_data.index = 1 %>
         <% row_data[:index] = 2 %>
         <% row_data = 3 %>
@@ -50,7 +50,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for attribute operator assignments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% row_data.index += 1 %>
         <% row_data.index ||= 0 %>
         <% row_data[:index] &&= 1 %>
@@ -58,7 +58,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for control flow", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% if logged_in? %>
           <p>Welcome!</p>
         <% end %>
@@ -66,7 +66,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for unless control flow", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% unless admin? %>
           <p>Not authorized</p>
         <% end %>
@@ -74,7 +74,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for case control flow", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% case role %>
         <% when "admin" %>
           <p>Admin</p>
@@ -83,7 +83,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for iterators with blocks", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @users.each do |user| %>
           <%= user.name %>
         <% end %>
@@ -91,7 +91,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for method calls with curly brace blocks", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @users.each { |user| %>
           <%= user.name %>
         <% } %>
@@ -99,7 +99,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for content_for with block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% content_for :head do %>
           <title>Page Title</title>
         <% end %>
@@ -107,20 +107,20 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for content_for with arguments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% content_for :title, "Status" %>
         <% content_for :description, page_description %>
       `)
     })
 
     test("passes for content_for with single argument", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% content_for :title %>
       `)
     })
 
     test("passes for content_for with curly brace block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% content_for(:head) { %>
           <title>Page Title</title>
         <% } %>
@@ -128,20 +128,20 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for provide with arguments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% provide :title, "Status" %>
         <% provide :description, page_description %>
       `)
     })
 
     test("passes for flush", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% flush %>
       `)
     })
 
     test("passes for Turbo helpers", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% turbo_refreshes_with method: :morph, scroll: :preserve %>
         <% turbo_exempts_page_from_cache %>
         <% turbo_exempts_page_from_preview %>
@@ -150,7 +150,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for assert_valid_keys", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%
           link.assert_valid_keys(:href, :name, :leading_icon, :target)
           href = link.fetch(:href)
@@ -162,26 +162,26 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for ERB comments", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%# This is a comment %>
       `)
     })
 
     test("passes for empty ERB tags", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% %>
       `)
     })
 
     test("passes for render calls (handled by actionview-no-silent-render)", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% render partial: "header" %>
         <% render "footer" %>
       `)
     })
 
     test("passes for method calls on render block locals", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render BlogComponent.new do |component| %>
           <% component.with_header(classes: "title").with_content("My blog") %>
         <% end %>
@@ -189,7 +189,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for simple method call on render block local", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render BlogComponent.new do |component| %>
           <% component.with_header %>
         <% end %>
@@ -197,7 +197,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for slot setter taking a helper in a brace block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render CardComponent.new do |card| %>
           <% card.with_header { tag.h3("Title") } %>
         <% end %>
@@ -205,7 +205,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for multiple block locals in render", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render TableComponent.new do |table, index| %>
           <% table.with_header %>
           <% index.to_s %>
@@ -214,7 +214,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for method calls on outer block local inside nested render block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render LayoutComponent.new do |layout| %>
           <%= render CardComponent.new do |card| %>
             <% layout.with_sidebar %>
@@ -225,7 +225,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for slot setters on a builder yielded by a nested slot block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render ListComponent.new do |list| %>
           <% list.with_item do |item| %>
             <% item.with_icon("home") %>
@@ -235,7 +235,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for deeply nested slot builders", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render(Ui::Page::Component.new(styles: "overflow-auto")) do |c| %>
           <% c.with_header do |h| %>
             <% h.with_title_content "Data Sources" %>
@@ -247,7 +247,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for slot setters on a builder yielded by an assigned component", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% component = CardComponent.new %>
         <% component.with_header do |header| %>
           <% header.with_title("Hello") %>
@@ -256,7 +256,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for slot builder locals shadowing across sibling slot blocks", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render ListComponent.new do |list| %>
           <% list.with_item do |item| %>
             <% item.with_icon("home") %>
@@ -270,7 +270,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for slot setters on a builder yielded by a wrapper helper block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= card_component do |card| %>
           <% card.with_title("Title") %>
         <% end %>
@@ -278,7 +278,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for chained slot setters on a builder yielded by a wrapper helper block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= card_component(variant: :compact) do |card| %>
           <% card.with_header(classes: "title").with_body("Body") %>
         <% end %>
@@ -286,7 +286,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for slot setters on a builder yielded by a nested wrapper helper block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= render LayoutComponent.new do |layout| %>
           <%= card_component do |card| %>
             <% card.with_title("Title") %>
@@ -298,7 +298,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for slot setters on a slot builder nested inside a wrapper helper block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= card_component do |card| %>
           <% card.with_header do |header| %>
             <% header.with_title("Title") %>
@@ -308,14 +308,14 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for shovel operator", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @items << item %>
         <% hello << "hello" %>
       `)
     })
 
     test("passes for mutation methods", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @items.push(item) %>
         <% @items.append(item) %>
         <% @items.pop %>
@@ -331,7 +331,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for bang methods", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% @items.sort! %>
         <% @items.uniq! %>
         <% @items.compact! %>
@@ -342,7 +342,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for debug output calls (handled by erb-no-debug-output)", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% puts "hello" %>
         <% p @user %>
         <% pp @user %>
@@ -356,7 +356,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for eval calls (handled by erb-no-eval)", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% eval(code) %>
         <% binding.eval("user") %>
         <% helper.instance_eval(code) %>
@@ -364,7 +364,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for sleep calls (handled by erb-no-sleep)", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% sleep %>
         <% sleep 1 %>
         <% Kernel.sleep(0.5) %>
@@ -374,7 +374,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
 
   describe("invalid cases", () => {
     test("fails for bare method call on instance variable", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% @user.name %>` is evaluated but its return value is discarded. Use `<%= @user.name %>` to output the value or remove the expression.",
       )
 
@@ -384,9 +384,9 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for comparison operators that end in an equals sign", () => {
-      expectError("Avoid unused expressions in silent ERB tags. `<% @user.role == \"admin\" %>` is evaluated but its return value is discarded. Use `<%= @user.role == \"admin\" %>` to output the value or remove the expression.")
-      expectError("Avoid unused expressions in silent ERB tags. `<% @count <= 10 %>` is evaluated but its return value is discarded. Use `<%= @count <= 10 %>` to output the value or remove the expression.")
-      expectError("Avoid unused expressions in silent ERB tags. `<% @name =~ /admin/ %>` is evaluated but its return value is discarded. Use `<%= @name =~ /admin/ %>` to output the value or remove the expression.")
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% @user.role == \"admin\" %>` is evaluated but its return value is discarded. Use `<%= @user.role == \"admin\" %>` to output the value or remove the expression.")
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% @count <= 10 %>` is evaluated but its return value is discarded. Use `<%= @count <= 10 %>` to output the value or remove the expression.")
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% @name =~ /admin/ %>` is evaluated but its return value is discarded. Use `<%= @name =~ /admin/ %>` to output the value or remove the expression.")
 
       assertOffenses(dedent`
         <% @user.role == "admin" %>
@@ -396,7 +396,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for bare method call with arguments", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% helper_method(arg) %>` is evaluated but its return value is discarded. Use `<%= helper_method(arg) %>` to output the value or remove the expression.",
       )
 
@@ -406,7 +406,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for chained method calls", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% foo.bar.baz %>` is evaluated but its return value is discarded. Use `<%= foo.bar.baz %>` to output the value or remove the expression.",
       )
 
@@ -416,7 +416,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for bare instance variable read", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% @user %>` is evaluated but its return value is discarded. Use `<%= @user %>` to output the value or remove the expression.",
       )
 
@@ -426,7 +426,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for bare class variable read", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% @@count %>` is evaluated but its return value is discarded. Use `<%= @@count %>` to output the value or remove the expression.",
       )
 
@@ -436,7 +436,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for bare global variable read", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% $global %>` is evaluated but its return value is discarded. Use `<%= $global %>` to output the value or remove the expression.",
       )
 
@@ -446,7 +446,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for bare constant read", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% CONSTANT %>` is evaluated but its return value is discarded. Use `<%= CONSTANT %>` to output the value or remove the expression.",
       )
 
@@ -456,7 +456,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for bare constant path", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% Foo::Bar %>` is evaluated but its return value is discarded. Use `<%= Foo::Bar %>` to output the value or remove the expression.",
       )
 
@@ -466,7 +466,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for bare method call without receiver", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% some_method %>` is evaluated but its return value is discarded. Use `<%= some_method %>` to output the value or remove the expression.",
       )
 
@@ -476,10 +476,10 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for multiple unused expressions", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% @user.name %>` is evaluated but its return value is discarded. Use `<%= @user.name %>` to output the value or remove the expression.",
       )
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% @title %>` is evaluated but its return value is discarded. Use `<%= @title %>` to output the value or remove the expression.",
       )
 
@@ -490,7 +490,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for method call on constant", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% User.count %>` is evaluated but its return value is discarded. Use `<%= User.count %>` to output the value or remove the expression.",
       )
 
@@ -500,7 +500,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("still fails for non-block-local calls inside render block", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% @user.name %>` is evaluated but its return value is discarded. Use `<%= @user.name %>` to output the value or remove the expression.",
       )
 
@@ -512,7 +512,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("still fails for bare block local read inside render block", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% component %>` is evaluated but its return value is discarded. Use `<%= component %>` to output the value or remove the expression.",
       )
 
@@ -524,7 +524,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("still fails for calls on an arbitrary (non-slot) block local", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% x.slot_setter(\"d\") %>` is evaluated but its return value is discarded. Use `<%= x.slot_setter(\"d\") %>` to output the value or remove the expression.",
       )
 
@@ -536,7 +536,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("still fails for a bare block local read inside a wrapper helper block", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% card %>` is evaluated but its return value is discarded. Use `<%= card %>` to output the value or remove the expression.",
       )
 
@@ -548,7 +548,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("still fails for slot setters on a receiver that is not a block local inside a wrapper helper block", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% @card.with_title(\"Title\") %>` is evaluated but its return value is discarded. Use `<%= @card.with_title(\"Title\") %>` to output the value or remove the expression.",
       )
 
@@ -560,7 +560,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("still fails for slot setters on a block local outside its block", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% card.with_title(\"Title\") %>` is evaluated but its return value is discarded. Use `<%= card.with_title(\"Title\") %>` to output the value or remove the expression.",
       )
 
@@ -574,7 +574,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("still fails for calls on a receiver other than a slot builder inside a slot block", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% other_receiver.slot_setter(\"c\") %>` is evaluated but its return value is discarded. Use `<%= other_receiver.slot_setter(\"c\") %>` to output the value or remove the expression.",
       )
 
@@ -588,7 +588,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("suggests the expression with the original tag closing", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% helper_method(arg) -%>` is evaluated but its return value is discarded. Use `<%= helper_method(arg) -%>` to output the value or remove the expression.",
       )
 
@@ -598,7 +598,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("collapses newlines in the suggestion for multi-line expressions", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% helper_method( arg ) %>` is evaluated but its return value is discarded. Use `<%= helper_method( arg ) %>` to output the value or remove the expression.",
       )
 
@@ -612,7 +612,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("reports the correct message and location when preceded by a multi-byte character", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% helper_method(arg) %>` is evaluated but its return value is discarded. Use `<%= helper_method(arg) %>` to output the value or remove the expression.",
         [2, 3],
       )
@@ -624,7 +624,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("reports the correct message and location when the multi-byte character is on the same line", () => {
-      expectError(
+      expectOffense(
         "Avoid unused expressions in silent ERB tags. `<% link_to('→ next', path) %>` is evaluated but its return value is discarded. Use `<%= link_to('→ next', path) %>` to output the value or remove the expression.",
         [1, 6],
       )
@@ -634,7 +634,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
   })
 
   test("does not flag a bare read of a declared state", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:state (draft: "", pending: false) %>
       <% draft %>
       <% pending? %>
@@ -643,7 +643,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
   })
 
   test("still flags a state name outside its declaring scope", () => {
-    expectError("Avoid unused expressions in silent ERB tags. `<% selected %>` is evaluated but its return value is discarded. Use `<%= selected %>` to output the value or remove the expression.")
+    expectOffense("Avoid unused expressions in silent ERB tags. `<% selected %>` is evaluated but its return value is discarded. Use `<%= selected %>` to output the value or remove the expression.")
 
     assertOffenses(dedent`
       <% @rows.each do |row| %>
@@ -655,8 +655,6 @@ describe("ERBNoUnusedExpressionsRule", () => {
   })
 
   describe("block return values", () => {
-    const summaryError = "Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression."
-
     test.each([
       'data = Rails.cache.fetch("key") do',
       "@rows = items.map do |item|",
@@ -664,7 +662,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
       "rows = items.map.with_index do |item, index|",
       "formatter = ->(item) do",
     ])("passes for the last expression of `%s`", (call) => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% ${call} %>
           <% count = 1 %>
 
@@ -674,7 +672,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for the last expression of a block with a chained call", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <%= items.map do |item| %>
           <% item.name %>
         <% end.to_sentence %>
@@ -682,7 +680,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for the last expression of a block passed as an argument", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% concat(items.sum do |item| %>
           <% item.price %>
         <% end) %>
@@ -690,7 +688,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for the last expression of a block with a fallback", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% data = fetch do %>
           <% stats.summary %>
         <% end || {} %>
@@ -698,7 +696,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for reads as the last expression of an assigned block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% user = fetch do %>
           <% @user %>
         <% end %>
@@ -709,7 +707,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes for the last expression of an assigned brace block", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% data = fetch { %>
           <% stats.summary %>
         <% } %>
@@ -717,7 +715,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for an expression that isn't last in the block", () => {
-      expectError(summaryError, [2, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [2, 5])
 
       assertOffenses(dedent`
         <% data = fetch do %>
@@ -728,7 +726,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails for an expression before the last statement of the same tag", () => {
-      expectError(summaryError, [2, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [2, 5])
 
       assertOffenses(dedent`
         <% data = fetch do %>
@@ -738,7 +736,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails when Ruby precedes the closing keyword", () => {
-      expectError(summaryError, [2, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [2, 5])
 
       assertOffenses(dedent`
         <% data = fetch do %>
@@ -748,7 +746,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("passes when only a comment tag follows the expression", () => {
-      expectNoOffenses(dedent`
+      assertNoOffenses(dedent`
         <% data = fetch do %>
           <% stats.summary %>
           <%# note %>
@@ -757,7 +755,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test.each(["Text", "<p></p>", "<%= stats.total %>", ""])("fails when `%s` follows the expression on its own line", (content) => {
-      expectError(summaryError, [2, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [2, 5])
 
       assertOffenses(`<% data = fetch do %>\n  <% stats.summary %>\n  ${content}\n<% end %>\n`)
     })
@@ -768,7 +766,7 @@ describe("ERBNoUnusedExpressionsRule", () => {
       "result = 3.times do",
       "items.each do |item|",
     ])("fails for the last expression of `%s`, which ignores the block's value", (call) => {
-      expectError(summaryError, [2, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [2, 5])
 
       assertOffenses(dedent`
         <% ${call} %>
@@ -778,10 +776,10 @@ describe("ERBNoUnusedExpressionsRule", () => {
     })
 
     test("fails when the result of the block call isn't used", () => {
-      expectError(summaryError, [2, 5])
-      expectError(summaryError, [5, 5])
-      expectError(summaryError, [8, 5])
-      expectError(summaryError, [11, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [2, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [5, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [8, 5])
+      expectOffense("Avoid unused expressions in silent ERB tags. `<% stats.summary %>` is evaluated but its return value is discarded. Use `<%= stats.summary %>` to output the value or remove the expression.", [11, 5])
 
       assertOffenses(dedent`
         <% custom_helper do %>

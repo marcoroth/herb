@@ -1,0 +1,45 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-aria-hidden-on-body > fails for body with aria-hidden boolean attribute 1`] = `
+"
+The \`aria-hidden\` attribute should never be present on the \`<body>\` element, as it hides the entire document from assistive technology users. (html-no-aria-hidden-on-body)
+
+template.html.erb:1:6
+
+  →   1 │ <body aria-hidden></body>
+        │       ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-body > fails for body with aria-hidden empty value 1`] = `
+"
+The \`aria-hidden\` attribute should never be present on the \`<body>\` element, as it hides the entire document from assistive technology users. (html-no-aria-hidden-on-body)
+
+template.html.erb:1:6
+
+  →   1 │ <body aria-hidden=""></body>
+        │       ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-body > fails for body with aria-hidden="true" 1`] = `
+"
+The \`aria-hidden\` attribute should never be present on the \`<body>\` element, as it hides the entire document from assistive technology users. (html-no-aria-hidden-on-body)
+
+template.html.erb:1:6
+
+  →   1 │ <body aria-hidden="true"></body>
+        │       ~~~~~~~~~~~
+"
+`;
+
+exports[`html-no-aria-hidden-on-body > handles uppercase BODY tag 1`] = `
+"
+The \`aria-hidden\` attribute should never be present on the \`<body>\` element, as it hides the entire document from assistive technology users. (html-no-aria-hidden-on-body)
+
+template.html.erb:1:6
+
+  →   1 │ <BODY aria-hidden="true"></BODY>
+        │       ~~~~~~~~~~~
+"
+`;

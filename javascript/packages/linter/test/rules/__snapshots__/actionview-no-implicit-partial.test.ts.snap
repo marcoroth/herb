@@ -1,0 +1,306 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-implicit-partial > flags a collection render that infers the partial 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`@products\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render @products %>
+        │            ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local assigned in a \`when\` condition 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:3:13
+
+      1 │ <% case %>
+      2 │ <% when ready?, (card = CardComponent.new) %>
+  →   3 │   <%= render card %>
+        │              ~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local assigned in a block and rendered after it 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:4:11
+
+      2 │   <% card = CardComponent.new(post: post) %>
+      3 │ <% end %>
+  →   4 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local assigned in a loop condition that can break first 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:3:11
+
+      1 │ <% while (stop? ? break : (card = CardComponent.new)).render? %>
+      2 │ <% end %>
+  →   3 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local assigned in a safe navigation argument 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% helper&.accept(card = CardComponent.new) %>
+  →   2 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local assigned in only one branch 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:4:11
+
+      2 │   <% card = CardComponent.new %>
+      3 │ <% end %>
+  →   4 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local assigned on the right of a logical operator 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% show_component? && (card = CardComponent.new) %>
+  →   2 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local assigned with a modifier condition 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% card = CardComponent.new if show_component? %>
+  →   2 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local reassigned in the same tag 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% card = CardComponent.new; card = @product %>
+  →   2 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local rendered in a \`rescue\` clause 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:4:13
+
+      2 │   <% card = CardComponent.new %>
+      3 │ <% rescue %>
+  →   4 │   <%= render card %>
+        │              ~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local rendered in an \`ensure\` clause 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:4:13
+
+      2 │   <% card = CardComponent.new %>
+      3 │ <% ensure %>
+  →   4 │   <%= render card %>
+        │              ~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local that is also assigned a record 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:3:11
+
+      1 │ <% card = CardComponent.new %>
+      2 │ <% card = @product %>
+  →   3 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local that is assigned a record in a conditional 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:5:11
+
+      3 │   <% card = @product %>
+      4 │ <% end %>
+  →   5 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a component local whose name is also a block argument 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% card = CardComponent.new %>
+  →   2 │ <%= render card %>
+        │            ~~~~
+      3 │ <% @cards.each do |card| %>
+      4 │   <%= render card %>
+
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:4:13
+
+      2 │ <%= render card %>
+      3 │ <% @cards.each do |card| %>
+  →   4 │   <%= render card %>
+        │              ~~~~
+      5 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a local assigned from a record constructor 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`post\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% post = Post.new %>
+  →   2 │ <%= render post %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a local only assigned through multiple assignment 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% card, other = CardComponent.new, nil %>
+  →   2 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a local used as the object 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`product\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render product %>
+        │            ~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a method call used as the object 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`current_user.notifications\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render current_user.notifications %>
+        │            ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a method called on a component local 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card.post\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:11
+
+      1 │ <% card = CardComponent.new %>
+  →   2 │ <%= render card.post %>
+        │            ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a render in a view folder named components 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`card\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+app/views/components/_list.html.erb:1:11
+
+  →   1 │ <%= render card %>
+        │            ~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a render in a view template 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`@products\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+app/views/products/index.html.erb:1:11
+
+  →   1 │ <%= render @products %>
+        │            ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags a single object render 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`@product\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render @product %>
+        │            ~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-partial > flags an implicit render inside markup 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`@products\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:2:13
+
+      1 │ <ul class="list">
+  →   2 │   <%= render @products %>
+        │              ~~~~~~~~~
+      3 │ </ul>
+"
+`;
+
+exports[`actionview-no-implicit-partial > reports the offense on the object 1`] = `
+"
+Rails derives the partial from \`to_partial_path\` on \`@products\` when the template renders, so the template this renders is not named in this \`<%= render %>\` call. Name it explicitly with \`<%= render partial: "...", object: @post %>\` for a single record or \`<%= render partial: "...", collection: @posts %>\` for many, and Herb can take you to it, check the locals you pass against its strict locals, and help you rename them. (actionview-no-implicit-partial)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render @products %>
+        │            ~~~~~~~~~
+"
+`;

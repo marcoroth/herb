@@ -1,0 +1,228 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags Ruby comment syntax for strict locals in execution tags 1`] = `
+"
+Use \`<%#\` instead of \`<% #\` for strict locals comments. Only ERB comment syntax is recognized. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:0
+
+  →   1 │ <% # locals: (user:) %>
+        │ ~~
+      2 │ <%- # locals: (admin: false) %>
+
+Use \`<%#\` instead of \`<%- #\` for strict locals comments. Only ERB comment syntax is recognized. (erb-strict-locals-comment-syntax)
+
+template.html.erb:2:0
+
+      1 │ <% # locals: (user:) %>
+  →   2 │ <%- # locals: (admin: false) %>
+        │ ~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags a double comma 1`] = `
+"
+Remove the extra comma from the strict locals parameters. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:19
+
+  →   1 │ <%# locals: (user:,, admin:) %>
+        │                    ~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags a leading comma 1`] = `
+"
+Remove the extra comma from the strict locals parameters. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (, user:) %>
+        │              ~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags a trailing comma 1`] = `
+"
+Remove the extra comma from the strict locals parameters. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:18
+
+  →   1 │ <%# locals: (user:,) %>
+        │                   ~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags an empty declaration without parentheses 1`] = `
+"
+Strict locals declarations always need parentheses. Use \`<%# locals: () %>\` for a partial without locals. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:12
+
+  →   1 │ <%# locals: %>
+        │             ~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags block arguments 1`] = `
+"
+Strict locals only support keyword arguments. The block argument \`&block\` is not supported. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (&block) %>
+        │              ~~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags duplicate declarations 1`] = `
+"
+Duplicate strict locals declaration. Rails only uses the first \`<%# locals: (...) %>\` declaration in a partial. (erb-strict-locals-comment-syntax)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ <p>Content</p>
+  →   3 │ <%# locals: (admin:) %>
+        │     ~~~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags every positional argument 1`] = `
+"
+Strict locals only support keyword arguments. Use \`user:\` instead of the positional argument \`user\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (user, admin) %>
+        │              ~~~~
+
+Strict locals only support keyword arguments. Use \`admin:\` instead of the positional argument \`admin\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:19
+
+  →   1 │ <%# locals: (user, admin) %>
+        │                    ~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags local: (singular) instead of locals: 1`] = `
+"
+Use \`locals:\` (plural), not \`local:\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:4
+
+  →   1 │ <%# local: (user:) %>
+        │     ~~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags locals() without colon 1`] = `
+"
+Use \`locals:\` with a colon, not \`locals()\`. Correct format: \`<%# locals: (...) %>\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:4
+
+  →   1 │ <%# locals() %>
+        │     ~~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags missing colon before parentheses 1`] = `
+"
+Use \`locals:\` with a colon before the parentheses, not \`locals (\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:4
+
+  →   1 │ <%# locals (user:) %>
+        │     ~~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags missing space after colon 1`] = `
+"
+Missing space after \`locals:\`. Rails Strict Locals require a space after the colon: \`<%# locals: (...) %>\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:11
+
+  →   1 │ <%# locals:() %>
+        │            ~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags missing space after colon with locals 1`] = `
+"
+Missing space after \`locals:\`. Rails Strict Locals require a space after the colon: \`<%# locals: (...) %>\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:11
+
+  →   1 │ <%# locals:(title:) %>
+        │            ~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags parameters that are not wrapped in parentheses 1`] = `
+"
+Strict locals parameters must be wrapped in parentheses. Use \`<%# locals: (user:) %>\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:12
+
+  →   1 │ <%# locals: user %>
+        │             ~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags parameters without parentheses and keeps the keyword arguments in the suggestion 1`] = `
+"
+Strict locals parameters must be wrapped in parentheses. Use \`<%# locals: (user:, admin: false) %>\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:12
+
+  →   1 │ <%# locals: user:, admin: false %>
+        │             ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags positional arguments 1`] = `
+"
+Strict locals only support keyword arguments. Use \`user:\` instead of the positional argument \`user\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (user) %>
+        │              ~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags splat arguments 1`] = `
+"
+Strict locals only support keyword arguments. The splat argument \`*args\` is not supported. Use \`**args\` to accept arbitrary keyword arguments. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:13
+
+  →   1 │ <%# locals: (*args) %>
+        │              ~~~~~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > flags unbalanced parentheses 1`] = `
+"
+Unbalanced parentheses in the strict locals declaration. Add the missing closing \`)\`. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:12
+
+  →   1 │ <%# locals: (user: %>
+        │             ~
+"
+`;
+
+exports[`ERBStrictLocalsCommentSyntaxRule > points invalid Ruby syntax at the parser error 1`] = `
+"
+Invalid Ruby syntax in the strict locals declaration: '@' without identifiers is not allowed as an instance variable name. (erb-strict-locals-comment-syntax)
+
+template.html.erb:1:19
+
+  →   1 │ <%# locals: (user: @) %>
+        │                    ~
+"
+`;

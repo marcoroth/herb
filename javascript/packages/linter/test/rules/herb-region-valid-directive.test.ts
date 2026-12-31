@@ -3,16 +3,11 @@ import { describe, test } from "vitest"
 import { HerbRegionValidDirectiveRule } from "../../src/rules/herb-region-valid-directive.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HerbRegionValidDirectiveRule)
-
-const MISSING_KEY = "`herb:region` needs a key, the expression that names this render of the partial, for example `<%# herb:region post %>`. Without one the regions keep their render-order numbers."
-const NOT_TOP_LEVEL = "`herb:region` only takes effect at the top level of a template, outside every element and block. Move it to the top of the template."
-
-const duplicate = (key: string, line: number) => `This template already declares \`herb:region ${key}\` on line ${line}, and the engine reads only the first directive, so this one does nothing. Remove it.`
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HerbRegionValidDirectiveRule)
 
 describe("herb-region-valid-directive", () => {
   test("allows a keyed directive in a template with slots", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots client %>
       <%# herb:region post %>
       <div><%= post.title %></div>
@@ -20,7 +15,7 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("allows a key made of several parts", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots %>
       <%# herb:region [post, :reactions] %>
       <div><%= post.title %></div>
@@ -28,7 +23,7 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("allows directives that trim whitespace", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%#- herb:slots -%>
       <%#- herb:region post -%>
       <div><%= post.title %></div>
@@ -36,7 +31,7 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("flags a directive that trims whitespace without a key", () => {
-    expectError(MISSING_KEY)
+    expectOffense("`herb:region` needs a key, the expression that names this render of the partial, for example `<%# herb:region post %>`. Without one the regions keep their render-order numbers.")
 
     assertOffenses(dedent`
       <%# herb:slots %>
@@ -46,21 +41,21 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("allows a template without the directive", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:slots %>
       <div><%= post.title %></div>
     `)
   })
 
   test("leaves an ordinary comment alone", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:regional notes %>
       <div><%= post.title %></div>
     `)
   })
 
   test("flags a directive without a key", () => {
-    expectError(MISSING_KEY)
+    expectOffense("`herb:region` needs a key, the expression that names this render of the partial, for example `<%# herb:region post %>`. Without one the regions keep their render-order numbers.")
 
     assertOffenses(dedent`
       <%# herb:slots %>
@@ -70,7 +65,7 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("flags a directive inside an element", () => {
-    expectError(NOT_TOP_LEVEL)
+    expectOffense("`herb:region` only takes effect at the top level of a template, outside every element and block. Move it to the top of the template.")
 
     assertOffenses(dedent`
       <%# herb:slots %>
@@ -82,7 +77,7 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("flags a directive inside a block", () => {
-    expectError(NOT_TOP_LEVEL)
+    expectOffense("`herb:region` only takes effect at the top level of a template, outside every element and block. Move it to the top of the template.")
 
     assertOffenses(dedent`
       <%# herb:slots %>
@@ -93,8 +88,8 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("flags every directive after the first, naming the one that wins", () => {
-    expectError(duplicate("post", 2))
-    expectError(duplicate("post", 2))
+    expectOffense("This template already declares `herb:region post` on line 2, and the engine reads only the first directive, so this one does nothing. Remove it.")
+    expectOffense("This template already declares `herb:region post` on line 2, and the engine reads only the first directive, so this one does nothing. Remove it.")
 
     assertOffenses(dedent`
       <%# herb:slots %>
@@ -106,7 +101,7 @@ describe("herb-region-valid-directive", () => {
   })
 
   test("allows a directive in a template without `herb:slots`", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%# herb:region post %>
       <div><%= post.title %></div>
     `)

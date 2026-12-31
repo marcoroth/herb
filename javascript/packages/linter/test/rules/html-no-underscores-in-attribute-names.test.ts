@@ -3,20 +3,20 @@ import { describe, test } from "vitest"
 import { HTMLNoUnderscoresInAttributeNamesRule } from "../../src"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(HTMLNoUnderscoresInAttributeNamesRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLNoUnderscoresInAttributeNamesRule)
 
 describe("html-no-underscores-in-attribute-names", () => {
   test("passes for valid attribute names (hyphens, letters, digits, colon)", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div data-user-id="123" aria-label="Close"></div>
       <input data123-value="ok">
     `)
   })
 
   test("fails for attribute names with underscores", () => {
-    expectWarning("Attribute `data_user_id` should not contain underscores. Use hyphens (-) instead.")
-    expectWarning("Attribute `aria_label` should not contain underscores. Use hyphens (-) instead.")
-    expectWarning("Attribute `custom_attr` should not contain underscores. Use hyphens (-) instead.")
+    expectOffense("Attribute `data_user_id` should not contain underscores. Use hyphens (-) instead.")
+    expectOffense("Attribute `aria_label` should not contain underscores. Use hyphens (-) instead.")
+    expectOffense("Attribute `custom_attr` should not contain underscores. Use hyphens (-) instead.")
 
     assertOffenses(dedent`
       <div data_user_id="123"></div>
@@ -26,7 +26,7 @@ describe("html-no-underscores-in-attribute-names", () => {
   })
 
   test("does not flag dynamic attribute names", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div data-<%=  %>="value"></div>
       <div <%= dynamic_name %>="value"></div>
       <div data-<%= key %>-test="value"></div>
@@ -34,9 +34,9 @@ describe("html-no-underscores-in-attribute-names", () => {
   })
 
   test("fails for dynamic attribute names with underscores", () => {
-    expectWarning("Attribute `data_<%= key %>` should not contain underscores. Use hyphens (-) instead.")
-    expectWarning("Attribute `data_<%= key %>-test` should not contain underscores. Use hyphens (-) instead.")
-    expectWarning("Attribute `data-<%= key %>_test` should not contain underscores. Use hyphens (-) instead.")
+    expectOffense("Attribute `data_<%= key %>` should not contain underscores. Use hyphens (-) instead.")
+    expectOffense("Attribute `data_<%= key %>-test` should not contain underscores. Use hyphens (-) instead.")
+    expectOffense("Attribute `data-<%= key %>_test` should not contain underscores. Use hyphens (-) instead.")
 
     assertOffenses(dedent`
       <div data_<%= key %>="value"></div>
@@ -46,10 +46,10 @@ describe("html-no-underscores-in-attribute-names", () => {
   })
 
   test("handles malformed attributes without crashing (issue #601)", () => {
-    expectNoOffenses(`<input foo_bar=I18n.t('value')>`, { allowInvalidSyntax: true })
+    assertNoOffenses(`<input foo_bar=I18n.t('value')>`, { allowInvalidSyntax: true })
   })
 
   test("handles malformed attributes without crashing - exact snippet from issue #601", () => {
-    expectNoOffenses(`<input title=I18n.t('foo_bar')>`, { allowInvalidSyntax: true })
+    assertNoOffenses(`<input title=I18n.t('foo_bar')>`, { allowInvalidSyntax: true })
   })
 })

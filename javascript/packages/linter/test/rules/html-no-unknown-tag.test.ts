@@ -2,12 +2,12 @@ import { describe, test } from "vitest"
 import { HTMLNoUnknownTagRule } from "../../src/rules/html-no-unknown-tag.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(HTMLNoUnknownTagRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(HTMLNoUnknownTagRule)
 
 describe("html-no-unknown-tag", () => {
   describe("standard HTML elements pass", () => {
     test("block-level elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <div></div>
         <section></section>
         <article></article>
@@ -28,7 +28,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("inline elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <span></span>
         <a href="#"></a>
         <strong></strong>
@@ -57,7 +57,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("void elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <br>
         <hr>
         <img src="test.png" alt="test">
@@ -76,7 +76,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("heading elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <h1>Title</h1>
         <h2>Subtitle</h2>
         <h3>Section</h3>
@@ -87,7 +87,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("table elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <table>
           <caption>Table</caption>
           <colgroup><col></colgroup>
@@ -99,7 +99,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("form elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <form>
           <fieldset>
             <legend>Form</legend>
@@ -118,7 +118,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("media and embedded content elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <audio></audio>
         <video></video>
         <picture></picture>
@@ -131,7 +131,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("ruby annotation elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <ruby>
           <rp>(</rp>
           <rt>annotation</rt>
@@ -141,7 +141,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("interactive elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <details>
           <summary>Click to expand</summary>
           <p>Content</p>
@@ -151,7 +151,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("document structure elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <html>
           <head>
             <title>Test</title>
@@ -162,13 +162,13 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("edit elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <p>This is <del>deleted</del> and <ins>inserted</ins> text.</p>
       `)
     })
 
     test("template and slot elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <template>
           <slot></slot>
         </template>
@@ -176,7 +176,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("list elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <ul><li>item</li></ul>
         <ol><li>item</li></ol>
         <dl><dt>term</dt><dd>definition</dd></dl>
@@ -185,7 +185,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("deprecated but still valid elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <acronym>HTML</acronym>
         <big>large text</big>
         <tt>monospace</tt>
@@ -193,7 +193,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("scripting elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <script></script>
         <noscript></noscript>
       `)
@@ -202,18 +202,18 @@ describe("html-no-unknown-tag", () => {
 
   describe("unknown elements are flagged", () => {
     test("simple unknown element", () => {
-      expectWarning('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
       assertOffenses(`<hello></hello>`)
     })
 
     test("another unknown element", () => {
-      expectWarning('Unknown HTML tag `<foo>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<foo>`. This is not a standard HTML element.')
       assertOffenses(`<foo></foo>`)
     })
 
     test("multiple unknown elements", () => {
-      expectWarning('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
-      expectWarning('Unknown HTML tag `<world>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<world>`. This is not a standard HTML element.')
       assertOffenses(`
         <hello></hello>
         <world></world>
@@ -221,7 +221,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("nested unknown element", () => {
-      expectWarning('Unknown HTML tag `<unknown>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<unknown>`. This is not a standard HTML element.')
       assertOffenses(`
         <div>
           <unknown></unknown>
@@ -230,13 +230,13 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("underscore-separated element", () => {
-      expectWarning('Unknown HTML tag `<my_component>`. This is not a standard HTML element. Did you mean `<my-component>`? Custom elements must contain a hyphen.')
+      expectOffense('Unknown HTML tag `<my_component>`. This is not a standard HTML element. Did you mean `<my-component>`? Custom elements must contain a hyphen.')
       assertOffenses(`<my_component></my_component>`)
     })
 
     test("multiple underscore-separated elements", () => {
-      expectWarning('Unknown HTML tag `<my_component>`. This is not a standard HTML element. Did you mean `<my-component>`? Custom elements must contain a hyphen.')
-      expectWarning('Unknown HTML tag `<my_component_name>`. This is not a standard HTML element. Did you mean `<my-component-name>`? Custom elements must contain a hyphen.')
+      expectOffense('Unknown HTML tag `<my_component>`. This is not a standard HTML element. Did you mean `<my-component>`? Custom elements must contain a hyphen.')
+      expectOffense('Unknown HTML tag `<my_component_name>`. This is not a standard HTML element. Did you mean `<my-component-name>`? Custom elements must contain a hyphen.')
 
       assertOffenses(`
         <my_component></my_component>
@@ -247,15 +247,15 @@ describe("html-no-unknown-tag", () => {
 
   describe("custom elements pass", () => {
     test("single hyphen custom element", () => {
-      expectNoOffenses(`<my-component></my-component>`)
+      assertNoOffenses(`<my-component></my-component>`)
     })
 
     test("multiple hyphens custom element", () => {
-      expectNoOffenses(`<my-fancy-component></my-fancy-component>`)
+      assertNoOffenses(`<my-fancy-component></my-fancy-component>`)
     })
 
     test("Turbo elements", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <turbo-frame id="frame"></turbo-frame>
         <turbo-stream></turbo-stream>
         <turbo-cable-stream-source></turbo-cable-stream-source>
@@ -263,7 +263,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("various web component patterns", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <x-button></x-button>
         <app-header></app-header>
         <ui-modal></ui-modal>
@@ -273,11 +273,11 @@ describe("html-no-unknown-tag", () => {
 
   describe("SVG context is skipped", () => {
     test("svg element itself passes", () => {
-      expectNoOffenses(`<svg></svg>`)
+      assertNoOffenses(`<svg></svg>`)
     })
 
     test("svg children are not flagged", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <svg viewBox="0 0 24 24">
           <path d="M0 0h24v24H0z"></path>
           <circle cx="12" cy="12" r="10"></circle>
@@ -292,7 +292,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("unknown elements outside svg are flagged but svg children are not", () => {
-      expectWarning('Unknown HTML tag `<foo>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<foo>`. This is not a standard HTML element.')
 
       assertOffenses(`
         <foo></foo>
@@ -305,7 +305,7 @@ describe("html-no-unknown-tag", () => {
 
   describe("SVG elements without svg wrapper are not flagged", () => {
     test("lowercase SVG elements in partials", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <circle cx="12" cy="12" r="10"></circle>
         <rect x="0" y="0" width="24" height="24"></rect>
         <path d="M0 0h24v24H0z"></path>
@@ -334,7 +334,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("SVG filter elements in partials (camelCase as lowercase)", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <fedisplacementmap in="SourceGraphic" in2="noise"></fedisplacementmap>
         <feturbulence type="turbulence" basefrequency="0.05"></feturbulence>
         <fegaussianblur stddeviation="5"></fegaussianblur>
@@ -364,7 +364,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("other camelCase SVG elements as lowercase", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <clippath></clippath>
         <lineargradient></lineargradient>
         <radialgradient></radialgradient>
@@ -378,11 +378,11 @@ describe("html-no-unknown-tag", () => {
 
   describe("MathML context is skipped", () => {
     test("math element itself passes", () => {
-      expectNoOffenses(`<math></math>`)
+      assertNoOffenses(`<math></math>`)
     })
 
     test("math children are not flagged", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <math>
           <mrow>
             <mi>x</mi>
@@ -399,7 +399,7 @@ describe("html-no-unknown-tag", () => {
 
   describe("MathML elements without math wrapper are not flagged", () => {
     test("MathML elements in partials", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <mrow></mrow>
         <mi>x</mi>
         <mn>2</mn>
@@ -431,23 +431,23 @@ describe("html-no-unknown-tag", () => {
 
   describe("component tags (uppercase) are skipped", () => {
     test("PascalCase element", () => {
-      expectNoOffenses(`<Button></Button>`)
+      assertNoOffenses(`<Button></Button>`)
     })
 
     test("namespaced component with double colon", () => {
-      expectNoOffenses(`<UI::Button></UI::Button>`)
+      assertNoOffenses(`<UI::Button></UI::Button>`)
     })
 
     test("dot-separated component", () => {
-      expectNoOffenses(`<UI.Button></UI.Button>`)
+      assertNoOffenses(`<UI.Button></UI.Button>`)
     })
 
     test("single uppercase word component", () => {
-      expectNoOffenses(`<Card></Card>`)
+      assertNoOffenses(`<Card></Card>`)
     })
 
     test("nested component tags", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <Layout>
           <Header></Header>
           <Content></Content>
@@ -457,7 +457,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("component inside standard HTML", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <div>
           <Button></Button>
         </div>
@@ -465,7 +465,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("lowercase unknown element next to component is still flagged", () => {
-      expectWarning('Unknown HTML tag `<foo>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<foo>`. This is not a standard HTML element.')
 
       assertOffenses(`
         <Button></Button>
@@ -476,33 +476,33 @@ describe("html-no-unknown-tag", () => {
 
   describe("ERB tag helpers", () => {
     test("tag.div passes", () => {
-      expectNoOffenses(`<%= tag.div do %>content<% end %>`)
+      assertNoOffenses(`<%= tag.div do %>content<% end %>`)
     })
 
     test("tag.span passes", () => {
-      expectNoOffenses(`<%= tag.span do %>content<% end %>`)
+      assertNoOffenses(`<%= tag.span do %>content<% end %>`)
     })
 
     test("tag.hello is flagged", () => {
-      expectWarning('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
 
       assertOffenses(`<%= tag.hello do %>content<% end %>`)
     })
 
     test("tag.my_component passes because underscores are translated to hyphens", () => {
-      expectNoOffenses(`<%= tag.my_component do %>content<% end %>`)
+      assertNoOffenses(`<%= tag.my_component do %>content<% end %>`)
     })
 
     test("tag.send is not statically resolvable and passes", () => {
-      expectNoOffenses(`<%= tag.send("hello", id: "frame") do %>content<% end %>`)
+      assertNoOffenses(`<%= tag.send("hello", id: "frame") do %>content<% end %>`)
     })
 
     test("tag.send for custom element passes", () => {
-      expectNoOffenses(`<%= tag.send("turbo-frame", id: "frame") do %>content<% end %>`)
+      assertNoOffenses(`<%= tag.send("turbo-frame", id: "frame") do %>content<% end %>`)
     })
 
     test("tag shadowed by a block argument passes", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <% @tags.each do |tag| %>
           <%= tag.name %>
         <% end %>
@@ -510,7 +510,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("tag shadowed by a local variable assignment passes", () => {
-      expectNoOffenses(`
+      assertNoOffenses(`
         <% tag = Tag.new(name: "Name") %>
 
         <li><%= tag.name %></li>
@@ -518,7 +518,7 @@ describe("html-no-unknown-tag", () => {
     })
 
     test("tag.hello is still flagged after an unrelated local variable assignment", () => {
-      expectWarning('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
+      expectOffense('Unknown HTML tag `<hello>`. This is not a standard HTML element.')
 
       assertOffenses(`
         <% label = "Name" %>

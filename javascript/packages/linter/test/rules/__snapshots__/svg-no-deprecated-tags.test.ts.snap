@@ -1,0 +1,244 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`svg-no-deprecated-tags > across call sites > reports deprecated tags when every call site renders the file inside an svg 1`] = `
+"
+SVG element \`<glyphRef>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+app/views/shared/_icon.html.erb:1:1
+
+  →   1 │ <glyphRef />
+        │  ~~~~~~~~
+"
+`;
+
+exports[`svg-no-deprecated-tags > matches deprecated element names case-insensitively 1`] = `
+"
+SVG element \`<GLYPHREF>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:3:9
+
+      1 │ 
+      2 │       <svg>
+  →   3 │         <GLYPHREF />
+        │          ~~~~~~~~
+      4 │         <ALTGLYPH />
+      5 │       </svg>
+
+SVG element \`<ALTGLYPH>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:4:9
+
+      2 │       <svg>
+      3 │         <GLYPHREF />
+  →   4 │         <ALTGLYPH />
+        │          ~~~~~~~~
+      5 │       </svg>
+      6 │
+"
+`;
+
+exports[`svg-no-deprecated-tags > reports deprecated tag helpers inside SVG 1`] = `
+"
+SVG element \`<glyphRef>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:3:16
+
+      1 │ 
+      2 │       <svg>
+  →   3 │         <%= tag.glyphRef xlink_href: "#glyph" %>
+        │                 ~~~~~~~~
+      4 │         <%= content_tag :altGlyph, "Fallback" %>
+      5 │       </svg>
+
+SVG element \`<altGlyph>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:4:12
+
+      2 │       <svg>
+      3 │         <%= tag.glyphRef xlink_href: "#glyph" %>
+  →   4 │         <%= content_tag :altGlyph, "Fallback" %>
+        │             ~~~~~~~~~~~
+      5 │       </svg>
+      6 │
+"
+`;
+
+exports[`svg-no-deprecated-tags > reports every element removed from SVG 2 1`] = `
+"
+SVG element \`<altGlyph>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:3:9
+
+      1 │ 
+      2 │       <svg>
+  →   3 │         <altGlyph />
+        │          ~~~~~~~~
+      4 │ <altGlyphDef />
+      5 │ <altGlyphItem />
+
+SVG element \`<altGlyphDef>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:4:1
+
+      2 │       <svg>
+      3 │         <altGlyph />
+  →   4 │ <altGlyphDef />
+        │  ~~~~~~~~~~~
+      5 │ <altGlyphItem />
+      6 │ <cursor />
+
+SVG element \`<altGlyphItem>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:5:1
+
+      3 │         <altGlyph />
+      4 │ <altGlyphDef />
+  →   5 │ <altGlyphItem />
+        │  ~~~~~~~~~~~~
+      6 │ <cursor />
+      7 │ <font />
+
+SVG element \`<cursor>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:6:1
+
+      4 │ <altGlyphDef />
+      5 │ <altGlyphItem />
+  →   6 │ <cursor />
+        │  ~~~~~~
+      7 │ <font />
+      8 │ <font-face />
+
+SVG element \`<font>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:7:1
+
+      5 │ <altGlyphItem />
+      6 │ <cursor />
+  →   7 │ <font />
+        │  ~~~~
+      8 │ <font-face />
+      9 │ <font-face-format />
+
+SVG element \`<font-face>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:8:1
+
+      6 │ <cursor />
+      7 │ <font />
+  →   8 │ <font-face />
+        │  ~~~~~~~~~
+      9 │ <font-face-format />
+     10 │ <font-face-name />
+
+SVG element \`<font-face-format>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:9:1
+
+      7 │ <font />
+      8 │ <font-face />
+  →   9 │ <font-face-format />
+        │  ~~~~~~~~~~~~~~~~
+     10 │ <font-face-name />
+     11 │ <font-face-src />
+
+SVG element \`<font-face-name>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:10:1
+
+      8 │ <font-face />
+      9 │ <font-face-format />
+  →  10 │ <font-face-name />
+        │  ~~~~~~~~~~~~~~
+     11 │ <font-face-src />
+     12 │ <font-face-uri />
+
+SVG element \`<font-face-src>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:11:1
+
+      9 │ <font-face-format />
+     10 │ <font-face-name />
+  →  11 │ <font-face-src />
+        │  ~~~~~~~~~~~~~
+     12 │ <font-face-uri />
+     13 │ <glyph />
+
+SVG element \`<font-face-uri>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:12:1
+
+     10 │ <font-face-name />
+     11 │ <font-face-src />
+  →  12 │ <font-face-uri />
+        │  ~~~~~~~~~~~~~
+     13 │ <glyph />
+     14 │ <glyphRef />
+
+SVG element \`<glyph>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:13:1
+
+     11 │ <font-face-src />
+     12 │ <font-face-uri />
+  →  13 │ <glyph />
+        │  ~~~~~
+     14 │ <glyphRef />
+     15 │ <hkern />
+
+SVG element \`<glyphRef>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:14:1
+
+     12 │ <font-face-uri />
+     13 │ <glyph />
+  →  14 │ <glyphRef />
+        │  ~~~~~~~~
+     15 │ <hkern />
+     16 │ <missing-glyph />
+
+SVG element \`<hkern>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:15:1
+
+     13 │ <glyph />
+     14 │ <glyphRef />
+  →  15 │ <hkern />
+        │  ~~~~~
+     16 │ <missing-glyph />
+     17 │ <tref />
+
+SVG element \`<missing-glyph>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:16:1
+
+     14 │ <glyphRef />
+     15 │ <hkern />
+  →  16 │ <missing-glyph />
+        │  ~~~~~~~~~~~~~
+     17 │ <tref />
+     18 │ <vkern />
+
+SVG element \`<tref>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:17:1
+
+     15 │ <hkern />
+     16 │ <missing-glyph />
+  →  17 │ <tref />
+        │  ~~~~
+     18 │ <vkern />
+     19 │       </svg>
+
+SVG element \`<vkern>\` is deprecated and no longer supported in modern browsers. (svg-no-deprecated-tags)
+
+template.html.erb:18:1
+
+     16 │ <missing-glyph />
+     17 │ <tref />
+  →  18 │ <vkern />
+        │  ~~~~~
+     19 │       </svg>
+     20 │
+"
+`;

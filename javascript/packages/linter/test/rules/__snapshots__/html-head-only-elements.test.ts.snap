@@ -1,0 +1,355 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-head-only-elements > Action View helpers > sees a head-only element nested inside a helper element 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:1:42
+
+  →   1 │ <html><body><%= content_tag :section do %><meta name="x" content="y"><% end %></body></html>
+        │                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-head-only-elements > across call sites > fails when only some call sites render the partial into the body 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. At least one call site renders this file inside the \`<body>\`. (html-head-only-elements)
+
+app/views/shared/_meta.html.erb:1:0
+
+  →   1 │ <meta charset="UTF-8">
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-head-only-elements > across call sites > fails when the only call site renders the partial into the body 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+app/views/shared/_meta.html.erb:1:0
+
+  →   1 │ <meta charset="UTF-8">
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-head-only-elements > across call sites > still trusts the local stack over the call sites for a whole document 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+app/views/layouts/application.html.erb:3:4
+
+      1 │ <html>
+      2 │   <body>
+  →   3 │     <meta charset="UTF-8">
+        │     ~~~~~~~~~~~~~~~~~~~~~~
+      4 │   </body>
+      5 │ </html>
+"
+`;
+
+exports[`html-head-only-elements > fails for head-only elements on the top-level when other body-elements are present 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. This template also renders the body-only element \`<div>\`, so one of the two is misplaced. (html-head-only-elements)
+
+template.html.erb:1:0
+
+  →   1 │ <meta>
+        │ ~~~~~~
+      2 │ <link>
+      3 │ <base>
+
+Element \`<link>\` must be placed inside the \`<head>\` tag. This template also renders the body-only element \`<div>\`, so one of the two is misplaced. (html-head-only-elements)
+
+template.html.erb:2:0
+
+      1 │ <meta>
+  →   2 │ <link>
+        │ ~~~~~~
+      3 │ <base>
+      4 │ <title></title>
+
+Element \`<base>\` must be placed inside the \`<head>\` tag. This template also renders the body-only element \`<div>\`, so one of the two is misplaced. (html-head-only-elements)
+
+template.html.erb:3:0
+
+      1 │ <meta>
+      2 │ <link>
+  →   3 │ <base>
+        │ ~~~~~~
+      4 │ <title></title>
+      5 │ <style></style>
+
+Element \`<title>\` must be placed inside the \`<head>\` tag. This template also renders the body-only element \`<div>\`, so one of the two is misplaced. (html-head-only-elements)
+
+template.html.erb:4:0
+
+      2 │ <link>
+      3 │ <base>
+  →   4 │ <title></title>
+        │ ~~~~~~~
+      5 │ <style></style>
+      6 │
+
+Element \`<style>\` must be placed inside the \`<head>\` tag. This template also renders the body-only element \`<div>\`, so one of the two is misplaced. (html-head-only-elements)
+
+template.html.erb:5:0
+
+      3 │ <base>
+      4 │ <title></title>
+  →   5 │ <style></style>
+        │ ~~~~~~~
+      6 │ 
+      7 │ <div></div>
+"
+`;
+
+exports[`html-head-only-elements > fails for multiple head-only elements in body 1`] = `
+"
+Element \`<title>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <title>My Page</title>
+        │     ~~~~~~~
+      6 │     <meta charset="UTF-8">
+      7 │     <link rel="stylesheet" href="/styles.css">
+
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:6:4
+
+      4 │   <body>
+      5 │     <title>My Page</title>
+  →   6 │     <meta charset="UTF-8">
+        │     ~~~~~~~~~~~~~~~~~~~~~~
+      7 │     <link rel="stylesheet" href="/styles.css">
+      8 │     <h1>Welcome</h1>
+
+Element \`<link>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:7:4
+
+      5 │     <title>My Page</title>
+      6 │     <meta charset="UTF-8">
+  →   7 │     <link rel="stylesheet" href="/styles.css">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      8 │     <h1>Welcome</h1>
+      9 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when a head-only element follows top-level body content 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. This template also renders the body-only element \`<div>\`, so one of the two is misplaced. (html-head-only-elements)
+
+template.html.erb:2:0
+
+      1 │ <div></div>
+  →   2 │ <meta>
+        │ ~~~~~~
+"
+`;
+
+exports[`html-head-only-elements > fails when a style block in the body was not written as scoped 1`] = `
+"
+Element \`<style>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:6:4
+
+      4 │   </head>
+      5 │   <body>
+  →   6 │     <style>
+        │     ~~~~~~~
+      7 │       .card { color: red; }
+      8 │     </style>
+"
+`;
+
+exports[`html-head-only-elements > fails when base is in body 1`] = `
+"
+Element \`<base>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <base href="/">
+        │     ~~~~~~~~~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when link is in body 1`] = `
+"
+Element \`<link>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <link rel="stylesheet" href="/styles.css">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when meta is in body 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <meta charset="UTF-8">
+        │     ~~~~~~~~~~~~~~~~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when meta with charset attribute is in body 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <meta charset="UTF-8">
+        │     ~~~~~~~~~~~~~~~~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when meta with http-equiv attribute is in body 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <meta http-equiv="refresh" content="30">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when meta with name attribute is in body 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <meta name="description" content="Page description">
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when style is in body 1`] = `
+"
+Element \`<style>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <style>body { color: red }</style>
+        │     ~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > fails when title is in body 1`] = `
+"
+Element \`<title>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:5:4
+
+      3 │   </head>
+      4 │   <body>
+  →   5 │     <title>My Page</title>
+        │     ~~~~~~~
+      6 │     <h1>Welcome</h1>
+      7 │   </body>
+"
+`;
+
+exports[`html-head-only-elements > reports only the opening tag, not the whole element 1`] = `
+"
+Element \`<style>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:2:2
+
+      1 │ <body>
+  →   2 │   <style>
+        │   ~~~~~~~
+      3 │     .a { color: red; }
+      4 │   </style>
+"
+`;
+
+exports[`html-head-only-elements > still fails for other head-only elements inside SVG 1`] = `
+"
+Element \`<meta>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:7:6
+
+      5 │   <body>
+      6 │     <svg>
+  →   7 │       <meta charset="UTF-8" />
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~
+      8 │       <link rel="stylesheet" href="/styles.css" />
+      9 │       <title>Chart Title</title>
+
+Element \`<link>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:8:6
+
+      6 │     <svg>
+      7 │       <meta charset="UTF-8" />
+  →   8 │       <link rel="stylesheet" href="/styles.css" />
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      9 │       <title>Chart Title</title>
+     10 │     </svg>
+"
+`;
+
+exports[`html-head-only-elements > works with ERB templates in body 1`] = `
+"
+Element \`<link>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:8:4
+
+      6 │     <%= csp_meta_tag %>
+      7 │     <%= favicon_link_tag 'favicon.ico' %>
+  →   8 │     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      9 │     <title><%= content_for?(:title) ? yield(:title) : "Default Title" %></title>
+     10 │     <h1>Welcome</h1>
+
+Element \`<title>\` must be placed inside the \`<head>\` tag. (html-head-only-elements)
+
+template.html.erb:9:4
+
+      7 │     <%= favicon_link_tag 'favicon.ico' %>
+      8 │     <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+  →   9 │     <title><%= content_for?(:title) ? yield(:title) : "Default Title" %></title>
+        │     ~~~~~~~
+     10 │     <h1>Welcome</h1>
+     11 │   </body>
+"
+`;

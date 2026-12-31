@@ -1,0 +1,14 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoJavascriptTagHelperRule > javascript_tag helper is not allowed 1`] = `
+"
+Avoid \`javascript_tag\`. Use inline \`<script>\` tags instead. (erb-no-javascript-tag-helper)
+
+template.html.erb:1:4
+
+  →   1 │ <%= javascript_tag do %>
+        │     ~~~~~~~~~~~~~~
+      2 │   if (a < 1) { <%= unsafe %> }
+      3 │ <% end %>
+"
+`;

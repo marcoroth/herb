@@ -1,0 +1,56 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-event-handler-attributes > ActionView tag helpers > fails with tag helper with onclick 1`] = `
+"
+Avoid inline event handler \`onclick\`. Use external JavaScript with \`addEventListener\` instead or an external library like Stimulus. (html-no-event-handler-attributes)
+
+template.html.erb:1:25
+
+  →   1 │ <%= tag.button "Submit", onclick: "doSomething()" %>
+        │                          ~~~~~~~
+"
+`;
+
+exports[`html-no-event-handler-attributes > fails with ERB output in event handler attribute 1`] = `
+"
+Avoid inline event handler \`onclick\`. Use external JavaScript with \`addEventListener\` instead or an external library like Stimulus. (html-no-event-handler-attributes)
+
+template.html.erb:1:3
+
+  →   1 │ <a onclick="<%= action %>">Link</a>
+        │    ~~~~~~~
+"
+`;
+
+exports[`html-no-event-handler-attributes > fails with disallowed event handler attribute 1`] = `
+"
+Avoid inline event handler \`onclick\`. Use external JavaScript with \`addEventListener\` instead or an external library like Stimulus. (html-no-event-handler-attributes)
+
+template.html.erb:1:8
+
+  →   1 │ <button onclick="doSomething()">Click</button>
+        │         ~~~~~~~
+"
+`;
+
+exports[`html-no-event-handler-attributes > fails with onload event handler 1`] = `
+"
+Avoid inline event handler \`onload\`. Use external JavaScript with \`addEventListener\` instead or an external library like Stimulus. (html-no-event-handler-attributes)
+
+template.html.erb:1:6
+
+  →   1 │ <body onload="init()"></body>
+        │       ~~~~~~
+"
+`;
+
+exports[`html-no-event-handler-attributes > fails with onsubmit event handler 1`] = `
+"
+Avoid inline event handler \`onsubmit\`. Use external JavaScript with \`addEventListener\` instead or an external library like Stimulus. (html-no-event-handler-attributes)
+
+template.html.erb:1:6
+
+  →   1 │ <form onsubmit="validate()"></form>
+        │       ~~~~~~~~
+"
+`;

@@ -1,0 +1,456 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-implicit-polymorphic-url > flags a block-local record passed as the URL argument 1`] = `
+"
+Avoid passing \`user\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`user_path(user)\`, or \`polymorphic_path(user)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:2:25
+
+      1 │ <% @users.each do |user| %>
+  →   2 │   <%= link_to user.name, user %>
+        │                          ~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a local variable assigned in the template 1`] = `
+"
+Avoid passing \`record\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`record_path(record)\`, or \`polymorphic_path(record)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:2:20
+
+      1 │ <% record = @post %>
+  →   2 │ <%= link_to "Post", record %>
+        │                     ~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object followed by HTML options 1`] = `
+"
+Avoid passing \`@post\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`post_path(@post)\`, or \`polymorphic_path(@post)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:25
+
+  →   1 │ <%= link_to "View Post", @post, class: "btn" %>
+        │                          ~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object inside a control flow block 1`] = `
+"
+Avoid passing \`@post\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`post_path(@post)\`, or \`polymorphic_path(@post)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:2:27
+
+      1 │ <% if @post %>
+  →   2 │   <%= link_to "View Post", @post %>
+        │                            ~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object passed as the URL argument 1`] = `
+"
+Avoid passing \`@profile\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`profile_path(@profile)\`, or \`polymorphic_path(@profile)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Profile", @profile %>
+        │                        ~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object passed as the only argument 1`] = `
+"
+Avoid passing \`@profile\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`profile_path(@profile)\`, or \`polymorphic_path(@profile)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:12
+
+  →   1 │ <%= link_to @profile %>
+        │             ~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object passed to a \`link_to\` nested in another helper call 1`] = `
+"
+Avoid passing \`changeset.user\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`user_path(changeset.user)\`, or \`polymorphic_path(changeset.user)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:77
+
+  →   1 │ <%= t(".created_by_html", :link_user => link_to(changeset.user.display_name, changeset.user)) %>
+        │                                                                              ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object passed to a \`link_to\` with a block 1`] = `
+"
+Avoid passing \`@profile\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`profile_path(@profile)\`, or \`polymorphic_path(@profile)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:12
+
+  →   1 │ <%= link_to @profile do %>
+        │             ~~~~~~~~
+      2 │   Profile
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object passed to a nested \`link_to\` 1`] = `
+"
+Avoid passing \`@post\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`post_path(@post)\`, or \`polymorphic_path(@post)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:42
+
+  →   1 │ <%= content_tag(:li, link_to("View Post", @post)) %>
+        │                                           ~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object passed with explicit parentheses 1`] = `
+"
+Avoid passing \`@post\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`post_path(@post)\`, or \`polymorphic_path(@post)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:25
+
+  →   1 │ <%= link_to("View Post", @post) %>
+        │                          ~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object read off a block-local record 1`] = `
+"
+Avoid passing \`user.account\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`account_path(user.account)\`, or \`polymorphic_path(user.account)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:2:25
+
+      1 │ <% @users.each do |user| %>
+  →   2 │   <%= link_to "Account", user.account %>
+        │                          ~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object read off a chain of models 1`] = `
+"
+Avoid passing \`@post.author.profile\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`profile_path(@post.author.profile)\`, or \`polymorphic_path(@post.author.profile)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Profile", @post.author.profile %>
+        │                        ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object read off another model 1`] = `
+"
+Avoid passing \`@user.account\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`account_path(@user.account)\`, or \`polymorphic_path(@user.account)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Account", @user.account %>
+        │                        ~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object read through a safe navigation call 1`] = `
+"
+Avoid passing \`@user&.account\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`account_path(@user&.account)\`, or \`polymorphic_path(@user&.account)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Account", @user&.account %>
+        │                        ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a model object when the link text reads from the same model 1`] = `
+"
+Avoid passing \`@user\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`user_path(@user)\`, or \`polymorphic_path(@user)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:24
+
+  →   1 │ <%= link_to @user.name, @user %>
+        │                         ~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a namespaced Array URL 1`] = `
+"
+Avoid passing \`[:admin, @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_user_path(@user)\`, or \`polymorphic_path([:admin, @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [:admin, @user] %>
+        │                     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a namespaced nested Array URL 1`] = `
+"
+Avoid passing \`[:admin, @blog, @post]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_blog_post_path(@blog, @post)\`, or \`polymorphic_path([:admin, @blog, @post])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "Post", [:admin, @blog, @post] %>
+        │                     ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags a nested Array URL 1`] = `
+"
+Avoid passing \`[@post, @comment]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`post_comment_path(@post, @comment)\`, or \`polymorphic_path([@post, @comment])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Comment", [@post, @comment] %>
+        │                        ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL built from Symbols only 1`] = `
+"
+Avoid passing \`[:admin, :users]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_users_path\`, or \`polymorphic_path([:admin, :users])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:21
+
+  →   1 │ <%= link_to "Users", [:admin, :users] %>
+        │                      ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL built from a splat, without naming a route helper 1`] = `
+"
+Avoid passing \`[*@parents, @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper, or \`polymorphic_path([*@parents, @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [*@parents, @user] %>
+        │                     ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL followed by HTML options 1`] = `
+"
+Avoid passing \`[:admin, @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_user_path(@user)\`, or \`polymorphic_path([:admin, @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [:admin, @user], class: "btn" %>
+        │                     ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL for a nested collection 1`] = `
+"
+Avoid passing \`[@post, :comments]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`post_comments_path(@post)\`, or \`polymorphic_path([@post, :comments])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:24
+
+  →   1 │ <%= link_to "Comments", [@post, :comments] %>
+        │                         ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding \`nil\` alongside a model object, which Rails compacts away 1`] = `
+"
+Avoid passing \`[nil, @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`user_path(@user)\`, or \`polymorphic_path([nil, @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [nil, @user] %>
+        │                     ~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding a String, which Rails rejects in favor of a Symbol 1`] = `
+"
+Avoid passing \`["admin", @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_user_path(@user)\`, or \`polymorphic_path(["admin", @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", ["admin", @user] %>
+        │                     ~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding a block-local record 1`] = `
+"
+Avoid passing \`[:admin, user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_user_path(user)\`, or \`polymorphic_path([:admin, user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:2:25
+
+      1 │ <% @users.each do |user| %>
+  →   2 │   <%= link_to user.name, [:admin, user] %>
+        │                          ~~~~~~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding a method call 1`] = `
+"
+Avoid passing \`[:admin, @user.account]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_account_path(@user.account)\`, or \`polymorphic_path([:admin, @user.account])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:23
+
+  →   1 │ <%= link_to "Account", [:admin, @user.account] %>
+        │                        ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding a model class, without naming a route helper 1`] = `
+"
+Avoid passing \`[:admin, User]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper, or \`polymorphic_path([:admin, User])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:21
+
+  →   1 │ <%= link_to "Users", [:admin, User] %>
+        │                      ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding a single model object 1`] = `
+"
+Avoid passing \`[@user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`user_path(@user)\`, or \`polymorphic_path([@user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [@user] %>
+        │                     ~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding an instance variable named after a URL 1`] = `
+"
+Avoid passing \`[:admin, @user_url]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_user_url_path(@user_url)\`, or \`polymorphic_path([:admin, @user_url])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [:admin, @user_url] %>
+        │                     ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL holding only \`nil\`, which raises at runtime 1`] = `
+"
+[error] Passing \`[nil]\` to \`link_to\` raises \`ArgumentError: Nil location provided. Can't build URI.\` at runtime. Rails compacts the Array before it resolves the route, and an Array with nothing left in it has no route to resolve. Use an explicit route helper for the route this link points at. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [nil] %>
+        │                     ~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL passed as the only argument 1`] = `
+"
+Avoid passing \`[:admin, @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_user_path(@user)\`, or \`polymorphic_path([:admin, @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:12
+
+  →   1 │ <%= link_to [:admin, @user] %>
+        │             ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL passed to a \`link_to\` with a block 1`] = `
+"
+Avoid passing \`[:admin, @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_user_path(@user)\`, or \`polymorphic_path([:admin, @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:12
+
+  →   1 │ <%= link_to [:admin, @user] do %>
+        │             ~~~~~~~~~~~~~~~
+      2 │   User
+      3 │ <% end %>
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL with a Symbol between two model objects 1`] = `
+"
+Avoid passing \`[@user, :blog, @post]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`user_blog_post_path(@user, @post)\`, or \`polymorphic_path([@user, :blog, @post])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "Post", [@user, :blog, @post] %>
+        │                     ~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL with a leading action 1`] = `
+"
+Avoid passing \`[:edit, @user]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`edit_user_path(@user)\`, or \`polymorphic_path([:edit, @user])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:25
+
+  →   1 │ <%= link_to "Edit User", [:edit, @user] %>
+        │                          ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an Array URL written as a Symbol Array literal 1`] = `
+"
+Avoid passing \`%i[admin users]\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`admin_users_path\`, or \`polymorphic_path(%i[admin users])\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:21
+
+  →   1 │ <%= link_to "Users", %i[admin users] %>
+        │                      ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an empty Array URL, which raises at runtime 1`] = `
+"
+[error] Passing \`[]\` to \`link_to\` raises \`ArgumentError: Nil location provided. Can't build URI.\` at runtime. Rails compacts the Array before it resolves the route, and an Array with nothing left in it has no route to resolve. Use an explicit route helper for the route this link points at. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:20
+
+  →   1 │ <%= link_to "User", [] %>
+        │                     ~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an instance variable that contains \`uri\` inside a word 1`] = `
+"
+Avoid passing \`@security\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`security_path(@security)\`, or \`polymorphic_path(@security)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:24
+
+  →   1 │ <%= link_to "Security", @security %>
+        │                         ~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags an instance variable that merely contains \`url\` inside a word 1`] = `
+"
+Avoid passing \`@burlington\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`burlington_path(@burlington)\`, or \`polymorphic_path(@burlington)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:1:26
+
+  →   1 │ <%= link_to "Burlington", @burlington %>
+        │                           ~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-implicit-polymorphic-url > flags every occurrence in a template 1`] = `
+"
+Avoid passing \`@profile\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`profile_path(@profile)\`, or \`polymorphic_path(@profile)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:2:25
+
+      1 │ <nav>
+  →   2 │   <%= link_to "Profile", @profile %>
+        │                          ~~~~~~~~
+      3 │   <%= link_to @user.name, @user %>
+      4 │ </nav>
+
+Avoid passing \`@user\` directly to \`link_to\`. The URL is resolved implicitly through polymorphic routing, so what actually gets rendered can't be read off the template or traced by tooling. Use an explicit route helper like \`user_path(@user)\`, or \`polymorphic_path(@user)\` when the route has to be resolved from the model. (actionview-no-implicit-polymorphic-url)
+
+template.html.erb:3:26
+
+      1 │ <nav>
+      2 │   <%= link_to "Profile", @profile %>
+  →   3 │   <%= link_to @user.name, @user %>
+        │                           ~~~~~
+      4 │ </nav>
+"
+`;

@@ -1,0 +1,170 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HerbConfigFrameworkOptionRule > with an Action View signal > prefers the strict locals declaration over a local that shares a helper name 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. This template declares strict locals, which only Action View reads, so this project looks like \`actionview\`. Set \`framework: actionview\` to get the rules, assumptions, and optimizations that come with it. (herb-config-framework-option)
+
+_logo.html.erb:1:0
+
+  →   1 │ <%# locals: (image_tag:) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= image_tag %>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > with an Action View signal > reports once per file, on the first helper 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. \`stylesheet_link_tag\` is an Action View helper, so this project looks like \`actionview\`. Set \`framework: actionview\` to get the rules, assumptions, and optimizations that come with it. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <%= stylesheet_link_tag "application" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= javascript_include_tag "application" %>
+      3 │ <%= image_tag "logo.png" %>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > with an Action View signal > suggests Action View for a helper call 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. \`image_tag\` is an Action View helper, so this project looks like \`actionview\`. Set \`framework: actionview\` to get the rules, assumptions, and optimizations that come with it. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <%= image_tag "logo.png" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > with an Action View signal > suggests Action View for a helper in a silent tag 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. \`content_for\` is an Action View helper, so this project looks like \`actionview\`. Set \`framework: actionview\` to get the rules, assumptions, and optimizations that come with it. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <% content_for :title, "Home" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > with an Action View signal > suggests Action View for a helper inside a block 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. \`link_to\` is an Action View helper, so this project looks like \`actionview\`. Set \`framework: actionview\` to get the rules, assumptions, and optimizations that come with it. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <% posts.each do |post| %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <%= link_to post.title, post %>
+      3 │ <% end %>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > with an Action View signal > suggests Action View for a helper spanning a block 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. \`form_with\` is an Action View helper, so this project looks like \`actionview\`. Set \`framework: actionview\` to get the rules, assumptions, and optimizations that come with it. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <%= form_with model: @user do |form| %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <%= form.text_field :name %>
+      3 │ <% end %>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > with an Action View signal > suggests Action View for a strict locals declaration 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. This template declares strict locals, which only Action View reads, so this project looks like \`actionview\`. Set \`framework: actionview\` to get the rules, assumptions, and optimizations that come with it. (herb-config-framework-option)
+
+_header.html.erb:1:0
+
+  →   1 │ <%# locals: (title:, subtitle: nil) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <h1><%= title %></h1>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > without any framework signal > reports a helper name called on a receiver without suggesting Action View 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <%= view.image_tag("logo.png") %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > without any framework signal > reports a helper name inside a string or a comment without suggesting Action View 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <%# image_tag "logo.png" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= "image_tag" %>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > without any framework signal > reports a local variable that shares a helper name without suggesting Action View 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <% image_tag = "logo.png" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= image_tag %>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > without any framework signal > reports a method that merely starts with a helper name without suggesting Action View 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <%= image_tag_for(post) %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > without any framework signal > reports a template whose Ruby says nothing about the framework 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <% user = User.new %>
+        │ ~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= user.name %>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > without any framework signal > reports a template with no Ruby 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <div class="card">
+        │ ~~~~~~~~~~~~~~~~~~
+      2 │   <h1>Hello</h1>
+      3 │ </div>
+"
+`;
+
+exports[`HerbConfigFrameworkOptionRule > without any framework signal > reports helper names that any project could define, without suggesting Action View 1`] = `
+"
+No \`framework\` is set in \`.herb.yml\`, so Herb assumes plain \`ruby\` templates. Set \`framework\` to one of \`ruby\`, \`actionview\`, \`hanami\`, or \`sinatra\` so Herb can tailor its assumptions, rules, and optimizations to your framework. (herb-config-framework-option)
+
+template.html.erb:1:0
+
+  →   1 │ <%= render "header" %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │ <%= t("hello") %>
+      3 │ <%= params[:query] %>
+"
+`;

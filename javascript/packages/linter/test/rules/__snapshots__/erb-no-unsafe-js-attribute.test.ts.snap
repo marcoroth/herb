@@ -1,0 +1,56 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBNoUnsafeJSAttributeRule > unsafe > ERB output in onclick without .to_json is not allowed 1`] = `
+"
+Unsafe ERB output in \`onclick\` attribute. Use \`.to_json\`, \`j()\`, or \`escape_javascript()\` to safely encode values. (erb-no-unsafe-js-attribute)
+
+template.html.erb:1:19
+
+  →   1 │ <a onclick="method(<%= unsafe %>)"></a>
+        │                    ~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeJSAttributeRule > unsafe > ERB output in onmouseover without .to_json is not allowed 1`] = `
+"
+Unsafe ERB output in \`onmouseover\` attribute. Use \`.to_json\`, \`j()\`, or \`escape_javascript()\` to safely encode values. (erb-no-unsafe-js-attribute)
+
+template.html.erb:1:29
+
+  →   1 │ <div onmouseover="highlight('<%= element_id %>')"></div>
+        │                              ~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeJSAttributeRule > unsafe > html_safe with to_json in JS attribute is still unsafe 1`] = `
+"
+Unsafe ERB output in \`onclick\` attribute. Use \`.to_json\`, \`j()\`, or \`escape_javascript()\` to safely encode values. (erb-no-unsafe-js-attribute)
+
+template.html.erb:1:19
+
+  →   1 │ <a onclick="method(<%= unsafe.to_json.html_safe %>)"></a>
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeJSAttributeRule > unsafe > string with Ruby interpolation and ternary in JS attribute is not allowed 1`] = `
+"
+Unsafe ERB output in \`onclick\` attribute. Use \`.to_json\`, \`j()\`, or \`escape_javascript()\` to safely encode values. (erb-no-unsafe-js-attribute)
+
+template.html.erb:1:12
+
+  →   1 │ <a onclick="<%= "hello \\#{foo ? bar : baz}" if bla? %>"></a>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`ERBNoUnsafeJSAttributeRule > unsafe > string with Ruby interpolation in JS attribute is not allowed 1`] = `
+"
+Unsafe ERB output in \`onclick\` attribute. Use \`.to_json\`, \`j()\`, or \`escape_javascript()\` to safely encode values. (erb-no-unsafe-js-attribute)
+
+template.html.erb:1:12
+
+  →   1 │ <a onclick="<%= "hello \\#{name}" %>"></a>
+        │             ~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;

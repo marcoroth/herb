@@ -4,9 +4,11 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Linter } from "../../src/linter.js"
 import { ParseCache } from "../../src/parse-cache.js"
 import { Config } from "@herb-tools/config"
+import { Highlighter, stripAnsiColors } from "@herb-tools/highlighter"
+import { resolveSeverity } from "@herb-tools/config/schema"
 
 import { ParserRule } from "../../src/types.js"
-import type { RuleClass } from "../../src/types.js"
+import type { LintOffense, LintSeverity, RuleClass } from "../../src/types.js"
 
 interface ExpectedLocation {
   line?: number
@@ -19,6 +21,7 @@ type LocationInput = ExpectedLocation | [number, number] | [number]
 
 interface ExpectedOffense {
   message: string
+  severity?: LintSeverity
   location?: ExpectedLocation
 }
 
@@ -27,17 +30,34 @@ interface TestOptions {
   allowInvalidSyntax?: boolean
 }
 
+type ExpectOffense = (message: string, location?: LocationInput) => void
+
 interface LinterTestHelpers {
-  expectNoOffenses: (html: string, options?: any | TestOptions) => void
-  expectWarning: (message: string, location?: LocationInput) => void
-  expectError: (message: string, location?: LocationInput) => void
-  expectInfo: (message: string, location?: LocationInput) => void
-  expectHint: (message: string, location?: LocationInput) => void
+  /** Expects an offense at whichever severity the rule is configured with. */
+  expectOffense: ExpectOffense
+
+  /** For rules that report at more than one severity, where the severity is part of the behavior. */
+  expectError: ExpectOffense
+  expectWarning: ExpectOffense
+  expectInfo: ExpectOffense
+  expectHint: ExpectOffense
+
   assertOffenses: (html: string, options?: any | TestOptions) => void
+  assertNoOffenses: (html: string, options?: any | TestOptions) => void
 }
+
+const DEFAULT_FILE_NAME = "template.html.erb"
 
 /**
  * Creates a test helper for linter rules that reduces boilerplate in tests.
+ *
+ * `expect*` functions register what should be reported, `assert*` functions lint the source and check it.
+ *
+ * Use `expectOffense` unless the rule reports at more than one severity, so that changing the severity
+ * of a rule doesn't mean updating its tests. Always spell out the full message.
+ *
+ * `assertOffenses` also renders the offenses using `@herb-tools/highlighter` and compares them to the
+ * snapshot file next to the test. Run `yarn test -u` to update the snapshots.
  *
  * @param rules - A single rule class or array of rule classes to test. When multiple rules are provided,
  *                the first rule is considered the primary rule being tested.
@@ -46,41 +66,39 @@ interface LinterTestHelpers {
  * @example
  * ```ts
  * // Single rule
- * const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(MyRule)
+ * const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(MyRule)
  *
  * // Multiple rules (e.g., for testing disable comments)
- * const { expectNoOffenses, expectError, assertOffenses } = createLinterTest([
+ * const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest([
  *   HerbDisableCommentUnnecessaryRule,
  *   HTMLTagNameLowercaseRule
  * ])
  *
  * test("valid case", () => {
- *   expectNoOffenses(`<%= title %>`)
+ *   assertNoOffenses(`<%= title %>`)
  * })
  *
  * test("invalid case", () => {
- *   expectError("Error message", { line: 1, column: 1 })
+ *   expectOffense("Offense message", { line: 1, column: 1 })
  *   // or use array syntax
- *   expectError("Error message", [1, 1])
+ *   expectOffense("Offense message", [1, 1])
  *
  *   assertOffenses(`<% %>`)
  * })
  * ```
  */
 export function createLinterTest(rules: RuleClass | RuleClass[], configOverride?: Record<string, any>): LinterTestHelpers {
-  const expectedWarnings: ExpectedOffense[] = []
-  const expectedErrors: ExpectedOffense[] = []
-  const expectedInfos: ExpectedOffense[] = []
-  const expectedHints: ExpectedOffense[] = []
+  const expectedOffenses: ExpectedOffense[] = []
   let hasAsserted = false
 
   const ruleClasses = Array.isArray(rules) ? rules : [rules]
   const primaryRuleClass = ruleClasses[0]
+  const ruleName = primaryRuleClass.ruleName
   const ruleInstance = new primaryRuleClass()
-  const isParserNoErrorsRule = primaryRuleClass.ruleName === "parser-no-errors" || ('consumesParserErrors' in primaryRuleClass && primaryRuleClass.consumesParserErrors)
+  const isParserNoErrorsRule = ruleName === "parser-no-errors" || ('consumesParserErrors' in primaryRuleClass && primaryRuleClass.consumesParserErrors)
   const ruleParserOptions = ruleInstance instanceof ParserRule ? ruleInstance.parserOptions : {}
   const parseCache = new ParseCache(Herb)
-  const ruleConfigOverride = configOverride
+  const highlighter = new Highlighter("onedark", Herb)
   const declaredFrameworks = ruleInstance.defaultConfig?.frameworks
   const wantsActionViewHelpers = ruleParserOptions.action_view_helpers === true
   const defaultFramework = declaredFrameworks?.[0] ?? (wantsActionViewHelpers ? "actionview" : undefined)
@@ -93,307 +111,190 @@ export function createLinterTest(rules: RuleClass | RuleClass[], configOverride?
     return { framework: defaultFramework, ...context }
   }
 
+  const lint = (html: string, options?: any | TestOptions) => {
+    const context = resolveContext(options)
+
+    if (!isParserNoErrorsRule) {
+      assertExpectedSyntax(html, options?.allowInvalidSyntax ?? false)
+    }
+
+    const rulesConfig: Record<string, any> = {}
+
+    ruleClasses.forEach(ruleClass => {
+      const instance = new ruleClass()
+      const isPrimary = ruleClass.ruleName === ruleName
+      rulesConfig[ruleClass.ruleName] = isPrimary && configOverride
+        ? { ...instance.defaultConfig, ...configOverride }
+        : instance.defaultConfig
+    })
+
+    const config = Config.fromObject({
+      linter: {
+        rules: rulesConfig
+      }
+    })
+
+    const linter = new Linter(Herb, ruleClasses, config)
+    const offenses = linter.lint(html, context).offenses.filter(offense => offense.rule === ruleName)
+    const configuredSeverity = resolveSeverity(rulesConfig[ruleName]?.severity ?? "error", linter.mode)
+
+    return { offenses, configuredSeverity, fileName: context?.fileName ?? DEFAULT_FILE_NAME }
+  }
+
+  const assertExpectedSyntax = (html: string, allowInvalidSyntax: boolean) => {
+    const parserErrors = parseCache.get(html, ruleParserOptions).recursiveErrors()
+
+    if (allowInvalidSyntax && parserErrors.length === 0) {
+      throw new Error(
+        `Test has 'allowInvalidSyntax: true' but the HTML is actually valid.\n` +
+        `Remove the 'allowInvalidSyntax' option since the HTML parses without errors.\n` +
+        `Source:\n${html}`
+      )
+    }
+
+    if (!allowInvalidSyntax && parserErrors.length > 0) {
+      const formattedErrors = parserErrors.map(error => `  - ${error.message} (${error.type}) at ${error.location.start.line}:${error.location.start.column}`).join('\n')
+
+      throw new Error(
+        `Test HTML has parser errors. Fix the HTML before testing the linter rule.\n` +
+        `Source:\n${html}\n\n` +
+        `Parser errors:\n${formattedErrors}`
+      )
+    }
+  }
+
   beforeAll(async () => {
     await Herb.load()
+    await highlighter.initialize()
   })
 
   afterEach(() => {
-    if (!hasAsserted && (expectedWarnings.length > 0 || expectedErrors.length > 0 || expectedInfos.length > 0 || expectedHints.length > 0)) {
-      const pendingCount = expectedWarnings.length + expectedErrors.length + expectedInfos.length + expectedHints.length
+    const pendingCount = hasAsserted ? 0 : expectedOffenses.length
 
-      throw new Error(
-        `Test has ${pendingCount} pending expectation(s) that were never asserted. ` +
-        `Did you forget to call assertOffenses() or expectNoOffenses()?`
-      )
-    }
-
-    expectedWarnings.length = 0
-    expectedErrors.length = 0
-    expectedInfos.length = 0
-    expectedHints.length = 0
+    expectedOffenses.length = 0
     hasAsserted = false
     parseCache.clear()
+
+    if (pendingCount > 0) {
+      throw new Error(
+        `Test has ${pendingCount} pending expectation(s) that were never asserted. ` +
+        `Did you forget to call assertOffenses() or assertNoOffenses()?`
+      )
+    }
   })
 
-  const expectNoOffenses = (html: string, options?: any | TestOptions) => {
-    if (expectedWarnings.length > 0 || expectedErrors.length > 0 || expectedInfos.length > 0 || expectedHints.length > 0) {
-      throw new Error(
-        "Cannot call expectNoOffenses() after registering expectations with expectWarning(), expectError(), or expectInfo()"
-      )
+  const expectAt = (severity?: LintSeverity): ExpectOffense => (message, location) => {
+    expectedOffenses.push({ message, severity, location: normalizeLocation(location) })
+  }
+
+  const assertNoOffenses = (html: string, options?: any | TestOptions) => {
+    if (expectedOffenses.length > 0) {
+      throw new Error("Cannot call assertNoOffenses() after registering expectations. Use assertOffenses() instead.")
     }
 
     hasAsserted = true
 
-    const context = resolveContext(options)
-    const allowInvalidSyntax = options?.allowInvalidSyntax ?? false
-
-    if (!isParserNoErrorsRule) {
-      const parseResult = parseCache.get(html, ruleParserOptions)
-      const parserErrors = parseResult.recursiveErrors()
-
-      if (allowInvalidSyntax && parserErrors.length === 0) {
-        throw new Error(
-          `Test has 'allowInvalidSyntax: true' but the HTML is actually valid.\n` +
-          `Remove the 'allowInvalidSyntax' option since the HTML parses without errors.\n` +
-          `Source:\n${html}`
-        )
-      }
-
-      if (!allowInvalidSyntax && parserErrors.length > 0) {
-        const formattedErrors = parserErrors.map(error => `  - ${error.message} (${error.type}) at ${error.location.start.line}:${error.location.start.column}`).join('\n')
-
-        throw new Error(
-          `Test HTML has parser errors. Fix the HTML before testing the linter rule.\n` +
-          `Source:\n${html}\n\n` +
-          `Parser errors:\n${formattedErrors}`
-        )
-      }
-    }
-
-    const rulesConfig: Record<string, any> = {}
-
-    ruleClasses.forEach(ruleClass => {
-      const instance = new ruleClass()
-      const isPrimary = ruleClass.ruleName === primaryRuleClass.ruleName
-      rulesConfig[ruleClass.ruleName] = isPrimary && ruleConfigOverride
-        ? { ...instance.defaultConfig, ...ruleConfigOverride }
-        : instance.defaultConfig
-    })
-
-    const config = Config.fromObject({
-      linter: {
-        rules: rulesConfig
-      }
-    })
-
-    const linter = new Linter(Herb, ruleClasses, config)
-    const lintResult = linter.lint(html, context)
-
-    const ruleName = primaryRuleClass.ruleName
-    const primaryOffenses = lintResult.offenses.filter(offense => offense.rule === ruleName)
-
-    expect(primaryOffenses).toHaveLength(0)
-  }
-
-  const normalizeLocation = (location?: LocationInput): ExpectedLocation | undefined => {
-    if (!location) return undefined
-
-    if (Array.isArray(location)) {
-      return location.length === 2
-        ? { line: location[0], column: location[1] }
-        : { line: location[0] }
-    }
-    return location
-  }
-
-  const expectWarning = (message: string, location?: LocationInput) => {
-    expectedWarnings.push({ message, location: normalizeLocation(location) })
-  }
-
-  const expectError = (message: string, location?: LocationInput) => {
-    expectedErrors.push({ message, location: normalizeLocation(location) })
-  }
-
-  const expectInfo = (message: string, location?: LocationInput) => {
-    expectedInfos.push({ message, location: normalizeLocation(location) })
-  }
-
-  const expectHint = (message: string, location?: LocationInput) => {
-    expectedHints.push({ message, location: normalizeLocation(location) })
+    expect(lint(html, options).offenses).toHaveLength(0)
   }
 
   const assertOffenses = (html: string, options?: any | TestOptions) => {
-    if (expectedWarnings.length === 0 && expectedErrors.length === 0 && expectedInfos.length === 0 && expectedHints.length === 0) {
-      throw new Error(
-        "Cannot call assertOffenses() with no expectations. Use expectNoOffenses() instead."
-      )
+    if (expectedOffenses.length === 0) {
+      throw new Error("Cannot call assertOffenses() with no expectations. Use assertNoOffenses() instead.")
     }
 
     hasAsserted = true
 
-    const context = resolveContext(options)
-    const allowInvalidSyntax = options?.allowInvalidSyntax ?? false
+    const { offenses, configuredSeverity, fileName } = lint(html, options)
+    const expected = expectedOffenses.splice(0)
 
-    if (!isParserNoErrorsRule) {
-      const parseResult = parseCache.get(html, ruleParserOptions)
-      const parserErrors = parseResult.recursiveErrors()
+    matchOffenses(expected, offenses, ruleName, configuredSeverity)
 
-      if (allowInvalidSyntax && parserErrors.length === 0) {
-        throw new Error(
-          `Test has 'allowInvalidSyntax: true' but the HTML is actually valid.\n` +
-          `Remove the 'allowInvalidSyntax' option since the HTML parses without errors.\n` +
-          `Source:\n${html}`
-        )
-      }
-
-      if (!allowInvalidSyntax && parserErrors.length > 0) {
-        const formattedErrors = parserErrors.map(error => `  - ${error.message} (${error.type}) at ${error.location.start.line}:${error.location.start.column}`).join('\n')
-
-        throw new Error(
-          `Test HTML has parser errors. Fix the HTML before testing the linter rule.\n` +
-          `Source:\n${html}\n\n` +
-          `Parser errors:\n${formattedErrors}`
-        )
-      }
-    }
-
-    const rulesConfig: Record<string, any> = {}
-
-    ruleClasses.forEach(ruleClass => {
-      const instance = new ruleClass()
-      const isPrimary = ruleClass.ruleName === primaryRuleClass.ruleName
-      rulesConfig[ruleClass.ruleName] = isPrimary && ruleConfigOverride
-        ? { ...instance.defaultConfig, ...ruleConfigOverride }
-        : instance.defaultConfig
-    })
-
-    const config = Config.fromObject({
-      linter: {
-        rules: rulesConfig
-      }
-    })
-
-    const linter = new Linter(Herb, ruleClasses, config)
-    const lintResult = linter.lint(html, context)
-    const ruleName = primaryRuleClass.ruleName
-
-    const primaryOffenses = lintResult.offenses.filter(o => o.rule === ruleName)
-    const primaryErrors = primaryOffenses.filter(o => o.severity === "error")
-    const primaryWarnings = primaryOffenses.filter(o => o.severity === "warning")
-    const primaryInfos = primaryOffenses.filter(o => o.severity === "info")
-    const primaryHints = primaryOffenses.filter(o => o.severity === "hint")
-
-    if (primaryErrors.length !== expectedErrors.length) {
-      throw new Error(
-        `Expected ${expectedErrors.length} error(s) from rule "${ruleName}" but found ${primaryErrors.length}.\n` +
-        `Expected:\n${expectedErrors.map(e => `  - "${e.message}"`).join('\n')}\n` +
-        `Actual:\n${primaryErrors.map(o => `  - "${o.message}" at ${o.location.start.line}:${o.location.start.column}`).join('\n')}`
-      )
-    }
-
-    if (primaryWarnings.length !== expectedWarnings.length) {
-      throw new Error(
-        `Expected ${expectedWarnings.length} warning(s) from rule "${ruleName}" but found ${primaryWarnings.length}.\n` +
-        `Expected:\n${expectedWarnings.map(w => `  - "${w.message}"`).join('\n')}\n` +
-        `Actual:\n${primaryWarnings.map(o => `  - "${o.message}" at ${o.location.start.line}:${o.location.start.column}`).join('\n')}`
-      )
-    }
-
-    if (primaryInfos.length !== expectedInfos.length) {
-      throw new Error(
-        `Expected ${expectedInfos.length} info(s) from rule "${ruleName}" but found ${primaryInfos.length}.\n` +
-        `Expected:\n${expectedInfos.map(i => `  - "${i.message}"`).join('\n')}\n` +
-        `Actual:\n${primaryInfos.map(o => `  - "${o.message}" at ${o.location.start.line}:${o.location.start.column}`).join('\n')}`
-      )
-    }
-
-    if (primaryHints.length !== expectedHints.length) {
-      throw new Error(
-        `Expected ${expectedHints.length} hint(s) from rule "${ruleName}" but found ${primaryHints.length}.\n` +
-        `Expected:\n${expectedHints.map(h => `  - "${h.message}"`).join('\n')}\n` +
-        `Actual:\n${primaryHints.map(o => `  - "${o.message}" at ${o.location.start.line}:${o.location.start.column}`).join('\n')}`
-      )
-    }
-
-    primaryOffenses.forEach(offense => {
-      expect(offense.rule).toBe(ruleName)
-    })
-
-    const actualErrors = primaryErrors
-    const actualWarnings = primaryWarnings
-    const actualInfos = primaryInfos
-    const actualHints = primaryHints
-
-    matchOffenses(expectedErrors, actualErrors, "error")
-    matchOffenses(expectedWarnings, actualWarnings, "warning")
-    matchOffenses(expectedInfos, actualInfos, "info")
-    matchOffenses(expectedHints, actualHints, "hint")
-
-    expectedWarnings.length = 0
-    expectedErrors.length = 0
-    expectedInfos.length = 0
-    expectedHints.length = 0
+    expect(renderOffenses(highlighter, fileName, html, offenses, configuredSeverity)).toMatchSnapshot()
   }
 
   return {
-    expectNoOffenses,
-    expectWarning,
-    expectError,
-    expectInfo,
-    expectHint,
-    assertOffenses
+    expectOffense: expectAt(),
+    expectError: expectAt("error"),
+    expectWarning: expectAt("warning"),
+    expectInfo: expectAt("info"),
+    expectHint: expectAt("hint"),
+    assertOffenses,
+    assertNoOffenses,
   }
+}
+
+function normalizeLocation(location?: LocationInput): ExpectedLocation | undefined {
+  if (!Array.isArray(location)) return location
+
+  const [line, column] = location
+
+  return { line, column }
+}
+
+/**
+ * Renders offenses the way the CLI shows them. The severity is only part of the output when it isn't the
+ * one the rule is configured with, so that changing the severity of a rule doesn't change its snapshots.
+ */
+function renderOffenses(highlighter: Highlighter, fileName: string, html: string, offenses: LintOffense[], configuredSeverity: LintSeverity): string {
+  const rendered = offenses.map(offense => {
+    const severity = offense.severity === configuredSeverity ? "" : `[${offense.severity}] `
+    const source = highlighter.highlightDiagnostic(fileName, offense, html, {
+      showDiagnostic: false,
+      wrapLines: false,
+    })
+
+    return `${severity}${offense.message} (${offense.rule})\n\n${stripAnsiColors(source).trimEnd()}\n`
+  })
+
+  return `\n${rendered.join("\n")}`
 }
 
 /**
  * Matches expected offenses to actual offenses in an order-independent way
  */
-function matchOffenses(
-  expected: ExpectedOffense[],
-  actual: any[],
-  severity: "error" | "warning" | "info" | "hint"
-) {
-  const unmatched = [...expected]
-  const unmatchedActual = [...actual]
+function matchOffenses(expected: ExpectedOffense[], actual: LintOffense[], ruleName: string, configuredSeverity: LintSeverity) {
+  const unexpected = [...actual]
 
-  for (const actualOffense of actual) {
-    const matchIndex = unmatched.findIndex(exp => {
-      if (exp.message !== actualOffense.message) {
-        return false
-      }
+  const missing = expected.filter(expectation => {
+    const index = unexpected.findIndex(offense => matches(expectation, offense, configuredSeverity))
 
-      if (exp.location?.line !== undefined && exp.location.line !== actualOffense.location.start.line) {
-        return false
-      }
+    if (index === -1) return true
 
-      if (exp.location?.column !== undefined && exp.location.column !== actualOffense.location.start.column) {
-        return false
-      }
+    unexpected.splice(index, 1)
 
-      if (exp.location?.endLine !== undefined && exp.location.endLine !== actualOffense.location.end.line) {
-        return false
-      }
+    return false
+  })
 
-      if (exp.location?.endColumn !== undefined && exp.location.endColumn !== actualOffense.location.end.column) {
-        return false
-      }
+  if (missing.length === 0 && unexpected.length === 0) return
 
-      return true
+  const lines = [`Expected ${expected.length} offense(s) from rule "${ruleName}" and found ${actual.length}.`]
+
+  if (missing.length > 0) {
+    lines.push("Expected offense(s) not found:")
+    missing.forEach(({ message, severity, location }) => {
+      const position = [location?.line, location?.column].filter(part => part !== undefined).join(":")
+
+      lines.push(`  - [${severity ?? configuredSeverity}] "${message}"${position ? ` at ${position}` : ""}`)
     })
-
-    if (matchIndex !== -1) {
-      unmatched.splice(matchIndex, 1)
-      const actualIndex = unmatchedActual.findIndex(o => o === actualOffense)
-      if (actualIndex !== -1) {
-        unmatchedActual.splice(actualIndex, 1)
-      }
-    }
   }
 
-  if (unmatched.length > 0 || unmatchedActual.length > 0) {
-    const errors: string[] = []
-
-    if (unmatched.length > 0) {
-      errors.push(`Expected ${severity}(s) not found:`)
-      unmatched.forEach(exp => {
-        const location = exp.location?.line !== undefined
-          ? exp.location?.column !== undefined
-            ? ` at ${exp.location.line}:${exp.location.column}`
-            : ` at line ${exp.location.line}`
-          : ""
-        errors.push(`  - "${exp.message}"${location}`)
-      })
-    }
-
-    if (unmatchedActual.length > 0) {
-      errors.push(`Unexpected ${severity}(s) found:`)
-      unmatchedActual.forEach(offense => {
-        errors.push(
-          `  - "${offense.message}" at ${offense.location.start.line}:${offense.location.start.column}`
-        )
-      })
-    }
-
-    throw new Error(errors.join("\n"))
+  if (unexpected.length > 0) {
+    lines.push("Unexpected offense(s) found:")
+    unexpected.forEach(({ message, severity, location }) => {
+      lines.push(`  - [${severity}] "${message}" at ${location.start.line}:${location.start.column}`)
+    })
   }
+
+  throw new Error(lines.join("\n"))
+}
+
+function matches({ message, severity, location }: ExpectedOffense, offense: LintOffense, configuredSeverity: LintSeverity): boolean {
+  const { start, end } = offense.location
+
+  return message === offense.message
+    && (severity ?? configuredSeverity) === offense.severity
+    && (location?.line ?? start.line) === start.line
+    && (location?.column ?? start.column) === start.column
+    && (location?.endLine ?? end.line) === end.line
+    && (location?.endColumn ?? end.column) === end.column
 }

@@ -1,0 +1,309 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-nested-forms > across call sites > fails for a form helper rendered inside a form 1`] = `
+"
+\`form_tag\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Every call site renders this file inside a \`<form>\`. (html-no-nested-forms)
+
+app/views/shared/_fields.html.erb:1:4
+
+  →   1 │ <%= form_tag "/inner" do %><% end %>
+        │     ~~~~~~~~
+"
+`;
+
+exports[`html-no-nested-forms > across call sites > fails when every call site renders the file inside a form 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Every call site renders this file inside a \`<form>\`, so associate its controls using the \`form\` attribute instead. (html-no-nested-forms)
+
+app/views/shared/_fields.html.erb:1:1
+
+  →   1 │ <form action="/inner"></form>
+        │  ~~~~
+"
+`;
+
+exports[`html-no-nested-forms > across call sites > fails when only some call sites render the file inside a form 1`] = `
+"
+Nested \`<form>\` elements are not allowed. At least one call site renders this file inside a \`<form>\`. (html-no-nested-forms)
+
+app/views/shared/_fields.html.erb:1:1
+
+  →   1 │ <form action="/inner"></form>
+        │  ~~~~
+"
+`;
+
+exports[`html-no-nested-forms > fails for a form element inside form_tag 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:2:3
+
+      1 │ <%= form_tag "/search" do %>
+  →   2 │   <form><input type="text" name="nested"></form>
+        │    ~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for a form element inside form_with 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:2:3
+
+      1 │ <%= form_with model: @user do |form| %>
+  →   2 │   <form><input type="text" name="nested"></form>
+        │    ~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for block button_to inside a custom block helper inside form_with 1`] = `
+"
+\`button_to\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:3:8
+
+      1 │ <%= form_with model: @mission do |form| %>
+      2 │   <%= ui_tooltip "a" do %>
+  →   3 │     <%= button_to "/a", method: :delete do %>A<% end %>
+        │         ~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for button_to in an inline block inside form_with 1`] = `
+"
+\`button_to\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:14
+
+      1 │ <%= form_with model: @mission do |form| %>
+  →   2 │   <%= panel { button_to "Delete", mission_path(@mission), method: :delete } %>
+        │               ~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for button_to inside a form element 1`] = `
+"
+\`button_to\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:6
+
+      1 │ <form action="/missions" method="post">
+  →   2 │   <%= button_to "Delete", mission_path(@mission), method: :delete %>
+        │       ~~~~~~~~~
+      3 │ </form>
+"
+`;
+
+exports[`html-no-nested-forms > fails for button_to inside form_tag 1`] = `
+"
+\`button_to\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:3:6
+
+      1 │ <%= form_tag "/missions" do %>
+      2 │   <%= submit_tag "Update" %>
+  →   3 │   <%= button_to "Delete", mission_path(@mission), method: :delete %>
+        │       ~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for button_to inside form_with 1`] = `
+"
+\`button_to\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:3:6
+
+      1 │ <%= form_with model: @mission do |form| %>
+      2 │   <%= form.submit "Update" %>
+  →   3 │   <%= button_to "Delete", mission_path(@mission), method: :delete %>
+        │       ~~~~~~~~~
+      4 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for button_to inside form_with inside a block helper 1`] = `
+"
+\`button_to\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:3:8
+
+      1 │ <%= ui.card do %>
+      2 │   <%= form_with model: @mission do |form| %>
+  →   3 │     <%= button_to "Delete", mission_path(@mission), method: :delete %>
+        │         ~~~~~~~~~
+      4 │   <% end %>
+      5 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for button_to with a block inside form_with 1`] = `
+"
+\`button_to\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:6
+
+      1 │ <%= form_with model: @mission do |form| %>
+  →   2 │   <%= button_to mission_path(@mission), method: :delete do %>Delete<% end %>
+        │       ~~~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for directly nested forms 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:3:3
+
+      1 │ <form>
+      2 │   <input type="text" name="name">
+  →   3 │   <form><input type="text" name="nested"></form>
+        │    ~~~~
+      4 │ </form>
+"
+`;
+
+exports[`html-no-nested-forms > fails for form_for nested inside a form element 1`] = `
+"
+\`form_for\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:6
+
+      1 │ <form action="/users" method="post">
+  →   2 │   <%= form_for @user do |form| %>
+        │       ~~~~~~~~
+      3 │     <%= form.submit %>
+      4 │   <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for form_tag inside form_with 1`] = `
+"
+\`form_tag\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:6
+
+      1 │ <%= form_with model: @user do |form| %>
+  →   2 │   <%= form_tag "/search" do %>
+        │       ~~~~~~~~
+      3 │     <%= submit_tag "Search" %>
+      4 │   <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for form_tag nested inside a form element 1`] = `
+"
+\`form_tag\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:6
+
+      1 │ <form action="/missions" method="post">
+  →   2 │   <%= form_tag "/search" do %>
+        │       ~~~~~~~~
+      3 │     <%= submit_tag "Search" %>
+      4 │   <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for form_tag nested inside form_tag 1`] = `
+"
+\`form_tag\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:6
+
+      1 │ <%= form_tag "/search" do %>
+  →   2 │   <%= form_tag "/filter" do %>
+        │       ~~~~~~~~
+      3 │     <%= submit_tag "Filter" %>
+      4 │   <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for form_with inside a block helper inside a form element 1`] = `
+"
+\`form_with\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:3:8
+
+      1 │ <form action="/missions" method="post">
+      2 │   <%= ui.card do %>
+  →   3 │     <%= form_with url: "/search" do |form| %>
+        │         ~~~~~~~~~
+      4 │       <%= form.submit %>
+      5 │     <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for form_with nested inside form_with 1`] = `
+"
+\`form_with\` renders its own \`<form>\` element and cannot be nested inside another \`<form>\`. Move it outside of the enclosing \`<form>\`. (html-no-nested-forms)
+
+template.html.erb:2:6
+
+      1 │ <%= form_with model: @user do |user_form| %>
+  →   2 │   <%= form_with model: @address do |address_form| %>
+        │       ~~~~~~~~~
+      3 │     <%= address_form.text_field :street %>
+      4 │   <% end %>
+"
+`;
+
+exports[`html-no-nested-forms > fails for indirectly nested forms 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:2:17
+
+      1 │ <form>
+  →   2 │   <div><section><form><input type="text" name="nested"></form></section></div>
+        │                  ~~~~
+      3 │ </form>
+"
+`;
+
+exports[`html-no-nested-forms > fails for multiple levels of nesting 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:1:7
+
+  →   1 │ <form><form><form></form></form></form>
+        │        ~~~~
+
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:1:13
+
+  →   1 │ <form><form><form></form></form></form>
+        │              ~~~~
+"
+`;
+
+exports[`html-no-nested-forms > handles mixed case form tags 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:1:7
+
+  →   1 │ <form><FORM></FORM></form>
+        │        ~~~~
+"
+`;
+
+exports[`html-no-nested-forms > reports the nested form location 1`] = `
+"
+Nested \`<form>\` elements are not allowed. Move the inner \`<form>\` outside of the enclosing \`<form>\`, or associate its controls using the \`form\` attribute. (html-no-nested-forms)
+
+template.html.erb:1:12
+
+  →   1 │ <form><div><form></form></div></form>
+        │             ~~~~
+"
+`;

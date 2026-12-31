@@ -1,0 +1,203 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-no-self-closing > fails for custom elements with self-closing 1`] = `
+"
+Use \`<custom-element></custom-element>\` instead of self-closing \`<custom-element />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:2:22
+
+      1 │ 
+  →   2 │       <custom-element />
+        │                       ~~
+      3 │       <another-custom />
+      4 │
+
+Use \`<another-custom></another-custom>\` instead of self-closing \`<another-custom />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:3:22
+
+      1 │ 
+      2 │       <custom-element />
+  →   3 │       <another-custom />
+        │                       ~~
+      4 │
+"
+`;
+
+exports[`html-no-self-closing > fails for nested self-closing tags 1`] = `
+"
+Use \`<span></span>\` instead of self-closing \`<span />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:3:14
+
+      1 │ 
+      2 │       <div>
+  →   3 │         <span />
+        │               ~~
+      4 │         <section />
+      5 │       </div>
+
+Use \`<section></section>\` instead of self-closing \`<section />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:4:17
+
+      2 │       <div>
+      3 │         <span />
+  →   4 │         <section />
+        │                  ~~
+      5 │       </div>
+      6 │
+"
+`;
+
+exports[`html-no-self-closing > fails for self-closing elements outside SVG but passes inside SVG 1`] = `
+"
+Use \`<div></div>\` instead of self-closing \`<div />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:2:11
+
+      1 │ 
+  →   2 │       <div />
+        │            ~~
+      3 │       <svg class="w-3 h-3" viewBox="0 0 24 24">
+      4 │         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
+
+Use \`<span></span>\` instead of self-closing \`<span />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:7:12
+
+      5 │         <circle cx="12" cy="12" r="10" />
+      6 │       </svg>
+  →   7 │       <span />
+        │             ~~
+      8 │
+"
+`;
+
+exports[`html-no-self-closing > fails for self-closing non-void elements 1`] = `
+"
+Use \`<div></div>\` instead of self-closing \`<div />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:2:11
+
+      1 │ 
+  →   2 │       <div />
+        │            ~~
+      3 │       <span />
+      4 │       <section />
+
+Use \`<span></span>\` instead of self-closing \`<span />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:3:12
+
+      1 │ 
+      2 │       <div />
+  →   3 │       <span />
+        │             ~~
+      4 │       <section />
+      5 │       <custom-element />
+
+Use \`<section></section>\` instead of self-closing \`<section />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:4:15
+
+      2 │       <div />
+      3 │       <span />
+  →   4 │       <section />
+        │                ~~
+      5 │       <custom-element />
+      6 │       <svg />
+
+Use \`<custom-element></custom-element>\` instead of self-closing \`<custom-element />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:5:22
+
+      3 │       <span />
+      4 │       <section />
+  →   5 │       <custom-element />
+        │                       ~~
+      6 │       <svg />
+      7 │
+
+Use \`<svg></svg>\` instead of self-closing \`<svg />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:6:11
+
+      4 │       <section />
+      5 │       <custom-element />
+  →   6 │       <svg />
+        │            ~~
+      7 │
+"
+`;
+
+exports[`html-no-self-closing > fails for self-closing void elements 1`] = `
+"
+Use \`<img>\` instead of self-closing \`<img />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:2:38
+
+      1 │ 
+  →   2 │       <img src="/logo.png" alt="Logo" />
+        │                                       ~~
+      3 │       <input type="text" />
+      4 │       <br />
+
+Use \`<input>\` instead of self-closing \`<input />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:3:25
+
+      1 │ 
+      2 │       <img src="/logo.png" alt="Logo" />
+  →   3 │       <input type="text" />
+        │                          ~~
+      4 │       <br />
+      5 │       <hr />
+
+Use \`<br>\` instead of self-closing \`<br />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:4:10
+
+      2 │       <img src="/logo.png" alt="Logo" />
+      3 │       <input type="text" />
+  →   4 │       <br />
+        │           ~~
+      5 │       <hr />
+      6 │
+
+Use \`<hr>\` instead of self-closing \`<hr />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:5:10
+
+      3 │       <input type="text" />
+      4 │       <br />
+  →   5 │       <hr />
+        │           ~~
+      6 │
+"
+`;
+
+exports[`html-no-self-closing > passes for mixed correct and incorrect tags 1`] = `
+"
+Use \`<span></span>\` instead of self-closing \`<span />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:3:12
+
+      1 │ 
+      2 │       <div></div>
+  →   3 │       <span />
+        │             ~~
+      4 │       <input type="text">
+      5 │       <input type="text" />
+
+Use \`<input>\` instead of self-closing \`<input />\` for HTML compatibility. (html-no-self-closing)
+
+template.html.erb:5:25
+
+      3 │       <span />
+      4 │       <input type="text">
+  →   5 │       <input type="text" />
+        │                          ~~
+      6 │
+"
+`;

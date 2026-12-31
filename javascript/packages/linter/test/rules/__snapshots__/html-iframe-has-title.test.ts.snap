@@ -1,0 +1,82 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-iframe-has-title > fails for iframe with empty title attribute 1`] = `
+"
+\`<iframe>\` elements must have a \`title\` attribute that describes the content of the frame for screen reader users. (html-iframe-has-title)
+
+template.html.erb:1:40
+
+  →   1 │ <iframe src="https://example.com" title=""></iframe>
+        │                                         ~~
+"
+`;
+
+exports[`html-iframe-has-title > fails for iframe with empty title attribute 2`] = `
+"
+\`<iframe>\` elements must have a \`title\` attribute that describes the content of the frame for screen reader users. (html-iframe-has-title)
+
+template.html.erb:1:40
+
+  →   1 │ <iframe src="https://example.com" title=" "></iframe>
+        │                                         ~~~
+"
+`;
+
+exports[`html-iframe-has-title > fails for iframe with other attributes but no title 1`] = `
+"
+\`<iframe>\` elements must have a \`title\` attribute that describes the content of the frame for screen reader users. (html-iframe-has-title)
+
+template.html.erb:1:1
+
+  →   1 │ <iframe src="https://example.com" width="600" height="400" frameborder="0"></iframe>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-iframe-has-title > fails for iframe without title attribute 1`] = `
+"
+\`<iframe>\` elements must have a \`title\` attribute that describes the content of the frame for screen reader users. (html-iframe-has-title)
+
+template.html.erb:1:1
+
+  →   1 │ <iframe src="https://example.com"></iframe>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-iframe-has-title > fails for self-closing iframe without title 1`] = `
+"
+\`<iframe>\` elements must have a \`title\` attribute that describes the content of the frame for screen reader users. (html-iframe-has-title)
+
+template.html.erb:1:1
+
+  →   1 │ <iframe src="https://example.com" />
+        │  ~~~~~~
+"
+`;
+
+exports[`html-iframe-has-title > handles mixed case iframe tag 1`] = `
+"
+\`<iframe>\` elements must have a \`title\` attribute that describes the content of the frame for screen reader users. (html-iframe-has-title)
+
+template.html.erb:1:1
+
+  →   1 │ <IFRAME src="https://example.com"></IFRAME>
+        │  ~~~~~~
+"
+`;
+
+exports[`html-iframe-has-title > handles multiple iframe elements 1`] = `
+"
+\`<iframe>\` elements must have a \`title\` attribute that describes the content of the frame for screen reader users. (html-iframe-has-title)
+
+template.html.erb:3:7
+
+      1 │ 
+      2 │       <iframe src="https://example1.com" title="First iframe"></iframe>
+  →   3 │       <iframe src="https://example2.com"></iframe>
+        │        ~~~~~~
+      4 │       <iframe src="https://example3.com" title="Third iframe"></iframe>
+      5 │
+"
+`;

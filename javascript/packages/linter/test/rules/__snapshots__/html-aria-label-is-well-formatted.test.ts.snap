@@ -1,0 +1,150 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-aria-label-is-well-formatted > ActionView tag helpers > fails for content_tag with an ID-like aria-label 1`] = `
+"
+The \`aria-label\` attribute value should not be formatted like an ID. Use natural, sentence-case text instead. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:48
+
+  →   1 │ <%= content_tag :div, "content", aria: { label: "close_button_label" } %>
+        │                                                 ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > ActionView tag helpers > fails for tag.div with an ID-like aria-label 1`] = `
+"
+The \`aria-label\` attribute value should not be formatted like an ID. Use natural, sentence-case text instead. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:27
+
+  →   1 │ <%= tag.div aria: { label: "close_button_label" } %>
+        │                            ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for a lowercase aria-label with leading whitespace 1`] = `
+"
+The \`aria-label\` attribute value text should be formatted like visual text. Use sentence case (capitalize the first letter). (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label=" close dialog">X</button>
+        │                    ~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for aria-label starting with lowercase 1`] = `
+"
+The \`aria-label\` attribute value text should be formatted like visual text. Use sentence case (capitalize the first letter). (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="close dialog">X</button>
+        │                    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for aria-label with HTML entity line breaks 1`] = `
+"
+The \`aria-label\` attribute value text should not contain line breaks. Use concise, single-line descriptions. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="Close&#10;dialog">X</button>
+        │                    ~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for aria-label with a named character reference line break 1`] = `
+"
+The \`aria-label\` attribute value text should not contain line breaks. Use concise, single-line descriptions. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="Close&NewLine;dialog">X</button>
+        │                    ~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for aria-label with a zero-padded character reference line break 1`] = `
+"
+The \`aria-label\` attribute value text should not contain line breaks. Use concise, single-line descriptions. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="Close&#010;dialog">X</button>
+        │                    ~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for aria-label with carriage return 1`] = `
+"
+The \`aria-label\` attribute value text should not contain line breaks. Use concise, single-line descriptions. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="Close
+dialog">X</button>
+        │                    ~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for aria-label with line breaks 1`] = `
+"
+The \`aria-label\` attribute value text should not contain line breaks. Use concise, single-line descriptions. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="Close
+        │                    ~~~~~~
+  →   2 │ dialog">X</button>
+        │ ~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for camelCase aria-label 1`] = `
+"
+The \`aria-label\` attribute value should not be formatted like an ID. Use natural, sentence-case text instead. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="closeDialog">X</button>
+        │                    ~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for kebab-case aria-label 1`] = `
+"
+The \`aria-label\` attribute value should not be formatted like an ID. Use natural, sentence-case text instead. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="close-dialog">X</button>
+        │                    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > fails for snake_case aria-label 1`] = `
+"
+The \`aria-label\` attribute value should not be formatted like an ID. Use natural, sentence-case text instead. (html-aria-label-is-well-formatted)
+
+template.html.erb:1:19
+
+  →   1 │ <button aria-label="close_dialog">X</button>
+        │                    ~~~~~~~~~~~~~~
+"
+`;
+
+exports[`html-aria-label-is-well-formatted > handles multiple elements 1`] = `
+"
+The \`aria-label\` attribute value should not be formatted like an ID. Use natural, sentence-case text instead. (html-aria-label-is-well-formatted)
+
+template.html.erb:3:24
+
+      1 │ 
+      2 │       <button aria-label="Close dialog">X</button>
+  →   3 │       <input aria-label="search_field" type="text">
+        │                         ~~~~~~~~~~~~~~
+      4 │
+"
+`;

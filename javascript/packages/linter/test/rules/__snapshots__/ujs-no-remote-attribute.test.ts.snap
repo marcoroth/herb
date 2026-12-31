@@ -1,0 +1,196 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ujs-no-remote-attribute > Action View helpers > fails for \`data: { remote: ... }\` on \`tag.a\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:50
+
+  →   1 │ <%= tag.a "Load posts", href: posts_path, data: { remote: true } %>
+        │                                                   ~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > Action View helpers > fails for the \`data: { remote: ... }\` option on \`link_to\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:46
+
+  →   1 │ <%= link_to "Load posts", posts_path, data: { remote: true } %>
+        │                                               ~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > Action View helpers > fails for the \`remote:\` option on \`button_to\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:42
+
+  →   1 │ <%= button_to "Delete", post_path(@post), remote: true %>
+        │                                           ~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > Action View helpers > fails for the \`remote:\` option on \`form_tag\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:23
+
+  →   1 │ <%= form_tag "/posts", remote: true do %><% end %>
+        │                        ~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > Action View helpers > fails for the \`remote:\` option on \`form_with\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:28
+
+  →   1 │ <%= form_with model: @post, remote: true do |f| %><% end %>
+        │                             ~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > Action View helpers > fails for the \`remote:\` option on \`link_to\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:38
+
+  →   1 │ <%= link_to "Load posts", posts_path, remote: true %>
+        │                                       ~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > Action View helpers > fails for the \`remote:\` option on \`mail_to\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:31
+
+  →   1 │ <%= mail_to "a@b.com", "Mail", remote: true %>
+        │                                ~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > HTML attributes > fails for \`data-remote\` 1`] = `
+"
+\`data-remote\` is a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:17
+
+  →   1 │ <a href="/posts" data-remote="true">Load posts</a>
+        │                  ~~~~~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > HTML attributes > fails for a value-less attribute 1`] = `
+"
+\`data-remote\` is a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:17
+
+  →   1 │ <a href="/posts" data-remote>Load posts</a>
+        │                  ~~~~~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails on the column of the option after multibyte characters in a ternary 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:43
+
+  →   1 │ <%= x == "éé" ? "a" : link_to("D", x_path, remote: true) %>
+        │                                            ~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails on the line of the option for a ternary over multiple lines 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:3:23
+
+      1 │ <%= x ?
+      2 │   "a" :
+  →   3 │   link_to("D", x_path, remote: true) %>
+        │                        ~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails once for a postfix \`if\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:27
+
+  →   1 │ <%= button_to "D", x_path, remote: true if x %>
+        │                            ~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails once for a postfix \`if\` in a block 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:2:29
+
+      1 │ <% xs.each do |x| %>
+  →   2 │   <%= button_to "D", x_path, remote: true if x %>
+        │                              ~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails once for a postfix \`unless\` 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:27
+
+  →   1 │ <%= button_to "D", x_path, remote: true unless x %>
+        │                            ~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails once for a postfix \`unless\` in a block 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:2:29
+
+      1 │ <% xs.each do |x| %>
+  →   2 │   <%= button_to "D", x_path, remote: true unless x %>
+        │                              ~~~~~~~
+      3 │ <% end %>
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails once for a ternary 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:1:36
+
+  →   1 │ <%= x ? "a" : (link_to "D", x_path, remote: true) %>
+        │                                     ~~~~~~~
+"
+`;
+
+exports[`ujs-no-remote-attribute > conditional expressions > fails once for a ternary in a block 1`] = `
+"
+This option renders \`data-remote\`, a deprecated \`@rails/ujs\` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from \`@rails/ujs\` to Turbo. (ujs-no-remote-attribute)
+
+template.html.erb:2:38
+
+      1 │ <% xs.each do |x| %>
+  →   2 │   <%= x ? "a" : (link_to "D", x_path, remote: true) %>
+        │                                       ~~~~~~~
+      3 │ <% end %>
+"
+`;

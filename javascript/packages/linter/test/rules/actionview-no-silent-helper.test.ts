@@ -4,17 +4,17 @@ import { describe, test } from "vitest"
 import { ActionViewNoSilentHelperRule } from "../../src/rules/actionview-no-silent-helper.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ActionViewNoSilentHelperRule)
+const { assertNoOffenses, expectOffense, assertOffenses } = createLinterTest(ActionViewNoSilentHelperRule)
 
 describe("ActionViewNoSilentHelperRule", () => {
   test("output tag with link_to is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= link_to "Home", root_path %>
     `)
   })
 
   test("output tag with link_to in conditional is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if admin? %>
         <%= link_to "Admin", admin_path %>
       <% end %>
@@ -22,7 +22,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with link_to in loop is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% ["Herb", "Home"].each do %>
         <%= link_to it, home_path %>
       <% end %>
@@ -30,7 +30,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with form_with is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= form_with model: @user do |f| %>
         <%= f.text_field :name %>
       <% end %>
@@ -38,19 +38,19 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with button_to is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= button_to "Delete", user_path(@user), method: :delete %>
     `)
   })
 
   test("output tag with content_tag is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= content_tag :div, "Hello", class: "greeting" %>
     `)
   })
 
   test("regular HTML elements are allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div class="container">
         <p>Hello</p>
       </div>
@@ -58,7 +58,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent ERB statements are allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if true %>
         <p>Hello</p>
       <% end %>
@@ -66,7 +66,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with link_to is not allowed", () => {
-    expectError("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% link_to "Home", root_path %>
@@ -74,7 +74,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with content_tag is not allowed", () => {
-    expectError("Avoid using `<% %>` with `content_tag`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `content_tag`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% content_tag :div, "Hello", class: "greeting" %>
@@ -82,7 +82,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with turbo_frame_tag is not allowed", () => {
-    expectError("Avoid using `<% %>` with `turbo_frame_tag`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `turbo_frame_tag`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% turbo_frame_tag "test" %>
@@ -90,7 +90,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("trimmed silent tag with link_to is not allowed", () => {
-    expectError("Avoid using `<%- %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<%- %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <%- link_to "Home", root_path %>
@@ -98,25 +98,25 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("escaped ERB output tag with tag.div is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%%= tag.div(content) %>
     `)
   })
 
   test("escaped ERB tag with link_to is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%%= link_to "Home", root_path %>
     `)
   })
 
   test("escaped ERB output tag with tag.div and content is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%%= tag.div("Hello", class: "greeting") %>
     `)
   })
 
   test.fails("escaped ERB output tag with tag.div block is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%%= tag.div do %>
         <p>Hello</p>
       <% end %>
@@ -124,7 +124,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with tag.div is not allowed", () => {
-    expectError("Avoid using `<% %>` with `tag`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `tag`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% tag.div "Hello" %>
@@ -132,7 +132,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with tag.div inside conditional is not allowed", () => {
-    expectError("Avoid using `<% %>` with `tag`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `tag`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% if true %>
@@ -142,7 +142,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with postfix conditional is not allowed", () => {
-    expectError("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% link_to "Home", root_path if show_link %>
@@ -150,13 +150,13 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with postfix conditional is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= link_to "Home", root_path if show_link %>
     `)
   })
 
   test("output tag with link_to inside conditional is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if true %>
         <%= link_to "Foo", foo_path %>
       <% end %>
@@ -164,7 +164,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with link_to inside loop is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% ["Home", "About"].each do |label| %>
         <%= link_to label, root_path %>
       <% end %>
@@ -172,7 +172,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with hidden_field_tag inside each loop is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% data.each do |key, value| %>
         <%= hidden_field_tag "form[#{key}]" %>
       <% end %>
@@ -180,7 +180,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with helpers inside content_for block is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% content_for :mobile_header do %>
         <%= link_to :back, { class: "size-12 block mt-6" } do %>
           <%= image_tag "icons/back.svg", alt: "Back icon", class: "size-6" %>
@@ -194,7 +194,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with helpers inside nested each loop with conditional is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <tbody>
         <% projects.each do |project| %>
           <tr>
@@ -220,7 +220,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with helpers inside nested conditional with block is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% if @topic.talks_count.to_i > 8 %>
         <%= link_to talks_gem_path(gem_name: @gem.gem_name), class: "link text-primary flex items-center gap-1" do %>
           View all <%= @topic.talks_count %> talks
@@ -231,7 +231,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with link_to inside times loop is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% 3.times do %>
         <%= link_to("Foo", foo_path) %>
       <% end %>
@@ -239,7 +239,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with link_to inside each loop in list is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <ul>
         <% @stickers.each do |sticker| %>
           <li>
@@ -251,7 +251,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("output tag with helpers inside each_with_index loop with nested blocks and conditional is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <div class="w-full max-w-2xl mx-auto px-5">
         <% @page.records.each_with_index do |byte, index| %>
           <%= link_to byte_path(byte), class: "block group py-3" do %>
@@ -274,7 +274,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag assigning a helper to a local variable is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% link = link_to "Home", root_path %>
 
       <%= link %>
@@ -282,7 +282,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag assigning a captured render to a local variable is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% actions = capture { render "profiles/actions", user: user } %>
 
       <% if actions.strip.present? %>
@@ -292,25 +292,25 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag passing a helper as an argument is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% collect(link_to("Home", root_path)) %>
     `)
   })
 
   test("silent tag pushing a helper onto a collection is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% links << link_to("Home", root_path) %>
     `)
   })
 
   test("silent tag assigning a helper to an instance variable is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <% @link = link_to "Home", root_path %>
     `)
   })
 
   test("silent tag with slot setter taking a helper in a brace block is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% card.with_header { tag.h3("Title") } %>
       <% end %>
@@ -318,7 +318,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with slot setter taking a helper in a do/end block is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% card.with_header do %>
           <%= tag.h3("Title") %>
@@ -328,7 +328,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with slot setter taking a helper as an argument is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= render CardComponent.new do |card| %>
         <% card.with_footer(link_to("Home", root_path)) %>
       <% end %>
@@ -336,7 +336,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with slot setter on a helper block local is allowed", () => {
-    expectNoOffenses(dedent`
+    assertNoOffenses(dedent`
       <%= card_component do |card| %>
         <% card.with_header { tag.h3("Title") } %>
       <% end %>
@@ -344,7 +344,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with helper inside a conditional else branch is not allowed", () => {
-    expectError("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% if admin? then admin_path else link_to "Home", root_path end %>
@@ -352,7 +352,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with helper inside an unless else branch is not allowed", () => {
-    expectError("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% unless admin? then admin_path else link_to "Home", root_path end %>
@@ -360,7 +360,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with parenthesized helper is not allowed", () => {
-    expectError("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% (link_to "Home", root_path) %>
@@ -368,7 +368,7 @@ describe("ActionViewNoSilentHelperRule", () => {
   })
 
   test("silent tag with helper on the right side of an or is not allowed", () => {
-    expectError("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
+    expectOffense("Avoid using `<% %>` with `link_to`. Use `<%= %>` to ensure the helper's output is rendered.")
 
     assertOffenses(dedent`
       <% show_link || link_to("Home", root_path) %>

@@ -1,0 +1,169 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-no-redundant-local-assigns > flags a lookup against an empty declaration 1`] = `
+"
+\`user\` is not declared in the \`locals:\` declaration, so Rails raises if a caller passes it and \`local_assigns[:user]\` can never find it. Declare \`user:\` in the declaration, or remove the lookup. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: () %>
+      2 │ 
+  →   3 │ <%= local_assigns[:user] %>
+        │     ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > flags a lookup for an undeclared local 1`] = `
+"
+\`size\` is not declared in the \`locals:\` declaration, so Rails raises if a caller passes it and \`local_assigns.fetch(:size, ...)\` can never find it. Declare \`size:\` in the declaration, or remove the lookup. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns.fetch(:size, "large") %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > flags a presence check for a required local 1`] = `
+"
+Strict local \`user\` is required, so \`local_assigns.key?(:user)\` is always \`true\`. Remove the condition, or give \`user\` a default value to make it optional. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:6
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <% if local_assigns.key?(:user) %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <%= user.name %>
+      5 │ <% end %>
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > flags a presence check for an undeclared local 1`] = `
+"
+\`size\` is not declared in the \`locals:\` declaration, so Rails raises if a caller passes it and \`local_assigns.key?(:size)\` can never find it. Declare \`size:\` in the declaration, or remove the lookup. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:6
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <% if local_assigns.key?(:size) %>
+        │       ~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │   <span>sized</span>
+      5 │ <% end %>
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > flags digging a required local out of local_assigns 1`] = `
+"
+Strict local \`user\` is already a local variable in this partial, so \`local_assigns.dig(:user)\` reads back a value that is already in scope. Use \`user\` instead. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns.dig(:user) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > flags every presence check alias 1`] = `
+"
+Strict local \`user\` is required, so \`local_assigns.has_key?(:user)\` is always \`true\`. Remove the condition, or give \`user\` a default value to make it optional. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns.has_key?(:user) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      4 │ <%= local_assigns.include?(:user) %>
+      5 │ <%= local_assigns.member?(:user) %>
+
+Strict local \`user\` is required, so \`local_assigns.include?(:user)\` is always \`true\`. Remove the condition, or give \`user\` a default value to make it optional. (actionview-no-redundant-local-assigns)
+
+template.html.erb:4:4
+
+      2 │ 
+      3 │ <%= local_assigns.has_key?(:user) %>
+  →   4 │ <%= local_assigns.include?(:user) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+      5 │ <%= local_assigns.member?(:user) %>
+
+Strict local \`user\` is required, so \`local_assigns.member?(:user)\` is always \`true\`. Remove the condition, or give \`user\` a default value to make it optional. (actionview-no-redundant-local-assigns)
+
+template.html.erb:5:4
+
+      3 │ <%= local_assigns.has_key?(:user) %>
+      4 │ <%= local_assigns.include?(:user) %>
+  →   5 │ <%= local_assigns.member?(:user) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > flags fetching a required local from local_assigns 1`] = `
+"
+Strict local \`user\` is already a local variable in this partial, so \`local_assigns.fetch(:user)\` reads back a value that is already in scope. Use \`user\` instead. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns.fetch(:user) %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > flags reading a required local back out of local_assigns 1`] = `
+"
+Strict local \`user\` is already a local variable in this partial, so \`local_assigns[:user]\` reads back a value that is already in scope. Use \`user\` instead. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns[:user].name %>
+        │     ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > mentions the extra argument when fetching with a default 1`] = `
+"
+Strict local \`user\` is already a local variable in this partial, so \`local_assigns.fetch(:user, ...)\` reads back a value that is already in scope. Use \`user\` instead. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns.fetch(:user, "Anonymous") %>
+        │     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > reports the offense on the lookup 1`] = `
+"
+Strict local \`user\` is already a local variable in this partial, so \`local_assigns[:user]\` reads back a value that is already in scope. Use \`user\` instead. (actionview-no-redundant-local-assigns)
+
+template.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns[:user].name %>
+        │     ~~~~~~~~~~~~~~~~~~~~
+"
+`;
+
+exports[`actionview-no-redundant-local-assigns > runs for partial files 1`] = `
+"
+Strict local \`user\` is already a local variable in this partial, so \`local_assigns[:user]\` reads back a value that is already in scope. Use \`user\` instead. (actionview-no-redundant-local-assigns)
+
+app/views/users/_card.html.erb:3:4
+
+      1 │ <%# locals: (user:) %>
+      2 │ 
+  →   3 │ <%= local_assigns[:user].name %>
+        │     ~~~~~~~~~~~~~~~~~~~~
+"
+`;

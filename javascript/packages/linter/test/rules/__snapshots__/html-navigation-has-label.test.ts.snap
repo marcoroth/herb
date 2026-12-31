@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`html-navigation-has-label > fails for element with role=navigation without labeling 1`] = `
+"
+The navigation landmark should have a unique accessible name via \`aria-label\` or \`aria-labelledby\`. Remember that the name does not need to include "navigation" or "nav" since it will already be announced. Additionally, you can safely drop the \`role="navigation"\` and replace it with the native HTML \`<nav>\` element. (html-navigation-has-label)
+
+template.html.erb:1:1
+
+  →   1 │ <div role="navigation"><a href="/">Home</a><a href="/about">About</a></div>
+        │  ~~~
+"
+`;
+
+exports[`html-navigation-has-label > fails for nav without aria-label or aria-labelledby 1`] = `
+"
+The navigation landmark should have a unique accessible name via \`aria-label\` or \`aria-labelledby\`. Remember that the name does not need to include "navigation" or "nav" since it will already be announced. (html-navigation-has-label)
+
+template.html.erb:1:1
+
+  →   1 │ <nav><a href="/">Home</a><a href="/about">About</a></nav>
+        │  ~~~
+"
+`;
+
+exports[`html-navigation-has-label > handles multiple navigation elements 1`] = `
+"
+The navigation landmark should have a unique accessible name via \`aria-label\` or \`aria-labelledby\`. Remember that the name does not need to include "navigation" or "nav" since it will already be announced. (html-navigation-has-label)
+
+template.html.erb:3:7
+
+      1 │ 
+      2 │       <nav aria-label="Primary navigation"><a href="/">Home</a></nav>
+  →   3 │       <nav><a href="/sitemap">Sitemap</a></nav>
+        │        ~~~
+      4 │       <div role="navigation" aria-label="Breadcrumb"><a href="/">Home</a></div>
+      5 │
+"
+`;

@@ -1,0 +1,161 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`erb-no-conditional-html-element > GitHub issue #84 - opening/closing element in separate contexts > should report conditional element with if blocks 1`] = `
+"
+Avoid opening and closing \`<h1>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @with_icon %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │   <h1>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > GitHub issue #399 - formatter issue with conditional tags > should report conditional dialog element 1`] = `
+"
+Avoid opening and closing \`<dialog>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if wrap_in_dialog? %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <dialog>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > GitHub issue #779 - conditional HTML open tag in if/else > should report conditional div with attributes in if/else 1`] = `
+"
+Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @show_wrapper %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <div class="wrapper">
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > GitHub issue #856 - incorrect MissingClosingTagError > should report conditional div element (primer/view_components example) 1`] = `
+"
+Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @with_icon %>
+        │ ~~~~~~~~~~~~~~~~~~~
+      2 │   <div class="icon">
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > GitHub issue #1033 - question about conditional wrapping > should report conditional div wrapper 1`] = `
+"
+Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if wrap_in_div %>
+        │ ~~~~~~~~~~~~~~~~~~~~
+      2 │   <div>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > conditional element with body content > should report conditional element containing other elements 1`] = `
+"
+Avoid opening and closing \`<main>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @use_wrapper %>
+        │ ~~~~~~~~~~~~~~~~~~~~~
+      2 │   <main>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > framework > assumes plain Ruby when no framework is set 1`] = `
+"
+Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if a %>
+        │ ~~~~~~~~~~
+      2 │   <optgroup>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > framework > offers the \`capture\` block on Action View 1`] = `
+"
+Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+<% content = capture do %>
+  ... your content here ...
+<% end %>
+
+<%= a ? content_tag(:optgroup, content) : content %> (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if a %>
+        │ ~~~~~~~~~~
+      2 │   <optgroup>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > framework > offers the shapes that work anywhere on every other framework 1`] = `
+"
+Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if a %>
+        │ ~~~~~~~~~~
+      2 │   <optgroup>
+      3 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > nested conditional elements > should report multiple nested conditional elements 1`] = `
+"
+Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% if @outer %>
+        │ ~~~~~~~~~~~~~~~
+      2 │   <div class="outer">
+      3 │ <% end %>
+
+Avoid opening and closing \`<span>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:4:0
+
+      2 │   <div class="outer">
+      3 │ <% end %>
+  →   4 │ <% if @inner %>
+        │ ~~~~~~~~~~~~~~~
+      5 │   <span class="inner">
+      6 │ <% end %>
+"
+`;
+
+exports[`erb-no-conditional-html-element > unless conditionals > should report conditional element with unless blocks 1`] = `
+"
+Avoid opening and closing \`<section>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally. (erb-no-conditional-html-element)
+
+template.html.erb:1:0
+
+  →   1 │ <% unless hide_wrapper? %>
+        │ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+      2 │   <section>
+      3 │ <% end %>
+"
+`;

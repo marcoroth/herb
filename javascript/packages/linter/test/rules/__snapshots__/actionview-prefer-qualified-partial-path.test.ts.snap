@@ -1,0 +1,91 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`actionview-prefer-qualified-partial-path > falls back to the generic advice when the partial does not resolve 1`] = `
+"
+The partial \`card\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write the full path from the view root so it resolves to the same file from any template, and a search for that path finds every caller. (actionview-prefer-qualified-partial-path)
+
+app/views/nowhere/index.html.erb:1:11
+
+  →   1 │ <%= render "card" %>
+        │            ~~~~~~
+"
+`;
+
+exports[`actionview-prefer-qualified-partial-path > flags an unqualified name in the keyword form 1`] = `
+"
+The partial \`card\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write the full path from the view root so it resolves to the same file from any template, and a search for that path finds every caller. (actionview-prefer-qualified-partial-path)
+
+template.html.erb:1:20
+
+  →   1 │ <%= render partial: "card" %>
+        │                     ~~~~~~
+"
+`;
+
+exports[`actionview-prefer-qualified-partial-path > flags an unqualified name in the shorthand form 1`] = `
+"
+The partial \`card\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write the full path from the view root so it resolves to the same file from any template, and a search for that path finds every caller. (actionview-prefer-qualified-partial-path)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render "card" %>
+        │            ~~~~~~
+"
+`;
+
+exports[`actionview-prefer-qualified-partial-path > flags an unqualified name inside markup 1`] = `
+"
+The partial \`card\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write the full path from the view root so it resolves to the same file from any template, and a search for that path finds every caller. (actionview-prefer-qualified-partial-path)
+
+template.html.erb:2:13
+
+      1 │ <div class="row">
+  →   2 │   <%= render "card" %>
+        │              ~~~~~~
+      3 │ </div>
+"
+`;
+
+exports[`actionview-prefer-qualified-partial-path > flags an unqualified name passed with locals 1`] = `
+"
+The partial \`card\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write the full path from the view root so it resolves to the same file from any template, and a search for that path finds every caller. (actionview-prefer-qualified-partial-path)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render "card", user: @user %>
+        │            ~~~~~~
+"
+`;
+
+exports[`actionview-prefer-qualified-partial-path > names the resolved path when it comes from the application directory 1`] = `
+"
+The partial \`flash\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write it as \`application/flash\` so it resolves to the same file from any template, and a search for \`application/flash\` finds every caller. (actionview-prefer-qualified-partial-path)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "flash" %>
+        │            ~~~~~~~
+"
+`;
+
+exports[`actionview-prefer-qualified-partial-path > names the resolved path when the project's partials are known 1`] = `
+"
+The partial \`card\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write it as \`posts/card\` so it resolves to the same file from any template, and a search for \`posts/card\` finds every caller. (actionview-prefer-qualified-partial-path)
+
+app/views/posts/index.html.erb:1:11
+
+  →   1 │ <%= render "card" %>
+        │            ~~~~~~
+"
+`;
+
+exports[`actionview-prefer-qualified-partial-path > reports the offense on the path 1`] = `
+"
+The partial \`card\` is looked up relative to the directory of the template rendering it. Moving this template changes which file that resolves to, and renaming the partial means hunting for callers that never spell its full name. Write the full path from the view root so it resolves to the same file from any template, and a search for that path finds every caller. (actionview-prefer-qualified-partial-path)
+
+template.html.erb:1:11
+
+  →   1 │ <%= render "card" %>
+        │            ~~~~~~
+"
+`;

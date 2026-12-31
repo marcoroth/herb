@@ -1,0 +1,99 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`ERBRequireTrailingNewlineRule >  1`] = `
+"
+File must end with exactly one trailing newline. (erb-require-trailing-newline)
+
+template.html.erb:3:0
+
+      1 │ <div>Hello</div>
+      2 │ 
+  →   3 │ 
+        │ ~
+"
+`;
+
+exports[`ERBRequireTrailingNewlineRule >  2`] = `
+"
+File must end with exactly one trailing newline. (erb-require-trailing-newline)
+
+template.html.erb:7:0
+
+      5 │ 
+      6 │ 
+  →   7 │ 
+        │ ~
+"
+`;
+
+exports[`ERBRequireTrailingNewlineRule > should flag empty file with whitespace 1`] = `
+"
+File must end with trailing newline. (erb-require-trailing-newline)
+
+test.html.erb:1:0
+
+  →   1 │  
+        │ ~
+"
+`;
+
+exports[`ERBRequireTrailingNewlineRule > should flag files without trailing newline when fileName is provided 1`] = `
+"
+File must end with trailing newline. (erb-require-trailing-newline)
+
+template.html.erb:3:4
+
+      1 │ <h1>
+      2 │   <%= title %>
+  →   3 │ </h1>
+        │     ~
+"
+`;
+
+exports[`ERBRequireTrailingNewlineRule > should handle ERB-only template without trailing newline 1`] = `
+"
+File must end with trailing newline. (erb-require-trailing-newline)
+
+test.html.erb:1:17
+
+  →   1 │ <%= hello world %>
+        │                  ~
+"
+`;
+
+exports[`ERBRequireTrailingNewlineRule > should handle files with mixed content without trailing newline 1`] = `
+"
+File must end with trailing newline. (erb-require-trailing-newline)
+
+test.html.erb:6:5
+
+      4 │     <p><%= item.name %></p>
+      5 │   <% end %>
+  →   6 │ </div>
+        │      ~
+"
+`;
+
+exports[`ERBRequireTrailingNewlineRule > should report errors for files without trailing newline 1`] = `
+"
+File must end with trailing newline. (erb-require-trailing-newline)
+
+test.html.erb:3:4
+
+      1 │ <h1>
+      2 │   <%= title %>
+  →   3 │ </h1>
+        │     ~
+"
+`;
+
+exports[`ERBRequireTrailingNewlineRule > should report errors for single line files without newline 1`] = `
+"
+File must end with trailing newline. (erb-require-trailing-newline)
+
+test.html.erb:1:30
+
+  →   1 │ <%= render partial: "header" %>
+        │                               ~
+"
+`;
