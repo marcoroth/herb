@@ -1233,4 +1233,40 @@ describe("ERBNoUnusedLiteralsRule", () => {
       `)
     })
   })
+
+  test("passes for default values of method parameters", () => {
+    expectNoOffenses(dedent`
+      <%
+        def nav_link(text, prefix = "", options = {}, active: false, method: :get)
+          link_to(text, prefix, options)
+        end
+      %>
+    `)
+  })
+
+  test("passes for default values of block and lambda parameters", () => {
+    expectNoOffenses(dedent`
+      <% items.each do |item, options = {}, active: false| %>
+        <%= item %>
+      <% end %>
+    `)
+
+    expectNoOffenses(dedent`
+      <% register ->(item, options = {}, active: false) { item.call(options) } %>
+      <% items.each { |item, options = {}, active: false| item.call(options) } %>
+    `)
+  })
+
+  test("fails for a literal in a method with default parameter values", () => {
+    expectError("Avoid using silent ERB tags for literals. `\"dead\"` is evaluated but never used or output.")
+
+    assertOffenses(dedent`
+      <%
+        def nav_link(options = {})
+          "dead"
+          options
+        end
+      %>
+    `)
+  })
 })

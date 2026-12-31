@@ -64,6 +64,10 @@ class LiteralCollector extends PrismVisitor {
   visitMultiWriteNode(): void {}
   visitMatchWriteNode(): void {}
 
+  // Stop traversal into the default values of parameters.
+  visitOptionalParameterNode(): void {}
+  visitOptionalKeywordParameterNode(): void {}
+
   visitMatchRequiredNode(node: PrismNodes.MatchRequiredNode): void {
     this.visit(node.value)
   }
