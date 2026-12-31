@@ -11,6 +11,7 @@ const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(UJS
 
 const ATTRIBUTE_MESSAGE = "`data-remote` is a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
 const OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
+const IGNORED_REMOTE_MESSAGE = "`form_with` ignores this option, so it does not render `data-remote`. You can remove it."
 
 describe("ujs-no-remote-attribute", () => {
   describe("HTML attributes", () => {
@@ -57,9 +58,55 @@ describe("ujs-no-remote-attribute", () => {
     })
 
     test("fails for the `remote:` option on `form_with`", () => {
-      expectWarning(OPTION_MESSAGE)
+      expectWarning(IGNORED_REMOTE_MESSAGE, { line: 1, column: 28 })
 
       assertOffenses(`<%= form_with model: @post, remote: true do |f| %><% end %>`)
+    })
+
+    test("fails for literal `local: false` on a `form_with` block", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 28 })
+
+      assertOffenses(dedent`
+        <%= form_with model: @post, local: false do |f| %>
+        <% end %>
+      `)
+    })
+
+    test("passes for bare `form_with` and other `local:` values", () => {
+      expectNoOffenses(dedent`
+        <%= form_with %>
+        <%= form_with model: @post, local: true %>
+        <%= form_with model: @post, local: !modal? %>
+        <%= form_with model: @post, local: nil %>
+      `)
+    })
+
+    test("fails for `html: { remote: ... }` on `form_with` and `form_for`", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 36 })
+      expectWarning(OPTION_MESSAGE, { line: 2, column: 28 })
+
+      assertOffenses(dedent`
+        <%= form_with model: @post, html: { remote: true } %>
+        <%= form_for @post, html: { remote: true } %>
+      `)
+    })
+
+    test("passes for a dynamic `html:` option, `remote: false` in `html:` and other helpers", () => {
+      expectNoOffenses(dedent`
+        <%= form_with model: @post, html: form_options %>
+        <%= form_with model: @post, html: { remote: false } %>
+        <%= form_for @post, html: { remote: false } %>
+        <%= form_for @post, html: { remote: nil } %>
+        <%= form_for @post, local: false %>
+        <%= form_tag "/posts", local: false, html: { remote: true } %>
+      `)
+    })
+
+    test("passes for form options on calls with a receiver", () => {
+      expectNoOffenses(dedent`
+        <%= presenter.form_with(local: false, html: { remote: true }, remote: true) %>
+        <%= presenter.form_for(@post, html: { remote: true }) %>
+      `)
     })
 
     test("fails for the `remote:` option on `mail_to`", () => {
@@ -98,6 +145,27 @@ describe("ujs-no-remote-attribute", () => {
   })
 
   describe("conditional expressions", () => {
+    test("reports each `form_with` option once with a postfix condition", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 14 })
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 36 })
+      expectWarning(IGNORED_REMOTE_MESSAGE, { line: 1, column: 56 })
+
+      assertOffenses(`<%= form_with(local: false, html: { remote: enabled? }, remote: true) if enabled? %>`)
+    })
+
+    test("reports each form option once in a ternary inside a block", () => {
+      expectWarning(OPTION_MESSAGE, { line: 2, column: 27 })
+      expectWarning(OPTION_MESSAGE, { line: 2, column: 49 })
+      expectWarning(IGNORED_REMOTE_MESSAGE, { line: 2, column: 65 })
+      expectWarning(OPTION_MESSAGE, { line: 2, column: 105 })
+
+      assertOffenses(dedent`
+        <% posts.each do |post| %>
+          <%= enabled? ? form_with(local: false, html: { remote: true }, remote: true) : form_for(@post, html: { remote: true }) %>
+        <% end %>
+      `)
+    })
+
     test("fails once for a postfix `if`", () => {
       expectWarning(OPTION_MESSAGE, { line: 1, column: 27 })
 

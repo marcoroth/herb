@@ -4,7 +4,13 @@
 
 ## Description
 
-Disallow the `data-remote` attribute and the Action View helper options that render it, namely `remote:` and `data: { remote: ... }`. Unlike the other deprecated `@rails/ujs` attributes, this one has no Turbo attribute to swap in. Turbo handles links and form submissions by default, so the attribute is removed rather than replaced.
+Disallow the `data-remote` attribute and the Action View helper options that render it, namely `remote:`, `data: { remote: ... }`, `local: false` on `form_with`, and `html: { remote: ... }` on `form_with` and `form_for`. Unlike the other deprecated `@rails/ujs` attributes, this one has no Turbo attribute to swap in. Turbo handles links and form submissions by default, so the attribute is removed rather than replaced.
+
+`remote: false` and `remote: nil` in the `html:` hash are not reported. Neither are options passed in a hash with its own braces, like `form_for(@post, { html: { remote: true } })`.
+
+A top-level `remote:` on `form_with` is reported too. `form_with` ignores that option, so it doesn't render `data-remote` and can be removed.
+
+A `form_with` without any of these options also renders `data-remote` in applications that set `form_with_generates_remote_forms` to `true`. The linter can't see that configuration, so the rule doesn't report it.
 
 ## Rationale
 
@@ -26,6 +32,21 @@ Once `@rails/ujs` is gone the attribute is inert, and what is left is markup tha
 <%= link_to "Load posts", posts_path %>
 ```
 
+```erb
+<%= form_with model: @post do |form| %>
+<% end %>
+```
+
+```erb
+<%= form_with model: @post, local: true do |form| %>
+<% end %>
+```
+
+```erb
+<%= form_with model: @post, local: !modal? do |form| %>
+<% end %>
+```
+
 ### 🚫 Bad
 
 ```erb
@@ -38,6 +59,26 @@ Once `@rails/ujs` is gone the attribute is inert, and what is left is markup tha
 
 ```erb
 <%= link_to "Load posts", posts_path, data: { remote: true } %>
+```
+
+```erb
+<%= form_with model: @post, local: false do |form| %>
+<% end %>
+```
+
+```erb
+<%= form_with model: @post, html: { remote: true } do |form| %>
+<% end %>
+```
+
+```erb
+<%= form_for @post, html: { remote: true } do |form| %>
+<% end %>
+```
+
+```erb
+<%= form_with model: @post, remote: true do |form| %>
+<% end %>
 ```
 
 ## Migration

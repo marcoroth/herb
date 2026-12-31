@@ -5,11 +5,14 @@ import { PrismVisitor, filterHTMLAttributeNodes, getAttributeName, isPrismNodeTy
 import type { ERBBlockNode, ERBContentNode, ERBOpenTagNode, HTMLOpenTagNode, Node, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
 
+type ReportOption = (key: PrismNode, message?: string) => void
+
 export interface UJSAttributeDescriptor {
   attribute: string
   dataKey: string
   replacement: { attribute: string, option: string } | null
   keyword?: { name: string, helpers: ReadonlySet<string> }
+  checkHelperOption?: (helper: string, name: string, option: PrismNode, report: ReportOption) => void
 }
 
 function attributeMessage({ attribute, replacement }: UJSAttributeDescriptor): string {
@@ -28,16 +31,14 @@ function optionMessage({ attribute, replacement }: UJSAttributeDescriptor): stri
   return `This option renders \`${attribute}\`, a deprecated \`@rails/ujs\` attribute. Use \`${replacement.option}\` instead, which renders \`${replacement.attribute}\` and only works once the app has migrated from \`@rails/ujs\` to Turbo.`
 }
 
-function symbolKey(node: PrismNode): string | null {
+export function symbolKey(node: PrismNode): string | null {
   if (!isPrismNodeType(node, "SymbolNode")) return null
 
   return node.unescaped?.value ?? null
 }
 
 class UJSOptionCollector extends PrismVisitor {
-  public readonly keys: PrismNode[] = []
-
-  constructor(private readonly descriptor: UJSAttributeDescriptor) {
+  constructor(private readonly descriptor: UJSAttributeDescriptor, private readonly report: ReportOption) {
     super()
   }
 
@@ -56,7 +57,7 @@ class UJSOptionCollector extends PrismVisitor {
 
     if (!isPrismNodeType(keywords, "KeywordHashNode")) return
 
-    const { keyword } = this.descriptor
+    const { keyword, checkHelperOption } = this.descriptor
 
     for (const element of keywords.elements ?? []) {
       if (!isPrismNodeType(element, "AssocNode")) continue
@@ -67,8 +68,12 @@ class UJSOptionCollector extends PrismVisitor {
 
       if (key === "data") {
         this.checkDataHash(element.value)
-      } else if (keyword && key === keyword.name && !node.receiver && keyword.helpers.has(node.name)) {
-        this.keys.push(element.key)
+      } else if (!node.receiver) {
+        if (keyword && key === keyword.name && keyword.helpers.has(node.name)) {
+          this.report(element.key)
+        }
+
+        checkHelperOption?.(node.name, key, element, this.report)
       }
     }
   }
@@ -80,7 +85,7 @@ class UJSOptionCollector extends PrismVisitor {
       if (!isPrismNodeType(element, "AssocNode")) continue
       if (symbolKey(element.key) !== this.descriptor.dataKey) continue
 
-      this.keys.push(element.key)
+      this.report(element.key)
     }
   }
 }
@@ -134,20 +139,18 @@ export class UJSAttributeVisitor extends BaseRuleVisitor {
     if (!prismNode) return
     if (!source) return
 
-    const collector = new UJSOptionCollector(this.descriptor)
-
-    collector.visit(prismNode)
-
-    for (const key of collector.keys) {
+    const collector = new UJSOptionCollector(this.descriptor, (key, message) => {
       const { startOffset, length } = key.location
 
       this.addOffense(
-        optionMessage(this.descriptor),
+        message ?? optionMessage(this.descriptor),
         locationFromByteOffset(source, startOffset, length),
         undefined,
         undefined,
         ["deprecated"],
       )
-    }
+    })
+
+    collector.visit(prismNode)
   }
 }
