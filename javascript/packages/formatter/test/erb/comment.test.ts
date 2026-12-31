@@ -932,4 +932,351 @@ describe("@herb-tools/formatter", () => {
       `, { passes: 2 })
     })
   })
+
+  describe("Ruby comment lines at the start or end of a tag (#479)", () => {
+    test("indents an output tag that starts and ends with a comment", () => {
+      const source = dedent`
+        <%=
+        # :nocov:
+        rand > 0.5 ? "a" : "b"
+        # :nocov:
+        %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <%=
+          # :nocov:
+          rand > 0.5 ? "a" : "b"
+          # :nocov:
+        %>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("keeps the comment on its own line in `if` and `end` tags", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%
+            # simplecov:disable
+            if Config.development?
+          %>
+            <%== render("x") %>
+          <%
+            # simplecov:enable
+            end
+          %>
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("keeps the comments on their own lines when an `else` closes the block in the same tag", () => {
+      const source = dedent`
+        <% case name %>
+        <% when "a" %>
+          <p>a</p>
+        <%
+          # simplecov:disable
+          else
+            raise "Invalid icon"
+          # simplecov:enable
+          end
+        %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <% case name %>
+        <% when "a" %>
+          <p>a</p>
+        <%
+          # simplecov:disable
+          else
+            raise "Invalid icon"
+          # simplecov:enable
+        %>
+        <% end %>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("keeps leading and trailing comments on `elsif`, `else` and `end` tags", () => {
+      expectFormattedToMatch(dedent`
+        <% if a %>
+          <p>a</p>
+        <%
+          # :nocov:
+          elsif b
+          # :nocov:
+        %>
+          <p>b</p>
+        <%
+          # :nocov:
+          else
+        %>
+          <p>c</p>
+        <%
+          end
+          # :nocov:
+        %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a comment that is the only line of a tag on its own line", () => {
+      expectFormattedToMatch(dedent`
+        <%
+          # :nocov:
+        %>
+
+        <p>x</p>
+      `, { passes: 2 })
+    })
+
+    test("keeps the comment on its own line in block tags", () => {
+      expectFormattedToMatch(dedent`
+        <%=
+          # :nocov:
+          form_with do |form|
+        %>
+          <p>x</p>
+        <%
+          # :nocov:
+          end
+        %>
+      `, { passes: 2 })
+    })
+
+    test("keeps the comment on its own line in `yield` tags", () => {
+      expectFormattedToMatch(dedent`
+        <%=
+          # :nocov:
+          yield :sidebar
+          # :nocov:
+        %>
+      `, { passes: 2 })
+    })
+
+    test("keeps the comment on its own line in trimming tags", () => {
+      expectFormattedToMatch(dedent`
+        <%-
+          # :nocov:
+          if a
+        -%>
+          <p>x</p>
+        <%-
+          # :nocov:
+          end
+        -%>
+      `, { passes: 2 })
+    })
+
+    test("keeps blank lines and relative indentation between the lines", () => {
+      const source = dedent`
+        <%
+              # :nocov:
+              value = compute(
+                1
+              )
+
+              if value
+        %>
+          <p>x</p>
+        <% end %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <%
+          # :nocov:
+          value = compute(
+            1
+          )
+
+          if value
+        %>
+          <p>x</p>
+        <% end %>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("keeps the comment on its own line inside text without adding whitespace around the tag", () => {
+      expectFormattedToMatch(dedent`
+        <p>before<%=
+          # :nocov:
+          value
+          # :nocov:
+        %>after</p>
+      `, { passes: 2 })
+    })
+
+    test("keeps the comment on its own line inside an attribute value", () => {
+      expectFormattedToMatch(dedent`
+        <div
+          id="<%=
+            # :nocov:
+            value
+            # :nocov:
+          %>"
+        >
+          x
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("does not join the lines of a tag with a comment inside a class attribute", () => {
+      expectFormattedToMatch(dedent`
+        <div class="card <%=
+          # :nocov:
+          value
+          # :nocov:
+        %> wide">x</div>
+      `, { passes: 2 })
+    })
+
+    test("does not join a trailing comment with the code after it inside a class attribute", () => {
+      expectFormattedToMatch(dedent`
+        <div class="card <%= value # why
+        %> wide">x</div>
+      `, { passes: 2 })
+    })
+
+    test("does not join the lines of a heredoc inside a class attribute", () => {
+      expectFormattedToMatch(dedent`
+        <div class="card <%= value(<<~TEXT)
+          text
+        TEXT
+        %> wide">x</div>
+      `, { passes: 2 })
+    })
+
+    test("keeps the closing tag below a heredoc that follows a leading comment", () => {
+      expectFormattedToMatch(dedent`
+        <%
+          # :nocov:
+          notify(<<~TEXT) do
+            hello
+          TEXT
+        %>
+          <p>x</p>
+        <% end %>
+      `, { passes: 2 })
+    })
+
+    test("does not reindent a whitespace-significant heredoc below a leading comment", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%=
+            # :nocov:
+            <<TEXT
+        hello
+          world
+        TEXT
+          %>
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("keeps the closing tag below a comment that follows a heredoc", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%=
+            # :nocov:
+            notify(<<-TEXT)
+          hello
+            TEXT
+            # :nocov:
+          %>
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("keeps a leading block comment in column 0 of an `if` tag", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%
+        =begin
+        note
+        =end
+        if a
+          %>
+            <p>x</p>
+          <% end %>
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("still moves the code of a tag without comment lines up to the opening tag", () => {
+      const source = dedent`
+        <%
+          if a &&
+             b
+        %>
+          <p>x</p>
+        <%
+          end
+        %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <% if a &&
+             b %>
+          <p>x</p>
+        <% end %>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("leaves a comment that was written on the opening line there", () => {
+      const source = dedent`
+        <% # note
+          if a
+        %>
+          <p>x</p>
+        <% end %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <% # note
+          if a %>
+          <p>x</p>
+        <% end %>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("does not treat a `#` line inside a string as a comment", () => {
+      const source = dedent`
+        <%
+          if a == "
+        # text"
+        %>
+          <p>x</p>
+        <% end %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <% if a == "
+        # text" %>
+          <p>x</p>
+        <% end %>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+  })
 })

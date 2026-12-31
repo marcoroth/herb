@@ -51,7 +51,10 @@ import {
   hasMultilineTextContent,
   isContentPreserving,
   endsWithWhitespace,
+  dedentERBContentLines,
   endsWithHeredocTerminator,
+  ERB_BLOCK_COMMENT_DELIMITER,
+  startsWithRubyCommentLine,
   isFrontmatter,
   isInlineElement,
   isAsciiWhitespaceNode,
@@ -697,18 +700,70 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * rather than collapsing into the `<%%` literal escape sequence. Otherwise adds a
    * leading space and a trailing space, or a newline when the content ends on a heredoc
    * terminator or a Ruby comment, which needs the closing delimiter on a new line.
+   *
+   * Content written below the opening tag that starts or ends with a comment line keeps
+   * both delimiters on their own lines.
    */
   private formatERBContent(content: string): string {
     const trimmedContent = content.trim();
 
-    const endsWithComment = trimmedContent.includes("#") && this.herb?.parseRuby(trimmedContent).comments.some(comment => {
+    if (!trimmedContent) return " "
+
+    const endsWithComment = this.endsWithRubyComment(trimmedContent)
+
+    if (startsWithRubyCommentLine(content) || (endsWithComment && this.isExpandedWithCommentLastLine(content))) {
+      return this.expandERBContent(content)
+    }
+
+    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
+
+    return ` ${trimmedContent}${suffix}`
+  }
+
+  private endsWithRubyComment(trimmedContent: string): boolean {
+    if (!trimmedContent.includes("#") || !this.herb) return false
+
+    return this.herb.parseRuby(trimmedContent).comments.some(comment => {
       const { startOffset, length } = comment.location
 
       return comment.type === 0 && stringIndexFromByteOffset(trimmedContent, startOffset + length) === trimmedContent.length
     })
-    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
+  }
 
-    return trimmedContent ? ` ${trimmedContent}${suffix}` : " "
+  private isExpandedWithCommentLastLine(content: string): boolean {
+    return LEADING_LINE_BREAK.test(content) && /\n[ \t]*#[^\n]*$/.test(content.trim())
+  }
+
+  /**
+   * Put ERB content on its own lines, indented one level below the tag.
+   *
+   * The bodies of non-squiggly heredocs are whitespace-significant and `=begin` / `=end`
+   * have to stay in column 0, so content carrying either keeps its indentation.
+   */
+  private expandERBContent(content: string): string {
+    if (NON_SQUIGGLY_HEREDOC.test(content) || ERB_BLOCK_COMMENT_DELIMITER.test(content)) {
+      return `\n${content.replace(/^([ \t]*\r?\n)+/, "").trimEnd()}\n${this.indent}`
+    }
+
+    const lineIndent = this.indent + " ".repeat(this.indentWidth)
+    const lines = dedentERBContentLines(content).map(line => line === "" ? "" : lineIndent + line)
+
+    return `\n${lines.join("\n")}\n${this.indent}`
+  }
+
+  /**
+   * Check if an ERB tag inside this node changes meaning when its lines are joined, since a
+   * Ruby comment would swallow the code after it and a heredoc would lose its terminator.
+   */
+  dependsOnLineBreaks(node: Node): boolean {
+    if (isERBNode(node)) {
+      const content = node.content?.value ?? ""
+
+      if (endsWithHeredocTerminator(content)) return true
+      if (content.includes("\n") && content.includes("#") && this.herb?.parseRuby(content).comments.length) return true
+    }
+
+    return node.compactChildNodes().some(child => this.dependsOnLineBreaks(child))
   }
 
   /**
@@ -1348,16 +1403,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const close = node.tag_closing?.value ?? "%>"
     const content = node.content?.value ?? ""
 
-    const lines = content.replace(/\r\n/g, "\n").split("\n").map(line => line.trimEnd())
-
-    while (lines.length > 0 && lines[0] === "") lines.shift()
-    while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop()
-
-    const commonIndent = lines
-      .filter(line => line !== "")
-      .reduce((minimum, line) => Math.min(minimum, line.match(/^[ \t]*/)![0].length), Infinity)
-
-    const dedentedLines = lines.map(line => line === "" ? "" : line.slice(commonIndent))
+    const dedentedLines = dedentERBContentLines(content)
 
     this.pushWithIndent(open)
 
