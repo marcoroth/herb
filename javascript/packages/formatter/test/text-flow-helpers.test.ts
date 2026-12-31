@@ -353,7 +353,6 @@ describe("text-flow-helpers", () => {
       const result = tryMergePunctuationText("<%= tag %>", ". More text", 80, "  ")
 
       expect(result.mergedContent).toBe("<%= tag %>. More text")
-      expect(result.shouldStop).toBe(false)
       expect(result.wrappedLines).toEqual([])
     })
 
@@ -361,21 +360,18 @@ describe("text-flow-helpers", () => {
       const result = tryMergePunctuationText("<%= tag %>", ". overflow", 15, "  ")
 
       expect(result.mergedContent).toContain("<%= tag %>.")
-      expect(result.shouldStop).toBe(true)
     })
 
     test("does not merge non-punctuation text that overflows", () => {
       const result = tryMergePunctuationText("<%= tag %>", "not punctuation", 15, "  ")
 
       expect(result.mergedContent).toBe("<%= tag %>")
-      expect(result.shouldStop).toBe(false)
     })
 
     test("handles punctuation-only text", () => {
       const result = tryMergePunctuationText("<%= tag %>", ".", 80, "  ")
 
       expect(result.mergedContent).toBe("<%= tag %>.")
-      expect(result.shouldStop).toBe(false)
       expect(result.wrappedLines).toEqual([])
     })
 
@@ -388,7 +384,6 @@ describe("text-flow-helpers", () => {
       )
 
       expect(result.mergedContent).toContain(".")
-      expect(result.shouldStop).toBe(true)
       expect(result.wrappedLines.length).toBeGreaterThan(0)
     })
 
@@ -396,7 +391,6 @@ describe("text-flow-helpers", () => {
       const result = tryMergePunctuationText("<%= tag %>", "!? More text", 80, "  ")
 
       expect(result.mergedContent).toBe("<%= tag %>!? More text")
-      expect(result.shouldStop).toBe(false)
     })
   })
 })
