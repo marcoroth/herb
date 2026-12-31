@@ -46,6 +46,12 @@ Output inside a `<script>` tag or a `javascript_tag` block is not checked by thi
 <p><%= user_input.html_safe %></p>
 ```
 
+```erb
+<%= render CardComponent.new(title: raw(params[:bio])) do %>
+  <p>Text</p>
+<% end %>
+```
+
 ## Across call sites
 
 This rule also considers where a file is rendered. When the linter runs over a whole project it resolves the HTML ancestors that each call site places a file inside, following `render` calls and each template's conventional layout `yield`.
