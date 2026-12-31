@@ -2,7 +2,8 @@
 # https://html.spec.whatwg.org/multipage/indices.html#attributes-3
 # https://html.spec.whatwg.org/multipage/obsolete.html#non-conforming-features
 # Attribute names are based on https://github.com/wooorm/html-element-attributes (MIT)
-# Obsolete flags and links are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
+# The obsolete and experimental flags and some links are in mdn.yml, which is generated from MDN's data.
+# A flag or link in this file overrides it.
 #
 # type: "string" accepts any value, "boolean" is on whenever the attribute is present,
 # "number" accepts numeric values and "enum" accepts only the listed values. Any other
@@ -129,29 +130,24 @@ global_attributes:
 
   - name: "accesskey"
     description: "Keyboard shortcut that activates or focuses the element"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/accesskey"
     type: "string"
 
   - name: "autocapitalize"
     description: "How entered text is capitalized"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/autocapitalize"
     type: "enum"
     values: ["", "off", "none", "on", "sentences", "words", "characters"]
 
   - name: "autocorrect"
     description: "Whether entered text is corrected automatically"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/autocorrect"
     type: "enum"
     values: ["", "on", "off"]
 
   - name: "autofocus"
     description: "Whether the element is focused when the page loads"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/autofocus"
     type: "boolean"
 
   - name: "class"
     description: "Space-separated list of classes"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/class"
     type: "tokens"
 
   - name: "content"
@@ -160,7 +156,6 @@ global_attributes:
 
   - name: "contenteditable"
     description: "Whether the element is editable"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/contenteditable"
     type: "enum"
     values: ["", "true", "false", "plaintext-only"]
 
@@ -179,56 +174,46 @@ global_attributes:
 
   - name: "dir"
     description: "Text direction"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/dir"
     type: "enum"
     values: ["ltr", "rtl", "auto"]
 
   - name: "draggable"
     description: "Whether the element can be dragged"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/draggable"
     type: "true_false"
 
   - name: "elementtiming"
     description: "Identifier for element timing measurements"
     type: "string"
-    experimental: true
 
   - name: "enterkeyhint"
     description: "Label of the enter key on virtual keyboards"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/enterkeyhint"
     type: "enum"
     values: ["enter", "done", "go", "next", "previous", "search", "send"]
 
   - name: "exportparts"
     description: "Shadow parts exposed to an outer tree"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/exportparts"
     type: "string"
 
   - name: "headingoffset"
     description: "Offset added to the levels of headings inside the element"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/headingoffset"
     type: "number"
 
   - name: "headingreset"
     description: "Whether heading offsets of ancestors are ignored"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/headingreset"
     type: "boolean"
 
   - name: "hidden"
     description: "Whether the element is hidden"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/hidden"
     type: "string"
     suggestions: ["", "hidden", "until-found"]
     presence: true
 
   - name: "id"
     description: "Unique identifier of the element"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/id"
     type: "string"
 
   - name: "inert"
     description: "Whether the element ignores user input"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/inert"
     type: "boolean"
 
   - name: "inlist"
@@ -237,13 +222,11 @@ global_attributes:
 
   - name: "inputmode"
     description: "Kind of virtual keyboard to show"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/inputmode"
     type: "enum"
     values: ["none", "text", "decimal", "numeric", "tel", "search", "email", "url"]
 
   - name: "is"
     description: "Name of the customized built-in element"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/is"
     type: "string"
 
   - name: "itemid"
@@ -273,22 +256,18 @@ global_attributes:
 
   - name: "lang"
     description: "Language of the element's content"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/lang"
     type: "language"
 
   - name: "nonce"
     description: "Value checked by the content security policy"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/nonce"
     type: "string"
 
   - name: "part"
     description: "Names of the element's shadow parts"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/part"
     type: "tokens"
 
   - name: "popover"
     description: "Whether the element is a popover, and its kind"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/popover"
     type: "enum"
     values: ["", "auto", "manual", "hint"]
 
@@ -319,32 +298,26 @@ global_attributes:
 
   - name: "slot"
     description: "Name of the shadow tree slot the element is assigned to"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/slot"
     type: "string"
 
   - name: "spellcheck"
     description: "Whether spelling and grammar are checked"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/spellcheck"
     type: "inherited_true_false"
 
   - name: "style"
     description: "Inline CSS declarations"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/style"
     type: "string"
 
   - name: "tabindex"
     description: "Position in the keyboard navigation order"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/tabindex"
     type: "number"
 
   - name: "title"
     description: "Advisory text, often shown as a tooltip"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/title"
     type: "string"
 
   - name: "translate"
     description: "Whether the content should be translated"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/translate"
     type: "enum"
     values: ["", "yes", "no"]
 
@@ -354,10 +327,8 @@ global_attributes:
 
   - name: "virtualkeyboardpolicy"
     description: "Whether the virtual keyboard opens automatically"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/virtualkeyboardpolicy"
     type: "enum"
     values: ["", "auto", "manual"]
-    experimental: true
 
   - name: "vocab"
     description: "RDFa vocabulary"
@@ -365,7 +336,6 @@ global_attributes:
 
   - name: "writingsuggestions"
     description: "Whether the browser offers writing suggestions"
-    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/writingsuggestions"
     type: "inherited_true_false"
 
 # https://www.w3.org/TR/wai-aria-1.2/#state_prop_def
@@ -640,19 +610,16 @@ element_attributes:
       description: "URLs that receive attribution registrations"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#attributionsrc"
       type: "urls"
-      deprecated: true
 
     - name: "charset"
       description: "Character encoding"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#charset"
       type: "string"
-      deprecated: true
 
     - name: "coords"
       description: "Coordinates of the shape"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#coords"
       type: "string"
-      deprecated: true
 
     - name: "download"
       description: "Whether to download the resource, and its filename"
@@ -673,13 +640,11 @@ element_attributes:
       description: "ID of the element shown when the user shows interest"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#interestfor"
       type: "id"
-      experimental: true
 
     - name: "name"
       description: "Name of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#name"
       type: "string"
-      deprecated: true
 
     - name: "ping"
       description: "URLs notified when the link is followed"
@@ -700,13 +665,11 @@ element_attributes:
       description: "Reverse relationship to the linked resource"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#rev"
       type: "string"
-      deprecated: true
 
     - name: "shape"
       description: "Shape of the clickable area"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#shape"
       type: "string"
-      deprecated: true
 
     - name: "target"
       description: "Where the linked resource is displayed"
@@ -800,17 +763,16 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#hreflang"
       type: "language"
       deprecated: true
+      experimental: false
 
     - name: "interestfor"
       description: "ID of the element shown when the user shows interest"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#interestfor"
       type: "id"
-      experimental: true
 
     - name: "nohref"
       description: "Whether the area has no link"
       type: "boolean"
-      deprecated: true
 
     - name: "ping"
       description: "URLs notified when the link is followed"
@@ -843,6 +805,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#type"
       type: "mime_type"
       deprecated: true
+      experimental: false
 
   audio:
     - name: "autoplay"
@@ -874,7 +837,6 @@ element_attributes:
       description: "When the resource is loaded"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio#loading"
       type: "loading"
-      experimental: true
 
     - name: "loop"
       description: "Whether playback starts over when it ends"
@@ -934,37 +896,31 @@ element_attributes:
       description: "Color of active links"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#alink"
       type: "color"
-      deprecated: true
 
     - name: "background"
       description: "URL of a background image"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#background"
       type: "url"
-      deprecated: true
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "bottommargin"
       description: "Bottom margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#bottommargin"
       type: "string"
-      deprecated: true
 
     - name: "leftmargin"
       description: "Left margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#leftmargin"
       type: "string"
-      deprecated: true
 
     - name: "link"
       description: "Color of unvisited links"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#link"
       type: "color"
-      deprecated: true
 
     - name: "marginheight"
       description: "Vertical margin of the content"
@@ -980,32 +936,27 @@ element_attributes:
       description: "Right margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#rightmargin"
       type: "string"
-      deprecated: true
 
     - name: "text"
       description: "Color of the text"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#text"
       type: "color"
-      deprecated: true
 
     - name: "topmargin"
       description: "Top margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#topmargin"
       type: "string"
-      deprecated: true
 
     - name: "vlink"
       description: "Color of visited links"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#vlink"
       type: "color"
-      deprecated: true
 
   br:
     - name: "clear"
       description: "Where the next line starts after a floating element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/br#clear"
       type: "string"
-      deprecated: true
 
   button:
     - name: "command"
@@ -1058,7 +1009,6 @@ element_attributes:
       description: "ID of the element shown when the user shows interest"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#interestfor"
       type: "id"
-      experimental: true
 
     - name: "name"
       description: "Name submitted with the form"
@@ -1067,12 +1017,10 @@ element_attributes:
 
     - name: "popovertarget"
       description: "ID of the popover the button controls"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#popovertarget"
       type: "id"
 
     - name: "popovertargetaction"
       description: "Action performed on the popover"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#popovertargetaction"
       type: "popover_action"
 
     - name: "type"
@@ -1102,26 +1050,22 @@ element_attributes:
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/caption#align"
       type: "string"
-      deprecated: true
 
   col:
     - name: "align"
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#align"
       type: "string"
-      deprecated: true
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#charoff"
       type: "string"
-      deprecated: true
 
     - name: "span"
       description: "Number of columns the element spans"
@@ -1132,32 +1076,27 @@ element_attributes:
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#valign"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#width"
       type: "string"
-      deprecated: true
 
   colgroup:
     - name: "align"
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#align"
       type: "string"
-      deprecated: true
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#charoff"
       type: "string"
-      deprecated: true
 
     - name: "span"
       description: "Number of columns the element spans"
@@ -1168,13 +1107,11 @@ element_attributes:
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#valign"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#width"
       type: "string"
-      deprecated: true
 
   data:
     - name: "value"
@@ -1221,13 +1158,11 @@ element_attributes:
       description: "Whether the list is displayed more compactly"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dir#compact"
       type: "boolean"
-      deprecated: true
 
   div:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
-      deprecated: true
 
   dl:
     - name: "compact"
@@ -1240,7 +1175,6 @@ element_attributes:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
-      deprecated: true
 
     - name: "height"
       description: "Height of the element"
@@ -1250,7 +1184,6 @@ element_attributes:
     - name: "name"
       description: "Name of the element"
       type: "string"
-      deprecated: true
 
     - name: "src"
       description: "URL of the resource"
@@ -1288,19 +1221,16 @@ element_attributes:
       description: "Color of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/font#color"
       type: "color"
-      deprecated: true
 
     - name: "face"
       description: "Font family"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/font#face"
       type: "string"
-      deprecated: true
 
     - name: "size"
       description: "Size of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/font#size"
       type: "string"
-      deprecated: true
 
   form:
     - name: "accept"
@@ -1360,7 +1290,6 @@ element_attributes:
       description: "Whether a border is drawn around the frame"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#frameborder"
       type: "string"
-      deprecated: true
 
     - name: "longdesc"
       description: "URL of a long description"
@@ -1371,50 +1300,42 @@ element_attributes:
       description: "Vertical margin of the content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#marginheight"
       type: "string"
-      deprecated: true
 
     - name: "marginwidth"
       description: "Horizontal margin of the content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#marginwidth"
       type: "string"
-      deprecated: true
 
     - name: "name"
       description: "Name of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#name"
       type: "string"
-      deprecated: true
 
     - name: "noresize"
       description: "Whether the frame cannot be resized"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#noresize"
       type: "boolean"
-      deprecated: true
 
     - name: "scrolling"
       description: "Whether the frame can be scrolled"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#scrolling"
       type: "string"
-      deprecated: true
 
     - name: "src"
       description: "URL of the resource"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#src"
       type: "url"
-      deprecated: true
 
   frameset:
     - name: "cols"
       description: "Sizes of the columns"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frameset#cols"
       type: "string"
-      deprecated: true
 
     - name: "rows"
       description: "Sizes of the rows"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frameset#rows"
       type: "string"
-      deprecated: true
 
   h1:
     - name: "align"
@@ -1464,31 +1385,26 @@ element_attributes:
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#align"
       type: "string"
-      deprecated: true
 
     - name: "color"
       description: "Color of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#color"
       type: "color"
-      deprecated: true
 
     - name: "noshade"
       description: "Whether the rule is drawn without shading"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#noshade"
       type: "boolean"
-      deprecated: true
 
     - name: "size"
       description: "Size of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#size"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#width"
       type: "string"
-      deprecated: true
 
   html:
     - name: "manifest"
@@ -1500,7 +1416,6 @@ element_attributes:
       description: "HTML version of the document"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/html#version"
       type: "string"
-      deprecated: true
 
     - name: "xmlns"
       description: "XML namespace of the document"
@@ -1512,7 +1427,6 @@ element_attributes:
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#align"
       type: "string"
-      deprecated: true
 
     - name: "allow"
       description: "Permissions policy for the embedded page"
@@ -1528,7 +1442,6 @@ element_attributes:
       description: "Whether the embedded page may request payments"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#allowpaymentrequest"
       type: "boolean"
-      deprecated: true
 
     - name: "allowtransparency"
       description: "Whether the frame background may be transparent"
@@ -1544,13 +1457,11 @@ element_attributes:
       description: "Whether the page loads without credentials"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#credentialless"
       type: "boolean"
-      experimental: true
 
     - name: "csp"
       description: "Content security policy of the embedded page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#csp"
       type: "string"
-      experimental: true
 
     - name: "fetchpriority"
       description: "Priority hint for fetching the resource"
@@ -1560,7 +1471,6 @@ element_attributes:
       description: "Whether a border is drawn around the frame"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#frameborder"
       type: "string"
-      deprecated: true
 
     - name: "height"
       description: "Height of the element"
@@ -1576,19 +1486,16 @@ element_attributes:
       description: "URL of a long description"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#longdesc"
       type: "url"
-      deprecated: true
 
     - name: "marginheight"
       description: "Vertical margin of the content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#marginheight"
       type: "string"
-      deprecated: true
 
     - name: "marginwidth"
       description: "Horizontal margin of the content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#marginwidth"
       type: "string"
-      deprecated: true
 
     - name: "mozallowfullscreen"
       description: "Whether the embedded page may enter fullscreen in old Firefox versions"
@@ -1615,7 +1522,6 @@ element_attributes:
       description: "Whether the frame can be scrolled"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#scrolling"
       type: "string"
-      deprecated: true
 
     - name: "seamless"
       description: "Whether the frame is displayed as part of the page"
@@ -1647,7 +1553,6 @@ element_attributes:
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#align"
       type: "string"
-      deprecated: true
 
     - name: "alt"
       description: "Text shown when the image is not available"
@@ -1658,19 +1563,16 @@ element_attributes:
       description: "URLs that receive attribution registrations"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#attributionsrc"
       type: "urls"
-      deprecated: true
 
     - name: "border"
       description: "Width of the border"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#border"
       type: "string"
-      deprecated: true
 
     - name: "controls"
       description: "Whether the browser shows controls on the image"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#controls"
       type: "boolean"
-      experimental: true
 
     - name: "crossorigin"
       description: "How cross-origin requests are made"
@@ -1679,7 +1581,6 @@ element_attributes:
 
     - name: "decoding"
       description: "Hint for how the image is decoded"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#decoding"
       type: "enum"
       values: ["sync", "async", "auto"]
 
@@ -1697,7 +1598,6 @@ element_attributes:
       description: "Horizontal space around the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#hspace"
       type: "string"
-      deprecated: true
 
     - name: "ismap"
       description: "Whether the image is a server-side image map"
@@ -1713,13 +1613,11 @@ element_attributes:
       description: "URL of a long description"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#longdesc"
       type: "url"
-      deprecated: true
 
     - name: "name"
       description: "Name of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#name"
       type: "string"
-      deprecated: true
 
     - name: "referrerpolicy"
       description: "Referrer information sent with requests"
@@ -1750,7 +1648,6 @@ element_attributes:
       description: "Vertical space around the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#vspace"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
@@ -1766,17 +1663,14 @@ element_attributes:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
-      deprecated: true
 
     - name: "alpha"
       description: "Whether the color's alpha component can be edited"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#alpha"
       type: "boolean"
-      experimental: true
 
     - name: "alt"
       description: "Text shown when the image is not available"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#alt"
       type: "string"
 
     - name: "autocomplete"
@@ -1797,7 +1691,6 @@ element_attributes:
 
     - name: "checked"
       description: "Whether the control is checked"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#checked"
       type: "boolean"
 
     - name: "colorspace"
@@ -1805,11 +1698,9 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#colorspace"
       type: "enum"
       values: ["limited-srgb", "display-p3"]
-      experimental: true
 
     - name: "dirname"
       description: "Name of the field that submits the text direction"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#dirname"
       type: "string"
 
     - name: "disabled"
@@ -1819,32 +1710,26 @@ element_attributes:
 
     - name: "form"
       description: "ID of the form the element belongs to"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#form"
       type: "id"
 
     - name: "formaction"
       description: "URL that processes the submission"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formaction"
       type: "url"
 
     - name: "formenctype"
       description: "How the form data is encoded"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formenctype"
       type: "form_encoding"
 
     - name: "formmethod"
       description: "HTTP method used for the submission"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formmethod"
       type: "form_method"
 
     - name: "formnovalidate"
       description: "Whether validation is skipped on submission"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formnovalidate"
       type: "boolean"
 
     - name: "formtarget"
       description: "Where the response is displayed"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#formtarget"
       type: "target"
 
     - name: "height"
@@ -1895,7 +1780,6 @@ element_attributes:
 
     - name: "name"
       description: "Name submitted with the form"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#name"
       type: "string"
 
     - name: "pattern"
@@ -1905,17 +1789,14 @@ element_attributes:
 
     - name: "placeholder"
       description: "Hint shown when the control is empty"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#placeholder"
       type: "string"
 
     - name: "popovertarget"
       description: "ID of the popover the button controls"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#popovertarget"
       type: "id"
 
     - name: "popovertargetaction"
       description: "Action performed on the popover"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#popovertargetaction"
       type: "popover_action"
 
     - name: "readonly"
@@ -1925,7 +1806,6 @@ element_attributes:
 
     - name: "required"
       description: "Whether a value is required"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#required"
       type: "boolean"
 
     - name: "results"
@@ -1941,7 +1821,6 @@ element_attributes:
 
     - name: "src"
       description: "URL of the resource"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#src"
       type: "url"
 
     - name: "step"
@@ -1953,7 +1832,6 @@ element_attributes:
       description: "Whether a checkbox is shown as a switch"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#switch"
       type: "boolean"
-      experimental: true
 
     - name: "type"
       description: "Kind of form control"
@@ -1964,7 +1842,6 @@ element_attributes:
     - name: "usemap"
       description: "Image map to use"
       type: "string"
-      deprecated: true
 
     - name: "value"
       description: "Value of the element"
@@ -2012,14 +1889,12 @@ element_attributes:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
-      deprecated: true
 
   li:
     - name: "type"
       description: "Type of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/li#type"
       type: "string"
-      deprecated: true
 
     - name: "value"
       description: "Value of the element"
@@ -2042,7 +1917,6 @@ element_attributes:
       description: "Character encoding"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#charset"
       type: "string"
-      deprecated: true
 
     - name: "color"
       description: "Color of the element"
@@ -2108,7 +1982,6 @@ element_attributes:
       description: "Reverse relationship to the linked resource"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#rev"
       type: "string"
-      deprecated: true
 
     - name: "sizes"
       description: "Sizes of the icon"
@@ -2119,7 +1992,6 @@ element_attributes:
       description: "Where the linked resource is displayed"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#target"
       type: "string"
-      deprecated: true
 
     - name: "type"
       description: "Hint for the type of the linked resource"
@@ -2137,67 +2009,56 @@ element_attributes:
       description: "How the text scrolls"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#behavior"
       type: "string"
-      deprecated: true
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "direction"
       description: "Direction the text scrolls in"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#direction"
       type: "string"
-      deprecated: true
 
     - name: "height"
       description: "Height of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#height"
       type: "string"
-      deprecated: true
 
     - name: "hspace"
       description: "Horizontal space around the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#hspace"
       type: "string"
-      deprecated: true
 
     - name: "loop"
       description: "Number of times the text scrolls"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#loop"
       type: "string"
-      deprecated: true
 
     - name: "scrollamount"
       description: "Distance scrolled in each step"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#scrollamount"
       type: "string"
-      deprecated: true
 
     - name: "scrolldelay"
       description: "Time between two steps"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#scrolldelay"
       type: "string"
-      deprecated: true
 
     - name: "truespeed"
       description: "Whether short scroll delays are respected"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#truespeed"
       type: "boolean"
-      deprecated: true
 
     - name: "vspace"
       description: "Vertical space around the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#vspace"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#width"
       type: "string"
-      deprecated: true
 
   menu:
     - name: "compact"
@@ -2238,7 +2099,6 @@ element_attributes:
     - name: "scheme"
       description: "Scheme used to interpret the metadata"
       type: "string"
-      deprecated: true
 
   meter:
     - name: "high"
@@ -2281,31 +2141,26 @@ element_attributes:
       description: "Archives with resources for the object"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#archive"
       type: "string"
-      deprecated: true
 
     - name: "border"
       description: "Width of the border"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#border"
       type: "string"
-      deprecated: true
 
     - name: "classid"
       description: "Implementation of the object"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#classid"
       type: "string"
-      deprecated: true
 
     - name: "codebase"
       description: "Base URL for the object's resources"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#codebase"
       type: "url"
-      deprecated: true
 
     - name: "codetype"
       description: "Type of the data referenced by classid"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#codetype"
       type: "mime_type"
-      deprecated: true
 
     - name: "data"
       description: "URL of the resource"
@@ -2316,7 +2171,6 @@ element_attributes:
       description: "Whether the object is only declared"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#declare"
       type: "boolean"
-      deprecated: true
 
     - name: "form"
       description: "ID of the form the element belongs to"
@@ -2342,7 +2196,6 @@ element_attributes:
       description: "Text shown while the object loads"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#standby"
       type: "string"
-      deprecated: true
 
     - name: "type"
       description: "Type of the element"
@@ -2358,7 +2211,6 @@ element_attributes:
       description: "Image map to use"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#usemap"
       type: "string"
-      deprecated: true
 
     - name: "vspace"
       description: "Vertical space around the element"
@@ -2375,7 +2227,6 @@ element_attributes:
       description: "Whether the list is displayed more compactly"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol#compact"
       type: "boolean"
-      deprecated: true
 
     - name: "reversed"
       description: "Whether the list counts down"
@@ -2452,32 +2303,27 @@ element_attributes:
       description: "Name of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#name"
       type: "string"
-      deprecated: true
 
     - name: "type"
       description: "Type of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#type"
       type: "string"
-      deprecated: true
 
     - name: "value"
       description: "Value of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#value"
       type: "string"
-      deprecated: true
 
     - name: "valuetype"
       description: "How the value is interpreted"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param#valuetype"
       type: "string"
-      deprecated: true
 
   pre:
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/pre#width"
       type: "string"
-      deprecated: true
 
   progress:
     - name: "max"
@@ -2506,7 +2352,6 @@ element_attributes:
       description: "URLs that receive attribution registrations"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#attributionsrc"
       type: "urls"
-      deprecated: true
 
     - name: "blocking"
       description: "Operations to block while the resource loads"
@@ -2579,7 +2424,6 @@ element_attributes:
   select:
     - name: "autocomplete"
       description: "Hint for the browser's autofill"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#autocomplete"
       type: "autocomplete"
 
     - name: "disabled"
@@ -2674,14 +2518,12 @@ element_attributes:
       description: "Type of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/style#type"
       type: "string"
-      deprecated: true
 
   table:
     - name: "align"
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#align"
       type: "string"
-      deprecated: true
 
     - name: "background"
       description: "URL of a background image"
@@ -2692,13 +2534,11 @@ element_attributes:
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "border"
       description: "Width of the border"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#border"
       type: "string"
-      deprecated: true
 
     - name: "bordercolor"
       description: "Color of the border"
@@ -2709,19 +2549,16 @@ element_attributes:
       description: "Space between a cell's border and its content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#cellpadding"
       type: "string"
-      deprecated: true
 
     - name: "cellspacing"
       description: "Space between cells"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#cellspacing"
       type: "string"
-      deprecated: true
 
     - name: "frame"
       description: "Which outer borders are shown"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#frame"
       type: "string"
-      deprecated: true
 
     - name: "height"
       description: "Height of the element"
@@ -2732,7 +2569,6 @@ element_attributes:
       description: "Which inner borders are shown"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#rules"
       type: "string"
-      deprecated: true
 
     - name: "sortable"
       description: "Whether the table can be sorted"
@@ -2743,63 +2579,53 @@ element_attributes:
       description: "Description of the table's purpose"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#summary"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#width"
       type: "string"
-      deprecated: true
 
   tbody:
     - name: "align"
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#align"
       type: "string"
-      deprecated: true
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#charoff"
       type: "string"
-      deprecated: true
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#valign"
       type: "string"
-      deprecated: true
 
   td:
     - name: "abbr"
       description: "Short form of the header cell's content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#abbr"
       type: "string"
-      deprecated: true
 
     - name: "align"
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#align"
       type: "string"
-      deprecated: true
 
     - name: "axis"
       description: "Category of the header cell"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#axis"
       type: "string"
-      deprecated: true
 
     - name: "background"
       description: "URL of a background image"
@@ -2810,7 +2636,6 @@ element_attributes:
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "bordercolor"
       description: "Color of the border"
@@ -2821,13 +2646,11 @@ element_attributes:
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#charoff"
       type: "string"
-      deprecated: true
 
     - name: "colspan"
       description: "Number of columns the cell spans"
@@ -2859,58 +2682,47 @@ element_attributes:
       description: "Cells the header cell applies to"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#scope"
       type: "string"
-      deprecated: true
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#valign"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#width"
       type: "string"
-      deprecated: true
 
   template:
     - name: "for"
       description: "Target the template's content is patched into"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#for"
       type: "string"
-      experimental: true
 
     - name: "shadowrootclonable"
       description: "Whether the shadow root can be cloned"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootclonable"
       type: "boolean"
 
     - name: "shadowrootcustomelementregistry"
       description: "Whether the shadow root uses its own custom element registry"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootcustomelementregistry"
       type: "boolean"
 
     - name: "shadowrootdelegatesfocus"
       description: "Whether the shadow root delegates focus"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootdelegatesfocus"
       type: "boolean"
 
     - name: "shadowrootmode"
       description: "Mode of the declarative shadow root"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootmode"
       type: "enum"
       values: ["open", "closed"]
 
     - name: "shadowrootserializable"
       description: "Whether the shadow root can be serialized"
-      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootserializable"
       type: "boolean"
 
     - name: "shadowrootslotassignment"
       description: "How elements are assigned to slots"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootslotassignment"
       type: "string"
-      experimental: true
 
   textarea:
     - name: "autocomplete"
@@ -2984,31 +2796,26 @@ element_attributes:
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#align"
       type: "string"
-      deprecated: true
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#charoff"
       type: "string"
-      deprecated: true
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#valign"
       type: "string"
-      deprecated: true
 
   th:
     - name: "abbr"
@@ -3020,13 +2827,11 @@ element_attributes:
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#align"
       type: "string"
-      deprecated: true
 
     - name: "axis"
       description: "Category of the header cell"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#axis"
       type: "string"
-      deprecated: true
 
     - name: "background"
       description: "URL of a background image"
@@ -3037,7 +2842,6 @@ element_attributes:
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "bordercolor"
       description: "Color of the border"
@@ -3048,13 +2852,11 @@ element_attributes:
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#charoff"
       type: "string"
-      deprecated: true
 
     - name: "colspan"
       description: "Number of columns the cell spans"
@@ -3092,44 +2894,37 @@ element_attributes:
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#valign"
       type: "string"
-      deprecated: true
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#width"
       type: "string"
-      deprecated: true
 
   thead:
     - name: "align"
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#align"
       type: "string"
-      deprecated: true
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#charoff"
       type: "string"
-      deprecated: true
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#valign"
       type: "string"
-      deprecated: true
 
   time:
     - name: "datetime"
@@ -3142,7 +2937,6 @@ element_attributes:
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#align"
       type: "string"
-      deprecated: true
 
     - name: "background"
       description: "URL of a background image"
@@ -3153,19 +2947,16 @@ element_attributes:
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#bgcolor"
       type: "color"
-      deprecated: true
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#char"
       type: "string"
-      deprecated: true
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#charoff"
       type: "string"
-      deprecated: true
 
     - name: "height"
       description: "Height of the element"
@@ -3176,7 +2967,6 @@ element_attributes:
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#valign"
       type: "string"
-      deprecated: true
 
   track:
     - name: "default"
@@ -3210,13 +3000,11 @@ element_attributes:
       description: "Whether the list is displayed more compactly"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ul#compact"
       type: "boolean"
-      deprecated: true
 
     - name: "type"
       description: "Type of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ul#type"
       type: "string"
-      deprecated: true
 
   video:
     - name: "autoplay"
@@ -3258,7 +3046,6 @@ element_attributes:
       description: "When the resource is loaded"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video#loading"
       type: "loading"
-      experimental: true
 
     - name: "loop"
       description: "Whether playback starts over when it ends"

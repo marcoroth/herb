@@ -1,7 +1,8 @@
 ---
 # https://www.w3.org/TR/mathml-core/
 # https://www.w3.org/TR/MathML3/
-# Links and most flags are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
+# Most flags and links are in mdn.yml, which is generated from MDN's data. A flag or link in this
+# file overrides it.
 #
 # The elements and attributes that are available inside of <math>, described the same way as in svg.yml.
 
@@ -28,41 +29,30 @@ value_types:
 elements:
   - name: "a"
     description: "Hyperlink"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/a"
 
   - name: "annotation"
     description: "Annotation in a text format"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/annotation"
 
   - name: "annotation-xml"
     description: "Annotation in an XML format"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/annotation-xml"
 
   - name: "maction"
     description: "Content with an action"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/maction"
-    deprecated: true
 
   - name: "math"
     description: "Mathematical expression"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/math"
 
   - name: "menclose"
     description: "Content inside an enclosing notation"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/menclose"
 
   - name: "merror"
     description: "Error message"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/merror"
 
   - name: "mfenced"
     description: "Content inside fences"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfenced"
-    deprecated: true
 
   - name: "mfrac"
     description: "Fraction"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfrac"
 
   - name: "mglyph"
     description: "Image of a symbol"
@@ -70,7 +60,6 @@ elements:
 
   - name: "mi"
     description: "Identifier"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mi"
 
   - name: "mlabeledtr"
     description: "Row of a table with a label"
@@ -78,91 +67,69 @@ elements:
 
   - name: "mmultiscripts"
     description: "Content with several scripts"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mmultiscripts"
 
   - name: "mn"
     description: "Number"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mn"
 
   - name: "mo"
     description: "Operator"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mo"
 
   - name: "mover"
     description: "Content with an accent or limit above"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mover"
 
   - name: "mpadded"
     description: "Content with adjusted size and position"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mpadded"
 
   - name: "mphantom"
     description: "Invisible content that keeps its space"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mphantom"
 
   - name: "mprescripts"
     description: "Separator before the prescripts of `mmultiscripts`"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mprescripts"
 
   - name: "mroot"
     description: "Root with an index"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mroot"
 
   - name: "mrow"
     description: "Group of elements"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mrow"
 
   - name: "ms"
     description: "String literal"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/ms"
 
   - name: "mspace"
     description: "Empty space"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mspace"
 
   - name: "msqrt"
     description: "Square root"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msqrt"
 
   - name: "mstyle"
     description: "Style of its children"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle"
 
   - name: "msub"
     description: "Content with a subscript"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msub"
 
   - name: "msubsup"
     description: "Content with a subscript and a superscript"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msubsup"
 
   - name: "msup"
     description: "Content with a superscript"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msup"
 
   - name: "mtable"
     description: "Table or matrix"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mtable"
 
   - name: "mtd"
     description: "Cell of a table"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mtd"
 
   - name: "mtext"
     description: "Text"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mtext"
 
   - name: "mtr"
     description: "Row of a table"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mtr"
 
   - name: "munder"
     description: "Content with an accent or limit below"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/munder"
 
   - name: "munderover"
     description: "Content with accents or limits below and above"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/munderover"
 
   - name: "none"
     description: "Empty script of `mmultiscripts`"
@@ -170,7 +137,6 @@ elements:
 
   - name: "semantics"
     description: "Expression with its annotations"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/semantics"
 
 global_attributes:
   - name: "arg"
@@ -187,20 +153,16 @@ global_attributes:
 
   - name: "dir"
     description: "Direction of the formula"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/dir"
     type: "enum"
     values: ["ltr", "rtl"]
 
   - name: "displaystyle"
     description: "Whether the formula uses more vertical space"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/displaystyle"
     type: "true_false"
 
   - name: "href"
     description: "URL of the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/href"
     type: "url"
-    deprecated: true
 
   - name: "id"
     description: "Unique ID of the element"
@@ -212,21 +174,15 @@ global_attributes:
 
   - name: "mathbackground"
     description: "Background color"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/mathbackground"
     type: "color"
-    deprecated: true
 
   - name: "mathcolor"
     description: "Text color"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/mathcolor"
     type: "color"
-    deprecated: true
 
   - name: "mathsize"
     description: "Size of the font"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/mathsize"
     type: "math_length"
-    deprecated: true
 
   - name: "nonce"
     description: "Nonce that a content security policy checks"
@@ -234,7 +190,6 @@ global_attributes:
 
   - name: "scriptlevel"
     description: "Script level of the element, or a change to it like `+1`"
-    docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/scriptlevel"
     type: "string"
 
   - name: "style"
@@ -282,7 +237,6 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/maction#actiontype"
     type: "string"
     suggestions: ["statusline", "toggle"]
-    deprecated: true
 
   - name: "align"
     elements: ["mtable"]
@@ -302,7 +256,6 @@ element_attributes:
     description: "Background color"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#background"
     type: "color"
-    deprecated: true
 
   - name: "close"
     elements: ["mfenced"]
@@ -316,7 +269,6 @@ element_attributes:
     description: "Text color"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#color"
     type: "color"
-    deprecated: true
 
   - name: "columnalign"
     elements: ["mtable"]
@@ -360,7 +312,6 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfrac#denomalign"
     type: "enum"
     values: ["left", "center", "right"]
-    deprecated: true
 
   - name: "depth"
     elements: ["mpadded"]
@@ -406,7 +357,6 @@ element_attributes:
     description: "Size of the font"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#fontsize"
     type: "math_length"
-    deprecated: true
 
   - name: "fontstyle"
     elements: ["mstyle"]
@@ -414,7 +364,6 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#fontstyle"
     type: "string"
     suggestions: ["normal", "italic"]
-    deprecated: true
 
   - name: "fontweight"
     elements: ["mstyle"]
@@ -422,7 +371,6 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#fontweight"
     type: "string"
     suggestions: ["normal", "bold"]
-    deprecated: true
 
   - name: "form"
     elements: ["mo"]
@@ -537,7 +485,6 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfrac#numalign"
     type: "enum"
     values: ["left", "center", "right"]
-    deprecated: true
 
   - name: "open"
     elements: ["mfenced"]
@@ -600,7 +547,6 @@ element_attributes:
     description: "Child that the action applies to"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/maction#selection"
     type: "number"
-    deprecated: true
 
   - name: "separator"
     elements: ["mo"]
@@ -626,42 +572,36 @@ element_attributes:
     description: "Minimum distance the subscript moves down"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mmultiscripts#subscriptshift"
     type: "math_length"
-    deprecated: true
 
   - name: "subscriptshift"
     elements: ["msub"]
     description: "Minimum distance the subscript moves down"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msub#subscriptshift"
     type: "math_length"
-    deprecated: true
 
   - name: "subscriptshift"
     elements: ["msubsup"]
     description: "Minimum distance the subscript moves down"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msubsup#subscriptshift"
     type: "math_length"
-    deprecated: true
 
   - name: "superscriptshift"
     elements: ["mmultiscripts"]
     description: "Minimum distance the superscript moves up"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mmultiscripts#superscriptshift"
     type: "math_length"
-    deprecated: true
 
   - name: "superscriptshift"
     elements: ["msubsup"]
     description: "Minimum distance the superscript moves up"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msubsup#superscriptshift"
     type: "math_length"
-    deprecated: true
 
   - name: "superscriptshift"
     elements: ["msup"]
     description: "Minimum distance the superscript moves up"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msup#superscriptshift"
     type: "math_length"
-    deprecated: true
 
   - name: "symmetric"
     elements: ["mo"]

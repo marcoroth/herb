@@ -173,6 +173,7 @@ Metrics/ModuleLength:
     - lib/herb/html/elements.rb
     - lib/herb/html/svg_mathml.rb
     - lib/herb/prism_nodes.rb
+    - rakelib/mdn_tasks.rake
 
 Metrics/BlockLength:
   Max: 30

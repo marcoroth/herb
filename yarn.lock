@@ -450,6 +450,11 @@
     semver "^7.5.3"
     tar "^7.4.0"
 
+"@mdn/browser-compat-data@^8.1.14":
+  version "8.1.14"
+  resolved "https://registry.yarnpkg.com/@mdn/browser-compat-data/-/browser-compat-data-8.1.14.tgz#6de142e686708daa65eb8ff67ab98d65ac769b9e"
+  integrity sha512-nIUMIb8iiEJMU9B/gPRTn01WAgZ0xw1Ig6QHY/4FLe/J7WpwruAZfJXwtnI/iiHPoVsMgCuZEZzNv+uff4RBeA==
+
 "@napi-rs/wasm-runtime@0.2.4":
   version "0.2.4"
   resolved "https://registry.npmjs.org/@napi-rs/wasm-runtime/-/wasm-runtime-0.2.4.tgz"

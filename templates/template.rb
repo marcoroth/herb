@@ -857,19 +857,36 @@ module Herb
     class ForeignVocabulary
       attr_reader :elements, :global_attributes, :element_attributes
 
-      def initialize(config, html_value_types)
+      def initialize(config, html_value_types, mdn)
         value_types = html_value_types.merge(config.fetch("value_types")) do |name|
           raise "Value type #{name.inspect} is already defined for HTML"
         end
 
-        @elements = config.fetch("elements").map { |element| HTMLElement.new(element) }
-        @global_attributes = config.fetch("global_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
-        @element_attributes = config.fetch("element_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
+        @mdn = mdn
+        @elements = config.fetch("elements").map { |element| HTMLElement.new({ **facts("elements", element["name"]), **element }) }
+        @global_attributes = config.fetch("global_attributes").map { |attribute| ForeignAttribute.new({ **facts("global_attributes", attribute["name"]), **attribute }, value_types) }
+        @element_attributes = config.fetch("element_attributes").flat_map { |attribute| by_facts(attribute) }.map { |attribute| ForeignAttribute.new(attribute, value_types) }
 
         validate!
       end
 
       private
+
+      def facts(*path)
+        @mdn.dig(*path) || {}
+      end
+
+      # MDN's flags can differ between the elements of an attribute, so it is split by them. The link
+      # is the same for all elements, but MDN doesn't have data on each of them.
+      def by_facts(attribute)
+        name = attribute.fetch("name")
+        docs = @mdn["element_attributes"].each_value.filter_map { |attributes| attributes.dig(name, "docs") }.first
+        shared = docs ? { "docs" => docs } : {}
+
+        attribute.fetch("elements").group_by { |element| { **shared, **facts("element_attributes", element, name), **attribute } }.map do |config, elements|
+          { **config, "elements" => elements }
+        end
+      end
 
       def validate!
         pairs = element_attributes.flat_map { |attribute| attribute.elements.map { |element| "#{element} #{attribute.name}" } }
@@ -1593,7 +1610,7 @@ module Herb
     end
 
     def self.html_elements
-      elements = YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new(element) }
+      elements = YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new({ **mdn_facts("elements", element["name"]), **element }) }
       unknown = elements.flat_map(&:content_models).flat_map(&:element_names).uniq - elements.map(&:name)
 
       raise "Unknown names in the content of HTML elements: #{unknown.inspect}" if unknown.any?
@@ -1611,12 +1628,20 @@ module Herb
       attributes.reject { |attribute| attribute["since"] }.map { |attribute| attribute["name"] }
     end
 
+    def self.mdn
+      @mdn ||= YAML.load_file("config/mdn.yml")
+    end
+
+    def self.mdn_facts(*path)
+      mdn["html"].dig(*path) || {}
+    end
+
     def self.html_attributes
       @html_attributes ||= YAML.load_file("config/html_attributes.yml")
     end
 
     def self.global_attributes
-      build_html_attributes(html_attributes["global_attributes"])
+      build_html_attributes(html_attributes["global_attributes"], "global_attributes")
     end
 
     def self.aria_attributes
@@ -1624,21 +1649,21 @@ module Herb
     end
 
     def self.element_attributes
-      html_attributes["element_attributes"].transform_values { |attributes| build_html_attributes(attributes) }
+      html_attributes["element_attributes"].to_h { |element, attributes| [element, build_html_attributes(attributes, "element_attributes", element)] }
     end
 
     def self.svg
-      @svg ||= ForeignVocabulary.new(YAML.load_file("config/svg.yml"), html_attributes["value_types"])
+      @svg ||= ForeignVocabulary.new(YAML.load_file("config/svg.yml"), html_attributes["value_types"], mdn["svg"])
     end
 
     def self.mathml
-      @mathml ||= ForeignVocabulary.new(YAML.load_file("config/mathml.yml"), html_attributes["value_types"])
+      @mathml ||= ForeignVocabulary.new(YAML.load_file("config/mathml.yml"), html_attributes["value_types"], mdn["mathml"])
     end
 
-    def self.build_html_attributes(attributes)
+    def self.build_html_attributes(attributes, *path)
       value_types = html_attributes["value_types"]
 
-      attributes.map { |attribute| HTMLAttribute.new(attribute, value_types) }
+      attributes.map { |attribute| HTMLAttribute.new({ **mdn_facts(*path, attribute["name"]), **attribute }, value_types) }
     end
 
     def self.whitespace_preserving_elements

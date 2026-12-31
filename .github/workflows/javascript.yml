@@ -76,6 +76,9 @@ jobs:
       - name: yarn install
         run: yarn install --frozen-lockfile
 
+      - name: Check that config/mdn.yml is up to date
+        run: bundle exec rake mdn:check
+
       - name: Install Playwright browsers
         run: yarn playwright install
 

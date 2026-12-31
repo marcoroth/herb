@@ -3,7 +3,8 @@
 # https://www.w3.org/TR/SVG2/attindex.html
 # https://www.w3.org/TR/filter-effects-1/
 # https://svgwg.org/specs/animations/
-# Links and most flags are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
+# Most flags and links are in mdn.yml, which is generated from MDN's data. A flag or link in this
+# file overrides it.
 #
 # The elements and attributes that are available inside of <svg>. Their names are written the way
 # they are in the DOM. The HTML parser corrects the case of the ones in its tables, so `viewbox` works too.
@@ -91,7 +92,6 @@ value_types:
 elements:
   - name: "a"
     description: "Hyperlink"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/a"
 
   - name: "altGlyph"
     description: "Alternative glyphs for a text"
@@ -107,7 +107,6 @@ elements:
 
   - name: "animate"
     description: "Animation of an attribute"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/animate"
 
   - name: "animateColor"
     description: "Animation of a color"
@@ -115,19 +114,15 @@ elements:
 
   - name: "animateMotion"
     description: "Animation along a path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/animateMotion"
 
   - name: "animateTransform"
     description: "Animation of a transformation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/animateTransform"
 
   - name: "circle"
     description: "Circle"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/circle"
 
   - name: "clipPath"
     description: "Clipping path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/clipPath"
 
   - name: "color-profile"
     description: "Color profile"
@@ -139,119 +134,90 @@ elements:
 
   - name: "defs"
     description: "Definitions that are used elsewhere"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/defs"
 
   - name: "desc"
     description: "Accessible description"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/desc"
 
   - name: "ellipse"
     description: "Ellipse"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/ellipse"
 
   - name: "feBlend"
     description: "Blends two inputs"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feBlend"
 
   - name: "feColorMatrix"
     description: "Changes colors with a matrix"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feColorMatrix"
 
   - name: "feComponentTransfer"
     description: "Changes each color channel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feComponentTransfer"
 
   - name: "feComposite"
     description: "Combines two inputs"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feComposite"
 
   - name: "feConvolveMatrix"
     description: "Combines each pixel with its neighbors"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feConvolveMatrix"
 
   - name: "feDiffuseLighting"
     description: "Diffuse lighting of the input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feDiffuseLighting"
 
   - name: "feDisplacementMap"
     description: "Moves pixels based on a second input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feDisplacementMap"
 
   - name: "feDistantLight"
     description: "Distant light source"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feDistantLight"
 
   - name: "feDropShadow"
     description: "Drop shadow of the input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feDropShadow"
 
   - name: "feFlood"
     description: "Fills the filter region with a color"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feFlood"
 
   - name: "feFuncA"
     description: "Transfer function of the alpha channel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feFuncA"
 
   - name: "feFuncB"
     description: "Transfer function of the blue channel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feFuncB"
 
   - name: "feFuncG"
     description: "Transfer function of the green channel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feFuncG"
 
   - name: "feFuncR"
     description: "Transfer function of the red channel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feFuncR"
 
   - name: "feGaussianBlur"
     description: "Blurs the input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feGaussianBlur"
 
   - name: "feImage"
     description: "Loads an image into the filter"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feImage"
 
   - name: "feMerge"
     description: "Stacks several inputs"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feMerge"
 
   - name: "feMergeNode"
     description: "Input of `feMerge`"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feMergeNode"
 
   - name: "feMorphology"
     description: "Erodes or dilates the input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feMorphology"
 
   - name: "feOffset"
     description: "Moves the input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feOffset"
 
   - name: "fePointLight"
     description: "Point light source"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/fePointLight"
 
   - name: "feSpecularLighting"
     description: "Specular lighting of the input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feSpecularLighting"
 
   - name: "feSpotLight"
     description: "Spot light source"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feSpotLight"
 
   - name: "feTile"
     description: "Fills the filter region with tiles of the input"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feTile"
 
   - name: "feTurbulence"
     description: "Generates noise"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/feTurbulence"
 
   - name: "filter"
     description: "Filter effect"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/filter"
 
   - name: "font"
     description: "Font"
@@ -279,11 +245,9 @@ elements:
 
   - name: "foreignObject"
     description: "Content from another namespace like HTML"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/foreignObject"
 
   - name: "g"
     description: "Group of elements"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/g"
 
   - name: "glyph"
     description: "Glyph of a font"
@@ -299,27 +263,21 @@ elements:
 
   - name: "image"
     description: "Image"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/image"
 
   - name: "line"
     description: "Line"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/line"
 
   - name: "linearGradient"
     description: "Linear gradient"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/linearGradient"
 
   - name: "marker"
     description: "Symbol drawn on the vertices of a shape"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/marker"
 
   - name: "mask"
     description: "Mask"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/mask"
 
   - name: "metadata"
     description: "Metadata"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/metadata"
 
   - name: "missing-glyph"
     description: "Fallback glyph of a font"
@@ -327,71 +285,54 @@ elements:
 
   - name: "mpath"
     description: "Path of `animateMotion`"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/mpath"
 
   - name: "path"
     description: "Path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/path"
 
   - name: "pattern"
     description: "Pattern that repeats"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/pattern"
 
   - name: "polygon"
     description: "Closed shape made of lines"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/polygon"
 
   - name: "polyline"
     description: "Connected lines"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/polyline"
 
   - name: "radialGradient"
     description: "Radial gradient"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/radialGradient"
 
   - name: "rect"
     description: "Rectangle"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/rect"
 
   - name: "script"
     description: "Script"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/script"
 
   - name: "set"
     description: "Sets an attribute for a duration"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/set"
 
   - name: "stop"
     description: "Color stop of a gradient"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/stop"
 
   - name: "style"
     description: "Style sheet"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/style"
 
   - name: "svg"
     description: "SVG document or fragment"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/svg"
 
   - name: "switch"
     description: "Renders the first child that is supported"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/switch"
 
   - name: "symbol"
     description: "Template for `use`"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/symbol"
 
   - name: "text"
     description: "Text"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/text"
 
   - name: "textPath"
     description: "Text along a path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/textPath"
 
   - name: "title"
     description: "Accessible name"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/title"
 
   - name: "tref"
     description: "Text of another element"
@@ -399,15 +340,12 @@ elements:
 
   - name: "tspan"
     description: "Part of a text"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/tspan"
 
   - name: "use"
     description: "Copy of another element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/use"
 
   - name: "view"
     description: "Predefined view of the document"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/view"
 
   - name: "vkern"
     description: "Vertical kerning between glyphs"
@@ -416,81 +354,66 @@ elements:
 global_attributes:
   - name: "alignment-baseline"
     description: "Baseline of the element that is aligned with its parent"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/alignment-baseline"
     type: "string"
     suggestions: ["auto", "baseline", "before-edge", "text-before-edge", "middle", "central", "after-edge", "text-after-edge", "ideographic", "alphabetic", "hanging", "mathematical"]
 
   - name: "autofocus"
     description: "Whether the element is focused when the page loads"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/autofocus"
     type: "boolean"
 
   - name: "baseline-shift"
     description: "Shift of the baseline from the one of the parent"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/baseline-shift"
     type: "string"
     suggestions: ["baseline", "sub", "super"]
 
   - name: "class"
     description: "Space-separated list of classes"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/class"
     type: "tokens"
 
   - name: "clip"
     description: "Visible region of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/clip"
     type: "string"
-    deprecated: true
 
   - name: "clip-path"
     description: "Clipping path of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/clip-path"
     type: "reference"
 
   - name: "clip-rule"
     description: "How the inside of a clipping path is determined"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/clip-rule"
     type: "string"
     suggestions: ["nonzero", "evenodd"]
 
   - name: "color"
     description: "Value that `currentColor` refers to"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/color"
     type: "color"
 
   - name: "color-interpolation"
     description: "Color space for gradients, animations and compositing"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/color-interpolation"
     type: "string"
     suggestions: ["auto", "sRGB", "linearRGB"]
 
   - name: "color-interpolation-filters"
     description: "Color space for filter effects"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/color-interpolation-filters"
     type: "string"
     suggestions: ["auto", "sRGB", "linearRGB"]
 
   - name: "cursor"
     description: "Mouse cursor shown over the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/cursor"
     type: "string"
     suggestions: ["auto", "default", "none", "pointer", "crosshair", "text", "move", "grab", "grabbing", "not-allowed", "wait", "help"]
 
   - name: "direction"
     description: "Base writing direction of text"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/direction"
     type: "string"
     suggestions: ["ltr", "rtl"]
 
   - name: "display"
     description: "How the element is rendered"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/display"
     type: "string"
     suggestions: ["inline", "block", "none"]
 
   - name: "dominant-baseline"
     description: "Baseline that aligns the text of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/dominant-baseline"
     type: "string"
     suggestions: ["auto", "text-bottom", "alphabetic", "ideographic", "middle", "central", "mathematical", "hanging", "text-top"]
 
@@ -501,134 +424,107 @@ global_attributes:
 
   - name: "fill-opacity"
     description: "Opacity of the fill"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fill-opacity"
     type: "opacity"
 
   - name: "fill-rule"
     description: "How the inside of the shape is determined"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fill-rule"
     type: "string"
     suggestions: ["nonzero", "evenodd"]
 
   - name: "filter"
     description: "Filter effects applied to the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/filter"
     type: "reference"
 
   - name: "flood-color"
     description: "Color that fills a filter primitive"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/flood-color"
     type: "color"
 
   - name: "flood-opacity"
     description: "Opacity of the flood color"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/flood-opacity"
     type: "opacity"
 
   - name: "font-family"
     description: "Font of the text"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-family"
     type: "string"
 
   - name: "font-size"
     description: "Size of the font"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-size"
     type: "string"
 
   - name: "font-size-adjust"
     description: "Aspect value that keeps the x-height of a fallback font"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-size-adjust"
     type: "string"
     suggestions: ["none"]
 
   - name: "font-stretch"
     description: "Width of the font"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-stretch"
     type: "string"
     suggestions: ["normal", "condensed", "expanded"]
 
   - name: "font-style"
     description: "Style of the font"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-style"
     type: "string"
     suggestions: ["normal", "italic", "oblique"]
 
   - name: "font-variant"
     description: "Variant of the font"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-variant"
     type: "string"
     suggestions: ["normal", "small-caps"]
 
   - name: "font-weight"
     description: "Weight of the font"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-weight"
     type: "string"
     suggestions: ["normal", "bold", "bolder", "lighter"]
 
   - name: "font-width"
     description: "Width of the font"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/font-width"
     type: "string"
     suggestions: ["normal", "condensed", "expanded"]
-    experimental: true
 
   - name: "glyph-orientation-horizontal"
     description: "Orientation of glyphs in horizontal text"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/glyph-orientation-horizontal"
     type: "string"
-    deprecated: true
 
   - name: "glyph-orientation-vertical"
     description: "Orientation of glyphs in vertical text"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/glyph-orientation-vertical"
     type: "string"
-    deprecated: true
 
   - name: "id"
     description: "Unique ID of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/id"
     type: "id"
 
   - name: "image-rendering"
     description: "How a scaled image is rendered"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/image-rendering"
     type: "string"
     suggestions: ["auto", "optimizeSpeed", "optimizeQuality"]
 
   - name: "lang"
     description: "Language of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/lang"
     type: "language"
 
   - name: "letter-spacing"
     description: "Space between characters"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/letter-spacing"
     type: "string"
     suggestions: ["normal"]
 
   - name: "lighting-color"
     description: "Color of the light source of a lighting filter"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/lighting-color"
     type: "color"
 
   - name: "marker-end"
     description: "Marker drawn at the last vertex"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/marker-end"
     type: "reference"
 
   - name: "marker-mid"
     description: "Marker drawn at every inner vertex"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/marker-mid"
     type: "reference"
 
   - name: "marker-start"
     description: "Marker drawn at the first vertex"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/marker-start"
     type: "reference"
 
   - name: "mask"
     description: "Mask applied to the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/mask"
     type: "reference"
 
   - name: "nonce"
@@ -637,24 +533,20 @@ global_attributes:
 
   - name: "opacity"
     description: "Opacity of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/opacity"
     type: "opacity"
 
   - name: "overflow"
     description: "What happens to content outside of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/overflow"
     type: "string"
     suggestions: ["visible", "hidden", "scroll", "auto"]
 
   - name: "paint-order"
     description: "Order in which the fill, stroke and markers are drawn"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/paint-order"
     type: "string"
     suggestions: ["normal", "fill", "stroke", "markers"]
 
   - name: "pointer-events"
     description: "When the element is the target of pointer events"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/pointer-events"
     type: "string"
     suggestions: ["bounding-box", "visiblePainted", "visibleFill", "visibleStroke", "visible", "painted", "fill", "stroke", "all", "none"]
 
@@ -664,155 +556,126 @@ global_attributes:
 
   - name: "shape-rendering"
     description: "How shapes are rendered"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/shape-rendering"
     type: "string"
     suggestions: ["auto", "optimizeSpeed", "crispEdges", "geometricPrecision"]
 
   - name: "stop-color"
     description: "Color of a gradient stop"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stop-color"
     type: "color"
 
   - name: "stop-opacity"
     description: "Opacity of a gradient stop"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stop-opacity"
     type: "opacity"
 
   - name: "stroke"
     description: "Paint of the outline of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke"
     type: "paint"
 
   - name: "stroke-dasharray"
     description: "Lengths of the dashes and gaps of the outline"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-dasharray"
     type: "lengths"
     suggestions: ["none"]
 
   - name: "stroke-dashoffset"
     description: "Offset at which the dash pattern starts"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-dashoffset"
     type: "length"
 
   - name: "stroke-linecap"
     description: "Shape at the ends of open paths"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-linecap"
     type: "string"
     suggestions: ["butt", "round", "square"]
 
   - name: "stroke-linejoin"
     description: "Shape at the corners of paths"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-linejoin"
     type: "string"
     suggestions: ["arcs", "bevel", "miter", "miter-clip", "round"]
 
   - name: "stroke-miterlimit"
     description: "Limit on the length of a miter compared to the stroke width"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-miterlimit"
     type: "string"
 
   - name: "stroke-opacity"
     description: "Opacity of the outline"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-opacity"
     type: "opacity"
 
   - name: "stroke-width"
     description: "Width of the outline"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-width"
     type: "length"
 
   - name: "style"
     description: "Inline CSS declarations"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/style"
     type: "string"
 
   - name: "tabindex"
     description: "Whether the element is focusable, and its position in the tab order"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/tabindex"
     type: "number"
 
   - name: "text-anchor"
     description: "Alignment of the text relative to its position"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/text-anchor"
     type: "string"
     suggestions: ["start", "middle", "end"]
 
   - name: "text-decoration"
     description: "Line drawn on the text"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/text-decoration"
     type: "string"
     suggestions: ["none", "underline", "overline", "line-through"]
 
   - name: "text-overflow"
     description: "How overflowing text is shown"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/text-overflow"
     type: "string"
     suggestions: ["clip", "ellipsis"]
 
   - name: "text-rendering"
     description: "How text is rendered"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/text-rendering"
     type: "string"
     suggestions: ["auto", "optimizeSpeed", "optimizeLegibility", "geometricPrecision"]
 
   - name: "transform"
     description: "Transformations applied to the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/transform"
     type: "transforms"
 
   - name: "transform-origin"
     description: "Origin of the transformations"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/transform-origin"
     type: "string"
 
   - name: "unicode-bidi"
     description: "How bidirectional text is handled"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/unicode-bidi"
     type: "string"
     suggestions: ["normal", "embed", "isolate", "bidi-override", "isolate-override", "plaintext"]
 
   - name: "vector-effect"
     description: "Effect applied when the element is drawn"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/vector-effect"
     type: "string"
     suggestions: ["none", "non-scaling-stroke", "non-scaling-size", "non-rotation", "fixed-position"]
 
   - name: "visibility"
     description: "Whether the element is visible"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/visibility"
     type: "string"
     suggestions: ["visible", "hidden", "collapse"]
 
   - name: "white-space"
     description: "How white space in text is handled"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/white-space"
     type: "string"
     suggestions: ["normal", "pre", "nowrap", "pre-wrap", "break-spaces", "pre-line"]
 
   - name: "word-spacing"
     description: "Space between words"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/word-spacing"
     type: "string"
     suggestions: ["normal"]
 
   - name: "writing-mode"
     description: "Direction in which text is laid out"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/writing-mode"
     type: "string"
     suggestions: ["horizontal-tb", "vertical-rl", "vertical-lr"]
 
   - name: "xml:lang"
     description: "Language of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xml:lang"
     type: "language"
-    deprecated: true
 
   - name: "xml:space"
     description: "How white space in text is handled"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xml:space"
     type: "enum"
     values: ["default", "preserve"]
-    deprecated: true
 
 element_attributes:
   - name: "accumulate"
@@ -849,28 +712,23 @@ element_attributes:
   - name: "attributeType"
     elements: ["animate", "animateTransform", "set"]
     description: "Namespace of the animated attribute"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/attributeType"
     type: "enum"
     values: ["CSS", "XML", "auto"]
 
   - name: "azimuth"
     elements: ["feDistantLight"]
     description: "Direction of the light source on the XY plane, in degrees"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/azimuth"
     type: "number"
 
   - name: "baseFrequency"
     elements: ["feTurbulence"]
     description: "Base frequency of the noise"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/baseFrequency"
     type: "number_pair"
 
   - name: "baseProfile"
     elements: ["svg"]
     description: "Minimum SVG language profile needed to render the content"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/baseProfile"
     type: "string"
-    deprecated: true
 
   - name: "begin"
     elements: ["animate", "animateMotion", "animateTransform", "set"]
@@ -881,13 +739,11 @@ element_attributes:
   - name: "bias"
     elements: ["feConvolveMatrix"]
     description: "Value added to each result"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/bias"
     type: "number"
 
   - name: "by"
     elements: ["animate", "animateMotion", "animateTransform"]
     description: "Relative offset of the animation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/by"
     type: "string"
 
   - name: "calcMode"
@@ -906,31 +762,26 @@ element_attributes:
   - name: "crossorigin"
     elements: ["feImage", "image", "script"]
     description: "How cross-origin requests are handled"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/crossorigin"
     type: "cors"
 
   - name: "cx"
     elements: ["circle", "ellipse", "radialGradient"]
     description: "X coordinate of the center"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/cx"
     type: "length"
 
   - name: "cy"
     elements: ["circle", "ellipse", "radialGradient"]
     description: "Y coordinate of the center"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/cy"
     type: "length"
 
   - name: "d"
     elements: ["path"]
     description: "Commands that define the path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/d"
     type: "path_data"
 
   - name: "decoding"
     elements: ["image"]
     description: "How the image is decoded"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/decoding"
     type: "enum"
     values: ["sync", "async", "auto"]
 
@@ -938,68 +789,57 @@ element_attributes:
     elements: ["script"]
     description: "Whether the script runs after the document is parsed"
     type: "boolean"
-    experimental: true
 
   - name: "diffuseConstant"
     elements: ["feDiffuseLighting"]
     description: "Diffuse reflection constant of the lighting model"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/diffuseConstant"
     type: "number"
 
   - name: "divisor"
     elements: ["feConvolveMatrix"]
     description: "Number that the result of the matrix is divided by"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/divisor"
     type: "number"
 
   - name: "download"
     elements: ["a"]
     description: "Whether to download the resource, and its filename"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/download"
     type: "string"
 
   - name: "dur"
     elements: ["animate", "animateMotion", "animateTransform", "set"]
     description: "Duration of the animation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/dur"
     type: "clock"
     suggestions: ["indefinite", "media"]
 
   - name: "dx"
     elements: ["feDropShadow", "feOffset"]
     description: "Horizontal offset"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/dx"
     type: "number"
 
   - name: "dx"
     elements: ["text", "tspan"]
     description: "Horizontal shift of each glyph"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/dx"
     type: "lengths"
 
   - name: "dy"
     elements: ["feDropShadow", "feOffset"]
     description: "Vertical offset"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/dy"
     type: "number"
 
   - name: "dy"
     elements: ["text", "tspan"]
     description: "Vertical shift of each glyph"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/dy"
     type: "lengths"
 
   - name: "edgeMode"
     elements: ["feConvolveMatrix", "feGaussianBlur"]
     description: "How the input is extended at its edges"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/edgeMode"
     type: "enum"
     values: ["duplicate", "wrap", "none"]
 
   - name: "elevation"
     elements: ["feDistantLight"]
     description: "Angle of the light source above the XY plane, in degrees"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/elevation"
     type: "number"
 
   - name: "end"
@@ -1017,45 +857,37 @@ element_attributes:
   - name: "fetchpriority"
     elements: ["feImage", "image", "script"]
     description: "Priority of the request"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fetchpriority"
     type: "fetch_priority"
-    experimental: true
 
   - name: "fill"
     elements: ["animate", "animateMotion", "animateTransform", "set"]
     description: "State of the element after the animation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fill"
     type: "enum"
     values: ["freeze", "remove"]
 
   - name: "filterUnits"
     elements: ["filter"]
     description: "Coordinate system for the filter region"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/filterUnits"
     type: "units"
 
   - name: "fr"
     elements: ["radialGradient"]
     description: "Radius of the focal circle"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fr"
     type: "length"
 
   - name: "from"
     elements: ["animate", "animateMotion", "animateTransform"]
     description: "Start value of the animation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/from"
     type: "string"
 
   - name: "fx"
     elements: ["radialGradient"]
     description: "X coordinate of the focal point"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fx"
     type: "length"
 
   - name: "fy"
     elements: ["radialGradient"]
     description: "Y coordinate of the focal point"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fy"
     type: "length"
 
   - name: "glyphRef"
@@ -1067,73 +899,61 @@ element_attributes:
   - name: "gradientTransform"
     elements: ["linearGradient", "radialGradient"]
     description: "Transformations applied to the gradient"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/gradientTransform"
     type: "transforms"
 
   - name: "gradientUnits"
     elements: ["linearGradient", "radialGradient"]
     description: "Coordinate system for the gradient"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/gradientUnits"
     type: "units"
 
   - name: "height"
     elements: ["feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence", "filter", "mask", "pattern", "foreignObject", "image", "rect", "svg", "symbol", "use"]
     description: "Height of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/height"
     type: "length"
 
   - name: "href"
     elements: ["a"]
     description: "URL of the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href"
     type: "url"
 
   - name: "href"
     elements: ["animate", "animateMotion", "animateTransform", "set"]
     description: "Reference to the animated element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href"
     type: "url"
 
   - name: "href"
     elements: ["feImage", "image"]
     description: "URL of the image"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href"
     type: "url"
 
   - name: "href"
     elements: ["linearGradient", "pattern", "radialGradient"]
     description: "Reference to the element that this one is based on"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href"
     type: "url"
 
   - name: "href"
     elements: ["mpath", "textPath"]
     description: "Reference to the path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href"
     type: "url"
 
   - name: "href"
     elements: ["script"]
     description: "URL of the script"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href"
     type: "url"
 
   - name: "href"
     elements: ["use"]
     description: "Reference to the element that is repeated"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/href"
     type: "url"
 
   - name: "hreflang"
     elements: ["a"]
     description: "Language of the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/hreflang"
     type: "language"
 
   - name: "in"
     elements: ["feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feGaussianBlur", "feMergeNode", "feMorphology", "feOffset", "feSpecularLighting", "feTile"]
     description: "Input of the filter primitive"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/in"
     type: "filter_input"
 
   - name: "in2"
@@ -1152,55 +972,40 @@ element_attributes:
     elements: ["a"]
     description: "ID of the element shown when the user shows interest"
     type: "id"
-    experimental: true
 
   - name: "k1"
     elements: ["feComposite"]
     description: "Constant `k1` of the arithmetic operation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/k1"
     type: "number"
 
   - name: "k2"
     elements: ["feComposite"]
     description: "Constant `k2` of the arithmetic operation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/k2"
     type: "number"
 
   - name: "k3"
     elements: ["feComposite"]
     description: "Constant `k3` of the arithmetic operation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/k3"
     type: "number"
 
   - name: "k4"
     elements: ["feComposite"]
     description: "Constant `k4` of the arithmetic operation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/k4"
     type: "number"
 
   - name: "kernelMatrix"
     elements: ["feConvolveMatrix"]
     description: "Numbers of the convolution matrix"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelMatrix"
     type: "numbers"
 
   - name: "kernelUnitLength"
-    elements: ["feConvolveMatrix", "feDiffuseLighting"]
+    elements: ["feConvolveMatrix", "feDiffuseLighting", "feSpecularLighting"]
     description: "Distance between the pixels of the kernel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelUnitLength"
-    type: "number_pair"
-    deprecated: true
-
-  - name: "kernelUnitLength"
-    elements: ["feSpecularLighting"]
-    description: "Distance between the pixels of the kernel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelUnitLength"
     type: "number_pair"
 
   - name: "keyPoints"
     elements: ["animateMotion"]
     description: "Progress along the path for each keyframe"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/keyPoints"
     type: "string"
 
   - name: "keySplines"
@@ -1218,45 +1023,38 @@ element_attributes:
   - name: "lengthAdjust"
     elements: ["text", "textPath", "tspan"]
     description: "How text is stretched to fit `textLength`"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/lengthAdjust"
     type: "enum"
     values: ["spacing", "spacingAndGlyphs"]
 
   - name: "limitingConeAngle"
     elements: ["feSpotLight"]
     description: "Angle of the cone that limits the light"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/limitingConeAngle"
     type: "number"
 
   - name: "markerHeight"
     elements: ["marker"]
     description: "Height of the marker"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/markerHeight"
     type: "length"
 
   - name: "markerUnits"
     elements: ["marker"]
     description: "Coordinate system for the size of the marker"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/markerUnits"
     type: "enum"
     values: ["userSpaceOnUse", "strokeWidth"]
 
   - name: "markerWidth"
     elements: ["marker"]
     description: "Width of the marker"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/markerWidth"
     type: "length"
 
   - name: "maskContentUnits"
     elements: ["mask"]
     description: "Coordinate system for the contents of the mask"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/maskContentUnits"
     type: "units"
 
   - name: "maskUnits"
     elements: ["mask"]
     description: "Coordinate system for the region of the mask"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/maskUnits"
     type: "units"
 
   - name: "max"
@@ -1268,13 +1066,11 @@ element_attributes:
   - name: "media"
     elements: ["style"]
     description: "Media that the styles apply to"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/media"
     type: "media_query"
 
   - name: "method"
     elements: ["textPath"]
     description: "How glyphs are placed along the path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/method"
     type: "enum"
     values: ["align", "stretch"]
 
@@ -1287,26 +1083,22 @@ element_attributes:
   - name: "mode"
     elements: ["feBlend"]
     description: "Blend mode"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/mode"
     type: "enum"
     values: ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]
 
   - name: "numOctaves"
     elements: ["feTurbulence"]
     description: "Number of octaves of the noise"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/numOctaves"
     type: "number"
 
   - name: "offset"
     elements: ["feFuncA", "feFuncB", "feFuncG", "feFuncR"]
     description: "Offset of the gamma function"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/offset"
     type: "number"
 
   - name: "offset"
     elements: ["stop"]
     description: "Position of the stop along the gradient"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/offset"
     type: "string"
 
   - name: "operator"
@@ -1326,13 +1118,11 @@ element_attributes:
   - name: "order"
     elements: ["feConvolveMatrix"]
     description: "Size of the convolution matrix"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/order"
     type: "number_pair"
 
   - name: "orient"
     elements: ["marker"]
     description: "Rotation of the marker"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/orient"
     type: "string"
     suggestions: ["auto", "auto-start-reverse"]
 
@@ -1358,33 +1148,27 @@ element_attributes:
   - name: "pathLength"
     elements: ["circle", "ellipse", "line", "path", "polygon", "polyline", "rect"]
     description: "Total length of the path in user units"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/pathLength"
     type: "number"
 
   - name: "patternContentUnits"
     elements: ["pattern"]
     description: "Coordinate system for the contents of the pattern"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/patternContentUnits"
     type: "units"
 
   - name: "patternTransform"
     elements: ["pattern"]
     description: "Transformations applied to the pattern"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/patternTransform"
     type: "transforms"
 
   - name: "patternUnits"
     elements: ["pattern"]
     description: "Coordinate system for the region of the pattern"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/patternUnits"
     type: "units"
 
   - name: "ping"
     elements: ["a"]
     description: "URLs that are notified when the link is followed"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/ping"
     type: "urls"
-    experimental: true
 
   - name: "playbackorder"
     elements: ["svg"]
@@ -1402,25 +1186,21 @@ element_attributes:
   - name: "pointsAtX"
     elements: ["feSpotLight"]
     description: "X coordinate of the point the light points at"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/pointsAtX"
     type: "number"
 
   - name: "pointsAtY"
     elements: ["feSpotLight"]
     description: "Y coordinate of the point the light points at"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/pointsAtY"
     type: "number"
 
   - name: "pointsAtZ"
     elements: ["feSpotLight"]
     description: "Z coordinate of the point the light points at"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/pointsAtZ"
     type: "number"
 
   - name: "preserveAlpha"
     elements: ["feConvolveMatrix"]
     description: "Whether the alpha channel is left unchanged"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/preserveAlpha"
     type: "true_false"
 
   - name: "preserveAspectRatio"
@@ -1432,33 +1212,22 @@ element_attributes:
   - name: "primitiveUnits"
     elements: ["filter"]
     description: "Coordinate system for lengths in the filter primitives"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/primitiveUnits"
     type: "units"
 
   - name: "r"
     elements: ["circle", "radialGradient"]
     description: "Radius"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/r"
     type: "length"
 
   - name: "radius"
     elements: ["feMorphology"]
     description: "Radius of the operation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/radius"
     type: "number_pair"
 
   - name: "referrerpolicy"
-    elements: ["a", "feImage", "image"]
+    elements: ["a", "feImage", "image", "script"]
     description: "Referrer sent with the request"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/referrerpolicy"
     type: "referrer_policy"
-
-  - name: "referrerpolicy"
-    elements: ["script"]
-    description: "Referrer sent with the request"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/referrerpolicy"
-    type: "referrer_policy"
-    experimental: true
 
   - name: "refX"
     elements: ["marker", "symbol"]
@@ -1477,13 +1246,11 @@ element_attributes:
   - name: "rel"
     elements: ["a"]
     description: "Relationship of the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/rel"
     type: "link_relation"
 
   - name: "repeatCount"
     elements: ["animate", "animateMotion", "animateTransform", "set"]
     description: "How often the animation repeats"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/repeatCount"
     type: "string"
     suggestions: ["indefinite"]
 
@@ -1523,14 +1290,12 @@ element_attributes:
   - name: "rotate"
     elements: ["animateMotion"]
     description: "Rotation of the element along the path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/rotate"
     type: "string"
     suggestions: ["auto", "auto-reverse"]
 
   - name: "rotate"
     elements: ["text", "tspan"]
     description: "Rotation of each glyph"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/rotate"
     type: "numbers"
 
   - name: "rx"
@@ -1564,22 +1329,18 @@ element_attributes:
   - name: "scale"
     elements: ["feDisplacementMap"]
     description: "Scale of the displacement"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/scale"
     type: "number"
 
   - name: "seed"
     elements: ["feTurbulence"]
     description: "Seed of the random number generator"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/seed"
     type: "number"
 
   - name: "side"
     elements: ["textPath"]
     description: "Side of the path that the text is placed on"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/side"
     type: "enum"
     values: ["left", "right"]
-    experimental: true
 
   - name: "slope"
     elements: ["feFuncA", "feFuncB", "feFuncG", "feFuncR"]
@@ -1590,14 +1351,12 @@ element_attributes:
   - name: "spacing"
     elements: ["textPath"]
     description: "How the space between glyphs is determined"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/spacing"
     type: "enum"
     values: ["auto", "exact"]
 
   - name: "specularConstant"
     elements: ["feSpecularLighting"]
     description: "Specular reflection constant of the lighting model"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/specularConstant"
     type: "number"
 
   - name: "specularExponent"
@@ -1615,39 +1374,33 @@ element_attributes:
   - name: "spreadMethod"
     elements: ["linearGradient", "radialGradient"]
     description: "How the gradient continues beyond its bounds"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/spreadMethod"
     type: "enum"
     values: ["pad", "reflect", "repeat"]
 
   - name: "startOffset"
     elements: ["textPath"]
     description: "Offset from the start of the path"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/startOffset"
     type: "length"
 
   - name: "stdDeviation"
     elements: ["feDropShadow", "feGaussianBlur"]
     description: "Standard deviation of the blur"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stdDeviation"
     type: "number_pair"
 
   - name: "stitchTiles"
     elements: ["feTurbulence"]
     description: "Whether the noise is smooth at the edges of tiles"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stitchTiles"
     type: "enum"
     values: ["noStitch", "stitch"]
 
   - name: "surfaceScale"
     elements: ["feDiffuseLighting", "feSpecularLighting"]
     description: "Height of the surface"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/surfaceScale"
     type: "number"
 
   - name: "systemLanguage"
     elements: ["a", "animate", "animateMotion", "animateTransform", "circle", "clipPath", "defs", "ellipse", "foreignObject", "g", "image", "line", "mask", "path", "pattern", "polygon", "polyline", "rect", "set", "svg", "switch", "text", "textPath", "tspan", "use"]
     description: "Languages a user needs to prefer for the element to be rendered"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/systemLanguage"
     type: "string"
 
   - name: "tableValues"
@@ -1659,25 +1412,21 @@ element_attributes:
   - name: "target"
     elements: ["a"]
     description: "Where to open the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/target"
     type: "target"
 
   - name: "targetX"
     elements: ["feConvolveMatrix"]
     description: "Horizontal position of the matrix relative to the target pixel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/targetX"
     type: "number"
 
   - name: "targetY"
     elements: ["feConvolveMatrix"]
     description: "Vertical position of the matrix relative to the target pixel"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/targetY"
     type: "number"
 
   - name: "textLength"
     elements: ["text", "textPath", "tspan"]
     description: "Width that the text is adjusted to"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/textLength"
     type: "length"
 
   - name: "timelinebegin"
@@ -1690,7 +1439,6 @@ element_attributes:
   - name: "title"
     elements: ["style"]
     description: "Title of the style sheet"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/title"
     type: "string"
 
   - name: "to"
@@ -1702,47 +1450,40 @@ element_attributes:
   - name: "type"
     elements: ["a"]
     description: "MIME type of the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/type"
     type: "mime_type"
 
   - name: "type"
     elements: ["animateTransform"]
     description: "Kind of transformation that is animated"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/type"
     type: "enum"
     values: ["translate", "scale", "rotate", "skewX", "skewY"]
 
   - name: "type"
     elements: ["feColorMatrix"]
     description: "Kind of matrix operation"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/type"
     type: "enum"
     values: ["matrix", "saturate", "hueRotate", "luminanceToAlpha"]
 
   - name: "type"
     elements: ["feFuncA", "feFuncB", "feFuncG", "feFuncR"]
     description: "Kind of transfer function"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/type"
     type: "enum"
     values: ["identity", "table", "discrete", "linear", "gamma"]
 
   - name: "type"
     elements: ["feTurbulence"]
     description: "Kind of noise"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/type"
     type: "enum"
     values: ["fractalNoise", "turbulence"]
 
   - name: "type"
     elements: ["script"]
     description: "MIME type of the script"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/type"
     type: "mime_type"
 
   - name: "type"
     elements: ["style"]
     description: "MIME type of the style sheet"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/type"
     type: "mime_type"
 
   - name: "values"
@@ -1760,9 +1501,7 @@ element_attributes:
   - name: "version"
     elements: ["svg"]
     description: "SVG version of the document"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/version"
     type: "string"
-    deprecated: true
 
   - name: "viewBox"
     elements: ["marker", "pattern", "svg", "symbol", "view"]
@@ -1779,43 +1518,36 @@ element_attributes:
   - name: "width"
     elements: ["feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence", "filter", "mask", "pattern", "foreignObject", "image", "rect", "svg", "symbol", "use"]
     description: "Width of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/width"
     type: "length"
 
   - name: "x"
     elements: ["feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence", "filter", "mask", "pattern", "foreignObject", "image", "rect", "svg", "symbol", "use"]
     description: "X coordinate of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/x"
     type: "length"
 
   - name: "x"
     elements: ["fePointLight", "feSpotLight"]
     description: "X coordinate of the light source"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/x"
     type: "number"
 
   - name: "x"
     elements: ["text", "tspan"]
     description: "X coordinate of each glyph"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/x"
     type: "lengths"
 
   - name: "x1"
     elements: ["line", "linearGradient"]
     description: "X coordinate of the start"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/x1"
     type: "length"
 
   - name: "x2"
     elements: ["line", "linearGradient"]
     description: "X coordinate of the end"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/x2"
     type: "length"
 
   - name: "xChannelSelector"
     elements: ["feDisplacementMap"]
     description: "Color channel that moves pixels horizontally"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xChannelSelector"
     type: "channel"
 
   - name: "xlink:actuate"
@@ -1835,7 +1567,6 @@ element_attributes:
   - name: "xlink:href"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
     description: "Reference to a resource, replaced by `href`"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:href"
     type: "url"
     deprecated: true
 
@@ -1848,7 +1579,6 @@ element_attributes:
   - name: "xlink:show"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
     description: "Where to open the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:show"
     type: "enum"
     values: ["new", "replace", "embed", "other", "none"]
     deprecated: true
@@ -1856,7 +1586,6 @@ element_attributes:
   - name: "xlink:title"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
     description: "Title of the linked resource"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:title"
     type: "string"
     deprecated: true
 
@@ -1883,37 +1612,31 @@ element_attributes:
   - name: "y"
     elements: ["feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence", "filter", "mask", "pattern", "foreignObject", "image", "rect", "svg", "symbol", "use"]
     description: "Y coordinate of the element"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/y"
     type: "length"
 
   - name: "y"
     elements: ["fePointLight", "feSpotLight"]
     description: "Y coordinate of the light source"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/y"
     type: "number"
 
   - name: "y"
     elements: ["text", "tspan"]
     description: "Y coordinate of each glyph"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/y"
     type: "lengths"
 
   - name: "y1"
     elements: ["line", "linearGradient"]
     description: "Y coordinate of the start"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/y1"
     type: "length"
 
   - name: "y2"
     elements: ["line", "linearGradient"]
     description: "Y coordinate of the end"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/y2"
     type: "length"
 
   - name: "yChannelSelector"
     elements: ["feDisplacementMap"]
     description: "Color channel that moves pixels vertically"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/yChannelSelector"
     type: "channel"
 
   - name: "z"
@@ -1925,7 +1648,5 @@ element_attributes:
   - name: "zoomAndPan"
     elements: ["svg", "view"]
     description: "Whether the document can be zoomed and panned"
-    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/zoomAndPan"
     type: "enum"
     values: ["disable", "magnify"]
-    deprecated: true
