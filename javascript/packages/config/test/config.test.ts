@@ -2613,6 +2613,58 @@ describe("@herb-tools/config", () => {
       expect(config.linter?.rules?.["some-rule"]?.enabled).toBe(true)
     })
 
+    test("disableRules reports changes to an anchored rule and skips rules that are already disabled", async () => {
+      const original = dedent`
+        version: 0.11.3
+        linter:
+          rules:
+            target: &on
+              enabled: true # keep this note
+              severity: warning
+            alias-rule: *on
+            disabled-rule:
+              enabled: false
+      ` + "\n"
+      const configPath = createTestFile(testDir, ".herb.yml", original)
+
+      const result = await Config.disableRules(configPath, ["target", "disabled-rule", "target"])
+
+      expect(result).toEqual({ disabled: ["target"], alreadyDisabled: ["disabled-rule"], aliasedTargets: ["linter.rules.target.enabled"], created: false })
+      expect(readFileSync(configPath, "utf-8")).toBe(original.replace("enabled: true", "enabled: false"))
+    })
+
+    test("disableRules overrides a rule alias and keeps its inherited options", async () => {
+      const original = dedent`
+        version: 0.11.3
+        linter:
+          rules:
+            other: &on
+              enabled: true
+              severity: warning
+            target: *on # shared settings
+      ` + "\n"
+      const configPath = createTestFile(testDir, ".herb.yml", original)
+
+      const result = await Config.disableRules(configPath, ["target"])
+
+      expect(result).toEqual({ disabled: ["target"], alreadyDisabled: [], aliasedTargets: [], created: false })
+      expect(readFileSync(configPath, "utf-8")).toBe(original.replace("target: *on # shared settings", "target:\n      <<: *on # shared settings\n      enabled: false"))
+    })
+
+    test("disableRules creates a missing config file from the template", async () => {
+      const configPath = join(testDir, ".herb.yml")
+
+      const result = await Config.disableRules(configPath, ["some-rule"], "0.12.0")
+
+      expect(result).toEqual({ disabled: ["some-rule"], alreadyDisabled: [], aliasedTargets: [], created: true })
+      expect(readFileSync(configPath, "utf-8")).toContain("# This file configures Herb for your project and team.")
+
+      const config = await Config.load(testDir, { version: "0.12.0", silent: true })
+
+      expect(config.configVersion).toBe("0.12.0")
+      expect(config.linter?.rules?.["some-rule"]?.enabled).toBe(false)
+    })
+
     test.each([
       ["keeps the options of an aliased rule", "version: 0.11.3\nlinter:\n  rules:\n    other: &disabled\n      enabled: false\n      severity: warning\n    target: *disabled\n", "version: 0.11.3\nlinter:\n  rules:\n    other: &disabled\n      enabled: false\n      severity: warning\n    target:\n      <<: *disabled\n      enabled: true\n"],
       ["supports anchor definitions", "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target: *off\n", "version: 0.11.3\nx-off: &off\n  enabled: false\nlinter:\n  rules:\n    target:\n      <<: *off\n      enabled: true\n"],
