@@ -5,7 +5,7 @@ import { documentPosition, documentRange, isPositionInRange } from "./range_util
 
 import type { Position } from "vscode-languageserver-types"
 import type { TextDocument } from "vscode-languageserver-textdocument"
-import type { ERBOpenTagNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, Node, WhitespaceNode } from "@herb-tools/core"
+import type { ERBNode, ERBOpenTagNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, Node, WhitespaceNode } from "@herb-tools/core"
 
 export interface LocatedHTMLAttribute {
   tagName: string
@@ -26,6 +26,12 @@ export interface AttributeNamePosition {
   writtenNames: Set<string>
 }
 
+export interface HelperAttributeKey {
+  tagName: string
+  name: string
+  writtenNames: Set<string>
+}
+
 const FOREIGN_CONTENT_ELEMENTS = new Set(["svg", "math"])
 
 function staticAttributeName({ name }: HTMLAttributeNode): string | null {
@@ -41,6 +47,16 @@ function isWrittenAttribute({ name, value }: HTMLAttributeNode): boolean {
   if (!name) return false
 
   return !value || !isPositionEqual(name.location.start, value.location.start)
+}
+
+function writtenAttributeNames(openTag: HTMLOpenTagNode | ERBOpenTagNode, current?: HTMLAttributeNode): Set<string> {
+  const names = openTag.children
+    .filter(isHTMLAttributeNode)
+    .filter(attribute => attribute !== current)
+    .map(attribute => staticAttributeName(attribute)?.toLowerCase())
+    .filter(name => name !== undefined)
+
+  return new Set(names)
 }
 
 class HTMLAttributeLocator extends Visitor {
@@ -169,13 +185,66 @@ class AttributeNamePositionLocator extends Visitor {
     const tagName = this.openTag?.tag_name?.value.toLowerCase()
     if (!this.openTag || !tagName) return
 
-    const written = this.openTag.children
-      .filter(isHTMLAttributeNode)
-      .filter(attribute => attribute !== current)
-      .map(attribute => staticAttributeName(attribute)?.toLowerCase())
-      .filter(name => name !== undefined)
+    this.found = { tagName, range, hasValue, writtenNames: writtenAttributeNames(this.openTag, current) }
+  }
+}
 
-    this.found = { tagName, range, hasValue, writtenNames: new Set(written) }
+class HelperAttributeKeyLocator extends Visitor {
+  found: HelperAttributeKey | null = null
+
+  private readonly names: Set<string>
+  private openTag: HTMLOpenTagNode | ERBOpenTagNode | null = null
+
+  constructor(names: string[]) {
+    super()
+    this.names = new Set(names)
+  }
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    if (FOREIGN_CONTENT_ELEMENTS.has(getTagLocalName(node) ?? "")) return
+
+    super.visitHTMLElementNode(node)
+  }
+
+  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+    this.visitOpenTag(node)
+  }
+
+  visitERBOpenTagNode(node: ERBOpenTagNode): void {
+    this.visitOpenTag(node)
+  }
+
+  private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
+    this.openTag = node
+    this.visitChildNodes(node)
+    this.openTag = null
+  }
+
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    const tagName = this.openTag?.tag_name?.value.toLowerCase()
+    if (!this.openTag || !tagName || !isWrittenAttribute(node)) return
+
+    const name = staticAttributeName(node)
+    if (!name || !this.names.has(name)) return
+
+    this.found = { tagName, name, writtenNames: writtenAttributeNames(this.openTag, node) }
+  }
+}
+
+class ERBTagLocator extends Visitor {
+  found = false
+
+  private readonly document: TextDocument
+  private readonly position: Position
+
+  constructor(document: TextDocument, position: Position) {
+    super()
+    this.document = document
+    this.position = position
+  }
+
+  visitERBNode({ content }: ERBNode): void {
+    if (content && isPositionInRange(this.position, documentRange(this.document, content.location))) this.found = true
   }
 }
 
@@ -233,6 +302,23 @@ export function locateHTMLAttribute(root: Node, document: TextDocument, position
 
 export function locateAttributeNamePosition(root: Node, document: TextDocument, position: Position): AttributeNamePosition | null {
   const locator = new AttributeNamePositionLocator(document, position)
+  locator.visit(root)
+
+  return locator.found
+}
+
+/**
+ * Finds the attribute that an Action View helper renders for one of the given names.
+ */
+export function locateHelperAttributeKey(root: Node, names: string[]): HelperAttributeKey | null {
+  const locator = new HelperAttributeKeyLocator(names)
+  locator.visit(root)
+
+  return locator.found
+}
+
+export function isInsideERBTag(root: Node, document: TextDocument, position: Position): boolean {
+  const locator = new ERBTagLocator(document, position)
   locator.visit(root)
 
   return locator.found

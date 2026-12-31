@@ -97,6 +97,16 @@ describe("HTML attributes", () => {
     })
   })
 
+  describe("unfinished tags", () => {
+    it("complete values with and without a closing quote", () => {
+      const positions = [`<button type="|"`, `<button type="|`, `<button type="s|"`, `<button type="|"\n<p>Text</p>`]
+
+      expect(positions.map(position => complete(position).map(item => item.label))).toEqual(
+        positions.map(() => ["submit", "reset", "button"])
+      )
+    })
+  })
+
   describe("character references", () => {
     function labels(marked: string): string[] {
       const { document, position } = at(marked)
@@ -151,6 +161,105 @@ describe("HTML attributes", () => {
       expect(completeHelper(`<%= link_to "Home", "/|" %>`)).toEqual([])
       expect(completeHelper(`<%= tag.a rel: ["no|follow"] %>`)).toEqual([])
       expect(complete(`<%= tag.button type: "|" %>`)).toEqual([])
+    })
+  })
+
+  describe("name completions in Action View helpers", () => {
+    function names(marked: string): string[] {
+      const { document, position } = at(marked)
+      const items = helperCompletions.getCompletions(document, position)?.items ?? []
+
+      return items.filter(item => item.detail?.endsWith(" attribute")).map(item => item.label)
+    }
+
+    function item(marked: string, label: string): CompletionItem {
+      const { document, position } = at(marked)
+
+      return helperCompletions.getCompletions(document, position)!.items.find(candidate => candidate.label === label)!
+    }
+
+    function acceptKey(marked: string, label: string): string {
+      return TextDocument.applyEdits(at(marked).document, [item(marked, label).textEdit as any])
+    }
+
+    it("offers the attributes of the rendered element", () => {
+      const positions = [
+        `<%= tag.button | %>`,
+        `<%= tag.button ty| %>`,
+        `<%= tag.button "Save", ty| %>`,
+        `<%= tag.button name: "a", | do %>Save<% end %>`,
+        `<%= tag.button |, name: "a" %>`,
+        `<%= tag.button name: "a",\n  ty| %>`,
+        `<%= content_tag :button, "Save", ty| %>`,
+        `<%= content_tag(:button, ty|) do %>Save<% end %>`,
+        `<button <%= tag.attributes(ty|) %>>Save</button>`,
+        `<%= tag.div do %><%= tag.button ty| %><% end %>`,
+      ]
+
+      expect(positions.filter(position => !names(position).includes("type"))).toEqual([])
+      expect(names(`<%= link_to "Home", "/", tar| %>`).includes("target")).toBe(true)
+      expect(names(`<%= image_tag "a.png", | %>`).includes("loading")).toBe(true)
+    })
+
+    it("works in unfinished helpers", () => {
+      const positions = [
+        `<%= tag.button |`,
+        `<%= tag.button ty|`,
+        `<%= tag.button(ty|`,
+        `<%= tag.button(ty| %>`,
+        `<%= tag.button name: "a", ty|`,
+        `<%= content_tag :button, "Save", ty|`,
+        `<div>\n  <%= tag.button ty|\n</div>`,
+      ]
+
+      expect(positions.filter(position => !names(position).includes("type"))).toEqual([])
+      expect(names(`<%= tag.div aria: { li|`).includes("live")).toBe(true)
+    })
+
+    it("offers nothing where no attribute can be written", () => {
+      const positions = [
+        `<%= tag.button "ty|" %>`,
+        `<%= tag.button class: "a |" %>`,
+        `<%= tag.button type: ty| %>`,
+        `<%= tag.button foo(ty|) %>`,
+        `<%= tag.div class: { ac| } %>`,
+        `<%= tag.svg wi| %>`,
+        `<%= link_to "Home", tar| %>`,
+        `<%= foo ty| %>`,
+        `<%# tag.button ty| %>`,
+        `<p>ty|</p><%= tag.button %>`,
+      ]
+
+      expect(positions.filter(position => names(position).length > 0)).toEqual([])
+      expect(completeNames(`<%= tag.button ty| %>`)).toEqual([])
+    })
+
+    it("leaves out attributes that are already written", () => {
+      const offered = names(`<%= link_to "Home", "/", target: "_top", | %>`)
+
+      expect(["href", "target", "rel"].filter(name => offered.includes(name))).toEqual(["rel"])
+    })
+
+    it("writes the value as Ruby", () => {
+      expect(acceptKey(`<%= tag.button ty| %>`, "type")).toBe(`<%= tag.button type: "$1" %>`)
+      expect(acceptKey(`<%= tag.button dis| %>`, "disabled")).toBe(`<%= tag.button disabled: true %>`)
+      expect(acceptKey(`<%= tag.textarea ro| %>`, "rows")).toBe(`<%= tag.textarea rows: $1 %>`)
+      expect(acceptKey(`<%= tag.form acc| %>`, "accept-charset")).toBe(`<%= tag.form "accept-charset": "$1" %>`)
+      expect(acceptKey(`<%= tag.button na|: "a" %>`, "name")).toBe(`<%= tag.button name: "a" %>`)
+      expect(acceptKey(`😀<%= tag.button ty| %>`, "type")).toBe(`😀<%= tag.button type: "$1" %>`)
+    })
+
+    it("nests ARIA attributes in a hash", () => {
+      expect(acceptKey(`<%= tag.div ar| %>`, "aria")).toBe(`<%= tag.div aria: { $1 } %>`)
+      expect(acceptKey(`<%= tag.div aria: { li| } %>`, "live")).toBe(`<%= tag.div aria: { live: "$1" } %>`)
+      expect(names(`<%= tag.div | %>`).filter(name => name.startsWith("aria-"))).toEqual([])
+      expect(names(`<%= tag.div aria: { live: "off", | } %>`).filter(name => ["live", "label", "class"].includes(name))).toEqual(["label"])
+    })
+
+    it("opens the values after inserting a name that has some", () => {
+      expect(item(`<%= tag.button ty| %>`, "type").command?.command).toBe("editor.action.triggerSuggest")
+      expect(item(`<%= tag.button na| %>`, "name").command).toBeUndefined()
+      expect(completeHelper(`<%= tag.button type: "|"`)).toEqual(["submit", "reset", "button"])
     })
   })
 

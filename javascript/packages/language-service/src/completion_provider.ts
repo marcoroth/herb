@@ -5,7 +5,7 @@ import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, Complet
 
 import { getBlockArgumentCompletions } from "./language-service"
 import { nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
-import { locateAttributeNamePosition, locateHTMLAttribute } from "./html_attribute_locator"
+import { isInsideERBTag, locateAttributeNamePosition, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
 import { htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_links"
 import { HERB_ATTRIBUTES } from "@herb-tools/client/directives"
@@ -96,6 +96,9 @@ const OPTION_SNIPPETS: Record<string, string> = {
 }
 
 const SUGGESTS_AFTER_INSERT = new Set(["partial", "layout", SPACER_KEYWORD, LOCALS_KEYWORD])
+const ARIA_PREFIX = "aria-"
+const HELPER_KEY_PLACEHOLDER = "herbattributekey"
+
 const TRIGGER_SUGGEST: Command = { title: "Suggest", command: "editor.action.triggerSuggest" }
 
 const APPLICATION_DIRECTORY = "application"
@@ -163,6 +166,29 @@ function attributesOf(tagName: string): HTMLAttributeInfo[] {
   }
 
   return [...attributes.values()]
+}
+
+function attributeNameItem(tagName: string, attribute: HTMLAttributeInfo, index: number, label: string, textEdit: TextEdit): CompletionItem {
+  return {
+    label,
+    kind: CompletionItemKind.Property,
+    detail: `<${tagName}> attribute`,
+    documentation: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute) },
+    sortText: `${attribute.isDeprecated ? 1 : 0}${String(index).padStart(3, "0")}`,
+    textEdit,
+    ...(attribute.isDeprecated ? { tags: [CompletionItemTag.Deprecated] } : {}),
+  }
+}
+
+function hasKnownValues({ type, values, suggestions }: HTMLAttributeInfo): boolean {
+  return type !== "boolean" && (values.length > 0 || suggestions.length > 0)
+}
+
+function helperValueSnippet({ type }: HTMLAttributeInfo): string {
+  if (type === "boolean") return "true"
+  if (type === "number") return "$1"
+
+  return `"$1"`
 }
 
 class NodeAtPositionCollector extends Visitor {
@@ -240,6 +266,10 @@ export class CompletionProvider {
 
     if (attributeNames) return attributeNames
 
+    const helperAttributeNames = this.getHelperAttributeNameCompletions(document, position, parseResult.value as DocumentNode)
+
+    if (helperAttributeNames) return helperAttributeNames
+
     const collector = new NodeAtPositionCollector(position)
     collector.visit(parseResult.value)
 
@@ -310,25 +340,74 @@ export class CompletionProvider {
     const attributes = attributesOf(tagName).filter(attribute => !writtenNames.has(attribute.name))
 
     const items = attributes.map((attribute, index) => {
-      const item: CompletionItem = {
-        label: attribute.name,
-        kind: CompletionItemKind.Property,
-        detail: `<${tagName}> attribute`,
-        documentation: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute) },
-        sortText: `${attribute.isDeprecated ? 1 : 0}${String(index).padStart(3, "0")}`,
-        textEdit: TextEdit.replace(range, attribute.name),
-      }
+      const item = attributeNameItem(tagName, attribute, index, attribute.name, TextEdit.replace(range, attribute.name))
 
-      if (attribute.isDeprecated) item.tags = [CompletionItemTag.Deprecated]
       if (hasValue || attribute.type === "boolean") return item
 
       item.textEdit = TextEdit.replace(range, `${attribute.name}="$1"`)
       item.insertTextFormat = InsertTextFormat.Snippet
 
-      if (attribute.values.length > 0 || attribute.suggestions.length > 0) item.command = TRIGGER_SUGGEST
+      if (hasKnownValues(attribute)) item.command = TRIGGER_SUGGEST
 
       return item
     })
+
+    return { isIncomplete: false, items }
+  }
+
+  /**
+   * An unfinished key isn't an attribute in the syntax tree yet, so the document is parsed with a complete key in its place.
+   */
+  private getHelperAttributeNameCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+    if (this.config?.framework !== "actionview") return null
+    if (!isInsideERBTag(root, document, position)) return null
+
+    const source = document.getText()
+    const offset = document.offsetAt(position)
+    const start = offset - source.slice(0, offset).match(/\w*$/)![0].length
+    const end = offset + source.slice(offset).match(/^\w*/)![0].length
+    const hasValue = /^:(?!:)/.test(source.slice(end))
+
+    const completed = source.slice(0, start) + HELPER_KEY_PLACEHOLDER + (hasValue ? "" : ": nil") + source.slice(end)
+    const parsed = this.parserService.parseContent(completed, { track_whitespace: true, action_view_helpers: true }, document.uri)
+    const located = locateHelperAttributeKey(parsed.value, [HELPER_KEY_PLACEHOLDER, `${ARIA_PREFIX}${HELPER_KEY_PLACEHOLDER}`])
+
+    if (!located) return null
+
+    const { tagName, name, writtenNames } = located
+    const insideAria = name.startsWith(ARIA_PREFIX)
+    const range = Range.create(document.positionAt(start), document.positionAt(end))
+
+    const attributes = attributesOf(tagName)
+      .filter(attribute => attribute.name.startsWith(ARIA_PREFIX) === insideAria)
+      .filter(attribute => !writtenNames.has(attribute.name))
+
+    const items = attributes.map((attribute, index) => {
+      const key = insideAria ? attribute.name.slice(ARIA_PREFIX.length) : attribute.name
+      const spelled = key.includes("-") ? `"${key}"` : key
+      const item = attributeNameItem(tagName, attribute, index, key, TextEdit.replace(range, spelled))
+
+      if (hasValue) return item
+
+      item.textEdit = TextEdit.replace(range, `${spelled}: ${helperValueSnippet(attribute)}`)
+      item.insertTextFormat = InsertTextFormat.Snippet
+
+      if (hasKnownValues(attribute)) item.command = TRIGGER_SUGGEST
+
+      return item
+    })
+
+    if (!insideAria) {
+      items.push(...["aria", "data"].map(key => ({
+        label: key,
+        kind: CompletionItemKind.Property,
+        detail: `${key}-* attributes`,
+        sortText: `05${key}`,
+        textEdit: TextEdit.replace(range, hasValue ? key : `${key}: { $1 }`),
+        insertTextFormat: InsertTextFormat.Snippet,
+        command: hasValue ? undefined : TRIGGER_SUGGEST,
+      })))
+    }
 
     return { isIncomplete: false, items }
   }
