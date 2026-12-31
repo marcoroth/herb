@@ -167,8 +167,6 @@ module Herb
       end
 
       def framed?(node)
-        return true if node.is_a?(Herb::AST::ERBRenderNode)
-
         block?(node) || (erb_outputs?(node) && assignment?(node))
       end
 
@@ -202,12 +200,10 @@ module Herb
       end
 
       def wrapped_output(node)
-        body = code(node)
+        body, separator = body_of(node)
         call = captured?(node) ? "output" : "at"
 
-        return rewrapped(node, "#{SESSION}.#{call}(#{position(node)}) {\n#{body}\n}") if spans_lines?(body)
-
-        rewrapped(node, "#{SESSION}.#{call}(#{position(node)}) { #{body} }")
+        rewrapped(node, "#{SESSION}.#{call}(#{position(node)}) { #{body}#{separator || " "}}")
       end
 
       def captured?(node)
@@ -226,26 +222,34 @@ module Herb
       end
 
       def wrapped_statement(node)
-        body = code(node)
+        body, separator = body_of(node)
 
-        if spans_lines?(body)
-          return rewrapped(node, "#{SESSION}.enter(#{position(node)}); begin\n#{body}\nensure; #{SESSION}.leave; end")
-        end
+        rewrapped(node, "#{SESSION}.enter(#{position(node)}); begin; #{body}#{separator || "; "}ensure; #{SESSION}.leave; end")
+      end
 
-        rewrapped(node, "#{SESSION}.enter(#{position(node)}); begin; #{body}; ensure; #{SESSION}.leave; end")
+      # The code to wrap, and the line breaks to put after it, if any.
+      #
+      # A tag has to take up as many lines wrapped as it did before, so that whatever comes after it
+      # raises on the line it was written on.
+      def body_of(node)
+        body = Herb::Engine::Helpers.strip_trailing_comment(code(node))
+        breaks = node.content&.value.to_s.count("\n") - body.count("\n")
+        breaks = 1 if breaks.zero? && needs_line_break?(body)
+
+        [body, breaks.positive? ? "\n" * breaks : nil]
       end
 
       #: (String) -> bool
-      def spans_lines?(code)
-        code.include?("\n") || Herb::Engine::Helpers.heredoc?(code) || Herb::Engine::Helpers.comment?(code)
+      def needs_line_break?(code)
+        Herb::Engine::Helpers.comment?(code) || Herb::Engine::Helpers.ends_on_heredoc_terminator?(code)
       end
 
       def enter_node(node)
-        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)})")
+        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)}); begin")
       end
 
       def leave_node(node)
-        erb_node(node, "<%", "#{SESSION}.leave")
+        erb_node(node, "<%", "ensure; #{SESSION}.leave; end")
       end
 
       def enter_render_node(node, file)
@@ -284,18 +288,26 @@ module Herb
         node.content&.value.to_s.strip
       end
 
+      # A render stays a render once it is wrapped, so a visitor or compiler that comes later and
+      # looks for one still finds it.
       def rewrapped(node, code)
-        erb_node(node, node.tag_opening.value, code, closing: node.tag_closing&.value || "%>")
+        tag = tag_tokens(node.tag_opening.value, code, node.tag_closing&.value || "%>")
+
+        return Herb::AST::ERBRenderNode.build(**tag, keywords: node.keywords, location: node.location) if node.is_a?(Herb::AST::ERBRenderNode)
+
+        Herb::AST::ERBContentNode.build(**tag, valid: true, location: node.location)
       end
 
-      def erb_node(node, opening, code, closing: "%>")
-        Herb::AST::ERBContentNode.build(
+      def erb_node(node, opening, code)
+        Herb::AST::ERBContentNode.build(**tag_tokens(opening, code, "%>"), valid: true, location: node.location)
+      end
+
+      def tag_tokens(opening, code, closing)
+        {
           tag_opening: Herb::Token.from("TOKEN_ERB_START", opening),
           content: Herb::Token.from("TOKEN_ERB_CONTENT", " #{code} "),
           tag_closing: Herb::Token.from("TOKEN_ERB_END", closing),
-          valid: true,
-          location: node.location
-        )
+        }
       end
     end
   end

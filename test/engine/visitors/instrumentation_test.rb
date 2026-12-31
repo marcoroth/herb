@@ -2,6 +2,7 @@
 
 require_relative "../../test_helper"
 require "herb/engine/visitors/instrumentation_visitor"
+require "herb/engine/validators/render_validator"
 
 module Engine
   class InstrumentationTest < Minitest::Spec
@@ -212,6 +213,65 @@ module Engine
       end
     end
 
+    describe "what stays open once a tag is done" do
+      def view
+        Object.new.tap do |object|
+          object.define_singleton_method(:stack) { Herb::Engine::Runtime::Session.stack.map { |frame| frame.drop(1) }.inspect }
+          object.define_singleton_method(:boom) { |*, &_block| raise "boom" }
+          object.define_singleton_method(:render) { |*, &_block| raise "boom" }
+        end
+      end
+
+      {
+        "a render" => %(<%= render "boom" %>),
+        "a render without output" => %(<% render "boom" %>),
+        "a render that takes a block" => %(<%= render "boom" do %>inner<% end %>),
+        "a helper that takes a block" => %(<%= boom do %>inner<% end %>),
+        "a loop" => %(<% [1].each do %><%= boom %><% end %>),
+        "a conditional" => %(<% if true %><%= boom %><% end %>),
+      }.each do |name, source|
+        test "closes #{name} that raised" do
+          compiled = compile("<% begin %>#{source}<% rescue %><% end %>\n<%= stack %>")
+          open = nil
+
+          Herb::Engine::Runtime::Session.capture do
+            assert_equal "[[2, 0]]", view.instance_eval(compiled).strip
+            open = Herb::Engine::Runtime::Session.stack
+          end
+
+          assert_empty open
+        end
+      end
+
+      test "closes a conditional that was left with next" do
+        compiled = compile("<% [1, 2].each do %><% if true %><% next %><% end %><% end %>\n<%= stack %>")
+
+        Herb::Engine::Runtime::Session.capture do
+          assert_equal "[[2, 0]]", view.instance_eval(compiled).strip
+        end
+      end
+    end
+
+    describe "what line it leaves the rest of the template on" do
+      {
+        "a render" => %(<%= render "card", {\n  a: 1\n} %>),
+        "a render with a comment" => %(<%= render "card" # note %>),
+        "a render with a comment before the closing" => %(<%= render "card" # note\n%>),
+        "a render with a heredoc" => %(<%= render "card", <<~TEXT\n  hello\nTEXT\n%>),
+        "an output" => %(<%= [\n  1\n].first %>),
+        "a statement" => %(<p><% total = [\n  1\n] %></p>),
+      }.each do |name, source|
+        test "keeps the lines of #{name}" do
+          object = Object.new
+          object.define_singleton_method(:render) { |*| "" }
+
+          compiled = compile("#{source}\n<%= __LINE__ %>")
+
+          assert_equal source.lines.size + 1, object.instance_eval(compiled).lines.last.to_i
+        end
+      end
+    end
+
     describe "what it attributes a render to" do
       test "frames the whole template as one render" do
         compiled = compile("<div><%= 1 + 1 %></div>")
@@ -260,6 +320,14 @@ module Engine
       test "keeps the body of a render that takes a block" do
         assert_snapshot_matches(compile(%(<%= render layout: "box" do %>inner<% end %>)), "instrumentation_test-2")
       end
+
+      test "leaves a render for a later visitor to find" do
+        validator = Herb::Engine::Validators::RenderValidator.new
+
+        Herb::Engine.new(%(<%= render @post %>), filename: FILENAME, visitors: [Herb::Engine::InstrumentationVisitor.new, validator])
+
+        assert_equal(["RenderDynamic"], validator.diagnostics.map(&:code))
+      end
     end
 
     describe "capturing what a tag rendered" do
@@ -306,6 +374,15 @@ module Engine
         session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
 
         assert_equal([["Upcoming events"]], session.entries.map { |entry| entry[:output] })
+      end
+
+      test "records what a render tag rendered" do
+        compiled = captured(%(<%= render "card" %>), capture_output: true)
+        context = Class.new { def render(name) = "<#{name}>" }.new
+
+        session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
+
+        assert_equal([["<card>"]], session.entries.map { |entry| entry[:output] })
       end
 
       test "records one value per render of a tag inside a collection" do

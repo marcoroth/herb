@@ -88,8 +88,14 @@ module Herb
 
       def wrapped_statement: (untyped node) -> untyped
 
+      # The code to wrap, and the line breaks to put after it, if any.
+      #
+      # A tag has to take up as many lines wrapped as it did before, so that whatever comes after it
+      # raises on the line it was written on.
+      def body_of: (untyped node) -> untyped
+
       # : (String) -> bool
-      def spans_lines?: (String) -> bool
+      def needs_line_break?: (String) -> bool
 
       def enter_node: (untyped node) -> untyped
 
@@ -107,9 +113,13 @@ module Herb
 
       def code: (untyped node) -> untyped
 
+      # A render stays a render once it is wrapped, so a visitor or compiler that comes later and
+      # looks for one still finds it.
       def rewrapped: (untyped node, untyped code) -> untyped
 
-      def erb_node: (untyped node, untyped opening, untyped code, ?closing: untyped) -> untyped
+      def erb_node: (untyped node, untyped opening, untyped code) -> untyped
+
+      def tag_tokens: (untyped opening, untyped code, untyped closing) -> untyped
     end
   end
 end
