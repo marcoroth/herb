@@ -8,9 +8,9 @@ export interface ForeignContentElement {
 }
 
 export const FOREIGN_CONTENT_ELEMENTS: readonly ForeignContentElement[] = [
-<%- foreign_content_elements.each do |element| -%>
+  <%- foreign_content_elements.each do |element| -%>
   { name: <%= element.name.inspect %>, kind: <%= element.kind.inspect %>, endTag: <%= element.end_tag? %>, htmlOnly: <%= element.html_only? %> },
-<%- end -%>
+  <%- end -%>
 ]
 
 export const RAW_TEXT_ELEMENTS: ReadonlySet<string> = new Set([<%= foreign_content_elements.select(&:raw_text?).map { |element| element.name.inspect }.join(", ") %>])

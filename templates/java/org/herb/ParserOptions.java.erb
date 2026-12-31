@@ -1,13 +1,13 @@
 package org.herb;
 
 public class ParserOptions {
-<%- parser_options.fields_for(:java).each do |field| -%>
+  <%- parser_options.fields_for(:java).each do |field| -%>
   private <%= field.java_type %> <%= field.camel_case %> = <%= field.java_default %>;
-<%- end -%>
+  <%- end -%>
 
   public ParserOptions() {}
 
-<%- parser_options.fields_for(:java).each do |field| -%>
+  <%- parser_options.fields_for(:java).each do |field| -%>
   public ParserOptions <%= field.camel_case %>(<%= field.java_type %> value) {
     this.<%= field.camel_case %> = value;
     return this;
@@ -17,7 +17,7 @@ public class ParserOptions {
     return <%= field.camel_case %>;
   }
 
-<%- end -%>
+  <%- end -%>
   public static ParserOptions create() {
     return new ParserOptions();
   }

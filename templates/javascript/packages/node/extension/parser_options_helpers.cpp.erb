@@ -8,7 +8,7 @@ bool herb_extract_parser_options(napi_env env, napi_value options, parser_option
   napi_typeof(env, options, &valuetype);
 
   if (valuetype != napi_object) { return true; }
-<%- parser_options.extractable_fields_for(:javascript).each do |field| -%>
+  <%- parser_options.extractable_fields_for(:javascript).each do |field| -%>
 
   {
     bool has_property = false;
@@ -18,11 +18,11 @@ bool herb_extract_parser_options(napi_env env, napi_value options, parser_option
       napi_value property;
       napi_get_named_property(env, options, "<%= field.snake_case %>", &property);
 
-<%- if field.boolean? -%>
+      <%- if field.boolean? -%>
       bool value = false;
       napi_get_value_bool(env, property, &value);
       parser_options-><%= field.c_name %> = value;
-<%- elsif field.string? -%>
+      <%- elsif field.string? -%>
       napi_valuetype property_type;
       napi_typeof(env, property, &property_type);
 
@@ -34,22 +34,22 @@ bool herb_extract_parser_options(napi_env env, napi_value options, parser_option
         napi_get_value_string_utf8(env, property, &value[0], length + 1, &length);
         value.resize(length);
 
-<%- if field.validator -%>
+        <%- if field.validator -%>
         if (!<%= field.validator %>(value.c_str(), value.length())) {
           std::string message = "<%= field.snake_case %> \"" + value + "\" is not supported";
           napi_throw_error(env, nullptr, message.c_str());
           return false;
         }
-<%- else -%>
+        <%- else -%>
         if (value.length() >= HERB_PARSER_OPTIONS_STRING_CAPACITY) {
           napi_throw_error(env, nullptr, "<%= field.snake_case %> is too long");
           return false;
         }
-<%- end -%>
+        <%- end -%>
 
         memcpy(parser_options-><%= field.c_name %>, value.c_str(), value.length() + 1);
       }
-<%- elsif field.nullable? -%>
+      <%- elsif field.nullable? -%>
       napi_valuetype property_type;
       napi_typeof(env, property, &property_type);
 
@@ -60,14 +60,14 @@ bool herb_extract_parser_options(napi_env env, napi_value options, parser_option
       } else {
         parser_options-><%= field.c_name %> = <%= field.null_sentinel %>;
       }
-<%- else -%>
+      <%- else -%>
       uint32_t value = 0;
       napi_get_value_uint32(env, property, &value);
       parser_options-><%= field.c_name %> = value;
-<%- end -%>
+      <%- end -%>
     }
   }
-<%- end -%>
+  <%- end -%>
 
   return true;
 }

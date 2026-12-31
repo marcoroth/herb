@@ -11,7 +11,7 @@ fn prettyprint_body(
   children: &mut std::vec::IntoIter<Option<PrismRecord>>,
 ) {
   match type_id {
-<%- prism_nodes.each do |prism_node| -%>
+    <%- prism_nodes.each do |prism_node| -%>
   <%- entries = prism_node.entries -%>
     <%= prism_node.type_id %> => {
       #[allow(unused_variables)]
@@ -136,9 +136,9 @@ fn prettyprint_body(
   <%- else -%>
     <%- raise "unhandled prism field type in prettyprint: #{field.type}" -%>
   <%- end -%>
-<%- end -%>
+  <%- end -%>
     }
-<%- end -%>
+    <%- end -%>
     _ => {}
   }
 }

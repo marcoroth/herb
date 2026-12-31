@@ -12,9 +12,9 @@
 struct PARSER_OPTIONS_STRUCT;
 
 typedef enum {
-<%- errors.each do |error| -%>
+  <%- errors.each do |error| -%>
   <%= error.type.upcase %>,
-<%- end -%>
+  <%- end -%>
 } error_type_T;
 
 typedef struct ERROR_STRUCT {

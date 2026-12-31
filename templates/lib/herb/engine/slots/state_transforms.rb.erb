@@ -6,20 +6,20 @@ module Herb
       #
       module StateTransforms
         TABLE = {
-<%- state_transforms.each do |transform| -%>
+          <%- state_transforms.each do |transform| -%>
           <%= transform.name.inspect %> => {
             operation: <%= transform.operation.inspect %>,
             kinds: <%= transform.ruby_kinds %>,
             returns: :<%= transform.returns %>,
             only: <%= transform.only.inspect %>,
           },
-<%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, Hash[Symbol, untyped]]
 
         SPELLINGS = {
-<%- state_transforms.group_by(&:operation).each do |operation, transforms| -%>
+          <%- state_transforms.group_by(&:operation).each do |operation, transforms| -%>
           <%= operation.inspect %> => <%= transforms.first.name.inspect %>,
-<%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, String]
       end
     end
