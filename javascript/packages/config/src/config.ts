@@ -25,6 +25,8 @@ const PARSED_DEFAULTS = parse(defaultsYaml) as Omit<HerbConfig, 'version'>
 
 const GLOB_CHARACTERS = /[*?[\]{}()|]/
 const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
+const PLAIN_TEMPLATE_NAME = /^[^.]+\.erb$/
+const PLAIN_TEMPLATE_PATTERN = "+([^.]).erb"
 const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
 const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
 
@@ -1013,6 +1015,45 @@ export class Config {
       includePatterns.some(pattern => this.isSingledOutByInclude(filePath, pattern)) ||
       requestedPatterns.some(pattern => Config.isSingledOutBy(requestedPath, pattern.replace(/^(?:\.\/)+/, "")))
     )
+  }
+
+  /**
+   * Check if a file is an ERB template without a format in its name, such as `template.erb`.
+   * @param filePath - The file path to check
+   * @returns true if the file name is a single word followed by `.erb`
+   */
+  public static isPlainTemplate(filePath: string): boolean {
+    return PLAIN_TEMPLATE_NAME.test(path.posix.basename(Config.toPosixPath(filePath)))
+  }
+
+  /**
+   * Build the include pattern that opts in the plain `.erb` templates among the given files, such as
+   * `views/**\/+([^.]).erb`. It covers their closest common directory and leaves out names with a format.
+   * @param filePaths - Absolute paths, or paths relative to the project
+   * @returns The pattern, or undefined if there are no plain templates or no such pattern would match all of them
+   */
+  public plainTemplatePatternFor(filePaths: string[]): string | undefined {
+    const plainTemplates = filePaths.filter(filePath => Config.isPlainTemplate(filePath))
+
+    if (plainTemplates.length === 0) return undefined
+
+    const directories = plainTemplates.map(filePath => {
+      const relativePath = path.relative(this.projectPath, path.resolve(this.projectPath, filePath))
+
+      return Config.toPosixPath(relativePath).split("/").slice(0, -1)
+    })
+
+    const commonDirectory = directories.reduce((common, directory) => {
+      const difference = common.findIndex((segment, index) => segment !== directory[index])
+
+      return difference === -1 ? common : common.slice(0, difference)
+    })
+
+    const literalSegments = commonDirectory.map(segment => segment.replace(/[*?[\]{}()|!+@]/g, "\\$&"))
+    const pattern = [...literalSegments, "**", PLAIN_TEMPLATE_PATTERN].join("/")
+    const matchesAll = plainTemplates.every(filePath => this.isPathIncluded(filePath, [pattern]) && this.isSingledOutByInclude(filePath, pattern))
+
+    return matchesAll ? pattern : undefined
   }
 
   /**

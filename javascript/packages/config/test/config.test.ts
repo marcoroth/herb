@@ -2075,6 +2075,31 @@ describe("@herb-tools/config", () => {
     })
   })
 
+  describe("plainTemplatePatternFor", () => {
+    const suggest = (files: string[]) => Config.fromObject({}, { projectPath: testDir }).plainTemplatePatternFor(files)
+
+    test.each([
+      [["a.erb"], "**/+([^.]).erb"],
+      [["views/a.erb"], "views/**/+([^.]).erb"],
+      [["views/a.erb", "views/sub/b.erb"], "views/**/+([^.]).erb"],
+      [["app/views/users/a.erb", "app/views/posts/b.erb"], "app/views/**/+([^.]).erb"],
+      [["views/a.erb", "mail/b.erb"], "**/+([^.]).erb"],
+      [["views/a.erb", "mail/b.text.erb", "script.js"], "views/**/+([^.]).erb"],
+      [["views/[id] (copy)/a.erb"], "views/\\[id\\] \\(copy\\)/**/+([^.]).erb"],
+    ])("suggests a pattern for %j", (files, pattern) => {
+      expect(suggest(files)).toBe(pattern)
+      expect(suggest(files.map(file => join(testDir, file)))).toBe(pattern)
+    })
+
+    test.each([
+      [[]],
+      [["a.text.erb", "script.js", ".erb"]],
+      [["views/a.erb", "views/.hidden/b.erb"]],
+    ])("suggests nothing for %j", (files: string[]) => {
+      expect(suggest(files)).toBeUndefined()
+    })
+  })
+
   describe("isTemplateFormatIncludedForTool", () => {
     const configWith = (include: string[]) => Config.fromObject({ formatter: { include } }, { projectPath: testDir })
 
