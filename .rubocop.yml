@@ -169,6 +169,9 @@ Metrics/ModuleLength:
     - bench/**/*
     - lib/herb/dev.rb
     - lib/herb/dev/protocol.rb
+    - lib/herb/html/attributes.rb
+    - lib/herb/html/elements.rb
+    - lib/herb/html/svg_mathml.rb
     - lib/herb/prism_nodes.rb
 
 Metrics/BlockLength:

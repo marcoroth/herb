@@ -1,17 +1,59 @@
+<%-
+  build_model = lambda do |model|
+    next "null" unless model
+
+    "{ categories: #{model.categories.inspect}, elements: #{model.elements.inspect}, text: #{model.text?}, transparent: #{model.transparent?}, forbiddenCategories: #{model.forbidden_categories.inspect}, forbiddenElements: #{model.forbidden_elements.inspect} }"
+  end
+
+  build_conditions = lambda do |conditions|
+    "[#{conditions.map { |condition| "{ parents: #{condition.parents.inspect}, ancestors: #{condition.ancestors.inspect}, content: #{build_model.call(condition)} }" }.join(", ")}]"
+  end
+-%>
 // https://html.spec.whatwg.org/multipage/indices.html#elements-3
 // https://html.spec.whatwg.org/multipage/obsolete.html#non-conforming-features
+
+// https://html.spec.whatwg.org/multipage/dom.html#content-models
+
+export type HTMLContentCategory = <%= Herb::Template::HTMLContentModel::CATEGORIES.map(&:inspect).join(" | ") %>
+
+/**
+ * What an element may contain. Categories and elements apply to its direct children, the
+ * forbidden ones to all descendants. Transparent content also allows what the parent allows.
+ */
+export interface HTMLContentModel {
+  categories: readonly HTMLContentCategory[]
+  elements: readonly string[]
+  text: boolean
+  transparent: boolean
+  forbiddenCategories: readonly HTMLContentCategory[]
+  forbiddenElements: readonly string[]
+}
+
+/**
+ * A content model that applies in place of the usual one below one of the parents or ancestors.
+ */
+export interface HTMLContentCondition {
+  parents: readonly string[]
+  ancestors: readonly string[]
+  content: HTMLContentModel
+}
 
 export interface HTMLElementInfo {
   name: string
   description: string
+  docs: string | null
   isVoid: boolean
   isDeprecated: boolean
+  categories: readonly HTMLContentCategory[]
+  conditionalCategories: readonly HTMLContentCategory[]
+  content: HTMLContentModel | null
+  contentConditions: readonly HTMLContentCondition[]
 }
 
 export const HTML_ELEMENTS: HTMLElementInfo[] = [
-<%- html_elements.each do |element| -%>
-  { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, isVoid: <%= element.void? %>, isDeprecated: <%= element.deprecated? %> },
-<%- end -%>
+  <%- html_elements.each do |element| -%>
+  { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, docs: <%= element.docs&.inspect || "null" %>, isVoid: <%= element.void? %>, isDeprecated: <%= element.deprecated? %>, categories: <%= element.categories.inspect %>, conditionalCategories: <%= element.conditional_categories.inspect %>, content: <%= build_model.call(element.content) %>, contentConditions: <%= build_conditions.call(element.content_conditions) %> },
+  <%- end -%>
 ]
 
 export const HTML_ELEMENT_NAMES = new Set(HTML_ELEMENTS.map(element => element.name))
@@ -23,6 +65,15 @@ export const HTML_VOID_ELEMENTS = new Set(
 export const HTML_DEPRECATED_ELEMENTS = new Set(
   HTML_ELEMENTS.filter(element => element.isDeprecated).map(element => element.name),
 )
+
+const HTML_ELEMENTS_BY_NAME = new Map(HTML_ELEMENTS.map(element => [element.name, element]))
+
+/**
+ * Looks up an element of HTML. Its content is null when HTML doesn't restrict it.
+ */
+export function getHTMLElement(tagName: string): HTMLElementInfo | null {
+  return HTML_ELEMENTS_BY_NAME.get(tagName.toLowerCase()) ?? null
+}
 
 export function isKnownHTMLElement(tagName: string): boolean {
   return HTML_ELEMENT_NAMES.has(tagName.toLowerCase())

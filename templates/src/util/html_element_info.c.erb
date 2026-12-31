@@ -1,0 +1,46 @@
+<%-
+  models = html_elements.flat_map(&:content_models)
+  name_lists = models.flat_map { |model| [model.elements, model.forbidden_elements, model.parents, model.ancestors] }.reject(&:empty?).uniq
+  string = ->(value) { "HB_STRING_LITERAL(#{value.inspect})" }
+  flags = ->(categories) { categories.empty? ? "0" : categories.map { |category| "HTML_CATEGORY_#{category.upcase.tr("-", "_")}" }.join(" | ") }
+  names = ->(list) { list.empty? ? "{ .names = NULL, .count = 0 }" : "{ .names = names_#{name_lists.index(list)}, .count = #{list.size} }" }
+
+  build_model = lambda do |model|
+    next "{ .categories = 0, .forbidden_categories = 0, .elements = #{names.call([])}, .forbidden_elements = #{names.call([])}, .text = false, .transparent = false }" unless model
+
+    "{ .categories = #{flags.call(model.categories)}, .forbidden_categories = #{flags.call(model.forbidden_categories)}, .elements = #{names.call(model.elements)}, .forbidden_elements = #{names.call(model.forbidden_elements)}, .text = #{model.text?}, .transparent = #{model.transparent?} }"
+  end
+-%>
+#include "../include/util/html_element_info.h"
+#include "../include/lib/hb_string.h"
+
+#include <stdbool.h>
+#include <stddef.h>
+
+<%- name_lists.each_with_index do |list, index| -%>
+static const hb_string_T names_<%= index %>[] = { <%= list.map(&string).join(", ") %> };
+<%- end -%>
+
+<%- html_elements.reject { |element| element.content_conditions.empty? }.each do |element| -%>
+static const html_content_condition_T <%= element.name %>_conditions[] = {
+  <%- element.content_conditions.each do |condition| -%>
+  { .parents = <%= names.call(condition.parents) %>, .ancestors = <%= names.call(condition.ancestors) %>, .content = <%= build_model.call(condition) %> },
+  <%- end -%>
+};
+
+<%- end -%>
+static const html_element_info_T elements[] = {
+  <%- html_elements.each do |element| -%>
+  { .name = <%= string.call(element.name) %>, .categories = <%= flags.call(element.categories) %>, .conditional_categories = <%= flags.call(element.conditional_categories) %>, .is_void = <%= element.void? %>, .deprecated = <%= element.deprecated? %>, .restricts_content = <%= !element.content.nil? %>, .content = <%= build_model.call(element.content) %>, .content_conditions = <%= element.content_conditions.empty? ? "NULL" : "#{element.name}_conditions" %>, .content_conditions_count = <%= element.content_conditions.size %> },
+  <%- end -%>
+};
+
+const html_element_info_T* html_element_info_find(hb_string_T tag_name) {
+  if (hb_string_is_empty(tag_name)) { return NULL; }
+
+  for (size_t i = 0; i < sizeof(elements) / sizeof(elements[0]); i++) {
+    if (hb_string_equals_case_insensitive(elements[i].name, tag_name)) { return &elements[i]; }
+  }
+
+  return NULL;
+}
