@@ -22,14 +22,10 @@ jobs:
       - name: Install APT dependencies
         timeout-minutes: 10
         uses: ./.github/actions/install-apt-packages
-        with:
-          packages: check clang-23 clang-format-23 clang-tidy-23 libclang-rt-23-dev llvm-23
 
       - name: Install valgrind
         timeout-minutes: 5
-        run: |-
-          sudo apt-get install -y libc6-dbg || (sudo apt-get update && sudo apt-get install -y libc6-dbg)
-          sudo snap install --classic valgrind
+        run: sudo snap install --classic valgrind
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1

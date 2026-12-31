@@ -2,6 +2,9 @@ check
 clang-23
 clang-format-23
 clang-tidy-23
+libclang-rt-23-dev
+llvm-23
+libc6-dbg
 emscripten
 doxygen
 xvfb

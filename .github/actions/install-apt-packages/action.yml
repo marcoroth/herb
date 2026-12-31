@@ -1,10 +1,5 @@
 name: Install APT packages
-description: Installs APT packages, including LLVM, from the Actions cache and only contacts the APT servers when the cache is missing
-
-inputs:
-  packages:
-    description: Space-separated packages to install, defaults to the Aptfile without emscripten
-    default: ""
+description: Installs the packages from the Aptfile, except emscripten, from the Actions cache and only contacts the APT servers when the cache is missing
 
 runs:
   using: composite
@@ -12,13 +7,12 @@ runs:
     - name: Resolve packages
       id: resolve
       shell: bash
-      env:
-        PACKAGES: ${{ inputs.packages }}
       run: |-
-        packages="${PACKAGES:-$(grep -v emscripten Aptfile | xargs)}"
+        packages="$(grep -v emscripten Aptfile | xargs)"
+        system="$(dpkg-query --show libc6 libstdc++6)"
 
         echo "packages=$packages" >> "$GITHUB_OUTPUT"
-        echo "digest=$(echo "$packages" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        echo "digest=$(echo "$packages $system" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
         echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
 
     - name: Restore packages

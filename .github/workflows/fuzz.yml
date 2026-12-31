@@ -48,8 +48,6 @@ jobs:
       - name: Install APT dependencies
         timeout-minutes: 10
         uses: ./.github/actions/install-apt-packages
-        with:
-          packages: clang-23 libclang-rt-23-dev llvm-23
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
