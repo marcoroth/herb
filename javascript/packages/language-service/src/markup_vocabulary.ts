@@ -20,7 +20,7 @@ import {
   getTagLocalName,
 } from "@herb-tools/core"
 
-import type { ERBOpenTagNode, ForeignElementInfo, HTMLAttributeInfo, HTMLElementNode, HTMLOpenTagNode } from "@herb-tools/core"
+import type { ERBOpenTagNode, ForeignElementInfo, HTMLAttributeInfo, HTMLConditionalElementNode, HTMLElementNode, HTMLOpenTagNode } from "@herb-tools/core"
 
 export interface MarkupElement extends ForeignElementInfo {
   isVoid?: boolean
@@ -58,6 +58,12 @@ export const MATHML_VOCABULARY: MarkupVocabulary = {
   getAttribute: getMathMLAttribute,
 }
 
+/**
+ * HTML directly inside of an element like `<mtext>`, where a few elements are still MathML.
+ */
+const MATHML_TEXT_VOCABULARY: MarkupVocabulary = { ...HTML_VOCABULARY }
+
+const MATHML_TEXT_ELEMENTS = new Set(["mglyph", "malignmark"])
 const SVG_HTML_INTEGRATION_POINTS = new Set(["foreignobject", "desc", "title"])
 const MATHML_TEXT_INTEGRATION_POINTS = new Set(["mi", "mo", "mn", "ms", "mtext"])
 const HTML_ANNOTATION_ENCODINGS = new Set(["text/html", "application/xhtml+xml"])
@@ -90,14 +96,15 @@ export function vocabularyOf(tagName: string, surrounding: MarkupVocabulary): Ma
   if (surrounding === SVG_VOCABULARY) return SVG_VOCABULARY
   if (tagName === "svg") return SVG_VOCABULARY
   if (tagName === "math") return MATHML_VOCABULARY
+  if (surrounding !== MATHML_TEXT_VOCABULARY) return surrounding
 
-  return surrounding
+  return MATHML_TEXT_ELEMENTS.has(tagName) ? MATHML_VOCABULARY : HTML_VOCABULARY
 }
 
 function contentVocabulary(node: HTMLElementNode | OpenTagNode, tagName: string, own: MarkupVocabulary): MarkupVocabulary {
   if (own === SVG_VOCABULARY && SVG_HTML_INTEGRATION_POINTS.has(tagName)) return HTML_VOCABULARY
   if (own !== MATHML_VOCABULARY) return own
-  if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return HTML_VOCABULARY
+  if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return MATHML_TEXT_VOCABULARY
   if (tagName !== "annotation-xml") return own
 
   const encoding = getStaticAttributeValue(node, "encoding")?.toLowerCase()
@@ -130,6 +137,19 @@ export class VocabularyVisitor extends Visitor {
 
     this.vocabulary = surrounding
     this.visit(node.close_tag)
+    this.vocabulary = surrounding
+  }
+
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    this.visitNode(node)
+
+    const surrounding = this.vocabulary
+
+    this.visit(node.open_conditional)
+    node.body.forEach(child => this.visit(child))
+
+    this.vocabulary = surrounding
+    this.visit(node.close_conditional)
     this.vocabulary = surrounding
   }
 

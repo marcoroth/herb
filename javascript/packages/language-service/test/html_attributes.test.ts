@@ -134,6 +134,18 @@ describe("HTML attributes", () => {
       expect(completeNames(`😀😀<button |></button>`).length).toBeGreaterThan(0)
     })
 
+    it("don't hide the completed tag names", () => {
+      const names = (marked: string) => {
+        const { document, position } = at(marked)
+
+        return completions.getCompletions(document, position)?.items.map(item => item.label) ?? []
+      }
+
+      expect(names(`<di|>`)).toEqual(["dialog", "dir", "div"])
+      expect(names(`😀<di|>`)).toEqual(names(`<di|>`))
+      expect(names(`😀😀😀<p>😀</p><di|>`)).toEqual(names(`<di|>`))
+    })
+
     it("don't shift the hover", () => {
       const hovered = (marked: string, options?: FrameworkOptions) => {
         const { document, position } = at(marked)
@@ -252,6 +264,22 @@ describe("HTML attributes", () => {
       expect(acceptKey(`<%= tag.div aria: { li| } %>`, "live")).toBe(`<%= tag.div aria: { live: "$1" } %>`)
       expect(names(`<%= tag.div | %>`).filter(name => name.startsWith("aria-"))).toEqual([])
       expect(names(`<%= tag.div aria: { live: "off", | } %>`).filter(name => ["live", "label", "class"].includes(name))).toEqual(["label"])
+    })
+
+    it("leaves out hashes that are already written", () => {
+      const hashes = (marked: string) => {
+        const { document, position } = at(marked)
+        const items = helperCompletions.getCompletions(document, position)!.items
+
+        return items.map(item => item.label).filter(label => ["aria", "data"].includes(label))
+      }
+
+      expect(hashes(`<%= tag.div | %>`)).toEqual(["aria", "data"])
+      expect(hashes(`<%= tag.div aria: { label: "Menu" }, ar| %>`)).toEqual(["data"])
+      expect(hashes(`<%= tag.div |, "data" => { id: 1 } %>`)).toEqual(["aria"])
+      expect(hashes(`<%= tag.div aria: {}, data: {}, |`)).toEqual([])
+      expect(hashes(`<%= tag.div "aria-label": "Menu", | %>`)).toEqual(["aria", "data"])
+      expect(hashes(`<%= tag.p aria: {} %><%= tag.div | %>`)).toEqual(["aria", "data"])
     })
 
     it("opens the values after inserting a name that has some", () => {
@@ -389,6 +417,28 @@ describe("HTML attributes", () => {
       expect(offered(`<math><annotation-xml><svg |></svg></annotation-xml></math>`, ["viewBox", "display"])).toEqual(["viewBox", "display"])
     })
 
+    it("keeps the MathML elements that text elements can contain", () => {
+      expect(hover(`<math><mtext><mgl|yph></mglyph></mtext></math>`)).toBe(hover(`<math><mgl|yph></mglyph></math>`))
+      expect(hover(`<math><mgl|yph></mglyph></math>`)?.split("\n")[0]).toBe("**`<mglyph>`** element")
+      expect(hover(`<math><mtext><b><mgl|yph></mglyph></b></mtext></math>`)).toBeNull()
+      expect(hover(`<math><mtext><di|v></div></mtext></math>`)).toBe(hover(`<di|v></div>`))
+    })
+
+    it("goes back to HTML after an element with conditional tags", () => {
+      const conditional = (body: string) => `<% if a? %><svg><% end %>${body}<% if a? %></svg><% end %>`
+
+      expect(offered(`${conditional("")}<img |>`, ["viewBox", "loading"])).toEqual(["loading"])
+      expect(offered(conditional(`<circle |/>`), ["cx", "loading"])).toEqual(["cx"])
+    })
+
+    it("knows that a tag is inside of an Action View helper", () => {
+      expect(offered(`<%= tag.svg do %><circle c|/><% end %>`, ["cx", "loading"], helperCompletions)).toEqual(["cx"])
+      expect(acceptKey(`<%= tag.svg do %><circle c|/><% end %>`, "cx")).toBe(`<%= tag.svg do %><circle cx="$1"/><% end %>`)
+      expect(acceptKey(`<button <%= tag.attributes(ty|: "submit") %>></button>`, "type")).toBe(`<button <%= tag.attributes(type: "submit") %>></button>`)
+      expect(hover(`<%= tag.svg do %><cir|cle/><% end %>`, options)).toBe(hover(`<svg><cir|cle/></svg>`))
+      expect(hover(`<%= tag.svg do %><circle c|x="1"/><% end %>`, options)).toBe(hover(`<svg><circle c|x="1"/></svg>`))
+    })
+
     it("works in unfinished tags", () => {
       expect(offered(`<svg><circle |`, ["cx"])).toEqual(["cx"])
       expect(offered(`<svg viewBox="0 0 1 1">\n  <circle r="1" |\n`, ["cx"])).toEqual(["cx"])
@@ -480,6 +530,20 @@ describe("HTML attributes", () => {
       expect(hover(`<%= tag.div aria: { li|ve: "polite" } %>`, options)).toBe(hover(`<div aria-li|ve="polite"></div>`))
       expect(hover(`<%= link_to "Home", "/ho|me" %>`, options)).toBeNull()
       expect(hover(`<%= tag.button ty|pe: "submit" %>`)).toBeNull()
+    })
+
+    it("documents the attributes of helpers with interpolated values", () => {
+      const hovered = (marked: string) => {
+        const { document, position } = at(marked)
+        const range = hovers.getHover(document, position, { framework: "actionview" })?.range
+
+        return range ? document.getText(range) : null
+      }
+
+      expect(hovered(`<%= tag.button ty|pe: "#{kind}" %>`)).toBe("type")
+      expect(hovered(`<%= tag.button :ty|pe => "a #{kind} b" %>`)).toBe("type")
+      expect(hovered(`<%= tag.div aria: { la|bel: "#{name}" } %>`)).toBe("label")
+      expect(hovered(`<%= link_to "Home", "/#{pa|th}" %>`)).toBeNull()
     })
 
     it("marks experimental attributes", () => {

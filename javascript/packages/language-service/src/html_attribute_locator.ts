@@ -129,6 +129,7 @@ class AttributeNamePositionLocator extends VocabularyVisitor {
   }
 
   protected visitOpenTag(node: OpenTagNode, vocabulary: MarkupVocabulary): void {
+    if (!isHTMLOpenTagNode(node)) return
     if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
 
     this.openTag = node

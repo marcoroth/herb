@@ -4,8 +4,9 @@ import { Visitor, RubyReferenceCollector } from "@herb-tools/core"
 import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, CompletionList, InsertTextFormat, MarkupKind, Position, Range, TextEdit } from "vscode-languageserver-types"
 
 import { getBlockArgumentCompletions } from "./language-service"
-import { nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
+import { documentPosition, documentRange, nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
 import { attributesOf } from "./markup_vocabulary"
+import { siblingHashKeys } from "./ruby_hash_keys"
 import { isInsideERBTag, locateAttributeNamePosition, locateContentVocabulary, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
 import { htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_links"
@@ -183,17 +184,39 @@ function helperValueSnippet({ type }: HTMLAttributeInfo): string {
   return `"$1"`
 }
 
+/**
+ * The start of the characters around the offset that match the pattern.
+ */
+function runStart(source: string, offset: number, pattern: RegExp): number {
+  let start = offset
+
+  while (start > 0 && pattern.test(source[start - 1])) start--
+
+  return start
+}
+
+function runEnd(source: string, offset: number, pattern: RegExp): number {
+  let end = offset
+
+  while (end < source.length && pattern.test(source[end])) end++
+
+  return end
+}
+
 class NodeAtPositionCollector extends Visitor {
   public matches: { node: Node; range: Range }[] = []
+  private document: TextDocument
   private position: Position
 
-  constructor(position: Position) {
+  constructor(document: TextDocument, position: Position) {
     super()
+
+    this.document = document
     this.position = position
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    const range = nodeToRange(node)
+    const range = documentRange(this.document, node.location)
 
     if (isPositionInRange(this.position, range)) {
       this.matches.push({ node, range })
@@ -203,7 +226,7 @@ class NodeAtPositionCollector extends Visitor {
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    const range = nodeToRange(node)
+    const range = documentRange(this.document, node.location)
 
     if (isPositionInRange(this.position, range)) {
       this.matches.push({ node, range })
@@ -213,7 +236,7 @@ class NodeAtPositionCollector extends Visitor {
   }
 
   visitHTMLTextNode(node: HTMLTextNode): void {
-    const range = nodeToRange(node)
+    const range = documentRange(this.document, node.location)
 
     if (isPositionInRange(this.position, range)) {
       this.matches.push({ node, range })
@@ -254,15 +277,13 @@ export class CompletionProvider {
 
     if (attributeValues) return attributeValues
 
-    const attributeNames = this.getHTMLAttributeNameCompletions(document, position, parseResult.value as DocumentNode)
+    const attributeNames = isInsideERBTag(parseResult.value, document, position)
+      ? this.getHelperAttributeNameCompletions(document, position)
+      : this.getHTMLAttributeNameCompletions(document, position)
 
     if (attributeNames) return attributeNames
 
-    const helperAttributeNames = this.getHelperAttributeNameCompletions(document, position, parseResult.value as DocumentNode)
-
-    if (helperAttributeNames) return helperAttributeNames
-
-    const collector = new NodeAtPositionCollector(position)
+    const collector = new NodeAtPositionCollector(document, position)
     collector.visit(parseResult.value)
 
     const node = this.findDeepestNode(collector.matches)
@@ -324,7 +345,15 @@ export class CompletionProvider {
     return null
   }
 
-  private getHTMLAttributeNameCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+  private parseWithHelpers(document: TextDocument): DocumentNode {
+    return this.parserService.parseContent(document.getText(), {
+      track_whitespace: true,
+      action_view_helpers: this.config?.framework === "actionview",
+    }, document.uri).value
+  }
+
+  private getHTMLAttributeNameCompletions(document: TextDocument, position: Position): CompletionList | null {
+    const root = this.parseWithHelpers(document)
     const located = locateAttributeNamePosition(root, document, position)
     if (!located) return null
 
@@ -350,18 +379,17 @@ export class CompletionProvider {
   /**
    * An unfinished key isn't an attribute in the syntax tree yet, so the document is parsed with a complete key in its place.
    */
-  private getHelperAttributeNameCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+  private getHelperAttributeNameCompletions(document: TextDocument, position: Position): CompletionList | null {
     if (this.config?.framework !== "actionview") return null
-    if (!isInsideERBTag(root, document, position)) return null
 
     const source = document.getText()
     const offset = document.offsetAt(position)
-    const start = offset - source.slice(0, offset).match(/\w*$/)![0].length
-    const end = offset + source.slice(offset).match(/^\w*/)![0].length
-    const hasValue = /^:(?!:)/.test(source.slice(end))
+    const start = runStart(source, offset, /\w/)
+    const end = runEnd(source, offset, /\w/)
+    const hasValue = source[end] === ":" && source[end + 1] !== ":"
 
     const completed = source.slice(0, start) + HELPER_KEY_PLACEHOLDER + (hasValue ? "" : ": nil") + source.slice(end)
-    const parsed = this.parserService.parseContent(completed, { track_whitespace: true, action_view_helpers: true }, document.uri)
+    const parsed = this.parserService.parseContent(completed, { track_whitespace: true, action_view_helpers: true, prism_program: true }, document.uri)
     const located = locateHelperAttributeKey(parsed.value, [HELPER_KEY_PLACEHOLDER, `${ARIA_PREFIX}${HELPER_KEY_PLACEHOLDER}`])
 
     if (!located) return null
@@ -390,7 +418,9 @@ export class CompletionProvider {
     })
 
     if (!insideAria) {
-      items.push(...["aria", "data"].map(key => ({
+      const writtenKeys = siblingHashKeys(parsed.value.prismNode, HELPER_KEY_PLACEHOLDER)
+
+      items.push(...["aria", "data"].filter(key => !writtenKeys.has(key)).map(key => ({
         label: key,
         kind: CompletionItemKind.Property,
         detail: `${key}-* attributes`,
@@ -405,12 +435,7 @@ export class CompletionProvider {
   }
 
   private getHTMLAttributeValueCompletions(document: TextDocument, position: Position): CompletionList | null {
-    const { value: root } = this.parserService.parseContent(document.getText(), {
-      track_whitespace: true,
-      action_view_helpers: this.config?.framework === "actionview",
-    }, document.uri)
-
-    const located = locateHTMLAttribute(root, document, position)
+    const located = locateHTMLAttribute(this.parseWithHelpers(document), document, position)
 
     if (!located?.valueRange || !isPositionInRange(position, located.valueRange)) return null
 
@@ -419,16 +444,14 @@ export class CompletionProvider {
 
     if (values.length === 0) return null
 
-    const before = document.getText(Range.create(valueRange.start, position)).match(/\S*$/)![0]
+    const source = document.getText()
+    const offset = document.offsetAt(position)
+    const start = Math.max(runStart(source, offset, /\S/), document.offsetAt(valueRange.start))
+    const end = Math.min(runEnd(source, offset, /\S/), document.offsetAt(valueRange.end))
 
-    if (CHARACTER_REFERENCE_PATTERN.test(before)) return null
+    if (CHARACTER_REFERENCE_PATTERN.test(source.slice(start, offset))) return null
 
-    const after = document.getText(Range.create(position, valueRange.end)).match(/^\S*/)![0]
-
-    const token = Range.create(
-      Position.create(position.line, position.character - before.length),
-      Position.create(position.line, position.character + after.length),
-    )
+    const token = Range.create(document.positionAt(start), document.positionAt(end))
 
     const items = values.map((value, index) => ({
       label: value,
@@ -676,20 +699,18 @@ export class CompletionProvider {
       return this.getCharacterReferenceCompletions(entityMatch[1])
     }
 
-    const tagOpenEnd = node.tag_opening.location.end
-    const tagNameStart = node.tag_name?.location.start
-    const tagNameEnd = node.tag_name?.location.end
+    if (node.tag_name) {
+      const tagNameRange = documentRange(document, node.tag_name.location)
+      if (!isPositionInRange(position, tagNameRange)) return null
 
-    const isAfterOpenBracket = position.line === tagOpenEnd.line - 1 && position.character >= tagOpenEnd.column
-    const isInTagName = tagNameStart && tagNameEnd &&
-      position.line >= tagNameStart.line - 1 && position.line <= tagNameEnd.line - 1 &&
-      position.character >= tagNameStart.column && position.character <= tagNameEnd.column
+      return this.getHTMLTagCompletions(this.elementsAt(document, position), document.getText(Range.create(tagNameRange.start, position)))
+    }
 
-    if (node.tag_name ? !isInTagName : !isAfterOpenBracket) return null
+    const tagOpenEnd = documentPosition(document, node.tag_opening.location.end)
 
-    const prefix = node.tag_name ? node.tag_name.value.substring(0, position.character - node.tag_name.location.start.column) : ""
+    if (position.line !== tagOpenEnd.line || position.character < tagOpenEnd.character) return null
 
-    return this.getHTMLTagCompletions(this.elementsAt(document, position), prefix)
+    return this.getHTMLTagCompletions(this.elementsAt(document, position), "")
   }
 
   private getHTMLTextCompletions(document: TextDocument, position: Position): CompletionList | null {
@@ -714,12 +735,7 @@ export class CompletionProvider {
   }
 
   private elementsAt(document: TextDocument, position: Position): readonly MarkupElement[] {
-    const { value: root } = this.parserService.parseContent(document.getText(), {
-      track_whitespace: true,
-      action_view_helpers: this.config?.framework === "actionview",
-    }, document.uri)
-
-    return locateContentVocabulary(root, document, position).elements
+    return locateContentVocabulary(this.parseWithHelpers(document), document, position).elements
   }
 
   private getTagDotCompletions(elements: readonly MarkupElement[], prefix: string, hasClosingERBTag: boolean): CompletionList {
