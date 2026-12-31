@@ -738,10 +738,10 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Put ERB content on its own lines, indented one level below the tag.
    *
    * `=begin` / `=end` have to stay in column 0, so content carrying them keeps its
-   * indentation.
+   * indentation. So does all content when there is no Ruby parser to find the literals.
    */
   private expandERBContent(content: string): string {
-    if (ERB_BLOCK_COMMENT_DELIMITER.test(content)) {
+    if (!this.herb || ERB_BLOCK_COMMENT_DELIMITER.test(content)) {
       return `\n${content.replace(/^([ \t]*\r?\n)+/, "").trimEnd()}\n${this.indent}`
     }
 

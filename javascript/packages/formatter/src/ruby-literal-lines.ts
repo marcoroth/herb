@@ -1,5 +1,7 @@
 import { PrismVisitor, isPrismNodeType, stringIndexFromByteOffset } from "@herb-tools/core"
 
+import { isAsciiWhitespaceOnly, trimTrailingAsciiWhitespace } from "./format-helpers.js"
+
 import type { HerbBackend, PrismLocation, PrismNode } from "@herb-tools/core"
 
 type Range = { start: number, end: number }
@@ -17,23 +19,23 @@ class RubyLiteralCollector extends PrismVisitor {
   }
 
   visitStringNode(node: PrismNode): void {
-    this.collectLiteral(node, node.contentLoc)
+    this.collectLiteral(node)
   }
 
   visitXStringNode(node: PrismNode): void {
-    this.collectLiteral(node, node.contentLoc)
+    this.collectLiteral(node)
   }
 
   visitRegularExpressionNode(node: PrismNode): void {
-    this.collectLiteral(node, node.contentLoc)
+    this.collectLiteral(node)
   }
 
   visitMatchLastLineNode(node: PrismNode): void {
-    this.collectLiteral(node, node.contentLoc)
+    this.collectLiteral(node)
   }
 
   visitSymbolNode(node: PrismNode): void {
-    this.collectLiteral(node, node.valueLoc)
+    this.collectLiteral(node)
   }
 
   visitInterpolatedStringNode(node: PrismNode): void {
@@ -57,8 +59,8 @@ class RubyLiteralCollector extends PrismVisitor {
     }
   }
 
-  private collectLiteral(node: PrismNode, content: PrismLocation | null): void {
-    if (!content) return
+  private collectLiteral(node: PrismNode): void {
+    const content: PrismLocation = node.contentLoc
 
     if (this.isHeredoc(node)) {
       this.collectHeredoc(node, content)
@@ -74,15 +76,14 @@ class RubyLiteralCollector extends PrismVisitor {
 
   /**
    * Ruby removes the common indentation of a squiggly heredoc, so its body can move as a
-   * whole. A tab counts as up to 8 columns there, so that only holds when the body is not
-   * indented with both tabs and spaces. Every other heredoc has to stay in place.
+   * whole. A tab counts as up to 8 columns there, so that only holds when no line of the
+   * body is indented with a tab. Every other heredoc has to stay in place.
    */
   private collectHeredoc(node: PrismNode, body: PrismLocation): void {
-    const start = this.indexOf(body.startOffset)
+    const start = this.lineStartOf(this.indexOf(body.startOffset))
     const end = this.indexOf(node.closingLoc.startOffset)
 
-    const indentation = this.source.slice(start, end).match(/^[ \t]+/gm)?.join("") ?? ""
-    const canMove = this.openingOf(node).startsWith("<<~") && !(indentation.includes(" ") && indentation.includes("\t"))
+    const canMove = this.openingOf(node).startsWith("<<~") && !/^ *\t/m.test(this.source.slice(start, end))
 
     if (!canMove) {
       this.fixedIndentation.push({ start, end })
@@ -103,6 +104,10 @@ class RubyLiteralCollector extends PrismVisitor {
     return this.source.slice(this.indexOf(startOffset), this.indexOf(startOffset + length))
   }
 
+  private lineStartOf(index: number): number {
+    return this.source.lastIndexOf("\n", index - 1) + 1
+  }
+
   private indexOf(byteOffset: number): number {
     return stringIndexFromByteOffset(this.source, byteOffset)
   }
@@ -118,9 +123,7 @@ export function reindentERBContentLines(content: string, indent: string, herb?: 
   const source = content.replace(/\r\n/g, "\n")
   const literals = new RubyLiteralCollector(source)
 
-  if (source.trim().includes("\n")) {
-    herb?.parseRuby(source).value?.accept(literals)
-  }
+  herb?.parseRuby(source).value?.accept(literals)
 
   let offset = 0
 
@@ -133,14 +136,14 @@ export function reindentERBContentLines(content: string, indent: string, herb?: 
     const hasFixedIndentation = literals.fixedIndentation.some(range => start >= range.start && start <= range.end)
     const hasFixedLineEnding = literals.fixedLineEndings.some(range => end >= range.start && end < range.end)
 
-    return { hasFixedIndentation, text: hasFixedLineEnding ? line : line.trimEnd() }
+    return { hasFixedIndentation, text: hasFixedLineEnding ? line : trimTrailingAsciiWhitespace(line) }
   })
 
   while (lines.length > 0 && lines[0].text === "") lines.shift()
   while (lines.length > 0 && lines[lines.length - 1].text === "") lines.pop()
 
   const commonIndent = lines
-    .filter(line => !line.hasFixedIndentation && line.text.trim() !== "")
+    .filter(line => !line.hasFixedIndentation && !isAsciiWhitespaceOnly(line.text))
     .reduce((minimum, line) => Math.min(minimum, line.text.match(/^[ \t]*/)![0].length), Infinity)
 
   return lines.map(({ hasFixedIndentation, text }) => {

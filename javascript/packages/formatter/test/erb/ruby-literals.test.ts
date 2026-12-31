@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeAll } from "vitest"
 import { Herb } from "@herb-tools/node-wasm"
-import { Formatter } from "../../src"
+import { Formatter, FormatPrinter, defaultFormatOptions } from "../../src"
 import { createExpectFormattedToMatch } from "../helpers"
 
 let formatter: Formatter
@@ -32,6 +32,13 @@ describe("Whitespace inside Ruby literals of expanded ERB tags", () => {
     expectFormatted(
       template(`<% if a %>`, `  A`, `<%`, `elsif b == "é`, `    c`, `"`, `# note`, `%>`, `  B`, `<% end %>`),
       template(`<% if a %>`, `  A`, `<%`, `  elsif b == "é`, `    c`, `"`, `  # note`, `%>`, `  B`, `<% end %>`),
+    )
+  })
+
+  test("keeps the lines of a quoted symbol", () => {
+    expectFormatted(
+      template(`<%`, `# note`, `if a == :"b  `, `c"`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `  # note`, `  if a == :"b  `, `c"`, `%>`, `  YES`, `<% end %>`),
     )
   })
 
@@ -68,6 +75,55 @@ describe("Whitespace inside Ruby literals of expanded ERB tags", () => {
       template(`<%`, `# note`, `if a(<<~TEXT)`, `\thello`, `        \tmixed`, `TEXT`, `%>`, `  YES`, `<% end %>`),
       template(`<%`, `  # note`, `  if a(<<~TEXT)`, `\thello`, `        \tmixed`, `TEXT`, `%>`, `  YES`, `<% end %>`),
     )
+  })
+
+  test("keeps the body of a squiggly heredoc that is indented with tabs", () => {
+    expectFormatted(
+      template(`<%`, `    if a(<<~TEXT)`, `\tb`, `\t\tc`, `TEXT`, `  # note`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `    if a(<<~TEXT)`, `\tb`, `\t\tc`, `TEXT`, `  # note`, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
+  test("keeps the body of a squiggly heredoc that starts with interpolation and mixes tabs and spaces later", () => {
+    expectFormatted(
+      template(`<%`, `# note`, `if a(<<~TEXT)`, `    #{b}`, `\t  c`, `     d`, `TEXT`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `  # note`, `  if a(<<~TEXT)`, `    #{b}`, `\t  c`, `     d`, `TEXT`, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
+  test("keeps the body of a squiggly heredoc when only its interpolated first line is indented with a tab", () => {
+    expectFormatted(
+      template(`<%`, `# note`, `if a(<<~TEXT)`, `\t#{b}`, `        c`, `TEXT`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `  # note`, `  if a(<<~TEXT)`, `\t#{b}`, `        c`, `TEXT`, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
+  test("still reindents a squiggly heredoc that starts with interpolation", () => {
+    expectFormatted(
+      template(`<%`, `# note`, `if a(<<~TEXT)`, `  #{b}`, `    c`, `TEXT`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `  # note`, `  if a(<<~TEXT)`, `    #{b}`, `      c`, `  TEXT`, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
+  test("keeps a non-breaking space in an array literal", () => {
+    expectFormatted(
+      template(`<%`, `# note`, `if %w[`, `  \u00A0`, `].any?`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `  # note`, `  if %w[`, `    \u00A0`, `  ].any?`, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
+  test("keeps a heredoc line that only holds a non-breaking space", () => {
+    expectFormatted(
+      template(`<%`, `  # note`, `  if a(<<~TEXT)`, `\u00A0`, `  TEXT`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `    # note`, `    if a(<<~TEXT)`, `  \u00A0`, `    TEXT`, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
+  test("keeps the indentation as written when no Ruby parser is available", () => {
+    const source = template(`<%`, ` # note`, ` if a(<<TEXT)`, `b`, `TEXT`, `%>`, `  YES`, `<% end %>`)
+    const printer = new FormatPrinter(source, { ...defaultFormatOptions, indentWidth: 2, maxLineLength: 80 })
+
+    expect(printer.print(Herb.parse(source).value)).toEqual(source)
   })
 
   test("still reindents array literals and removes trailing whitespace outside of literals", () => {
