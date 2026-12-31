@@ -1146,5 +1146,91 @@ describe("ERBNoUnusedLiteralsRule", () => {
         <% end %>
       `)
     })
+
+    test("passes for the return value of a method", () => {
+      expectNoOffenses(dedent`
+        <%
+          def row
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("passes for the return value of a method in a block", () => {
+      expectNoOffenses(dedent`
+        <% helpers.module_eval do def row %>
+          <% "a" %>
+        <% end end %>
+      `)
+    })
+
+    test("fails for a literal in a method when text is rendered after it", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <% helpers.module_eval do def row %>
+          <% "a" %>
+          <hr>
+        <% end end %>
+      `)
+    })
+
+    test("fails for a literal in a string interpolation when text is rendered after it", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <% label = "#{ %>
+          <% "a" %>
+          <hr>
+        <% }" %>
+      `)
+    })
+
+    test("fails for the last literal in a class", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <%
+          class Foo
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("fails for the last literal in a module", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <%
+          module Foo
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("fails for the last literal in a singleton class", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <%
+          class << self
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("passes for the last literal in an assigned class", () => {
+      expectNoOffenses(dedent`
+        <%
+          value = class Foo
+            "class"
+          end
+        %>
+      `)
+    })
   })
 })

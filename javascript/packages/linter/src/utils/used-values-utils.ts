@@ -147,15 +147,17 @@ class UsedValuesCollector {
   }
 
   private visitOperands(node: PrismNode, usage: Usage): void {
+    const bodyEnd = startOffset(node.endKeywordLoc ?? node.closingLoc)
+
     for (const child of node.childNodes()) {
       if (!child) continue
 
       if (isPrismNodeType(child, "BlockNode")) {
         this.visit(child.body, blockValueUsage(node, usage), child.closingLoc.startOffset)
-      } else if (isPrismNodeType(node, "LambdaNode") && child === node.body) {
-        this.visit(child, "used", node.closingLoc.startOffset)
+      } else if (isClassOrModule(node) && child === node.body) {
+        this.visit(child, usage, bodyEnd ?? endOffset(child))
       } else {
-        this.visit(child, "operand", endOffset(child))
+        this.visit(child, "operand", bodyEnd ?? endOffset(child))
       }
     }
   }
@@ -260,6 +262,10 @@ function isTrimmed(source: string, tag: ERBTag): boolean {
 
 function asStatementUsage(usage: Usage): Usage {
   return usage === "operand" ? "used" : usage
+}
+
+function isClassOrModule(node: PrismNode): boolean {
+  return isPrismNodeType(node, "ClassNode") || isPrismNodeType(node, "ModuleNode") || isPrismNodeType(node, "SingletonClassNode")
 }
 
 function blockValueUsage(call: PrismNode, usage: Usage): Usage {
