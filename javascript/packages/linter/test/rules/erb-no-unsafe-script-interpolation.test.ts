@@ -566,3 +566,96 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
     })
   })
 })
+
+describe("JavaScript lexical context across ERB", () => {
+  test("falls back to possible string context for too many distinct control stacks", () => {
+    const choices = "<% if a %>if (<% else %>(<% end %>".repeat(8)
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>" + choices + "<%= @name.to_json %></script>")
+  })
+
+  test("bounds sequential optional control parentheses even inside a branch", () => {
+    const choices = "<% if a %>if (<% end %><% if b %>(<% end %>".repeat(24)
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% if outer %>" + choices + "<% end %><%= @name.to_json %></script>")
+  })
+
+  test("coalesces equivalent paths before applying the limit", () => {
+    const choices = "<% if a %>(<% else %>(<% end %>".repeat(32)
+    expectNoOffenses("<script>" + choices + "<%= @name.to_json %>" + ")".repeat(32) + "</script>")
+  })
+
+  test("an ERB branch opening the same quote on both paths", () => {
+    expectNoOffenses("<script>let s = <% if a %>'a<% else %>'b<% end %>'; let x = <%= @name.to_json %>;</script>")
+  })
+
+  test("a value inside either conditional string", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = <% if a %>'a<% else %>'b<% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("a path without an else", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% if a %>let x = '<% end %><%= @name.to_json %></script>")
+  })
+
+  test("a predicate that is not printed", () => {
+    expectNoOffenses("<script>let s = \"<%= @name.to_json.empty? ? json_escape(@left) : json_escape(@right) %>\";</script>")
+  })
+
+  test("a returned ternary branch", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = \"<%= a ? @name.to_json : json_escape(@right) %>\";</script>")
+  })
+
+  test("a split template placeholder", () => {
+    expectNoOffenses("<script>let s = `x $<%# gap %>{<%= @name.to_json %>}`;</script>")
+  })
+
+  test("a split escaped quote", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = \"x \\<%# gap %>\"<%= @name.to_json %>\";</script>")
+  })
+
+  test("a split comment opener", () => {
+    expectNoOffenses("<script>/<%# gap %>/ \"\nlet a = <%= @name.to_json %>;</script>")
+  })
+
+  test("a regex after a control condition", () => {
+    expectNoOffenses("<script>if (ok) /\"/.test(s); const a = <%= @name.to_json %>;</script>")
+  })
+
+  test("division after an object", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const a = {} / 2 + \"<%= @name.to_json %>\";</script>")
+  })
+
+  test("division by a variable called of", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const of = 4; const a = of / 2 + \"<%= @name.to_json %>\";</script>")
+  })
+
+  test("division after a keyword property", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const a = obj.return / 2 + \"<%= @name.to_json %>\";</script>")
+  })
+
+  test("division before a regex", () => {
+    expectNoOffenses("<script>const a = num / /\"/.test(s); const x = <%= @name.to_json %>;</script>")
+  })
+
+  test("a nested conditional", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% if a %>\"<% elsif b %>\"<% else %>\"<% end %><%= @name.to_json %>\";</script>")
+  })
+
+  test.each(["\r", "\n", "\u2028", "\u2029"])("line comment ends at %j", (end) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script>// note' + end + 'const x = "<%= @name.to_json %>";</script>')
+  })
+
+  test.each(["'", '"'])("CRLF continuation in %s", (quote) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const x = " + quote + "a\\\r\n<%= @name.to_json %>" + quote + ";</script>")
+  })
+})

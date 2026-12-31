@@ -8,6 +8,10 @@ import {
   getAttribute,
   getStaticAttributeValue,
   isERBNode,
+  isERBIfNode,
+  isERBUnlessNode,
+  isERBCaseNode,
+  isERBWhenNode,
   isERBOutputNode,
   isHTMLOpenTagNode,
   isHTMLTextNode,
@@ -17,6 +21,8 @@ import {
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ParseResult, HTMLElementNode, ERBBlockNode, Node, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
+
+const MAX_LEXICAL_STATES = 64
 
 const SERIALIZE_METHOD_NAMES = new Set([
   "to_json",
@@ -45,6 +51,12 @@ class MethodCallDetector extends PrismVisitor {
     }
 
     this.visitChildNodes(node)
+  }
+
+  visitIfNode(node: PrismNode): void {
+    // Only the selected branch is printed, never the predicate.
+    if (node.statements) this.visit(node.statements)
+    if (node.subsequent) this.visit(node.subsequent)
   }
 }
 
@@ -132,19 +144,54 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
     this.checkNodesForUnsafeOutput(node.body)
   }
 
-  private checkNodesForUnsafeOutput(nodes: Node[], javaScript = new JavaScriptStringTracker()): void {
+  // An empty array means unknown context after too many divergent lexical
+  // paths. Continue visiting every output, conservatively allowing for a
+  // string until the end of this script. Never discard only some paths.
+  private checkNodesForUnsafeOutput(nodes: Node[], states = [new JavaScriptStringTracker()]): JavaScriptStringTracker[] {
     for (const child of nodes) {
       if (isLiteralNode(child) || isHTMLTextNode(child)) {
-        javaScript.push(child.content)
+        for (const state of states) state.push(child.content)
+        continue
       }
 
       if (isERBNode(child) && isERBOutputNode(child)) {
-        this.checkOutputNode(child as ERBContentNode, javaScript.insideString)
-        javaScript.pushValue()
+        this.checkOutputNode(child as ERBContentNode, states.length === 0 || states.some(state => state.insideString))
+        for (const state of states) state.pushValue()
       }
 
-      this.checkNodesForUnsafeOutput(child.compactChildNodes(), javaScript)
+      if (isERBIfNode(child) || isERBUnlessNode(child) || isERBCaseNode(child)) {
+        // Missing else clauses also have a path that emits nothing.
+        const branches = isERBIfNode(child)
+          ? [child.statements, child.subsequent ? [child.subsequent] : []]
+          : isERBUnlessNode(child)
+            ? [child.statements, child.else_clause?.statements ?? []]
+            : [...child.conditions.filter(isERBWhenNode).map(branch => branch.statements), child.else_clause?.statements ?? []]
+
+        const exits = new Map<string, JavaScriptStringTracker>()
+        let unknown = false
+
+        for (const branch of branches) {
+          const paths = this.checkNodesForUnsafeOutput(branch, states.map(state => state.fork()))
+
+          if (paths.length === 0) unknown = true
+          if (unknown) continue
+
+          for (const path of paths) {
+            exits.set(JSON.stringify(path), path)
+            if (exits.size > MAX_LEXICAL_STATES) {
+              unknown = true
+              break
+            }
+          }
+        }
+
+        states = unknown ? [] : [...exits.values()]
+      } else {
+        states = this.checkNodesForUnsafeOutput(child.compactChildNodes(), states)
+      }
     }
+
+    return states
   }
 
   private checkOutputNode(node: ERBContentNode, insideString: boolean): void {

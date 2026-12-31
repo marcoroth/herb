@@ -1,6 +1,8 @@
 type State = "code" | "single" | "double" | "template" | "regex" | "line-comment" | "block-comment"
 
-const REGEX_PRECEDERS = /(?:^|[(,=:[!&|?{};+\-*%<>~^}]|\b(?:return|typeof|case|throw|delete|void|new|in|of|else|do))\s*$/
+const CONTROL = /^(if|for|while|with|switch|catch)$/
+const PREFIX = /^(return|typeof|case|throw|delete|void|new|in|instanceof|else|do|yield)$/
+const LINE_END = /[\n\r\u2028\u2029]/
 
 /**
  * Follows JavaScript source chunk by chunk to tell whether the current position
@@ -8,9 +10,19 @@ const REGEX_PRECEDERS = /(?:^|[(,=:[!&|?{};+\-*%<>~^}]|\b(?:return|typeof|case|t
  */
 export class JavaScriptStringTracker {
   private state: State = "code"
-  private code = ""
+  private pending = ""
+  private word = ""
+  private previous = ""
+  private controlParens: boolean[] = []
   private inCharacterClass = false
   private braceDepths: number[] = []
+
+  fork(): JavaScriptStringTracker {
+    const copy = Object.assign(new JavaScriptStringTracker(), this)
+    copy.controlParens = [...this.controlParens]
+    copy.braceDepths = [...this.braceDepths]
+    return copy
+  }
 
   get insideString(): boolean {
     return this.state === "single" || this.state === "double" || this.state === "template"
@@ -18,23 +30,55 @@ export class JavaScriptStringTracker {
 
   /** Records a value rendered by ERB, so a following `/` is read as division. */
   pushValue(): void {
-    if (this.state === "code") this.appendCode("value")
+    // A rendered value interrupts a delimiter. A silent ERB tag does not.
+    if (this.pending) this.push(" ")
+    if (this.state === "code") this.closeLiteral()
   }
 
   push(source: string): void {
+    source = this.pending + source
+    this.pending = ""
+
     for (let index = 0; index < source.length; index++) {
       const character = source[index]
       const next = source[index + 1]
 
+      if (character === "\\" && ["single", "double", "template", "regex"].includes(this.state)) {
+        if (!next || (next === "\r" && index + 2 === source.length)) {
+          this.pending = source.slice(index)
+          break
+        }
+        index += next === "\r" && source[index + 2] === "\n" ? 2 : 1
+        continue
+      }
+
+      if (!next && ((this.state === "code" && character === "/") ||
+        (this.state === "template" && character === "$") ||
+        (this.state === "block-comment" && character === "*"))) {
+        this.pending = character
+        break
+      }
+
       switch (this.state) {
         case "code":
+          if (/[\w$]/.test(character)) {
+            // Only keep enough of an identifier to recognize keywords.
+            if (this.word.length < 11) this.word += character
+            break
+          }
+          if (this.word) {
+            this.previous = this.previous === "." ? "value" : this.word
+            this.word = ""
+          }
+          if (/\s/.test(character)) break
+
           if (character === "/" && next === "/") {
             this.state = "line-comment"
             index++
           } else if (character === "/" && next === "*") {
             this.state = "block-comment"
             index++
-          } else if (character === "/" && REGEX_PRECEDERS.test(this.code)) {
+          } else if (character === "/" && this.canStartRegex()) {
             this.state = "regex"
           } else if (character === "'") {
             this.state = "single"
@@ -51,43 +95,38 @@ export class JavaScriptStringTracker {
             if (depth >= 0 && character === "{") this.braceDepths[depth]++
             if (depth >= 0 && character === "}") this.braceDepths[depth]--
 
-            this.appendCode(character)
+            if (character === "(") this.controlParens.push(CONTROL.test(this.previous))
+            this.previous = character === ")" && this.controlParens.pop() ? ";" : character
           }
 
           break
 
         case "single":
         case "double":
-          if (character === "\\") {
-            index++
-          } else if (character === "\n" || character === (this.state === "single" ? "'" : "\"")) {
+          if (character === "\n" || character === "\r" || character === (this.state === "single" ? "'" : "\"")) {
             this.closeLiteral()
           }
 
           break
 
         case "template":
-          if (character === "\\") {
-            index++
-          } else if (character === "`") {
+          if (character === "`") {
             this.closeLiteral()
           } else if (character === "$" && next === "{") {
             this.braceDepths.push(0)
             this.state = "code"
-            this.appendCode("{")
+            this.previous = "{"
             index++
           }
 
           break
 
         case "regex":
-          if (character === "\\") {
-            index++
-          } else if (character === "[") {
+          if (character === "[") {
             this.inCharacterClass = true
           } else if (character === "]") {
             this.inCharacterClass = false
-          } else if (character === "\n" || (character === "/" && !this.inCharacterClass)) {
+          } else if (LINE_END.test(character) || (character === "/" && !this.inCharacterClass)) {
             this.inCharacterClass = false
             this.closeLiteral()
           }
@@ -95,7 +134,7 @@ export class JavaScriptStringTracker {
           break
 
         case "line-comment":
-          if (character === "\n") this.state = "code"
+          if (LINE_END.test(character)) this.state = "code"
 
           break
 
@@ -112,13 +151,11 @@ export class JavaScriptStringTracker {
 
   private closeLiteral(): void {
     this.state = "code"
-    this.appendCode("value")
+    this.previous = "value"
+    this.word = ""
   }
 
-  /** Keeps only the end of the code, which is all `REGEX_PRECEDERS` looks at. */
-  private appendCode(source: string): void {
-    if (/^\s$/.test(source) && /\s$/.test(this.code)) return
-
-    this.code = (this.code + source).slice(-16)
+  private canStartRegex(): boolean {
+    return !this.previous || /^[(,=:[!&|?{;+\-*%<>~^/]$/.test(this.previous) || PREFIX.test(this.previous)
   }
 }
