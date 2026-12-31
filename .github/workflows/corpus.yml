@@ -31,17 +31,9 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -216,17 +208,9 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -424,17 +408,9 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -491,18 +467,6 @@ jobs:
         background: true
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
-
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
-      - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Setup Emscripten
         uses: mymindstorm/setup-emsdk@v14
@@ -573,20 +537,6 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Add LLVM apt Repo
-        if: steps.source.outputs.changed == 'true'
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
-      - name: Install APT dependencies
-        if: steps.source.outputs.changed == 'true'
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         if: steps.source.outputs.changed == 'true'
@@ -746,17 +696,9 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
