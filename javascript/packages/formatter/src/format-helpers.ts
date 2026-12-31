@@ -437,6 +437,20 @@ export function countBlankLines(content: string): number {
 }
 
 /**
+ * Count the blank lines in the whitespace before the first word of `content`
+ */
+export function countLeadingBlankLines(content: string): number {
+  return countBlankLines(content.match(LEADING_ASCII_WHITESPACE)?.[0] ?? "")
+}
+
+/**
+ * Count the blank lines in the whitespace after the last word of `content`
+ */
+export function countTrailingBlankLines(content: string): number {
+  return countBlankLines(content.slice(trimTrailingAsciiWhitespace(content).length))
+}
+
+/**
  * Map a user-authored blank line count to the count the formatter emits.
  * A single blank line passes through, exactly two are kept as an
  * intentional wider break, and anything larger collapses back to one.
