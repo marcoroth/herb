@@ -25,23 +25,23 @@ static const hb_string_T values_<%= index %>[] = { <%= values.map(&string).join(
 <%- end -%>
 
 static const html_attribute_T global_attributes[] = {
-<%- globals.each do |attribute| -%>
+  <%- globals.each do |attribute| -%>
   <%= build.call(attribute) %>
-<%- end -%>
+  <%- end -%>
 };
 
 <%- element_attributes.each do |element, attributes| -%>
 static const html_attribute_T <%= element %>_attributes[] = {
-<%- attributes.each do |attribute| -%>
+  <%- attributes.each do |attribute| -%>
   <%= build.call(attribute) %>
-<%- end -%>
+  <%- end -%>
 };
 
 <%- end -%>
 static const element_attributes_T element_attributes[] = {
-<%- element_attributes.each do |element, attributes| -%>
+  <%- element_attributes.each do |element, attributes| -%>
   { .tag_name = <%= string.call(element) %>, .attributes = <%= element %>_attributes, .count = <%= attributes.size %> },
-<%- end -%>
+  <%- end -%>
 };
 
 static const html_attribute_T* find_by_name(const html_attribute_T* attributes, size_t count, hb_string_T name) {

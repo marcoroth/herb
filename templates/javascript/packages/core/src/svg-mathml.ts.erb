@@ -37,21 +37,21 @@ function findByName<T extends { name: string }>(items: readonly T[], name: strin
 <%- [["SVG", svg], ["MATHML", mathml]].each do |prefix, vocabulary| -%>
 
 export const <%= prefix %>_ELEMENTS: readonly ForeignElementInfo[] = [
-<%- vocabulary.elements.each do |element| -%>
+  <%- vocabulary.elements.each do |element| -%>
   { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, docs: <%= element.docs&.inspect || "null" %>, isDeprecated: <%= element.deprecated? %> },
-<%- end -%>
+  <%- end -%>
 ]
 
 export const <%= prefix %>_GLOBAL_ATTRIBUTES: readonly HTMLAttributeInfo[] = [
-<%- vocabulary.global_attributes.each do |attribute| -%>
+  <%- vocabulary.global_attributes.each do |attribute| -%>
   <%= build.call(attribute) %>,
-<%- end -%>
+  <%- end -%>
 ]
 
 export const <%= prefix %>_ELEMENT_ATTRIBUTES: ReadonlyMap<string, readonly HTMLAttributeInfo[]> = /* @__PURE__ */ groupByElement([
-<%- vocabulary.element_attributes.each do |attribute| -%>
+  <%- vocabulary.element_attributes.each do |attribute| -%>
   [<%= attribute.elements.inspect %>, <%= build.call(attribute) %>],
-<%- end -%>
+  <%- end -%>
 ])
 <%- end -%>
 <%- [["SVG", "SVG"], ["MathML", "MATHML"]].each do |name, prefix| -%>

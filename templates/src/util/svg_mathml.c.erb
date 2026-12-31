@@ -38,21 +38,21 @@ static const hb_string_T names_<%= index %>[] = { <%= list.map(&string).join(", 
 <%- vocabularies.each do |prefix, vocabulary| -%>
 
 static const foreign_element_info_T <%= prefix %>_elements[] = {
-<%- vocabulary.elements.each do |element| -%>
+  <%- vocabulary.elements.each do |element| -%>
   { .name = <%= string.call(element.name) %>, .deprecated = <%= element.deprecated? %> },
-<%- end -%>
+  <%- end -%>
 };
 
 static const html_attribute_T <%= prefix %>_global_attributes[] = {
-<%- (vocabulary.global_attributes + aria_attributes).each do |attribute| -%>
+  <%- (vocabulary.global_attributes + aria_attributes).each do |attribute| -%>
   <%= build.call(attribute) %>,
-<%- end -%>
+  <%- end -%>
 };
 
 static const element_attribute_T <%= prefix %>_element_attributes[] = {
-<%- vocabulary.element_attributes.each do |attribute| -%>
+  <%- vocabulary.element_attributes.each do |attribute| -%>
   { .elements = names_<%= name_lists.index(attribute.elements) %>, .elements_count = <%= attribute.elements.size %>, .attribute = <%= build.call(attribute) %> },
-<%- end -%>
+  <%- end -%>
 };
 
 static const vocabulary_T <%= prefix %> = {

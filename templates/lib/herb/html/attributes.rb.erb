@@ -43,19 +43,19 @@ module Herb
       NONE = Array.new(0, "").freeze #: Array[String]
 
       GLOBAL = {
-<%- (global_attributes + aria_attributes).each do |attribute| -%>
+        <%- (global_attributes + aria_attributes).each do |attribute| -%>
         <%= build.call(attribute) %>
-<%- end -%>
+        <%- end -%>
       }.freeze #: Hash[String, Attribute]
 
       ELEMENTS = {
-<%- element_attributes.each do |element, attributes| -%>
+        <%- element_attributes.each do |element, attributes| -%>
         <%= element.inspect %> => {
-<%- attributes.each do |attribute| -%>
+          <%- attributes.each do |attribute| -%>
           <%= build.call(attribute) %>
-<%- end -%>
+          <%- end -%>
         }.freeze,
-<%- end -%>
+        <%- end -%>
       }.freeze #: Hash[String, Hash[String, Attribute]]
 
       # Looks up an attribute as it applies to an element. Attributes specific to the
