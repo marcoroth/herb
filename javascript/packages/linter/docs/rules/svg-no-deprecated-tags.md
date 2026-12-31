@@ -4,7 +4,7 @@
 
 ## Description
 
-Disallows elements of SVG 1.1 that are no longer in the current specifications and are marked as deprecated in Herb's SVG data.
+Disallows elements of SVG 1.1 that are no longer in the current specifications and are not supported by modern browsers.
 
 The rule covers the removed alternate-glyph elements (`altGlyph`, `altGlyphDef`, `altGlyphItem`, and `glyphRef`), `animateColor`, `color-profile`, `tref`, `cursor`, and the SVG Fonts elements (`font`, `glyph`, `missing-glyph`, `hkern`, `vkern`, `font-face`, `font-face-src`, `font-face-uri`, `font-face-format`, and `font-face-name`).
 
