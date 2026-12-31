@@ -192,15 +192,17 @@ jobs:
           BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
         run: bundle install --jobs 4
 
-      - name: Measure the base branch
+      - name: Measure the base branch and this branch
         if: github.event_name == 'pull_request'
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
         run: |-
           bundle exec corpus/bin/corpus performance \
-            --gem-path "$GITHUB_WORKSPACE/base"
+            --gem-path "$GITHUB_WORKSPACE/base" \
+            --gem-path "$GITHUB_WORKSPACE"
 
-          mv corpus/runs/action-view/working-tree.json corpus/runs/action-view/baseline.json
+          mv corpus/runs/action-view/working-tree-1.json corpus/runs/action-view/baseline.json
+          mv corpus/runs/action-view/working-tree-2.json corpus/runs/action-view/branch.json
 
       - name: Measure the last release and this ref
         if: github.event_name != 'pull_request'
@@ -213,16 +215,6 @@ jobs:
             --gem-path "$GITHUB_WORKSPACE"
 
           mv "corpus/runs/action-view/$VERSION.json" corpus/runs/action-view/baseline.json
-          mv corpus/runs/action-view/working-tree.json corpus/runs/action-view/branch.json
-
-      - name: Measure this branch
-        if: github.event_name == 'pull_request'
-        env:
-          BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
-        run: |-
-          bundle exec corpus/bin/corpus performance \
-            --gem-path "$GITHUB_WORKSPACE"
-
           mv corpus/runs/action-view/working-tree.json corpus/runs/action-view/branch.json
 
       - name: Compare
