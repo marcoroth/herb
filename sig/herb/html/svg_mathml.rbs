@@ -25,6 +25,9 @@ module Herb
       def deprecated?: () -> bool
     end
 
+    # : (Array[[Array[String], Attributes::Attribute]]) -> Hash[String, Hash[String, Attributes::Attribute]]
+    def self.group_by_element: (Array[[ Array[String], Attributes::Attribute ]]) -> Hash[String, Hash[String, Attributes::Attribute]]
+
     module SVG
       ELEMENTS: Hash[String, ForeignElement]
 

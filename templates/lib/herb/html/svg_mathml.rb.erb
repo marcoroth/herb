@@ -29,6 +29,17 @@ module Herb
       #: () -> bool
       def deprecated? = deprecated
     end
+
+    #: (Array[[Array[String], Attributes::Attribute]]) -> Hash[String, Hash[String, Attributes::Attribute]]
+    def self.group_by_element(attributes)
+      result = {} #: Hash[String, Hash[String, Attributes::Attribute]]
+
+      attributes.each do |elements, attribute|
+        elements.each { |element| (result[element] ||= {})[attribute.name] = attribute }
+      end
+
+      result.each_value(&:freeze).freeze
+    end
 <%- [["SVG", svg], ["MathML", mathml]].each do |name, vocabulary| -%>
 
     module <%= name %>
@@ -44,11 +55,11 @@ module Herb
 <%- end -%>
       }.freeze #: Hash[String, Attributes::Attribute]
 
-      ELEMENT_ATTRIBUTES = [
-        <%= vocabulary.element_attributes.map { |attribute| "[#{attribute.elements.inspect}, #{build.call(attribute)}]" }.join(",\n        ") %>
-      ].each_with_object({}) { |(elements, attribute), result|
-        elements.each { |element| (result[element] ||= {})[attribute.name] = attribute }
-      }.each_value(&:freeze).freeze #: Hash[String, Hash[String, Attributes::Attribute]]
+      ELEMENT_ATTRIBUTES = HTML.group_by_element(
+        [
+          <%= vocabulary.element_attributes.map { |attribute| "[#{attribute.elements.inspect}, #{build.call(attribute)}]" }.join(",\n          ") %>
+        ]
+      ) #: Hash[String, Hash[String, Attributes::Attribute]]
 
       # Looks up an element in any case, the way the HTML parser does. The name of the result
       # is written the way it is in the DOM.
