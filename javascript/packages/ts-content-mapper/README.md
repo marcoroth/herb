@@ -71,4 +71,10 @@ Attribute names are checked against the attributes the element supports, and val
 
 A value that contains ERB is accepted as it is, because its content is only known when the template renders. Obsolete attributes like `bgcolor` are accepted too, since email templates still depend on them.
 
-Attributes with a prefix, like `data-controller`, `x-data`, `hx-get` or `@click`, belong to a framework and are not checked. The exception is `aria-*`, which HTML defines. Event handler attributes, SVG, MathML, custom elements and Action View helpers like `link_to` are not checked either.
+Attributes with a prefix, like `data-controller`, `x-data`, `hx-get` or `@click`, belong to a framework and are not checked. The exception is `aria-*`, which HTML defines. Event handler attributes, SVG, MathML and custom elements are not checked either.
+
+The attributes of the Action View helpers `tag` and `content_tag` are checked like those of an HTML tag. Helpers like `link_to` are not checked, because some of their options are not attributes.
+
+```erb
+<%= tag.button "Save", type: "sumbit" %>
+```

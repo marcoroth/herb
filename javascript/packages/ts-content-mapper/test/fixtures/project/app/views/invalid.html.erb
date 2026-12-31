@@ -4,3 +4,5 @@
 <img src="<%= url %>" alt="" loading="lasy" <% if big? %>widht="10"<% end %>>
 <div aria-expanded="maybe" aria-lable="Menu"></div>
 <% if active? %><div clas="a"><% else %><div class="b"><% end %></div>
+<%= tag.div type: "text" do %>1<% end %>
+<%= content_tag :button, "Save", type: :sumbit, aria: { live: "loud" } %>

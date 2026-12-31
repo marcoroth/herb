@@ -1,13 +1,26 @@
-import { Visitor, HTML_ELEMENT_ATTRIBUTES, getHTMLAttribute, getTagLocalName, isDeprecatedElement, isKnownHTMLElement, isLiteralNode } from "@herb-tools/core"
+import { Visitor, HTML_ELEMENT_ATTRIBUTES, getHTMLAttribute, getTagLocalName, isDeprecatedElement, isERBOpenTagNode, isKnownHTMLElement, isLiteralNode } from "@herb-tools/core"
 
 import { VirtualDocument } from "./virtual-document.js"
 
-import type { HerbBackend, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LiteralNode, Node } from "@herb-tools/core"
+import type { ERBOpenTagNode, HerbBackend, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LiteralNode, Node } from "@herb-tools/core"
 import type { TransformResult } from "./protocol.js"
 
 const ELEMENTS_MODULE = "@herb-tools/ts-content-mapper/elements"
 
 export const INTERNAL_ERROR_CODE = 1001
+
+/**
+ * Every option of these helpers is an attribute. Helpers like `link_to` also take options of their own.
+ */
+const TYPED_HELPERS = new Set([
+  "ActionView::Helpers::TagHelper#tag",
+  "ActionView::Helpers::TagHelper#content_tag",
+])
+
+/**
+ * Rails turns a hash for these options into attributes with the option as their prefix.
+ */
+const HASH_OPTIONS = new Set(["aria", "data"])
 
 const FOREIGN_CONTENT_ELEMENTS = new Set(["svg", "math"])
 
@@ -36,6 +49,12 @@ function isStatic(nodes: Node[]): nodes is LiteralNode[] {
   return nodes.every(isLiteralNode)
 }
 
+function isDynamicHashOption({ name, value }: HTMLAttributeNode): boolean {
+  if (!name || !value || !isStatic(name.children)) return false
+
+  return HASH_OPTIONS.has(name.children.map(child => child.content).join("")) && !isStatic(value.children)
+}
+
 class AttributeCollector extends Visitor {
   readonly attributes: HTMLAttributeNode[] = []
 
@@ -55,10 +74,20 @@ class ElementTypeVisitor extends Visitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (FOREIGN_CONTENT_ELEMENTS.has(getTagLocalName(node) ?? "")) return
 
+    const { open_tag, element_source } = node
+
+    if (open_tag && isERBOpenTagNode(open_tag) && TYPED_HELPERS.has(element_source)) {
+      this.writeAttributes(open_tag)
+    }
+
     super.visitHTMLElementNode(node)
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+    this.writeAttributes(node)
+  }
+
+  private writeAttributes(node: HTMLOpenTagNode | ERBOpenTagNode): void {
     const tagName = node.tag_name?.value
 
     if (!tagName || !isTypedElement(tagName)) return
@@ -67,6 +96,8 @@ class ElementTypeVisitor extends Visitor {
     collector.visitAll(node.children)
 
     for (const attribute of collector.attributes) {
+      if (isERBOpenTagNode(node) && isDynamicHashOption(attribute)) continue
+
       this.writeAttribute(tagName.toLowerCase(), attribute)
     }
   }
@@ -91,7 +122,7 @@ class ElementTypeVisitor extends Visitor {
     const start = this.document.offsetAt(node.location.start)
     const end = this.document.offsetAt(node.location.end)
 
-    if (PLAIN_ATTRIBUTE_NAME.test(name) && name === name.toLowerCase()) {
+    if (PLAIN_ATTRIBUTE_NAME.test(name) && name === name.toLowerCase() && name === this.document.sourceBetween(start, end)) {
       this.document.copy(start, end)
     } else {
       this.document.replace(JSON.stringify(name.toLowerCase()), start, end)
@@ -111,7 +142,7 @@ class ElementTypeVisitor extends Visitor {
     const text = value.children.map(child => child.content).join("")
     const normalized = this.normalizeKeyword(tagName, name, text)
 
-    if (normalized !== text || NEEDS_ESCAPING.test(text)) {
+    if (normalized !== text || text !== this.document.sourceBetween(start, end) || NEEDS_ESCAPING.test(text)) {
       return this.document.replace(JSON.stringify(normalized), start, end)
     }
 
@@ -139,7 +170,7 @@ export function transform(herb: HerbBackend, source: string): TransformResult {
   document.write(`import type { HTMLElements } from "${ELEMENTS_MODULE}";\n`)
 
   try {
-    new ElementTypeVisitor(document).visit(herb.parse(source).value)
+    new ElementTypeVisitor(document).visit(herb.parse(source, { action_view_helpers: true }).value)
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
 

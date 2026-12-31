@@ -55,6 +55,63 @@ describe("transform", () => {
     ` + "\n")
   })
 
+  test("checks the attributes of tag helpers", () => {
+    expect(checks(`<%= tag.div type: "text" do %>1<% end %>`)).toBe(`({ type: "text" }) satisfies HTMLElements["div"];\n`)
+    expect(checks(`<%= content_tag :button, "Save", type: :submit %>`)).toBe(`({ type: "submit" }) satisfies HTMLElements["button"];\n`)
+    expect(checks(`<button <%= tag.attributes(type: "submit") %>>Save</button>`)).toBe(`({ type: "submit" }) satisfies HTMLElements["button"];\n`)
+
+    expect(checks(`<%= tag.input "type" => "text", aria: { live: "off" }, tabindex: 1, disabled: a?, title: "a\\"b", name: b, data: { a: 1 }, escape: false %>`)).toBe(dedent`
+      ({ type: "text" }) satisfies HTMLElements["input"];
+      ({ "aria-live": "off" }) satisfies HTMLElements["input"];
+      ({ tabindex: "1" }) satisfies HTMLElements["input"];
+      ({ disabled: "" }) satisfies HTMLElements["input"];
+      ({ title: "a\"b" }) satisfies HTMLElements["input"];
+      ({ name: null! as any }) satisfies HTMLElements["input"];
+    ` + "\n")
+  })
+
+  test("leaves out hashes that are only known when the template renders", () => {
+    expect(checks(`<%= tag.div data: options, aria: labels %>`)).toBe("")
+    expect(checks(`<%= tag.div data: "a" %>`)).toBe(`({ data: "a" }) satisfies HTMLElements["div"];\n`)
+    expect(checks(`<%= tag.object data: url %>`)).toBe("")
+  })
+
+  test("maps tag helpers to the template", () => {
+    expect(mapped(`<%= tag.div aria: { live: "off" }, "id" => :é, class: ["a", "b"] %>`)).toMatchInlineSnapshot(`
+      [
+        [
+          ""aria-live"",
+          "live",
+        ],
+        [
+          "off",
+          "off",
+        ],
+        [
+          "id",
+          "id",
+        ],
+        [
+          "é",
+          "é",
+        ],
+        [
+          "class",
+          "class",
+        ],
+        [
+          ""a b"",
+          "["a", "b"]",
+        ],
+      ]
+    `)
+  })
+
+  test("leaves out helpers with options that aren't attributes", () => {
+    expect(checks(`<%= link_to "Delete", "/", method: :delete, remote: true %>`)).toBe("")
+    expect(checks(`<%= image_tag "a.png", size: "16x16" %>`)).toBe("")
+  })
+
   test("matches keywords without regard to case", () => {
     expect(checks(`<form method="POST"></form>`)).toBe(`({ method: "post" }) satisfies HTMLElements["form"];\n`)
     expect(checks(`<ol type="A"></ol>`)).toBe(`({ type: "A" }) satisfies HTMLElements["ol"];\n`)

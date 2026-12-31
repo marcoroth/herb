@@ -1,7 +1,7 @@
 import { SourceOffsets } from "@herb-tools/core"
 import { SpanMapKind } from "./protocol.js"
 
-import type { Location, Position } from "@herb-tools/core"
+import type { Position } from "@herb-tools/core"
 import type { SpanMapping } from "./protocol.js"
 
 export class VirtualDocument {
@@ -24,8 +24,8 @@ export class VirtualDocument {
     return this.offsets.stringIndexFromCharacterPosition(position) ?? this.source.length
   }
 
-  sourceAt(location: Location): string {
-    return this.source.slice(this.offsetAt(location.start), this.offsetAt(location.end))
+  sourceBetween(start: number, end: number): string {
+    return this.source.slice(start, end)
   }
 
   write(text: string): void {

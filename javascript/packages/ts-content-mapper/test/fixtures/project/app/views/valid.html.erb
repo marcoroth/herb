@@ -9,3 +9,6 @@
 <ol type="A"><li value="3" class="a
 b"><a href="/" target="sidebar" title='Say "hi"'>Link</a></li></ol>
 <div popover contenteditable hidden></div>
+<%= tag.button "Save", type: :submit, tabindex: 1, disabled: saving?, title: nil, type: nil, aria: { expanded: false }, data: { action: "save" }, class: ["a", b] %>
+<%= tag.span data: options, aria: labels %>
+<%= link_to "Delete", "/", method: :delete, remote: true %>
