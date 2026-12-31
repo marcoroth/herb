@@ -1,5 +1,59 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`HTML attributes > SVG and MathML > documents elements and attributes 1`] = `
+"**viewBox** · \`<svg>\` attribute
+
+Position and size of the visible area
+
+Accepts the numbers \`min-x min-y width height\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/viewBox)
+
+---
+
+**stroke-linecap** · \`<path>\` attribute
+
+Shape at the ends of open paths
+
+Common values are \`butt\`, \`round\` and \`square\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-linecap)
+
+---
+
+**\`<foreignObject>\`** element
+
+Content from another namespace like HTML
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Element/foreignObject)
+
+---
+
+**\`<title>\`** element
+
+Accessible name
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Element/title)
+
+---
+
+**display** · \`<math>\` attribute
+
+Whether the expression is a block or inline
+
+Accepts \`block\` and \`inline\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/MathML/Reference/Element/math#display)
+
+---
+
+**\`<mfrac>\`** element
+
+Fraction
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfrac)"
+`;
+
 exports[`HTML attributes > hover > documents attributes 1`] = `
 "**type** · \`<button>\` attribute
 
@@ -103,7 +157,7 @@ Heading level 2
 
 **\`<svg>\`** element
 
-SVG content
+SVG document or fragment
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Element/svg)
 

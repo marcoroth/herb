@@ -90,10 +90,9 @@ describe("HTML attributes", () => {
       expect(complete(`<img <% if lazy? %>loading="|"<% end %>>`).map(item => item.label)).toEqual(["eager", "lazy"])
     })
 
-    it("offers nothing for free text, ERB values and SVG", () => {
+    it("offers nothing for free text and ERB values", () => {
       expect(complete(`<div class="|"></div>`)).toEqual([])
       expect(complete(`<button type="<%= type %>|"></button>`)).toEqual([])
-      expect(complete(`<svg><a target="|"></a></svg>`)).toEqual([])
     })
   })
 
@@ -223,7 +222,6 @@ describe("HTML attributes", () => {
         `<%= tag.button type: ty| %>`,
         `<%= tag.button foo(ty|) %>`,
         `<%= tag.div class: { ac| } %>`,
-        `<%= tag.svg wi| %>`,
         `<%= link_to "Home", tar| %>`,
         `<%= foo ty| %>`,
         `<%# tag.button ty| %>`,
@@ -304,7 +302,6 @@ describe("HTML attributes", () => {
         `<button <%= | %>></button>`,
         `<button> | </button>`,
         `<button></button |>`,
-        `<svg><a |></a></svg>`,
       ]
 
       expect(positions.filter(position => completeNames(position).length > 0)).toEqual([])
@@ -339,6 +336,106 @@ describe("HTML attributes", () => {
     })
   })
 
+  describe("SVG and MathML", () => {
+    const options: FrameworkOptions = { framework: "actionview" }
+
+    function items(provider: CompletionProvider, marked: string): CompletionItem[] {
+      const { document, position } = at(marked)
+
+      return provider.getCompletions(document, position)?.items ?? []
+    }
+
+    function acceptKey(marked: string, label: string): string {
+      const item = items(helperCompletions, marked).find(candidate => candidate.label === label)
+
+      return TextDocument.applyEdits(at(marked).document, [item!.textEdit as any])
+    }
+
+    function offered(marked: string, candidates: string[], provider = completions): string[] {
+      const labels = items(provider, marked).map(item => item.label)
+
+      return candidates.filter(candidate => labels.includes(candidate))
+    }
+
+    it("completes attribute names in the case of the DOM", () => {
+      expect(acceptName(`<svg view|></svg>`, "viewBox")).toBe(`<svg viewBox="$1"></svg>`)
+      expect(acceptName(`<svg><path stroke|/></svg>`, "stroke-width")).toBe(`<svg><path stroke-width="$1"/></svg>`)
+      expect(acceptName(`<math dis|></math>`, "display")).toBe(`<math display="$1"></math>`)
+      expect(offered(`<svg viewbox="0 0 1 1" |></svg>`, ["viewBox", "width"])).toEqual(["width"])
+    })
+
+    it("offers the attributes of the vocabulary that the element is in", () => {
+      const candidates = ["cx", "viewBox", "linethickness", "loading", "aria-label"]
+
+      expect(offered(`<svg |></svg>`, candidates)).toEqual(["viewBox", "aria-label"])
+      expect(offered(`<svg><circle |/></svg>`, candidates)).toEqual(["cx", "aria-label"])
+      expect(offered(`<svg><g><circle |/></g></svg>`, candidates)).toEqual(["cx", "aria-label"])
+      expect(offered(`<math><mfrac |></mfrac></math>`, candidates)).toEqual(["linethickness", "aria-label"])
+      expect(offered(`<svg></svg><img |>`, candidates)).toEqual(["loading", "aria-label"])
+      expect(offered(`<svg /><img |>`, candidates)).toEqual(["loading", "aria-label"])
+    })
+
+    it("goes back to HTML where SVG and MathML can contain it", () => {
+      const nested = [
+        `<svg><foreignObject><img |></foreignObject></svg>`,
+        `<svg><desc><img |></desc></svg>`,
+        `<math><mtext><img |></mtext></math>`,
+        `<math><annotation-xml encoding="text/html"><img |></annotation-xml></math>`,
+      ]
+
+      expect(nested.map(marked => offered(marked, ["loading"]))).toEqual(nested.map(() => ["loading"]))
+      expect(offered(`<svg><foreignObject><img></foreignObject><circle |/></svg>`, ["cx", "loading"])).toEqual(["cx"])
+      expect(offered(`<svg><foreignObject><svg><circle |/></svg></foreignObject></svg>`, ["cx", "loading"])).toEqual(["cx"])
+      expect(offered(`<math><annotation-xml><svg |></svg></annotation-xml></math>`, ["viewBox", "display"])).toEqual(["viewBox", "display"])
+    })
+
+    it("works in unfinished tags", () => {
+      expect(offered(`<svg><circle |`, ["cx"])).toEqual(["cx"])
+      expect(offered(`<svg viewBox="0 0 1 1">\n  <circle r="1" |\n`, ["cx"])).toEqual(["cx"])
+      expect(offered(`<svg><foreignObject><img |`, ["cx", "loading"])).toEqual(["loading"])
+      expect(complete(`<svg><path stroke-linecap="|"`).map(item => item.label)).toEqual(["butt", "round", "square"])
+    })
+
+    it("completes attribute values", () => {
+      expect(complete(`<svg><path stroke-linecap="|"/></svg>`).map(item => item.label)).toEqual(["butt", "round", "square"])
+      expect(complete(`<math display="|"></math>`).map(item => item.label)).toEqual(["block", "inline"])
+      expect(completeHelper(`<%= tag.svg do %><%= tag.path "stroke-linecap": "|" %><% end %>`)).toEqual(["butt", "round", "square"])
+    })
+
+    it("completes attribute names in Action View helpers", () => {
+      expect(acceptKey(`<%= tag.svg view| %>`, "viewBox")).toBe(`<%= tag.svg viewBox: "$1" %>`)
+      expect(acceptKey(`<svg><%= tag.path stroke| %></svg>`, "stroke-width")).toBe(`<svg><%= tag.path "stroke-width": "$1" %></svg>`)
+      expect(acceptKey(`<svg><%= tag.use hr| %></svg>`, "xlink:href")).toBe(`<svg><%= tag.use "xlink:href": "$1" %></svg>`)
+      expect(offered(`<%= tag.svg do %><%= tag.circle | %><% end %>`, ["cx", "loading"], helperCompletions)).toEqual(["cx"])
+      expect(offered(`<%= tag.svg do %><%= tag.circle |`, ["cx", "loading"], helperCompletions)).toEqual(["cx"])
+    })
+
+    it("completes the names of the elements", () => {
+      expect(offered(`<svg><lin|</svg>`, ["linearGradient", "link"])).toEqual(["linearGradient"])
+      expect(offered(`<svg><|</svg>`, ["path", "div"])).toEqual(["path"])
+      expect(offered(`<math><|</math>`, ["mfrac", "path", "div"])).toEqual(["mfrac"])
+      expect(offered(`<svg></svg><|`, ["path", "div"])).toEqual(["div"])
+      expect(offered(`<svg><foreignObject><|</foreignObject></svg>`, ["path", "div"])).toEqual(["div"])
+      expect(offered(`<svg><%= tag.| %></svg>`, ["path", "font_face", "div"], helperCompletions)).toEqual(["path", "font_face"])
+      expect(offered(`<svg><%= content_tag :| %></svg>`, [":path", ":font-face", ":div"], helperCompletions)).toEqual([":path"])
+    })
+
+    it("documents elements and attributes", () => {
+      expect([
+        hover(`<svg view|Box="0 0 1 1"></svg>`),
+        hover(`<svg><path stroke-line|cap="round"/></svg>`),
+        hover(`<svg><foreign|object></foreignObject></svg>`),
+        hover(`<svg><ti|tle></title></svg>`),
+        hover(`<math dis|play="block"></math>`),
+        hover(`<math><mfr|ac></mfrac></math>`),
+      ].join("\n\n---\n\n")).toMatchSnapshot()
+
+      expect(hover(`<%= tag.svg view|Box: "0 0 1 1" %>`, options)).toBe(hover(`<svg view|Box="0 0 1 1"></svg>`))
+      expect(hover(`<svg><di|v></div></svg>`)).toBeNull()
+      expect(hover(`<svg><foreignObject><di|v></div></foreignObject></svg>`)).toBe(hover(`<di|v></div>`))
+    })
+  })
+
   describe("hover", () => {
     it("documents attributes", () => {
       expect([
@@ -368,9 +465,8 @@ describe("HTML attributes", () => {
       ].join("\n\n---\n\n")).toMatchSnapshot()
     })
 
-    it("shows nothing for custom elements, SVG elements and Action View helpers", () => {
+    it("shows nothing for custom elements and Action View helpers", () => {
       expect(hover(`<my-but|ton></my-button>`)).toBeNull()
-      expect(hover(`<svg><ti|tle></title></svg>`)).toBeNull()
       expect(hover(`<%= tag.d|iv %>`)).toBeNull()
     })
 

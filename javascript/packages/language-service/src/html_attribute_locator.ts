@@ -1,11 +1,13 @@
 import { Range } from "vscode-languageserver-types"
-import { Visitor, getHTMLAttribute, getHTMLElement, getTagLocalName, isHTMLAttributeNode, isLiteralNode, isPositionEqual } from "@herb-tools/core"
+import { Visitor, isHTMLAttributeNode, isHTMLOpenTagNode, isLiteralNode, isPositionEqual } from "@herb-tools/core"
 
+import { HTML_VOCABULARY, VocabularyVisitor, canonicalTagName, vocabularyOf } from "./markup_vocabulary"
 import { documentPosition, documentRange, isPositionInRange } from "./range_utils"
 
 import type { Position } from "vscode-languageserver-types"
 import type { TextDocument } from "vscode-languageserver-textdocument"
-import type { ERBNode, ERBOpenTagNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, Node, WhitespaceNode } from "@herb-tools/core"
+import type { MarkupElement, MarkupVocabulary, OpenTagNode } from "./markup_vocabulary"
+import type { ERBNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLOpenTagNode, Node, WhitespaceNode } from "@herb-tools/core"
 
 export interface LocatedHTMLAttribute {
   tagName: string
@@ -15,11 +17,12 @@ export interface LocatedHTMLAttribute {
 }
 
 export interface LocatedHTMLElement {
-  element: HTMLElementInfo
+  element: MarkupElement
   nameRange: Range
 }
 
 export interface AttributeNamePosition {
+  vocabulary: MarkupVocabulary
   tagName: string
   range: Range
   hasValue: boolean
@@ -27,12 +30,11 @@ export interface AttributeNamePosition {
 }
 
 export interface HelperAttributeKey {
+  vocabulary: MarkupVocabulary
   tagName: string
   name: string
   writtenNames: Set<string>
 }
-
-const FOREIGN_CONTENT_ELEMENTS = new Set(["svg", "math"])
 
 function staticAttributeName({ name }: HTMLAttributeNode): string | null {
   if (!name || !name.children.every(isLiteralNode)) return null
@@ -49,7 +51,7 @@ function isWrittenAttribute({ name, value }: HTMLAttributeNode): boolean {
   return !value || !isPositionEqual(name.location.start, value.location.start)
 }
 
-function writtenAttributeNames(openTag: HTMLOpenTagNode | ERBOpenTagNode, current?: HTMLAttributeNode): Set<string> {
+function writtenAttributeNames(openTag: OpenTagNode, current?: HTMLAttributeNode): Set<string> {
   const names = openTag.children
     .filter(isHTMLAttributeNode)
     .filter(attribute => attribute !== current)
@@ -59,12 +61,13 @@ function writtenAttributeNames(openTag: HTMLOpenTagNode | ERBOpenTagNode, curren
   return new Set(names)
 }
 
-class HTMLAttributeLocator extends Visitor {
+class HTMLAttributeLocator extends VocabularyVisitor {
   found: LocatedHTMLAttribute | null = null
 
   private readonly document: TextDocument
   private readonly position: Position
   private tagName: string | null = null
+  private tagVocabulary: MarkupVocabulary = HTML_VOCABULARY
 
   constructor(document: TextDocument, position: Position) {
     super()
@@ -72,24 +75,11 @@ class HTMLAttributeLocator extends Visitor {
     this.position = position
   }
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (FOREIGN_CONTENT_ELEMENTS.has(getTagLocalName(node) ?? "")) return
-
-    super.visitHTMLElementNode(node)
-  }
-
-  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    this.visitOpenTag(node)
-  }
-
-  visitERBOpenTagNode(node: ERBOpenTagNode): void {
-    this.visitOpenTag(node)
-  }
-
-  private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
+  protected visitOpenTag(node: OpenTagNode, vocabulary: MarkupVocabulary): void {
     if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
 
-    this.tagName = node.tag_name?.value.toLowerCase() ?? null
+    this.tagName = node.tag_name ? canonicalTagName(vocabulary, node.tag_name.value) : null
+    this.tagVocabulary = vocabulary
     this.visitChildNodes(node)
   }
 
@@ -101,7 +91,7 @@ class HTMLAttributeLocator extends Visitor {
     const name = staticAttributeName(node)
     if (!name) return
 
-    const attribute = getHTMLAttribute(this.tagName, name)
+    const attribute = this.tagVocabulary.getAttribute(this.tagName, name)
 
     if (!attribute) return
 
@@ -124,12 +114,13 @@ class HTMLAttributeLocator extends Visitor {
   }
 }
 
-class AttributeNamePositionLocator extends Visitor {
+class AttributeNamePositionLocator extends VocabularyVisitor {
   found: AttributeNamePosition | null = null
 
   private readonly document: TextDocument
   private readonly position: Position
-  private openTag: HTMLOpenTagNode | null = null
+  private openTag: OpenTagNode | null = null
+  private tagVocabulary: MarkupVocabulary = HTML_VOCABULARY
 
   constructor(document: TextDocument, position: Position) {
     super()
@@ -137,16 +128,11 @@ class AttributeNamePositionLocator extends Visitor {
     this.position = position
   }
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (FOREIGN_CONTENT_ELEMENTS.has(getTagLocalName(node) ?? "")) return
-
-    super.visitHTMLElementNode(node)
-  }
-
-  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+  protected visitOpenTag(node: OpenTagNode, vocabulary: MarkupVocabulary): void {
     if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
 
     this.openTag = node
+    this.tagVocabulary = vocabulary
     this.visitChildNodes(node)
     this.openTag = null
   }
@@ -182,52 +168,64 @@ class AttributeNamePositionLocator extends Visitor {
   }
 
   private locate(range: Range, hasValue: boolean, current?: HTMLAttributeNode): void {
-    const tagName = this.openTag?.tag_name?.value.toLowerCase()
-    if (!this.openTag || !tagName) return
+    if (!this.openTag?.tag_name) return
 
-    this.found = { tagName, range, hasValue, writtenNames: writtenAttributeNames(this.openTag, current) }
+    const vocabulary = this.tagVocabulary
+    const tagName = canonicalTagName(vocabulary, this.openTag.tag_name.value)
+
+    this.found = { vocabulary, tagName, range, hasValue, writtenNames: writtenAttributeNames(this.openTag, current) }
   }
 }
 
-class HelperAttributeKeyLocator extends Visitor {
+class HelperAttributeKeyLocator extends VocabularyVisitor {
   found: HelperAttributeKey | null = null
 
   private readonly names: Set<string>
-  private openTag: HTMLOpenTagNode | ERBOpenTagNode | null = null
+  private openTag: OpenTagNode | null = null
+  private tagVocabulary: MarkupVocabulary = HTML_VOCABULARY
 
   constructor(names: string[]) {
     super()
     this.names = new Set(names)
   }
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (FOREIGN_CONTENT_ELEMENTS.has(getTagLocalName(node) ?? "")) return
-
-    super.visitHTMLElementNode(node)
-  }
-
-  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    this.visitOpenTag(node)
-  }
-
-  visitERBOpenTagNode(node: ERBOpenTagNode): void {
-    this.visitOpenTag(node)
-  }
-
-  private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
+  protected visitOpenTag(node: OpenTagNode, vocabulary: MarkupVocabulary): void {
     this.openTag = node
+    this.tagVocabulary = vocabulary
     this.visitChildNodes(node)
     this.openTag = null
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
-    const tagName = this.openTag?.tag_name?.value.toLowerCase()
-    if (!this.openTag || !tagName || !isWrittenAttribute(node)) return
+    if (!this.openTag?.tag_name || !isWrittenAttribute(node)) return
 
     const name = staticAttributeName(node)
     if (!name || !this.names.has(name)) return
 
-    this.found = { tagName, name, writtenNames: writtenAttributeNames(this.openTag, node) }
+    const vocabulary = this.tagVocabulary
+    const tagName = canonicalTagName(vocabulary, this.openTag.tag_name.value)
+
+    this.found = { vocabulary, tagName, name, writtenNames: writtenAttributeNames(this.openTag, node) }
+  }
+}
+
+class ContentVocabularyLocator extends VocabularyVisitor {
+  found = HTML_VOCABULARY
+
+  private readonly document: TextDocument
+  private readonly position: Position
+
+  constructor(document: TextDocument, position: Position) {
+    super()
+    this.document = document
+    this.position = position
+  }
+
+  visitNode(node: Node): void {
+    const range = documentRange(this.document, node.location)
+    const isAtStart = this.position.line === range.start.line && this.position.character === range.start.character
+
+    if (!isAtStart && isPositionInRange(this.position, range)) this.found = this.vocabulary
   }
 }
 
@@ -248,7 +246,7 @@ class ERBTagLocator extends Visitor {
   }
 }
 
-class HTMLTagNameLocator extends Visitor {
+class HTMLTagNameLocator extends VocabularyVisitor {
   found: LocatedHTMLElement | null = null
 
   private readonly document: TextDocument
@@ -260,28 +258,21 @@ class HTMLTagNameLocator extends Visitor {
     this.position = position
   }
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (!FOREIGN_CONTENT_ELEMENTS.has(getTagLocalName(node) ?? "")) return super.visitHTMLElementNode(node)
-
-    if (node.open_tag) this.visit(node.open_tag)
-    if (node.close_tag) this.visit(node.close_tag)
-  }
-
-  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    this.locate(node)
+  protected visitOpenTag(node: OpenTagNode, vocabulary: MarkupVocabulary): void {
+    if (isHTMLOpenTagNode(node)) this.locate(node, vocabulary)
   }
 
   visitHTMLCloseTagNode(node: HTMLCloseTagNode): void {
-    this.locate(node)
+    this.locate(node, vocabularyOf(node.tag_name?.value.toLowerCase() ?? "", this.vocabulary))
   }
 
-  private locate({ tag_name }: HTMLOpenTagNode | HTMLCloseTagNode): void {
+  private locate({ tag_name }: HTMLOpenTagNode | HTMLCloseTagNode, vocabulary: MarkupVocabulary): void {
     if (!tag_name) return
 
     const nameRange = documentRange(this.document, tag_name.location)
     if (!isPositionInRange(this.position, nameRange)) return
 
-    const element = getHTMLElement(tag_name.value)
+    const element = vocabulary.getElement(tag_name.value)
     if (element) this.found = { element, nameRange }
   }
 }
@@ -319,6 +310,13 @@ export function locateHelperAttributeKey(root: Node, names: string[]): HelperAtt
 
 export function isInsideERBTag(root: Node, document: TextDocument, position: Position): boolean {
   const locator = new ERBTagLocator(document, position)
+  locator.visit(root)
+
+  return locator.found
+}
+
+export function locateContentVocabulary(root: Node, document: TextDocument, position: Position): MarkupVocabulary {
+  const locator = new ContentVocabularyLocator(document, position)
   locator.visit(root)
 
   return locator.found

@@ -5,7 +5,8 @@ import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, Complet
 
 import { getBlockArgumentCompletions } from "./language-service"
 import { nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
-import { isInsideERBTag, locateAttributeNamePosition, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
+import { attributesOf } from "./markup_vocabulary"
+import { isInsideERBTag, locateAttributeNamePosition, locateContentVocabulary, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
 import { htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_links"
 import { HERB_ATTRIBUTES } from "@herb-tools/client/directives"
@@ -15,10 +16,11 @@ import { partialNameForRoots, strictLocalsDeclaration, templateNameForRoots } fr
 import { isERBContentNode, isERBOutputNode, isHTMLOpenTagNode, isHTMLTextNode, isValidLocalName, getHelperEntries } from "@herb-tools/core"
 
 import type { ProjectConfig } from "./types.js"
+import type { MarkupElement } from "./markup_vocabulary"
 import type { Node, ERBContentNode, HTMLAttributeInfo, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, RubyReference } from "@herb-tools/core"
 import type { PartialIndex, PartialDeclaration } from "@herb-tools/analysis"
 
-import { HELPER_REGISTRY, HTML_ARIA_ATTRIBUTES, HTML_ELEMENT_ATTRIBUTES, HTML_ELEMENTS, HTML_GLOBAL_ATTRIBUTES, HTML_NAMED_CHARACTER_REFERENCES } from "@herb-tools/core"
+import { HELPER_REGISTRY, HTML_NAMED_CHARACTER_REFERENCES } from "@herb-tools/core"
 
 const HTML_OPEN_TAG_PATTERN = /<(\w*)$/
 const AUTHORED_HERB_ATTRIBUTES = [
@@ -156,16 +158,6 @@ function preselectBest(items: CompletionItem[]): CompletionItem[] {
   }
 
   return items
-}
-
-function attributesOf(tagName: string): HTMLAttributeInfo[] {
-  const attributes = new Map<string, HTMLAttributeInfo>()
-
-  for (const attribute of [...HTML_ELEMENT_ATTRIBUTES.get(tagName) ?? [], ...HTML_GLOBAL_ATTRIBUTES, ...HTML_ARIA_ATTRIBUTES]) {
-    if (!attributes.has(attribute.name)) attributes.set(attribute.name, attribute)
-  }
-
-  return [...attributes.values()]
 }
 
 function attributeNameItem(tagName: string, attribute: HTMLAttributeInfo, index: number, label: string, textEdit: TextEdit): CompletionItem {
@@ -336,8 +328,8 @@ export class CompletionProvider {
     const located = locateAttributeNamePosition(root, document, position)
     if (!located) return null
 
-    const { tagName, range, hasValue, writtenNames } = located
-    const attributes = attributesOf(tagName).filter(attribute => !writtenNames.has(attribute.name))
+    const { vocabulary, tagName, range, hasValue, writtenNames } = located
+    const attributes = attributesOf(vocabulary, tagName).filter(attribute => !writtenNames.has(attribute.name.toLowerCase()))
 
     const items = attributes.map((attribute, index) => {
       const item = attributeNameItem(tagName, attribute, index, attribute.name, TextEdit.replace(range, attribute.name))
@@ -374,17 +366,17 @@ export class CompletionProvider {
 
     if (!located) return null
 
-    const { tagName, name, writtenNames } = located
+    const { vocabulary, tagName, name, writtenNames } = located
     const insideAria = name.startsWith(ARIA_PREFIX)
     const range = Range.create(document.positionAt(start), document.positionAt(end))
 
-    const attributes = attributesOf(tagName)
+    const attributes = attributesOf(vocabulary, tagName)
       .filter(attribute => attribute.name.startsWith(ARIA_PREFIX) === insideAria)
-      .filter(attribute => !writtenNames.has(attribute.name))
+      .filter(attribute => !writtenNames.has(attribute.name.toLowerCase()))
 
     const items = attributes.map((attribute, index) => {
       const key = insideAria ? attribute.name.slice(ARIA_PREFIX.length) : attribute.name
-      const spelled = key.includes("-") ? `"${key}"` : key
+      const spelled = /^\w+$/.test(key) ? key : `"${key}"`
       const item = attributeNameItem(tagName, attribute, index, key, TextEdit.replace(range, spelled))
 
       if (hasValue) return item
@@ -647,14 +639,14 @@ export class CompletionProvider {
 
     if (tagDotMatch) {
       const hasClosingERBTag = /^\s*%>/.test(textAfterCursor)
-      return this.getTagDotCompletions(tagDotMatch[1], hasClosingERBTag)
+      return this.getTagDotCompletions(this.elementsAt(document, position), tagDotMatch[1], hasClosingERBTag)
     }
 
     const contentTagMatch = textBeforeCursor.match(CONTENT_TAG_SYMBOL_PATTERN)
 
     if (contentTagMatch) {
       const hasSpaceAfterCursor = /^\s/.test(textAfterCursor)
-      return this.getContentTagCompletions(contentTagMatch[1], hasSpaceAfterCursor)
+      return this.getContentTagCompletions(this.elementsAt(document, position), contentTagMatch[1], hasSpaceAfterCursor)
     }
 
     const erbMatch = textBeforeCursor.match(ERB_EXPRESSION_PATTERN)
@@ -697,7 +689,7 @@ export class CompletionProvider {
 
     const prefix = node.tag_name ? node.tag_name.value.substring(0, position.character - node.tag_name.location.start.column) : ""
 
-    return this.getHTMLTagCompletions(prefix)
+    return this.getHTMLTagCompletions(this.elementsAt(document, position), prefix)
   }
 
   private getHTMLTextCompletions(document: TextDocument, position: Position): CompletionList | null {
@@ -709,7 +701,7 @@ export class CompletionProvider {
     const tagMatch = lineText.match(HTML_OPEN_TAG_PATTERN)
 
     if (tagMatch) {
-      return this.getHTMLTagCompletions(tagMatch[1])
+      return this.getHTMLTagCompletions(this.elementsAt(document, position), tagMatch[1])
     }
 
     const entityMatch = lineText.match(CHARACTER_REFERENCE_PATTERN)
@@ -721,8 +713,18 @@ export class CompletionProvider {
     return null
   }
 
-  private getTagDotCompletions(prefix: string, hasClosingERBTag: boolean): CompletionList {
-    const items: CompletionItem[] = HTML_ELEMENTS
+  private elementsAt(document: TextDocument, position: Position): readonly MarkupElement[] {
+    const { value: root } = this.parserService.parseContent(document.getText(), {
+      track_whitespace: true,
+      action_view_helpers: this.config?.framework === "actionview",
+    }, document.uri)
+
+    return locateContentVocabulary(root, document, position).elements
+  }
+
+  private getTagDotCompletions(elements: readonly MarkupElement[], prefix: string, hasClosingERBTag: boolean): CompletionList {
+    const items: CompletionItem[] = elements
+      .map(tag => ({ ...tag, name: tag.name.replace(/-/g, "_") }))
       .filter(tag => tag.name.startsWith(prefix))
       .map((tag, index) => {
         const isCommon = COMMON_TAGS.has(tag.name)
@@ -751,8 +753,9 @@ export class CompletionProvider {
     return CompletionList.create(preselectBest(items), false)
   }
 
-  private getContentTagCompletions(prefix: string, hasSpaceAfterCursor: boolean): CompletionList {
-    const items: CompletionItem[] = HTML_ELEMENTS
+  private getContentTagCompletions(elements: readonly MarkupElement[], prefix: string, hasSpaceAfterCursor: boolean): CompletionList {
+    const items: CompletionItem[] = elements
+      .filter(tag => !tag.name.includes("-"))
       .filter(tag => tag.name.startsWith(prefix))
       .map((tag, index) => {
         const isCommon = COMMON_TAGS.has(tag.name)
@@ -772,8 +775,8 @@ export class CompletionProvider {
     return CompletionList.create(preselectBest(items), false)
   }
 
-  private getHTMLTagCompletions(prefix: string): CompletionList {
-    const items: CompletionItem[] = HTML_ELEMENTS
+  private getHTMLTagCompletions(elements: readonly MarkupElement[], prefix: string): CompletionList {
+    const items: CompletionItem[] = elements
       .filter(tag => tag.name.startsWith(prefix))
       .map((tag, index) => {
         const isCommon = COMMON_TAGS.has(tag.name)
