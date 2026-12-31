@@ -24,15 +24,15 @@ export const DEFAULT_<%= key.upcase %>: <%= pascal_case(key) %> = "<%= config["d
 <% end -%>
 
 export interface HerbConfig {
-<% options.each do |key, _config| -%>
+  <%- options.each do |key, _config| -%>
   <%= camel_case(key) %>: <%= pascal_case(key) %>
-<% end -%>
+  <%- end -%>
 }
 
 export const DEFAULT_CONFIG: HerbConfig = {
-<% options.each do |key, _config| -%>
+  <%- options.each do |key, _config| -%>
   <%= camel_case(key) %>: DEFAULT_<%= key.upcase %>,
-<% end -%>
+  <%- end -%>
 }
 
 <% options.each do |key, _config| -%>

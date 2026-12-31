@@ -1,34 +1,34 @@
 export interface LexOptions {
-<%- parser_options.lex_fields_for(:javascript).each do |field| -%>
+  <%- parser_options.lex_fields_for(:javascript).each do |field| -%>
   /** <%= field.description %> */
   <%= field.snake_case %>?: <%= field.typescript_type %>
-<%- end -%>
+  <%- end -%>
 }
 
 export interface ParseOptions extends LexOptions {
-<%- parser_options.parse_fields_for(:javascript).each do |field| -%>
+  <%- parser_options.parse_fields_for(:javascript).each do |field| -%>
   /** <%= field.description %> */
   <%= field.snake_case %>?: <%= field.typescript_type %>
-<%- end -%>
+  <%- end -%>
 }
 
 export type SerializedParserOptions = Required<ParseOptions>
 
 export const DEFAULT_PARSER_OPTIONS: SerializedParserOptions = {
-<%- parser_options.fields_for(:javascript).each do |field| -%>
+  <%- parser_options.fields_for(:javascript).each do |field| -%>
   <%= field.snake_case %>: <%= field.js_default %>,
-<%- end -%>
+  <%- end -%>
 }
 
 /**
  * Represents the parser options used during parsing.
  */
 export class ParserOptions {
-<%- parser_options.fields_for(:javascript).each do |field| -%>
+  <%- parser_options.fields_for(:javascript).each do |field| -%>
   /** <%= field.description %> */
   readonly <%= field.snake_case %>: <%= field.typescript_type %>
 
-<%- end -%>
+  <%- end -%>
   static from(options: SerializedParserOptions): ParserOptions {
     return new ParserOptions(options)
   }

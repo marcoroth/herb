@@ -1,12 +1,12 @@
 export type StateDefaultKind =
-<%- state_kinds.each do |kind| -%>
+  <%- state_kinds.each do |kind| -%>
   | <%= kind.name.inspect %>
-<%- end -%>
+  <%- end -%>
 
 export type StateValueKind =
-<%- state_kinds.select(&:value?).each do |kind| -%>
+  <%- state_kinds.select(&:value?).each do |kind| -%>
   | <%= kind.name.inspect %>
-<%- end -%>
+  <%- end -%>
 
 export const STATE_DEFAULT_KINDS: readonly StateDefaultKind[] = [<%= state_kinds.map { |kind| kind.name.inspect }.join(", ") %>]
 
@@ -19,17 +19,17 @@ export const FALSY_STATE_KINDS: ReadonlySet<string> = new Set([<%= state_kinds.s
 export const NILABLE_STATE_KINDS: ReadonlySet<string> = new Set([<%= state_kinds.select(&:nilable?).map { |kind| kind.name.inspect }.join(", ") %>])
 
 export const PRISM_LITERAL_KINDS: Record<string, StateDefaultKind> = {
-<%- state_kinds.select(&:literal?).each do |kind| -%>
-<%- kind.prism_nodes.each do |node| -%>
+  <%- state_kinds.select(&:literal?).each do |kind| -%>
+  <%- kind.prism_nodes.each do |node| -%>
   <%= node.inspect %>: <%= kind.name.inspect %>,
-<%- end -%>
-<%- end -%>
+  <%- end -%>
+  <%- end -%>
 }
 
 const STATE_KIND_ARTICLES: Record<string, string> = {
-<%- state_kinds.each do |kind| -%>
+  <%- state_kinds.each do |kind| -%>
   <%= kind.name.inspect %>: <%= kind.article.inspect %>,
-<%- end -%>
+  <%- end -%>
 }
 
 export function stateKindArticle(kind: string): string {

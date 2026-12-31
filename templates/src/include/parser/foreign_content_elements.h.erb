@@ -13,9 +13,9 @@ typedef struct {
 } foreign_content_element_T;
 
 static const foreign_content_element_T FOREIGN_CONTENT_ELEMENTS[] = {
-<%- foreign_content_elements.each do |element| -%>
+  <%- foreign_content_elements.each do |element| -%>
   { "<%= element.name %>", <%= element.raw_text? ? "FOREIGN_CONTENT_RAW_TEXT" : "FOREIGN_CONTENT_RCDATA" %>, <%= element.end_tag? %>, <%= element.html_only? %> },
-<%- end -%>
+  <%- end -%>
 };
 
 #define FOREIGN_CONTENT_ELEMENTS_COUNT (sizeof(FOREIGN_CONTENT_ELEMENTS) / sizeof(FOREIGN_CONTENT_ELEMENTS[0]))

@@ -5,17 +5,17 @@ module Herb
       #
       module StateKinds
         PRISM = {
-<%- state_kinds.select(&:literal?).each do |kind| -%>
-<%- kind.prism_nodes.each do |node| -%>
+          <%- state_kinds.select(&:literal?).each do |kind| -%>
+          <%- kind.prism_nodes.each do |node| -%>
           "Prism::<%= node %>" => :<%= kind.name %>,
-<%- end -%>
-<%- end -%>
+          <%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, Symbol]
 
         NODE = {
-<%- state_kinds.select(&:literal?).each do |kind| -%>
+          <%- state_kinds.select(&:literal?).each do |kind| -%>
           <%= kind.name.inspect %> => :<%= kind.name %>,
-<%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, Symbol]
 
         LITERAL = [<%= state_kinds.select(&:literal?).map { |kind| ":#{kind.name}" }.join(", ") %>].freeze #: Array[Symbol]
@@ -27,9 +27,9 @@ module Herb
         NILABLE = [<%= state_kinds.select(&:nilable?).map { |kind| ":#{kind.name}" }.join(", ") %>].freeze #: Array[Symbol]
 
         ARTICLES = {
-<%- state_kinds.each do |kind| -%>
+          <%- state_kinds.each do |kind| -%>
           <%= kind.name.inspect %> => <%= kind.article.inspect %>,
-<%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, String]
       end
     end

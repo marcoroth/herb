@@ -17,9 +17,9 @@
 #include "../lib/hb_string.h"
 
 typedef enum {
-<%- nodes.each do |node| -%>
+  <%- nodes.each do |node| -%>
   <%= node.type.upcase %>,
-<%- end -%>
+  <%- end -%>
 } ast_node_type_T;
 
 typedef struct AST_NODE_STRUCT {
