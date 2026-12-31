@@ -2086,10 +2086,13 @@ describe("@herb-tools/config", () => {
       [["views/a.erb", "mail/b.erb"], "**/+([^.]).erb"],
       [["views/a.erb", "mail/b.text.erb", "script.js"], "views/**/+([^.]).erb"],
       [["views/[id] (copy)/a.erb"], "views/\\[id\\] \\(copy\\)/**/+([^.]).erb"],
-      [["back\\slash/a.erb"], "back\\\\slash/**/+([^.]).erb"],
     ])("suggests a pattern for %j", (files, pattern) => {
       expect(suggest(files)).toBe(pattern)
       expect(suggest(files.map(file => join(testDir, file)))).toBe(pattern)
+    })
+
+    test.skipIf(sep === "\\")("escapes a backslash in a directory name", () => {
+      expect(suggest(["back\\slash/a.erb"])).toBe("back\\\\slash/**/+([^.]).erb")
     })
 
     test.each([
