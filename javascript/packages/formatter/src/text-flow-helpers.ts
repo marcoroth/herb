@@ -442,15 +442,14 @@ export function wrapRemainingWords(words: string[], wrapWidth: number, indent: s
 
 /**
  * Try to merge text starting with punctuation to inline content.
- * Returns object with merged content and whether processing should stop.
+ * Returns the merged content and the lines of the text that did not fit next to it.
  */
-export function tryMergePunctuationText(inlineContent: string, trimmedText: string, wrapWidth: number, indent: string): { mergedContent: string, shouldStop: boolean, wrappedLines: string[] } {
+export function tryMergePunctuationText(inlineContent: string, trimmedText: string, wrapWidth: number, indent: string): { mergedContent: string, wrappedLines: string[] } {
   const combined = inlineContent + trimmedText
 
   if (combined.length <= wrapWidth) {
     return {
       mergedContent: inlineContent + trimmedText,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -460,7 +459,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (!match) {
     return {
       mergedContent: inlineContent,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -471,7 +469,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (!restText) {
     return {
       mergedContent: inlineContent + punctuation,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -496,7 +493,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (mergedWordCount >= words.length) {
     return {
       mergedContent,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -506,7 +502,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
 
   return {
     mergedContent,
-    shouldStop: true,
     wrappedLines
   }
 }
