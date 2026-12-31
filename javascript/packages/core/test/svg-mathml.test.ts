@@ -45,6 +45,8 @@ describe("getSVGAttribute and getMathMLAttribute", () => {
     expect(getSVGAttribute("path", "stroke-width")?.valueType).toBe("length")
     expect(getSVGAttribute("svg", "aria-labelledby")?.valueType).toBe("ids")
     expect(getMathMLAttribute("mfrac", "displaystyle")?.valueType).toBe("true_false")
+    expect(getSVGAttribute("mask", "mask-type")?.suggestions).toEqual(["luminance", "alpha"])
+    expect(getMathMLAttribute("math", "role")?.description).toBe("ARIA role of the element")
   })
 
   test("return null for attributes the element doesn't have", () => {
