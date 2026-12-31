@@ -385,8 +385,8 @@ describe("@herb-tools/formatter - Conditional HTML Elements", () => {
         </select>
       `
 
-      const output = formatter.format(input)
-      expect(output).toEqual(input)
+      const result = formatter.formatWithResult(input)
+      expect(result).toEqual({ output: input, skipped: null, errorCount: 0 })
     })
 
     test("preserves an assignment in the opening condition", () => {
@@ -402,8 +402,8 @@ describe("@herb-tools/formatter - Conditional HTML Elements", () => {
         <% end %>
       `
 
-      const output = formatter.format(input)
-      expect(output).toEqual(input)
+      const result = formatter.formatWithResult(input)
+      expect(result).toEqual({ output: input, skipped: null, errorCount: 0 })
     })
 
     test("preserves elements sharing an opening conditional", () => {
@@ -425,8 +425,8 @@ describe("@herb-tools/formatter - Conditional HTML Elements", () => {
         <% end %>
       `
 
-      const output = formatter.format(input)
-      expect(output).toEqual(input)
+      const result = formatter.formatWithResult(input)
+      expect(result).toEqual({ output: input, skipped: null, errorCount: 0 })
     })
 
     test("preserves elements sharing an opening and a closing conditional", () => {
@@ -444,8 +444,8 @@ describe("@herb-tools/formatter - Conditional HTML Elements", () => {
         <% end %>
       `
 
-      const output = formatter.format(input)
-      expect(output).toEqual(input)
+      const result = formatter.formatWithResult(input)
+      expect(result).toEqual({ output: input, skipped: null, errorCount: 0 })
     })
   })
 })

@@ -1,4 +1,5 @@
 #include "../include/analyze/conditional_elements.h"
+#include "../include/ast/ast_node.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
 #include "../include/lexer/token_struct.h"
@@ -208,7 +209,7 @@ typedef struct {
   AST_NODE_T* tag;
   hb_string_T tag_name;
   size_t open_tag_index;
-  hb_array_T* body;
+  AST_HTML_CONDITIONAL_ELEMENT_NODE_T* element;
 } conditional_tag_T;
 
 #define NO_TAG_INDEX ((size_t) -1)
@@ -388,38 +389,7 @@ static bool is_matched_conditional(hb_array_T* groups, size_t node_index) {
   return false;
 }
 
-static bool allocate_conditional_element_bodies(hb_array_T* groups, hb_array_T* tags, hb_allocator_T* allocator) {
-  for (size_t tag_index = 0; tag_index < hb_array_size(tags); tag_index++) {
-    conditional_tag_T* close_tag = hb_array_get(tags, tag_index);
-    conditional_tag_group_T* close_group = hb_array_get(groups, close_tag->group_index);
-
-    if (close_group->is_open || close_group->matched_count == 0) { continue; }
-
-    conditional_tag_T* open_tag = hb_array_get(tags, close_tag->open_tag_index);
-    conditional_tag_group_T* open_group = hb_array_get(groups, open_tag->group_index);
-
-    size_t capacity = close_group->node_index - open_group->node_index - 1;
-
-    if (close_tag->open_tag_index + 1 < open_group->first_tag_index + open_group->tag_count) { capacity++; }
-    if (tag_index > close_group->first_tag_index) { capacity++; }
-
-    open_tag->body = hb_array_pointer_new(capacity, allocator);
-
-    if (!open_tag->body) { return false; }
-  }
-
-  return true;
-}
-
-static void free_conditional_element_bodies(hb_array_T* tags) {
-  for (size_t tag_index = 0; tag_index < hb_array_size(tags); tag_index++) {
-    conditional_tag_T* tag = hb_array_get(tags, tag_index);
-
-    if (tag->body) { hb_array_free(&tag->body); }
-  }
-}
-
-static AST_NODE_T* create_conditional_element(
+static AST_HTML_CONDITIONAL_ELEMENT_NODE_T* create_conditional_element(
   hb_array_T* groups,
   hb_array_T* tags,
   size_t close_tag_index,
@@ -431,26 +401,79 @@ static AST_NODE_T* create_conditional_element(
   conditional_tag_group_T* open_group = hb_array_get(groups, open->group_index);
 
   bool is_first_open_tag = close->open_tag_index == open_group->first_tag_index;
+  bool is_last_open_tag = close->open_tag_index == open_group->first_tag_index + open_group->tag_count - 1;
+  bool is_first_close_tag = close_tag_index == close_group->first_tag_index;
   bool is_last_close_tag = close_tag_index == close_group->first_tag_index + close_group->tag_count - 1;
 
   AST_HTML_OPEN_TAG_NODE_T* open_tag = (AST_HTML_OPEN_TAG_NODE_T*) open->tag;
   AST_NODE_T* open_conditional = is_first_open_tag ? open_group->conditional : NULL;
   AST_NODE_T* close_conditional = is_last_close_tag ? close_group->conditional : NULL;
 
-  return (AST_NODE_T*) ast_html_conditional_element_node_init(
+  size_t capacity = close_group->node_index - open_group->node_index - 1;
+
+  if (!is_last_open_tag) { capacity++; }
+  if (!is_first_close_tag) { capacity++; }
+
+  hb_array_T* body = hb_array_pointer_new(capacity, allocator);
+  if (!body) { return NULL; }
+
+  token_T* tag_name = token_copy(open_tag->tag_name, allocator);
+
+  if (!tag_name) {
+    hb_array_free(&body);
+    return NULL;
+  }
+
+  AST_HTML_CONDITIONAL_ELEMENT_NODE_T* element = ast_html_conditional_element_node_init(
     open_group->condition,
     open_conditional,
     open_tag,
-    open->body,
+    body,
     close->tag,
     close_conditional,
-    token_copy(open_tag->tag_name, allocator),
+    tag_name,
     hb_string("HTML"),
     open_conditional ? open_conditional->location.start : open->tag->location.start,
     close_conditional ? close_conditional->location.end : close->tag->location.end,
     NULL,
     allocator
   );
+
+  if (!element) {
+    token_free(tag_name, allocator);
+    hb_array_free(&body);
+  }
+
+  return element;
+}
+
+static bool create_conditional_elements(hb_array_T* groups, hb_array_T* tags, hb_allocator_T* allocator) {
+  for (size_t tag_index = 0; tag_index < hb_array_size(tags); tag_index++) {
+    conditional_tag_T* close_tag = hb_array_get(tags, tag_index);
+    conditional_tag_group_T* close_group = hb_array_get(groups, close_tag->group_index);
+
+    if (close_group->is_open || close_group->matched_count == 0) { continue; }
+
+    conditional_tag_T* open_tag = hb_array_get(tags, close_tag->open_tag_index);
+    open_tag->element = create_conditional_element(groups, tags, tag_index, allocator);
+
+    if (!open_tag->element) { return false; }
+  }
+
+  return true;
+}
+
+static void free_unused_conditional_elements(hb_array_T* tags, hb_allocator_T* allocator) {
+  for (size_t tag_index = 0; tag_index < hb_array_size(tags); tag_index++) {
+    conditional_tag_T* tag = hb_array_get(tags, tag_index);
+
+    if (!tag->element) { continue; }
+
+    tag->element->open_conditional = NULL;
+    tag->element->close_conditional = NULL;
+
+    ast_node_free((AST_NODE_T*) tag->element, allocator);
+  }
 }
 
 static void append_to_innermost_body(
@@ -464,7 +487,7 @@ static void append_to_innermost_body(
 
   if (open_tag_index) {
     conditional_tag_T* open_tag = hb_array_get(tags, *open_tag_index);
-    hb_array_pointer_append(open_tag->body, node);
+    hb_array_pointer_append(open_tag->element->body, node);
   } else {
     hb_array_pointer_set(nodes, (*kept)++, node);
   }
@@ -474,8 +497,7 @@ static void build_conditional_elements(
   hb_array_T* nodes,
   hb_array_T* groups,
   hb_array_T* tags,
-  hb_array_T* open_stack,
-  hb_allocator_T* allocator
+  hb_array_T* open_stack
 ) {
   open_stack->size = 0;
 
@@ -511,10 +533,11 @@ static void build_conditional_elements(
         continue;
       }
 
-      AST_NODE_T* element = create_conditional_element(groups, tags, tag_index, allocator);
+      conditional_tag_T* close_tag = hb_array_get(tags, tag_index);
+      conditional_tag_T* open_tag = hb_array_get(tags, close_tag->open_tag_index);
 
       open_stack->size--;
-      append_to_innermost_body(nodes, &kept, tags, open_stack, element);
+      append_to_innermost_body(nodes, &kept, tags, open_stack, (AST_NODE_T*) open_tag->element);
     }
   }
 
@@ -603,10 +626,10 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     append_multiple_tags_errors(nodes, &groups, document_errors, allocator);
     append_condition_mismatch_errors(&groups, &tags, document_errors, allocator);
 
-    if (allocate_conditional_element_bodies(&groups, &tags, allocator)) {
-      build_conditional_elements(nodes, &groups, &tags, &open_stack, allocator);
+    if (create_conditional_elements(&groups, &tags, allocator)) {
+      build_conditional_elements(nodes, &groups, &tags, &open_stack);
     } else {
-      free_conditional_element_bodies(&tags);
+      free_unused_conditional_elements(&tags, allocator);
     }
   }
 

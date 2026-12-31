@@ -8,7 +8,7 @@ input: |2-
 @ DocumentNode (location: (1:0)-(4:0))
 ├── errors: (1 error)
 │   └── @ ConditionalElementMultipleTagsError (location: (1:0)-(1:39))
-│       ├── message: "Conditional element pattern detected at (1:0) but the conditional block contains multiple HTML tags. Each conditional element must wrap exactly one opening and one closing tag. Consider nesting the conditionals individually."
+│       ├── message: "Conditional element pattern detected at (1:0) but the conditional block contains multiple HTML tags that can't be paired up. Close the elements in reverse order under the same condition, or consider nesting the conditionals individually."
 │       ├── line: 1
 │       └── column: 0
 │

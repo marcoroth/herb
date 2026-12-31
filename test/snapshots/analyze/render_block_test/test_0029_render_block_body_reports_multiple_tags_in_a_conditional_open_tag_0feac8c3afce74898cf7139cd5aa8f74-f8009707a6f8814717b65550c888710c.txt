@@ -49,7 +49,7 @@ options: {render_nodes: true}
     │   │   ├── @ ERBIfNode (location: (2:2)-(7:11))
     │   │   │   ├── errors: (1 error)
     │   │   │   │   └── @ ConditionalElementMultipleTagsError (location: (2:2)-(7:11))
-    │   │   │   │       ├── message: "Conditional element pattern detected at (4:4) but the conditional block contains multiple HTML tags. Each conditional element must wrap exactly one opening and one closing tag. Consider nesting the conditionals individually."
+    │   │   │   │       ├── message: "Conditional element pattern detected at (4:4) but the conditional block contains multiple HTML tags that can't be paired up. Close the elements in reverse order under the same condition, or consider nesting the conditionals individually."
     │   │   │   │       ├── line: 4
     │   │   │   │       └── column: 4
     │   │   │   │
