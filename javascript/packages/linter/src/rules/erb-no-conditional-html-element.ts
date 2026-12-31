@@ -12,13 +12,14 @@ class ERBNoConditionalHTMLElementRuleVisitor extends BaseRuleVisitor {
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
     const tagName = node.tag_name?.value || "element"
     const condition = node.condition || "condition"
+    const opening = node.open_conditional ?? node.open_tag
 
     this.addOffense(
       dedent`
         Avoid opening and closing \`<${tagName}>\` tags in separate conditional blocks with the same condition. \
         This pattern is difficult to read and maintain. ${this.suggestionFor(tagName, condition)}
       `,
-      node.open_conditional ? erbTagLocation(node.open_conditional) : node.location,
+      opening ? erbTagLocation(opening) : node.location,
     )
 
     this.visitChildNodes(node)

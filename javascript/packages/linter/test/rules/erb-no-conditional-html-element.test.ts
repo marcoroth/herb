@@ -176,10 +176,10 @@ describe("erb-no-conditional-html-element", () => {
 
       expectError(dedent`
         Avoid opening and closing \`<details>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
-      `, [1, 0])
+      `, { line: 1, column: 0, endLine: 1, endColumn: 20 })
       expectError(dedent`
         Avoid opening and closing \`<summary>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
-      `, [1, 29])
+      `, { line: 1, column: 29, endLine: 1, endColumn: 38 })
       assertOffenses(html)
     })
   })
