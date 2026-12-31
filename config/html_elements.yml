@@ -32,30 +32,15 @@ foreign_content_elements:
     kind: "rcdata"
     html_only: true
 
-# https://html.spec.whatwg.org/multipage/indices.html#elements-3
-# https://html.spec.whatwg.org/multipage/dom.html#content-models
+# `conditional_categories` are the categories that depend on the attributes or position of an element.
 #
-# `categories` are the kinds of content an element belongs to. The ones that depend on its attributes
-# or its position are repeated in `conditional_categories`.
-#
-# `content` describes what an element may contain. `allow` lists its direct children and `forbid` lists
-# what must not appear at any depth. Both take categories and element names, and `allow` also takes `text`
-# and `transparent`. Text is part of `flow` and `phrasing`. An element with `transparent` content also
-# allows what its parent allows. The first entry of `when` with a matching parent or ancestor replaces
-# the whole model.
-#
-# Void elements allow nothing. Elements without `content` aren't restricted, which covers obsolete
-# elements, `svg`, `math`, and `template` because its children become a separate document fragment. The
-# order and number of children, and rules that depend on attributes, aren't described.
-#
-# The obsolete flags and links are in mdn.yml, which is generated from MDN's data. A flag or link in
-# this file overrides it.
-#
-# https://html.spec.whatwg.org/multipage/rendering.html#the-page
-# https://html.spec.whatwg.org/multipage/obsolete.html#non-conforming-features
+# In `content`, `allow` lists the direct children and `forbid` what must not appear at any depth. The first
+# entry of `when` with a matching parent or ancestor replaces the whole model. Elements without `content`
+# aren't restricted.
 elements:
   - name: "a"
     description: "Hyperlink"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a"
     inline: true
     categories: ["flow", "phrasing", "interactive", "palpable"]
     conditional_categories: ["interactive"]
@@ -65,6 +50,7 @@ elements:
 
   - name: "abbr"
     description: "Abbreviation"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/abbr"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -72,10 +58,13 @@ elements:
 
   - name: "acronym"
     description: "Acronym"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/acronym"
+    deprecated: true
     inline: true
 
   - name: "address"
     description: "Contact information"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/address"
     categories: ["flow", "palpable"]
     content:
       allow: ["flow"]
@@ -87,24 +76,28 @@ elements:
 
   - name: "area"
     description: "Image map area"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area"
     void: true
     categories: ["flow", "phrasing"]
     conditional_categories: ["flow", "phrasing"]
 
   - name: "article"
     description: "Article content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/article"
     categories: ["flow", "sectioning", "palpable"]
     content:
       allow: ["flow"]
 
   - name: "aside"
     description: "Sidebar content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/aside"
     categories: ["flow", "sectioning", "palpable"]
     content:
       allow: ["flow"]
 
   - name: "audio"
     description: "Audio content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio"
     categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
     conditional_categories: ["interactive", "palpable"]
     content:
@@ -113,6 +106,7 @@ elements:
 
   - name: "b"
     description: "Bold text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/b"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -120,6 +114,7 @@ elements:
 
   - name: "base"
     description: "Document base URL"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/base"
     void: true
     categories: ["metadata"]
 
@@ -130,12 +125,14 @@ elements:
 
   - name: "bdi"
     description: "Bidirectional isolation"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/bdi"
     categories: ["flow", "phrasing", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "bdo"
     description: "Bidirectional override"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/bdo"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -148,6 +145,8 @@ elements:
 
   - name: "big"
     description: "Larger text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/big"
+    deprecated: true
     inline: true
 
   - name: "blink"
@@ -156,24 +155,28 @@ elements:
 
   - name: "blockquote"
     description: "Block quotation"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/blockquote"
     categories: ["flow", "palpable"]
     content:
       allow: ["flow"]
 
   - name: "body"
     description: "Document body"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body"
     categories: []
     content:
       allow: ["flow"]
 
   - name: "br"
     description: "Line break"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/br"
     void: true
     inline: true
     categories: ["flow", "phrasing"]
 
   - name: "button"
     description: "Clickable button"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button"
     inline: true
     categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "form-associated", "palpable"]
     content:
@@ -182,12 +185,14 @@ elements:
 
   - name: "canvas"
     description: "Drawing surface"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/canvas"
     categories: ["flow", "phrasing", "embedded", "palpable"]
     content:
       allow: ["transparent"]
 
   - name: "caption"
     description: "Table caption"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/caption"
     categories: []
     content:
       allow: ["flow"]
@@ -195,9 +200,12 @@ elements:
 
   - name: "center"
     description: "Centered block"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/center"
+    deprecated: true
 
   - name: "cite"
     description: "Citation"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/cite"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -205,6 +213,7 @@ elements:
 
   - name: "code"
     description: "Code fragment"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/code"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -212,35 +221,41 @@ elements:
 
   - name: "col"
     description: "Table column"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col"
     void: true
     categories: []
 
   - name: "colgroup"
     description: "Table column group"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup"
     categories: []
     content:
       allow: ["col", "template"]
 
   - name: "data"
     description: "Machine-readable value"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/data"
     categories: ["flow", "phrasing", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "datalist"
     description: "Predefined options"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/datalist"
     categories: ["flow", "phrasing"]
     content:
       allow: ["phrasing", "option", "script-supporting"]
 
   - name: "dd"
     description: "Description details"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dd"
     categories: []
     content:
       allow: ["flow"]
 
   - name: "del"
     description: "Deleted text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/del"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -248,12 +263,14 @@ elements:
 
   - name: "details"
     description: "Disclosure widget"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/details"
     categories: ["flow", "interactive", "palpable"]
     content:
       allow: ["summary", "flow"]
 
   - name: "dfn"
     description: "Definition term"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dfn"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -262,15 +279,19 @@ elements:
 
   - name: "dialog"
     description: "Dialog box"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dialog"
     categories: ["flow"]
     content:
       allow: ["flow"]
 
   - name: "dir"
     description: "Directory list"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dir"
+    deprecated: true
 
   - name: "div"
     description: "Generic container"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/div"
     categories: ["flow", "palpable"]
     content:
       allow: ["flow"]
@@ -282,6 +303,7 @@ elements:
 
   - name: "dl"
     description: "Description list"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dl"
     categories: ["flow", "palpable"]
     conditional_categories: ["palpable"]
     content:
@@ -289,6 +311,7 @@ elements:
 
   - name: "dt"
     description: "Description term"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dt"
     categories: []
     content:
       allow: ["flow"]
@@ -296,6 +319,7 @@ elements:
 
   - name: "em"
     description: "Emphasis"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/em"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -303,32 +327,39 @@ elements:
 
   - name: "embed"
     description: "Embedded content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed"
     void: true
     categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
 
   - name: "fieldset"
     description: "Form field group"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/fieldset"
     categories: ["flow", "listed", "form-associated", "palpable"]
     content:
       allow: ["legend", "flow"]
 
   - name: "figcaption"
     description: "Figure caption"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/figcaption"
     categories: []
     content:
       allow: ["flow"]
 
   - name: "figure"
     description: "Self-contained content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/figure"
     categories: ["flow", "palpable"]
     content:
       allow: ["figcaption", "flow"]
 
   - name: "font"
     description: "Font styling"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/font"
+    deprecated: true
 
   - name: "footer"
     description: "Footer"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/footer"
     categories: ["flow", "palpable"]
     content:
       allow: ["flow"]
@@ -336,6 +367,7 @@ elements:
 
   - name: "form"
     description: "Input form"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form"
     categories: ["flow", "palpable"]
     content:
       allow: ["flow"]
@@ -343,55 +375,67 @@ elements:
 
   - name: "frame"
     description: "Frame within a frame set"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame"
     void: true
+    deprecated: true
 
   - name: "frameset"
     description: "Frame set"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frameset"
+    deprecated: true
 
   - name: "h1"
     description: "Heading level 1"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/Heading_Elements"
     categories: ["flow", "heading", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "h2"
     description: "Heading level 2"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/Heading_Elements"
     categories: ["flow", "heading", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "h3"
     description: "Heading level 3"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/Heading_Elements"
     categories: ["flow", "heading", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "h4"
     description: "Heading level 4"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/Heading_Elements"
     categories: ["flow", "heading", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "h5"
     description: "Heading level 5"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/Heading_Elements"
     categories: ["flow", "heading", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "h6"
     description: "Heading level 6"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/Heading_Elements"
     categories: ["flow", "heading", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "head"
     description: "Document head"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/head"
     categories: []
     content:
       allow: ["metadata"]
 
   - name: "header"
     description: "Header"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/header"
     categories: ["flow", "palpable"]
     content:
       allow: ["flow"]
@@ -399,6 +443,7 @@ elements:
 
   - name: "hgroup"
     description: "Heading group"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hgroup"
     categories: ["flow", "heading", "palpable"]
     conditional_categories: ["heading"]
     content:
@@ -406,18 +451,21 @@ elements:
 
   - name: "hr"
     description: "Horizontal rule"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr"
     void: true
     inline: true
     categories: ["flow"]
 
   - name: "html"
     description: "Document root"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/html"
     categories: []
     content:
       allow: ["head", "body"]
 
   - name: "i"
     description: "Italic text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/i"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -425,12 +473,14 @@ elements:
 
   - name: "iframe"
     description: "Inline frame"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe"
     categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
     content:
       allow: []
 
   - name: "img"
     description: "Image"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img"
     void: true
     inline: true
     categories: ["flow", "phrasing", "embedded", "interactive", "form-associated", "palpable"]
@@ -438,6 +488,7 @@ elements:
 
   - name: "input"
     description: "Input control"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input"
     void: true
     inline: true
     categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "resettable", "form-associated", "palpable"]
@@ -445,6 +496,7 @@ elements:
 
   - name: "ins"
     description: "Inserted text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ins"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -456,6 +508,7 @@ elements:
 
   - name: "kbd"
     description: "Keyboard input"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/kbd"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -468,6 +521,7 @@ elements:
 
   - name: "label"
     description: "Form label"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/label"
     inline: true
     categories: ["flow", "phrasing", "interactive", "palpable"]
     content:
@@ -476,6 +530,7 @@ elements:
 
   - name: "legend"
     description: "Fieldset legend"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/legend"
     categories: []
     content:
       allow: ["phrasing", "heading"]
@@ -486,12 +541,14 @@ elements:
 
   - name: "li"
     description: "List item"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/li"
     categories: []
     content:
       allow: ["flow"]
 
   - name: "link"
     description: "External resource link"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link"
     void: true
     categories: ["metadata", "flow", "phrasing"]
     conditional_categories: ["flow", "phrasing"]
@@ -503,6 +560,7 @@ elements:
 
   - name: "main"
     description: "Main content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/main"
     categories: ["flow", "palpable"]
     conditional_categories: ["flow"]
     content:
@@ -510,6 +568,7 @@ elements:
 
   - name: "map"
     description: "Image map"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/map"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -517,6 +576,7 @@ elements:
 
   - name: "mark"
     description: "Highlighted text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/mark"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -524,6 +584,8 @@ elements:
 
   - name: "marquee"
     description: "Scrolling text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee"
+    deprecated: true
 
   - name: "math"
     description: "MathML content"
@@ -532,6 +594,7 @@ elements:
 
   - name: "menu"
     description: "Menu"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/menu"
     categories: ["flow", "palpable"]
     conditional_categories: ["palpable"]
     content:
@@ -543,12 +606,14 @@ elements:
 
   - name: "meta"
     description: "Metadata"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meta"
     void: true
     categories: ["metadata", "flow", "phrasing"]
     conditional_categories: ["flow", "phrasing"]
 
   - name: "meter"
     description: "Scalar measurement"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/meter"
     categories: ["flow", "phrasing", "labelable", "palpable"]
     content:
       allow: ["phrasing"]
@@ -560,6 +625,7 @@ elements:
 
   - name: "nav"
     description: "Navigation"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/nav"
     categories: ["flow", "sectioning", "palpable"]
     content:
       allow: ["flow"]
@@ -570,15 +636,22 @@ elements:
 
   - name: "nobr"
     description: "Non-breaking text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/nobr"
+    deprecated: true
 
   - name: "noembed"
     description: "Fallback content for embedded content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/noembed"
+    deprecated: true
 
   - name: "noframes"
     description: "Fallback content for frame sets"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/noframes"
+    deprecated: true
 
   - name: "noscript"
     description: "No-script fallback"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/noscript"
     categories: ["metadata", "flow", "phrasing"]
     content:
       allow: ["transparent"]
@@ -589,6 +662,7 @@ elements:
 
   - name: "object"
     description: "Embedded object"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object"
     inline: true
     categories: ["flow", "phrasing", "embedded", "interactive", "listed", "form-associated", "palpable"]
     conditional_categories: ["interactive"]
@@ -597,6 +671,7 @@ elements:
 
   - name: "ol"
     description: "Ordered list"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol"
     categories: ["flow", "palpable"]
     conditional_categories: ["palpable"]
     content:
@@ -604,12 +679,14 @@ elements:
 
   - name: "optgroup"
     description: "Option group"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/optgroup"
     categories: []
     content:
       allow: ["legend", "option", "script-supporting", "noscript", "div"]
 
   - name: "option"
     description: "Select option"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/option"
     categories: []
     content:
       allow: ["div", "phrasing"]
@@ -620,6 +697,7 @@ elements:
 
   - name: "output"
     description: "Output result"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/output"
     inline: true
     categories: ["flow", "phrasing", "listed", "labelable", "resettable", "form-associated", "palpable"]
     content:
@@ -627,25 +705,32 @@ elements:
 
   - name: "p"
     description: "Paragraph"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/p"
     categories: ["flow", "palpable"]
     content:
       allow: ["phrasing"]
 
   - name: "param"
     description: "Object parameter"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/param"
     void: true
+    deprecated: true
 
   - name: "picture"
     description: "Responsive image"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/picture"
     categories: ["flow", "phrasing", "embedded", "palpable"]
     content:
       allow: ["source", "img", "script-supporting"]
 
   - name: "plaintext"
     description: "Plain text to the end of the document"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/plaintext"
+    deprecated: true
 
   - name: "pre"
     description: "Preformatted text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/pre"
     whitespace_preserving: true
     categories: ["flow", "palpable"]
     content:
@@ -653,6 +738,7 @@ elements:
 
   - name: "progress"
     description: "Progress indicator"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/progress"
     categories: ["flow", "phrasing", "labelable", "palpable"]
     content:
       allow: ["phrasing"]
@@ -660,6 +746,7 @@ elements:
 
   - name: "q"
     description: "Inline quotation"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/q"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -667,30 +754,38 @@ elements:
 
   - name: "rb"
     description: "Ruby base"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rb"
+    deprecated: true
 
   - name: "rp"
     description: "Ruby parenthesis"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rp"
     categories: []
     content:
       allow: ["text"]
 
   - name: "rt"
     description: "Ruby text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rt"
     categories: []
     content:
       allow: ["phrasing"]
 
   - name: "rtc"
     description: "Ruby text container"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rtc"
+    deprecated: true
 
   - name: "ruby"
     description: "Ruby annotation"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ruby"
     categories: ["flow", "phrasing", "palpable"]
     content:
       allow: ["phrasing", "rt", "rp"]
 
   - name: "s"
     description: "Strikethrough text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/s"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -698,6 +793,7 @@ elements:
 
   - name: "samp"
     description: "Sample output"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/samp"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -705,24 +801,28 @@ elements:
 
   - name: "script"
     description: "Script"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script"
     categories: ["metadata", "flow", "phrasing", "script-supporting"]
     content:
       allow: ["text"]
 
   - name: "search"
     description: "Search section"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/search"
     categories: ["flow", "palpable"]
     content:
       allow: ["flow"]
 
   - name: "section"
     description: "Document section"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/section"
     categories: ["flow", "sectioning", "palpable"]
     content:
       allow: ["flow"]
 
   - name: "select"
     description: "Select control"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select"
     inline: true
     categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "resettable", "form-associated", "palpable"]
     content:
@@ -730,6 +830,7 @@ elements:
 
   - name: "selectedcontent"
     description: "Selected content placeholder"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/selectedcontent"
     categories: ["phrasing"]
     conditional_categories: ["phrasing"]
     content:
@@ -737,12 +838,14 @@ elements:
 
   - name: "slot"
     description: "Web component slot"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/slot"
     categories: ["flow", "phrasing"]
     content:
       allow: ["transparent"]
 
   - name: "small"
     description: "Small text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/small"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -750,6 +853,7 @@ elements:
 
   - name: "source"
     description: "Media source"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source"
     void: true
     categories: []
 
@@ -759,6 +863,7 @@ elements:
 
   - name: "span"
     description: "Inline container"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/span"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -766,9 +871,12 @@ elements:
 
   - name: "strike"
     description: "Struck text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/strike"
+    deprecated: true
 
   - name: "strong"
     description: "Strong importance"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/strong"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -776,12 +884,14 @@ elements:
 
   - name: "style"
     description: "Style information"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/style"
     categories: ["metadata", "flow"]
     content:
       allow: ["text"]
 
   - name: "sub"
     description: "Subscript"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/sub"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -789,12 +899,14 @@ elements:
 
   - name: "summary"
     description: "Disclosure summary"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/summary"
     categories: []
     content:
       allow: ["phrasing", "heading"]
 
   - name: "sup"
     description: "Superscript"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/sup"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -807,28 +919,33 @@ elements:
 
   - name: "table"
     description: "Table"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table"
     categories: ["flow", "palpable"]
     content:
       allow: ["caption", "colgroup", "thead", "tbody", "tr", "tfoot", "script-supporting"]
 
   - name: "tbody"
     description: "Table body"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody"
     categories: []
     content:
       allow: ["tr", "script-supporting"]
 
   - name: "td"
     description: "Table cell"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td"
     categories: []
     content:
       allow: ["flow"]
 
   - name: "template"
     description: "Content template"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template"
     categories: ["metadata", "flow", "phrasing", "script-supporting"]
 
   - name: "textarea"
     description: "Text area"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea"
     whitespace_preserving: true
     inline: true
     categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "resettable", "form-associated", "palpable"]
@@ -837,12 +954,14 @@ elements:
 
   - name: "tfoot"
     description: "Table footer"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot"
     categories: []
     content:
       allow: ["tr", "script-supporting"]
 
   - name: "th"
     description: "Table header cell"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th"
     categories: ["interactive"]
     conditional_categories: ["interactive"]
     content:
@@ -851,12 +970,14 @@ elements:
 
   - name: "thead"
     description: "Table header"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead"
     categories: []
     content:
       allow: ["tr", "script-supporting"]
 
   - name: "time"
     description: "Date/time"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/time"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -864,27 +985,33 @@ elements:
 
   - name: "title"
     description: "Document title"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/title"
     categories: ["metadata"]
     content:
       allow: ["text"]
 
   - name: "tr"
     description: "Table row"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr"
     categories: []
     content:
       allow: ["td", "th", "script-supporting"]
 
   - name: "track"
     description: "Text track"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/track"
     void: true
     categories: []
 
   - name: "tt"
     description: "Teletype text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tt"
+    deprecated: true
     inline: true
 
   - name: "u"
     description: "Underline"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/u"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -892,6 +1019,7 @@ elements:
 
   - name: "ul"
     description: "Unordered list"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ul"
     categories: ["flow", "palpable"]
     conditional_categories: ["palpable"]
     content:
@@ -899,6 +1027,7 @@ elements:
 
   - name: "var"
     description: "Variable"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/var"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
     content:
@@ -906,6 +1035,7 @@ elements:
 
   - name: "video"
     description: "Video content"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video"
     categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
     conditional_categories: ["interactive"]
     content:
@@ -914,9 +1044,12 @@ elements:
 
   - name: "wbr"
     description: "Word break opportunity"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/wbr"
     void: true
     inline: true
     categories: ["flow", "phrasing"]
 
   - name: "xmp"
     description: "Preformatted example text"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/xmp"
+    deprecated: true
