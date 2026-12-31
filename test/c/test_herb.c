@@ -330,7 +330,7 @@ TEST(test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored)
   hb_allocator_T allocator = hb_allocator_with_tracking();
   tracked_realloc = allocator.realloc;
   allocator.realloc = realloc_unless_growing_from_failing_size;
-  failing_size = 512;
+  failing_size = 768;
   failure_count = 0;
 
   AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);

@@ -362,5 +362,90 @@ describe("@herb-tools/formatter - Conditional HTML Elements", () => {
       const output = formatter.format(input)
       expect(output).toEqual(input)
     })
+
+    test("preserves an assignment beside the opening tag", () => {
+      const input = dedent`
+        <select>
+          <% options.each do |group_name, opts| %>
+            <% next if opts.empty? %>
+
+            <% if group_name %>
+              <% attributes = {"label" => group_name} %>
+              <optgroup <%== html_attrs(attributes) %>>
+            <% end %>
+
+              <% opts.each do |value, text| %>
+                <option value="<%= value %>"><%= text %></option>
+              <% end %>
+
+            <% if group_name %>
+              </optgroup>
+            <% end %>
+          <% end %>
+        </select>
+      `
+
+      const output = formatter.format(input)
+      expect(output).toEqual(input)
+    })
+
+    test("preserves an assignment in the opening condition", () => {
+      const input = dedent`
+        <% if (collapsible = count > 10) %>
+          <details>
+        <% end %>
+
+          <p>Content</p>
+
+        <% if collapsible %>
+          </details>
+        <% end %>
+      `
+
+      const output = formatter.format(input)
+      expect(output).toEqual(input)
+    })
+
+    test("preserves elements sharing an opening conditional", () => {
+      const input = dedent`
+        <% if (collapsible = count > 10) %>
+          <details>
+          <summary>
+        <% end %>
+
+            <h3>Title</h3>
+
+          <% if collapsible %>
+            </summary>
+          <% end %>
+          <p>Content</p>
+
+        <% if collapsible %>
+          </details>
+        <% end %>
+      `
+
+      const output = formatter.format(input)
+      expect(output).toEqual(input)
+    })
+
+    test("preserves elements sharing an opening and a closing conditional", () => {
+      const input = dedent`
+        <% if wrapped %>
+          <section>
+          <div class="inner">
+        <% end %>
+
+            <p>Content</p>
+
+        <% if wrapped %>
+          </div>
+          </section>
+        <% end %>
+      `
+
+      const output = formatter.format(input)
+      expect(output).toEqual(input)
+    })
   })
 })
