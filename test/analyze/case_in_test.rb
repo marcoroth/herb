@@ -281,5 +281,83 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "complete case in inside a block opened in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% items.each do |element|
+          x = case type
+          in String
+            1
+          end %>
+          <p>hi</p>
+        <% end %>
+      HTML
+    end
+
+    test "complete case in before if in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% x = case type
+           in String
+             1
+           end
+           if x %>
+          <p>hi</p>
+        <% end %>
+      HTML
+    end
+
+    test "complete case in before an open case with its first in in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% x = case type
+           in String
+             1
+           end
+           case kind
+           in Integer %>
+          <p>hi</p>
+        <% in Float %>
+          <p>bye</p>
+        <% end %>
+      HTML
+    end
+
+    test "complete case before an open case in with its first in in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% x = case type
+           when "a"
+             1
+           end
+           case kind
+           in Integer %>
+          <p>hi</p>
+        <% end %>
+      HTML
+    end
+
+    test "complete case in before an open case with its first when in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% x = case type
+           in String
+             1
+           end
+           case kind
+           when "b" %>
+          <p>hi</p>
+        <% end %>
+      HTML
+    end
+
+    test "complete case in after in in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case kind %>
+        <% in Integer
+           x = case type
+           in String
+             1
+           end %>
+          <p>hi</p>
+        <% end %>
+      HTML
+    end
   end
 end

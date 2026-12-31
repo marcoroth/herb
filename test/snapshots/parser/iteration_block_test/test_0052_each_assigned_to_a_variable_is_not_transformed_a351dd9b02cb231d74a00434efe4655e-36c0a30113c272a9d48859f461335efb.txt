@@ -26,7 +26,13 @@ options: {iteration_nodes: true}
     │   │   └── @ HTMLTextNode (location: (2:13)-(3:0))
     │   │       └── content: "\n"
     │   │
-    │   ├── block_arguments: []
+    │   ├── block_arguments: (1 item)
+    │   │   └── @ RubyParameterNode (location: (1:28)-(1:32))
+    │   │       ├── name: "user" (location: (1:28)-(1:32))
+    │   │       ├── default_value: ∅
+    │   │       ├── kind: "positional"
+    │   │       └── required: true
+    │   │
     │   ├── rescue_clause: ∅
     │   ├── else_clause: ∅
     │   ├── ensure_clause: ∅

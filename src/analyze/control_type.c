@@ -15,6 +15,7 @@ typedef struct {
   control_type_t type;
   uint32_t offset;
   bool found;
+  bool unclosed;
 } earliest_control_keyword_T;
 
 typedef struct {
@@ -22,12 +23,39 @@ typedef struct {
   const uint8_t* source_start;
 } location_walker_context_T;
 
-static bool control_type_is_block(control_type_t type) {
-  return type == CONTROL_TYPE_BLOCK;
+static control_type_t control_type_for_node(const pm_node_t* node) {
+  switch (node->type) {
+    case PM_IF_NODE: return CONTROL_TYPE_IF;
+    case PM_UNLESS_NODE: return CONTROL_TYPE_UNLESS;
+    case PM_CASE_NODE: return CONTROL_TYPE_CASE;
+    case PM_CASE_MATCH_NODE: return CONTROL_TYPE_CASE_MATCH;
+    case PM_WHILE_NODE: return CONTROL_TYPE_WHILE;
+    case PM_UNTIL_NODE: return CONTROL_TYPE_UNTIL;
+    case PM_FOR_NODE: return CONTROL_TYPE_FOR;
+    case PM_BEGIN_NODE: return CONTROL_TYPE_BEGIN;
+
+    default: return CONTROL_TYPE_UNKNOWN;
+  }
 }
 
-static bool control_type_is_yield(control_type_t type) {
-  return type == CONTROL_TYPE_YIELD;
+static bool opens_unclosed_block(const uint8_t* source, const pm_node_t* node) {
+  if (node->type == PM_CALL_NODE) {
+    const pm_node_t* block = ((const pm_call_node_t*) node)->block;
+
+    if (block == NULL || block->type != PM_BLOCK_NODE) { return false; }
+
+    const pm_block_node_t* block_node = (const pm_block_node_t*) block;
+
+    return is_unclosed_block(source, block_node->opening_loc, block_node->closing_loc);
+  }
+
+  if (node->type == PM_LAMBDA_NODE) {
+    const pm_lambda_node_t* lambda = (const pm_lambda_node_t*) node;
+
+    return is_unclosed_block(source, lambda->opening_loc, lambda->closing_loc);
+  }
+
+  return false;
 }
 
 static pm_visit_result_t find_earliest_control_keyword_walker(const pm_node_t* node, void* data) {
@@ -36,140 +64,33 @@ static pm_visit_result_t find_earliest_control_keyword_walker(const pm_node_t* n
   location_walker_context_T* context = (location_walker_context_T*) data;
   earliest_control_keyword_T* result = context->result;
 
-  control_type_t current_type = CONTROL_TYPE_UNKNOWN;
-  uint32_t keyword_offset = UINT32_MAX;
+  if (is_complete_control_flow(context->source_start, node)) { return PM_VISIT_SKIP; }
 
-  switch (node->type) {
-    case PM_IF_NODE: {
-      pm_if_node_t* if_node = (pm_if_node_t*) node;
-      if (!herb_prism_location_assigned(if_node->if_keyword_loc)) { break; }
+  control_type_t type = CONTROL_TYPE_UNKNOWN;
+  uint32_t offset = node->location.start;
+  bool unclosed = true;
 
-      current_type = CONTROL_TYPE_IF;
-      keyword_offset = if_node->if_keyword_loc.start;
-      break;
-    }
-
-    case PM_UNLESS_NODE: {
-      pm_unless_node_t* unless_node = (pm_unless_node_t*) node;
-      current_type = CONTROL_TYPE_UNLESS;
-      keyword_offset = unless_node->unless_keyword_loc.start;
-      break;
-    }
-
-    case PM_CASE_NODE: {
-      pm_case_node_t* case_node = (pm_case_node_t*) node;
-      current_type = CONTROL_TYPE_CASE;
-      keyword_offset = case_node->case_keyword_loc.start;
-      break;
-    }
-
-    case PM_CASE_MATCH_NODE: {
-      pm_case_match_node_t* case_match_node = (pm_case_match_node_t*) node;
-      current_type = CONTROL_TYPE_CASE_MATCH;
-      keyword_offset = case_match_node->case_keyword_loc.start;
-      break;
-    }
-
-    case PM_WHILE_NODE: {
-      pm_while_node_t* while_node = (pm_while_node_t*) node;
-      current_type = CONTROL_TYPE_WHILE;
-      keyword_offset = while_node->while_keyword_loc.start;
-      break;
-    }
-
-    case PM_UNTIL_NODE: {
-      pm_until_node_t* until_node = (pm_until_node_t*) node;
-      current_type = CONTROL_TYPE_UNTIL;
-      keyword_offset = until_node->until_keyword_loc.start;
-      break;
-    }
-
-    case PM_FOR_NODE: {
-      pm_for_node_t* for_node = (pm_for_node_t*) node;
-      current_type = CONTROL_TYPE_FOR;
-      keyword_offset = for_node->for_keyword_loc.start;
-      break;
-    }
-
-    case PM_BEGIN_NODE: {
-      pm_begin_node_t* begin_node = (pm_begin_node_t*) node;
-      current_type = CONTROL_TYPE_BEGIN;
-
-      if (herb_prism_location_assigned(begin_node->begin_keyword_loc)) {
-        keyword_offset = begin_node->begin_keyword_loc.start;
-      } else {
-        keyword_offset = node->location.start;
-      }
-      break;
-    }
-
-    case PM_YIELD_NODE: {
-      current_type = CONTROL_TYPE_YIELD;
-      keyword_offset = node->location.start;
-      break;
-    }
-
-    case PM_CALL_NODE: {
-      pm_call_node_t* call = (pm_call_node_t*) node;
-
-      if (call->block != NULL && call->block->type == PM_BLOCK_NODE) {
-        pm_block_node_t* block_node = (pm_block_node_t*) call->block;
-
-        bool has_opening = is_do_block(context->source_start, block_node->opening_loc)
-                        || is_brace_block(context->source_start, block_node->opening_loc);
-        bool is_unclosed =
-          !has_valid_block_closing(context->source_start, block_node->opening_loc, block_node->closing_loc);
-
-        if (has_opening && is_unclosed) {
-          current_type = CONTROL_TYPE_BLOCK;
-          keyword_offset = node->location.start;
-        }
-      }
-      break;
-    }
-
-    case PM_LAMBDA_NODE: {
-      pm_lambda_node_t* lambda = (pm_lambda_node_t*) node;
-
-      bool has_opening = is_do_block(context->source_start, lambda->opening_loc)
-                      || is_brace_block(context->source_start, lambda->opening_loc);
-      bool is_unclosed = !has_valid_block_closing(context->source_start, lambda->opening_loc, lambda->closing_loc);
-
-      if (has_opening && is_unclosed) {
-        current_type = CONTROL_TYPE_BLOCK;
-        keyword_offset = node->location.start;
-      }
-
-      break;
-    }
-
-    case PM_NEXT_NODE:
-    case PM_BREAK_NODE:
-    case PM_RETURN_NODE: {
-      current_type = CONTROL_TYPE_UNKNOWN;
-      keyword_offset = node->location.start;
-      break;
-    }
-
-    default: break;
+  if (is_unclosed_control_flow(context->source_start, node)) {
+    type = control_type_for_node(node);
+  } else if (opens_unclosed_block(context->source_start, node)) {
+    type = CONTROL_TYPE_BLOCK;
+  } else if (node->type == PM_YIELD_NODE) {
+    type = CONTROL_TYPE_YIELD;
+    unclosed = false;
+  } else if (node->type == PM_NEXT_NODE || node->type == PM_BREAK_NODE || node->type == PM_RETURN_NODE) {
+    unclosed = false;
+  } else {
+    return PM_VISIT_DESCEND;
   }
 
-  if (keyword_offset != UINT32_MAX) {
-    bool should_update = !result->found;
+  bool takes_priority = unclosed && !result->unclosed;
+  bool is_earlier = unclosed == result->unclosed && offset < result->offset;
 
-    if (result->found) {
-      if (control_type_is_block(current_type) && control_type_is_yield(result->type)) {
-        should_update = true;
-      } else if (!(control_type_is_yield(current_type) && control_type_is_block(result->type))) {
-        should_update = keyword_offset < result->offset;
-      }
-    }
-
-    if (should_update) {
-      result->type = current_type;
-      result->offset = keyword_offset;
-      result->found = true;
-    }
+  if (!result->found || takes_priority || is_earlier) {
+    result->type = type;
+    result->offset = offset;
+    result->found = true;
+    result->unclosed = unclosed;
   }
 
   return PM_VISIT_DESCEND;
@@ -178,7 +99,10 @@ static pm_visit_result_t find_earliest_control_keyword_walker(const pm_node_t* n
 static control_type_t find_earliest_control_keyword(pm_node_t* root, const uint8_t* source_start) {
   if (!root) { return CONTROL_TYPE_UNKNOWN; }
 
-  earliest_control_keyword_T result = { .type = CONTROL_TYPE_UNKNOWN, .offset = UINT32_MAX, .found = false };
+  earliest_control_keyword_T result = { .type = CONTROL_TYPE_UNKNOWN,
+                                        .offset = UINT32_MAX,
+                                        .found = false,
+                                        .unclosed = false };
 
   location_walker_context_T context = { .result = &result, .source_start = source_start };
 

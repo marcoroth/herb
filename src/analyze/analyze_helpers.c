@@ -95,23 +95,154 @@ bool has_inline_case_condition(analyzed_ruby_T* analyzed) {
       || (has_case_match_node(analyzed) && has_in_node(analyzed));
 }
 
+static bool location_matches(const uint8_t* source, pm_location_t location, const char* text, size_t length) {
+  return location.length == length && memcmp(source + location.start, text, length) == 0;
+}
+
+static bool is_end_keyword(const uint8_t* source, pm_location_t location) {
+  return location_matches(source, location, "end", 3);
+}
+
 typedef struct {
+  pm_location_t opening;
+  pm_location_t closing;
+  const pm_statements_node_t* statements;
+} control_flow_keywords_T;
+
+static bool control_flow_keywords(const pm_node_t* node, control_flow_keywords_T* keywords) {
+  keywords->statements = NULL;
+
+  switch (node->type) {
+    case PM_IF_NODE: {
+      const pm_if_node_t* if_node = (const pm_if_node_t*) node;
+
+      keywords->opening = if_node->if_keyword_loc;
+      keywords->closing = if_node->end_keyword_loc;
+      keywords->statements = if_node->statements;
+      break;
+    }
+
+    case PM_UNLESS_NODE: {
+      const pm_unless_node_t* unless_node = (const pm_unless_node_t*) node;
+
+      keywords->opening = unless_node->unless_keyword_loc;
+      keywords->closing = unless_node->end_keyword_loc;
+      keywords->statements = unless_node->statements;
+      break;
+    }
+
+    case PM_WHILE_NODE: {
+      const pm_while_node_t* while_node = (const pm_while_node_t*) node;
+
+      keywords->opening = while_node->while_keyword_loc;
+      keywords->closing = while_node->end_keyword_loc;
+      keywords->statements = while_node->statements;
+      break;
+    }
+
+    case PM_UNTIL_NODE: {
+      const pm_until_node_t* until_node = (const pm_until_node_t*) node;
+
+      keywords->opening = until_node->until_keyword_loc;
+      keywords->closing = until_node->end_keyword_loc;
+      keywords->statements = until_node->statements;
+      break;
+    }
+
+    case PM_CASE_NODE: {
+      const pm_case_node_t* case_node = (const pm_case_node_t*) node;
+
+      keywords->opening = case_node->case_keyword_loc;
+      keywords->closing = case_node->end_keyword_loc;
+      break;
+    }
+
+    case PM_CASE_MATCH_NODE: {
+      const pm_case_match_node_t* case_match_node = (const pm_case_match_node_t*) node;
+
+      keywords->opening = case_match_node->case_keyword_loc;
+      keywords->closing = case_match_node->end_keyword_loc;
+      break;
+    }
+
+    case PM_FOR_NODE: {
+      const pm_for_node_t* for_node = (const pm_for_node_t*) node;
+
+      keywords->opening = for_node->for_keyword_loc;
+      keywords->closing = for_node->end_keyword_loc;
+      break;
+    }
+
+    case PM_BEGIN_NODE: {
+      const pm_begin_node_t* begin_node = (const pm_begin_node_t*) node;
+
+      keywords->opening = begin_node->begin_keyword_loc;
+      keywords->closing = begin_node->end_keyword_loc;
+      break;
+    }
+
+    default: return false;
+  }
+
+  return herb_prism_location_present(keywords->opening);
+}
+
+static bool is_postfix_control_flow(const control_flow_keywords_T* keywords) {
+  return keywords->statements != NULL && keywords->statements->base.location.start < keywords->opening.start;
+}
+
+bool is_complete_control_flow(const uint8_t* source, const pm_node_t* node) {
+  control_flow_keywords_T keywords;
+
+  return control_flow_keywords(node, &keywords) && is_end_keyword(source, keywords.closing);
+}
+
+bool is_unclosed_control_flow(const uint8_t* source, const pm_node_t* node) {
+  control_flow_keywords_T keywords;
+
+  return control_flow_keywords(node, &keywords) && !is_end_keyword(source, keywords.closing)
+      && !is_postfix_control_flow(&keywords);
+}
+
+typedef struct {
+  const uint8_t* source;
   uint32_t offset;
   bool found;
 } inline_condition_offset_T;
 
+static uint32_t condition_keyword_offset(const pm_node_t* condition) {
+  if (condition->type == PM_WHEN_NODE) { return ((const pm_when_node_t*) condition)->when_keyword_loc.start; }
+  if (condition->type == PM_IN_NODE) { return ((const pm_in_node_t*) condition)->in_keyword_loc.start; }
+
+  if (condition->type == PM_MATCH_PREDICATE_NODE) {
+    return ((const pm_match_predicate_node_t*) condition)->keyword_loc.start;
+  }
+
+  return UINT32_MAX;
+}
+
 static pm_visit_result_t search_inline_condition_offset(const pm_node_t* node, void* data) {
   inline_condition_offset_T* context = (inline_condition_offset_T*) data;
 
-  uint32_t keyword_offset = UINT32_MAX;
+  const pm_node_t* condition = NULL;
 
-  if (node->type == PM_WHEN_NODE) {
-    keyword_offset = ((const pm_when_node_t*) node)->when_keyword_loc.start;
-  } else if (node->type == PM_IN_NODE) {
-    keyword_offset = ((const pm_in_node_t*) node)->in_keyword_loc.start;
-  } else if (node->type == PM_MATCH_PREDICATE_NODE) {
-    keyword_offset = ((const pm_match_predicate_node_t*) node)->keyword_loc.start;
+  if (node->type == PM_CASE_NODE) {
+    const pm_case_node_t* case_node = (const pm_case_node_t*) node;
+
+    if (case_node->conditions.size > 0) { condition = case_node->conditions.nodes[0]; }
+  } else if (node->type == PM_CASE_MATCH_NODE) {
+    const pm_case_match_node_t* case_match_node = (const pm_case_match_node_t*) node;
+
+    if (case_match_node->predicate != NULL && case_match_node->predicate->type == PM_MATCH_PREDICATE_NODE) {
+      condition = case_match_node->predicate;
+    } else if (case_match_node->conditions.size > 0) {
+      condition = case_match_node->conditions.nodes[0];
+    }
   }
+
+  if (condition == NULL || is_complete_control_flow(context->source, node)) { return PM_VISIT_DESCEND; }
+
+  uint32_t keyword_offset = condition_keyword_offset(condition);
 
   if (keyword_offset != UINT32_MAX && (!context->found || keyword_offset < context->offset)) {
     context->offset = keyword_offset;
@@ -285,6 +416,7 @@ bool inline_condition_keyword_offset(const analyzed_ruby_T* analyzed, uint32_t* 
   if (!analyzed || !analyzed->root || !offset) { return false; }
 
   inline_condition_offset_T context = {
+    .source = pm_parser_start(analyzed->parser),
     .offset = UINT32_MAX,
     .found = false,
   };
@@ -307,20 +439,12 @@ bool has_error_message(analyzed_ruby_T* analyzed, const char* message) {
   return false;
 }
 
-static bool location_matches(const uint8_t* source, pm_location_t location, const char* text, size_t length) {
-  return location.length == length && memcmp(source + location.start, text, length) == 0;
-}
-
 bool is_do_block(const uint8_t* source, pm_location_t opening_location) {
   return location_matches(source, opening_location, "do", 2);
 }
 
 bool is_brace_block(const uint8_t* source, pm_location_t opening_location) {
   return location_matches(source, opening_location, "{", 1);
-}
-
-static bool is_end_keyword(const uint8_t* source, pm_location_t location) {
-  return location_matches(source, location, "end", 3);
 }
 
 bool is_closing_brace(const uint8_t* source, pm_location_t location) {
@@ -337,7 +461,7 @@ bool has_valid_block_closing(const uint8_t* source, pm_location_t opening_loc, p
   return false;
 }
 
-static bool is_unclosed_block(const uint8_t* source, pm_location_t opening_loc, pm_location_t closing_loc) {
+bool is_unclosed_block(const uint8_t* source, pm_location_t opening_loc, pm_location_t closing_loc) {
   bool has_opening = is_do_block(source, opening_loc) || is_brace_block(source, opening_loc);
 
   return has_opening && !has_valid_block_closing(source, opening_loc, closing_loc);
@@ -375,8 +499,6 @@ pm_visit_result_t search_control_flow_nodes(const pm_node_t* node, void* data) {
     case PM_WHEN_NODE: {
       const pm_when_node_t* when_node = (const pm_when_node_t*) node;
 
-      analyzed->when_node_count++;
-
       if (herb_prism_location_assigned(when_node->then_keyword_loc)) { analyzed->then_keyword_count++; }
       break;
     }
@@ -400,7 +522,10 @@ pm_visit_result_t search_control_flow_nodes(const pm_node_t* node, void* data) {
     case PM_CASE_MATCH_NODE: {
       const pm_case_match_node_t* case_match_node = (const pm_case_match_node_t*) node;
 
+      if (is_complete_control_flow(source, node)) { break; }
+
       analyzed->case_match_node_count++;
+      analyzed->in_node_count += (int) case_match_node->conditions.size;
 
       if (case_match_node->predicate != NULL && case_match_node->predicate->type == PM_MATCH_PREDICATE_NODE) {
         analyzed->in_node_count++;
@@ -408,8 +533,14 @@ pm_visit_result_t search_control_flow_nodes(const pm_node_t* node, void* data) {
       break;
     }
 
-    case PM_CASE_NODE: analyzed->case_node_count++; break;
-    case PM_IN_NODE: analyzed->in_node_count++; break;
+    case PM_CASE_NODE: {
+      if (is_complete_control_flow(source, node)) { break; }
+
+      analyzed->case_node_count++;
+      analyzed->when_node_count += (int) ((const pm_case_node_t*) node)->conditions.size;
+      break;
+    }
+
     case PM_WHILE_NODE: analyzed->while_node_count++; break;
     case PM_FOR_NODE: analyzed->for_node_count++; break;
     case PM_UNTIL_NODE: analyzed->until_node_count++; break;
@@ -468,164 +599,71 @@ void search_unexpected_keyword_errors(analyzed_ruby_T* analyzed) {
   if (unexpected_closing_brace) { analyzed->block_closing_count++; }
 }
 
-static bool is_postfix_conditional(const pm_statements_node_t* statements, pm_location_t keyword_location) {
-  if (statements == NULL) { return false; }
-
-  return statements->base.location.start < keyword_location.start;
-}
-
 pm_visit_result_t search_unclosed_control_flows(const pm_node_t* node, void* data) {
   analyzed_ruby_T* analyzed = (analyzed_ruby_T*) data;
   const uint8_t* source = pm_parser_start(analyzed->parser);
 
   if (analyzed->unclosed_control_flow_count >= 2) { return PM_VISIT_SKIP; }
 
-  switch (node->type) {
-    case PM_IF_NODE: {
-      const pm_if_node_t* if_node = (const pm_if_node_t*) node;
+  bool is_unclosed = false;
 
-      if (herb_prism_location_present(if_node->if_keyword_loc) && !is_end_keyword(source, if_node->end_keyword_loc)) {
-        if (!is_postfix_conditional(if_node->statements, if_node->if_keyword_loc)) {
-          analyzed->unclosed_control_flow_count++;
-        }
-      }
+  if (node->type == PM_BLOCK_NODE) {
+    const pm_block_node_t* block_node = (const pm_block_node_t*) node;
 
-      break;
-    }
+    is_unclosed = is_unclosed_block(source, block_node->opening_loc, block_node->closing_loc);
+  } else if (node->type == PM_LAMBDA_NODE) {
+    const pm_lambda_node_t* lambda_node = (const pm_lambda_node_t*) node;
 
-    case PM_UNLESS_NODE: {
-      const pm_unless_node_t* unless_node = (const pm_unless_node_t*) node;
-
-      if (herb_prism_location_present(unless_node->unless_keyword_loc)
-          && !is_end_keyword(source, unless_node->end_keyword_loc)) {
-        if (!is_postfix_conditional(unless_node->statements, unless_node->unless_keyword_loc)) {
-          analyzed->unclosed_control_flow_count++;
-        }
-      }
-
-      break;
-    }
-
-    case PM_CASE_NODE: {
-      const pm_case_node_t* case_node = (const pm_case_node_t*) node;
-
-      if (herb_prism_location_present(case_node->case_keyword_loc)
-          && !is_end_keyword(source, case_node->end_keyword_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    case PM_CASE_MATCH_NODE: {
-      const pm_case_match_node_t* case_match_node = (const pm_case_match_node_t*) node;
-
-      if (herb_prism_location_present(case_match_node->case_keyword_loc)
-          && !is_end_keyword(source, case_match_node->end_keyword_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    case PM_WHILE_NODE: {
-      const pm_while_node_t* while_node = (const pm_while_node_t*) node;
-
-      if (herb_prism_location_present(while_node->while_keyword_loc)
-          && !is_end_keyword(source, while_node->end_keyword_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    case PM_UNTIL_NODE: {
-      const pm_until_node_t* until_node = (const pm_until_node_t*) node;
-
-      if (herb_prism_location_present(until_node->until_keyword_loc)
-          && !is_end_keyword(source, until_node->end_keyword_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    case PM_FOR_NODE: {
-      const pm_for_node_t* for_node = (const pm_for_node_t*) node;
-
-      if (herb_prism_location_present(for_node->for_keyword_loc)
-          && !is_end_keyword(source, for_node->end_keyword_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    case PM_BEGIN_NODE: {
-      const pm_begin_node_t* begin_node = (const pm_begin_node_t*) node;
-
-      if (herb_prism_location_present(begin_node->begin_keyword_loc)
-          && !is_end_keyword(source, begin_node->end_keyword_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    case PM_BLOCK_NODE: {
-      const pm_block_node_t* block_node = (const pm_block_node_t*) node;
-      bool has_opening =
-        is_do_block(source, block_node->opening_loc) || is_brace_block(source, block_node->opening_loc);
-
-      if (has_opening && !has_valid_block_closing(source, block_node->opening_loc, block_node->closing_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    case PM_LAMBDA_NODE: {
-      const pm_lambda_node_t* lambda_node = (const pm_lambda_node_t*) node;
-      bool has_opening =
-        is_do_block(source, lambda_node->opening_loc) || is_brace_block(source, lambda_node->opening_loc);
-
-      if (has_opening && !has_valid_block_closing(source, lambda_node->opening_loc, lambda_node->closing_loc)) {
-        analyzed->unclosed_control_flow_count++;
-      }
-
-      break;
-    }
-
-    default: break;
+    is_unclosed = is_unclosed_block(source, lambda_node->opening_loc, lambda_node->closing_loc);
+  } else {
+    is_unclosed = is_unclosed_control_flow(source, node);
   }
+
+  if (is_unclosed) { analyzed->unclosed_control_flow_count++; }
 
   return PM_VISIT_DESCEND;
 }
 
-static pm_block_node_t* find_first_block_node(pm_node_t* node) {
-  if (!node) { return NULL; }
+typedef struct {
+  const uint8_t* source;
+  pm_block_node_t* block_node;
+} unclosed_block_search_T;
 
-  if (node->type == PM_CALL_NODE) {
-    pm_call_node_t* call = (pm_call_node_t*) node;
+static pm_visit_result_t search_unclosed_block_node(const pm_node_t* node, void* data) {
+  unclosed_block_search_T* context = (unclosed_block_search_T*) data;
 
-    if (call->block && call->block->type == PM_BLOCK_NODE) { return (pm_block_node_t*) call->block; }
+  if (context->block_node != NULL) { return PM_VISIT_SKIP; }
+  if (node->type != PM_BLOCK_NODE) { return PM_VISIT_DESCEND; }
+
+  pm_block_node_t* block_node = (pm_block_node_t*) node;
+
+  if (!is_unclosed_block(context->source, block_node->opening_loc, block_node->closing_loc)) {
+    return PM_VISIT_DESCEND;
   }
 
-  if (node->type == PM_PROGRAM_NODE) {
-    pm_program_node_t* program = (pm_program_node_t*) node;
+  context->block_node = block_node;
 
-    if (program->statements && program->statements->body.size > 0) {
-      return find_first_block_node(program->statements->body.nodes[0]);
-    }
-  }
+  return PM_VISIT_SKIP;
+}
 
-  if (node->type == PM_STATEMENTS_NODE) {
-    pm_statements_node_t* statements = (pm_statements_node_t*) node;
+static pm_block_node_t* find_unclosed_block_node(const analyzed_ruby_T* analyzed) {
+  unclosed_block_search_T context = { .source = pm_parser_start(analyzed->parser), .block_node = NULL };
 
-    if (statements->body.size > 0) { return find_first_block_node(statements->body.nodes[0]); }
-  }
+  herb_prism_walk(analyzed->root, search_unclosed_block_node, &context);
 
-  return NULL;
+  return context.block_node;
+}
+
+static bool is_block_of_first_statement(const pm_node_t* root, const pm_block_node_t* block_node) {
+  if (root->type != PM_PROGRAM_NODE) { return false; }
+
+  const pm_statements_node_t* statements = ((const pm_program_node_t*) root)->statements;
+
+  if (!statements || statements->body.size == 0) { return false; }
+
+  const pm_node_t* statement = statements->body.nodes[0];
+
+  return statement->type == PM_CALL_NODE && ((const pm_call_node_t*) statement)->block == (const pm_node_t*) block_node;
 }
 
 static position_T prism_to_source_position(
@@ -1101,7 +1139,7 @@ hb_array_T* extract_block_arguments_from_erb_node(
   }
 
   pm_parser_t* parser = erb_node->analyzed_ruby->parser;
-  pm_block_node_t* block_node = find_first_block_node(erb_node->analyzed_ruby->root);
+  pm_block_node_t* block_node = find_unclosed_block_node(erb_node->analyzed_ruby);
 
   if (!block_node || !block_node->parameters) { return hb_array_pointer_new(0, allocator); }
   if (block_node->parameters->type != PM_BLOCK_PARAMETERS_NODE) { return hb_array_pointer_new(0, allocator); }
@@ -1115,12 +1153,13 @@ hb_array_T* extract_block_arguments_from_erb_node(
 
   const uint8_t* prism_source_start = pm_parser_start(parser);
 
-  if (errors) {
+  if (errors && is_block_of_first_statement(erb_node->analyzed_ruby->root, block_node)) {
     for (const pm_diagnostic_t* error = pm_parser_errors_first(parser); error != NULL;
          error = pm_diagnostic_next(error)) {
       if (error->diag_id == PM_ERR_BLOCK_TERM_END) { continue; }
       if (error->diag_id == PM_ERR_BLOCK_TERM_BRACE) { continue; }
       if (error->diag_id == PM_ERR_UNEXPECTED_TOKEN_CLOSE_CONTEXT) { continue; }
+      if (error->diag_id == PM_ERR_INVALID_YIELD) { continue; }
 
       size_t error_start_offset = error->location.start;
       size_t error_end_offset = herb_prism_location_end(error->location);

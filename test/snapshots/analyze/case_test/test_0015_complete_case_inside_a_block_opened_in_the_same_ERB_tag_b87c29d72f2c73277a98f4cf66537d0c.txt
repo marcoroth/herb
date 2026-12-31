@@ -1,0 +1,71 @@
+---
+source: "Analyze::CaseTest#test_0015_complete case inside a block opened in the same ERB tag"
+input: |2-
+<% items.each do |element|
+  x = case type
+  when "a"
+    1
+  end %>
+  <p>hi</p>
+<% end %>
+---
+@ DocumentNode (location: (1:0)-(8:0))
+└── children: (2 items)
+    ├── @ ERBBlockNode (location: (1:0)-(7:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " items.each do |element|
+    │     x = case type
+    │     when "a"
+    │       1
+    │     end " (location: (1:2)-(5:6))
+    │   ├── tag_closing: "%>" (location: (5:6)-(5:8))
+    │   ├── body: (3 items)
+    │   │   ├── @ HTMLTextNode (location: (5:8)-(6:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (6:2)-(6:11))
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (6:2)-(6:5))
+    │   │   │   │       ├── tag_opening: "<" (location: (6:2)-(6:3))
+    │   │   │   │       ├── tag_name: "p" (location: (6:3)-(6:4))
+    │   │   │   │       ├── tag_closing: ">" (location: (6:4)-(6:5))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "p" (location: (6:3)-(6:4))
+    │   │   │   ├── body: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (6:5)-(6:7))
+    │   │   │   │       └── content: "hi"
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLCloseTagNode (location: (6:7)-(6:11))
+    │   │   │   │       ├── tag_opening: "</" (location: (6:7)-(6:9))
+    │   │   │   │       ├── tag_name: "p" (location: (6:9)-(6:10))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── tag_closing: ">" (location: (6:10)-(6:11))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (6:11)-(7:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── block_arguments: (1 item)
+    │   │   └── @ RubyParameterNode (location: (1:18)-(1:25))
+    │   │       ├── name: "element" (location: (1:18)-(1:25))
+    │   │       ├── default_value: ∅
+    │   │       ├── kind: "positional"
+    │   │       └── required: true
+    │   │
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (7:0)-(7:9))
+    │           ├── tag_opening: "<%" (location: (7:0)-(7:2))
+    │           ├── content: " end " (location: (7:2)-(7:7))
+    │           └── tag_closing: "%>" (location: (7:7)-(7:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (7:9)-(8:0))
+        └── content: "\n"
