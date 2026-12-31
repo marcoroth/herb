@@ -934,7 +934,7 @@ describe("@herb-tools/formatter", () => {
   })
 
   describe("Ruby comment lines at the start or end of a tag (#479)", () => {
-    test("indents an output tag that starts and ends with a comment", () => {
+    test("preserves Ruby line comments inside multi-line ERB output tag (#479)", () => {
       const source = dedent`
         <%=
         # :nocov:
