@@ -646,35 +646,39 @@ pm_visit_result_t search_unclosed_control_flows(const pm_node_t* node, void* dat
 
 typedef struct {
   const uint8_t* source;
-  pm_block_node_t* block_node;
+  const pm_node_t* block;
+  const pm_node_t* parameters;
 } unclosed_block_search_T;
 
-static pm_visit_result_t search_unclosed_block_node(const pm_node_t* node, void* data) {
+static pm_visit_result_t search_unclosed_block(const pm_node_t* node, void* data) {
   unclosed_block_search_T* context = (unclosed_block_search_T*) data;
 
-  if (context->block_node != NULL) { return PM_VISIT_SKIP; }
-  if (node->type != PM_BLOCK_NODE) { return PM_VISIT_DESCEND; }
+  if (context->block != NULL) { return PM_VISIT_SKIP; }
 
-  pm_block_node_t* block_node = (pm_block_node_t*) node;
+  const pm_node_t* parameters = NULL;
+  bool is_unclosed = false;
 
-  if (!is_unclosed_block(context->source, block_node->opening_loc, block_node->closing_loc)) {
-    return PM_VISIT_DESCEND;
+  if (node->type == PM_BLOCK_NODE) {
+    const pm_block_node_t* block_node = (const pm_block_node_t*) node;
+
+    is_unclosed = is_unclosed_block(context->source, block_node->opening_loc, block_node->closing_loc);
+    parameters = block_node->parameters;
+  } else if (node->type == PM_LAMBDA_NODE) {
+    const pm_lambda_node_t* lambda_node = (const pm_lambda_node_t*) node;
+
+    is_unclosed = is_unclosed_block(context->source, lambda_node->opening_loc, lambda_node->closing_loc);
+    parameters = lambda_node->parameters;
   }
 
-  context->block_node = block_node;
+  if (!is_unclosed) { return PM_VISIT_DESCEND; }
+
+  context->block = node;
+  context->parameters = parameters;
 
   return PM_VISIT_SKIP;
 }
 
-static pm_block_node_t* find_unclosed_block_node(const analyzed_ruby_T* analyzed) {
-  unclosed_block_search_T context = { .source = pm_parser_start(analyzed->parser), .block_node = NULL };
-
-  herb_prism_walk(analyzed->root, search_unclosed_block_node, &context);
-
-  return context.block_node;
-}
-
-static bool is_block_of_first_statement(const pm_node_t* root, const pm_block_node_t* block_node) {
+static bool is_block_of_first_statement(const pm_node_t* root, const pm_node_t* block) {
   if (root->type != PM_PROGRAM_NODE) { return false; }
 
   const pm_statements_node_t* statements = ((const pm_program_node_t*) root)->statements;
@@ -683,7 +687,7 @@ static bool is_block_of_first_statement(const pm_node_t* root, const pm_block_no
 
   const pm_node_t* statement = statements->body.nodes[0];
 
-  return statement->type == PM_CALL_NODE && ((const pm_call_node_t*) statement)->block == (const pm_node_t*) block_node;
+  return statement->type == PM_CALL_NODE && ((const pm_call_node_t*) statement)->block == block;
 }
 
 static position_T prism_to_source_position(
@@ -1159,12 +1163,15 @@ hb_array_T* extract_block_arguments_from_erb_node(
   }
 
   pm_parser_t* parser = erb_node->analyzed_ruby->parser;
-  pm_block_node_t* block_node = find_unclosed_block_node(erb_node->analyzed_ruby);
+  unclosed_block_search_T search = { .source = pm_parser_start(parser), .block = NULL, .parameters = NULL };
 
-  if (!block_node || !block_node->parameters) { return hb_array_pointer_new(0, allocator); }
-  if (block_node->parameters->type != PM_BLOCK_PARAMETERS_NODE) { return hb_array_pointer_new(0, allocator); }
+  herb_prism_walk(erb_node->analyzed_ruby->root, search_unclosed_block, &search);
 
-  pm_block_parameters_node_t* block_parameters = (pm_block_parameters_node_t*) block_node->parameters;
+  if (!search.parameters || search.parameters->type != PM_BLOCK_PARAMETERS_NODE) {
+    return hb_array_pointer_new(0, allocator);
+  }
+
+  pm_block_parameters_node_t* block_parameters = (pm_block_parameters_node_t*) search.parameters;
   size_t erb_content_offset = 0;
 
   if (erb_node->content) {
@@ -1173,7 +1180,7 @@ hb_array_T* extract_block_arguments_from_erb_node(
 
   const uint8_t* prism_source_start = pm_parser_start(parser);
 
-  if (errors && is_block_of_first_statement(erb_node->analyzed_ruby->root, block_node)) {
+  if (errors && is_block_of_first_statement(erb_node->analyzed_ruby->root, search.block)) {
     for (const pm_diagnostic_t* error = pm_parser_errors_first(parser); error != NULL;
          error = pm_diagnostic_next(error)) {
       if (error->diag_id == PM_ERR_BLOCK_TERM_END) { continue; }
