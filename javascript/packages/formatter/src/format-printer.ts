@@ -1,6 +1,7 @@
 import { Printer, IdentityPrinter } from "@herb-tools/printer"
 import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
+import { reindentERBContentLines } from "./ruby-literal-lines.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
 import { HerbDisablePositions, type CapturedPosition } from "./herb-disable-positions.js"
@@ -51,7 +52,6 @@ import {
   hasMultilineTextContent,
   isContentPreserving,
   endsWithWhitespace,
-  dedentERBContentLines,
   endsWithHeredocTerminator,
   ERB_BLOCK_COMMENT_DELIMITER,
   startsWithRubyCommentLine,
@@ -737,16 +737,15 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   /**
    * Put ERB content on its own lines, indented one level below the tag.
    *
-   * The bodies of non-squiggly heredocs are whitespace-significant and `=begin` / `=end`
-   * have to stay in column 0, so content carrying either keeps its indentation.
+   * `=begin` / `=end` have to stay in column 0, so content carrying them keeps its
+   * indentation.
    */
   private expandERBContent(content: string): string {
-    if (NON_SQUIGGLY_HEREDOC.test(content) || ERB_BLOCK_COMMENT_DELIMITER.test(content)) {
+    if (ERB_BLOCK_COMMENT_DELIMITER.test(content)) {
       return `\n${content.replace(/^([ \t]*\r?\n)+/, "").trimEnd()}\n${this.indent}`
     }
 
-    const lineIndent = this.indent + " ".repeat(this.indentWidth)
-    const lines = dedentERBContentLines(content).map(line => line === "" ? "" : lineIndent + line)
+    const lines = reindentERBContentLines(content, this.indent + " ".repeat(this.indentWidth), this.herb)
 
     return `\n${lines.join("\n")}\n${this.indent}`
   }
@@ -1396,21 +1395,18 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    *   %>
    *
    * Content lines are dedented by their common leading whitespace, then
-   * re-indented one level below the tag.
+   * re-indented one level below the tag. Lines inside a Ruby literal keep the
+   * whitespace that is part of its value.
    */
   private printExpandedERBNode(node: ERBContentNode) {
     const open = node.tag_opening?.value ?? "<%"
     const close = node.tag_closing?.value ?? "%>"
     const content = node.content?.value ?? ""
 
-    const dedentedLines = dedentERBContentLines(content)
-
     this.pushWithIndent(open)
 
     this.withIndent(() => {
-      dedentedLines.forEach(line => {
-        this.push(line === "" ? "" : this.indent + line)
-      })
+      reindentERBContentLines(content, this.indent, this.herb).forEach(line => this.push(line))
     })
 
     this.pushWithIndent(close)
