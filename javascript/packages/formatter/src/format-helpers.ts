@@ -349,6 +349,16 @@ export function isERBHeredoc(node: Node): boolean {
 }
 
 /**
+ * Check if ERB content puts a Ruby comment on the first line after the opening tag.
+ *
+ * Line-based markers such as `# :nocov:` only work on a line of their own, so a comment
+ * the author wrote below the `<%` line cannot move up onto it.
+ */
+export function startsWithRubyCommentLine(content: string): boolean {
+  return LEADING_LINE_BREAK.test(content) && /^(#|=begin\b)/.test(content.trim())
+}
+
+/**
  * Check if an ERB tag has to sit on a line of its own.
  *
  * Ruby only recognizes `=begin` / `=end` as block-comment delimiters at the start of a
