@@ -681,5 +681,65 @@ module Parser
     test "ERB output tag as attribute name with equals and no value" do
       assert_parsed_snapshot("<div <%= x %>=></div>")
     end
+
+    test "ERB output tag followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= attributes %> class="a"></div>))
+    end
+
+    test "ERB output tag followed by an attribute with a value on the next line" do
+      assert_parsed_snapshot(%(<div\n  <%= attributes %>\n  class="a"\n></div>))
+    end
+
+    test "multiple ERB output tags followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= one %> <%= two %> class="a"></div>))
+    end
+
+    test "ERB output tag as attribute name with whitespace before equals" do
+      assert_parsed_snapshot(%(<div <%= name %> = "a"></div>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= name %>-suffix class="a"></div>))
+    end
+
+    test "ERB output tag in a conditional followed by an attribute without whitespace" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= attributes %><% end %>class="a"></div>))
+    end
+
+    test "ERB output tag in a conditional followed by a boolean attribute without whitespace" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= attributes %><% end %>disabled ></div>))
+    end
+
+    test "ERB output tag in a conditional with an attribute in the else branch" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= attributes %><% else %>hidden <% end %>></div>))
+    end
+
+    test "ERB output tag as attribute name prefix in a conditional" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= name %>-suffix="a"<% end %>></div>))
+    end
+
+    test "ERB output tag as attribute name prefix without a value" do
+      assert_parsed_snapshot(%(<div <%= name %>-suffix></div>))
+    end
+
+    test "ERB output tag as attribute name prefix without a value followed by whitespace" do
+      assert_parsed_snapshot(%(<div <%= name %>-suffix ></div>))
+    end
+
+    test "ERB output tag as attribute name prefix without a value in a self-closing tag" do
+      assert_parsed_snapshot(%(<br <%= name %>-suffix/>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by a colon" do
+      assert_parsed_snapshot(%(<div <%= name %>:suffix="a"></div>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by an underscore" do
+      assert_parsed_snapshot(%(<div <%= name %>_suffix="a"></div>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by an at sign" do
+      assert_parsed_snapshot(%(<div <%= name %>@suffix="a"></div>))
+    end
   end
 end

@@ -1,11 +1,28 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
+import { isHerbDisableContent } from "../herb-disable-comment-utils.js"
 import { createLiteral } from "@herb-tools/core"
 
-import { isERBStrictLocalsNode, isHTMLTextNode, isPositionEqual } from "@herb-tools/core"
+import { isERBCommentNode, isERBStrictLocalsNode, isHTMLTextNode, isPositionEqual } from "@herb-tools/core"
 
-import type { ParseResult, DocumentNode, ERBStrictLocalsNode } from "@herb-tools/core"
+import type { ParseResult, DocumentNode, ERBStrictLocalsNode, Node } from "@herb-tools/core"
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
+
+function findDeclarationEnd(children: Node[], declarationIndex: number): number {
+  let end = declarationIndex
+
+  for (let i = declarationIndex + 1; i < children.length; i++) {
+    const child = children[i]
+
+    if (isERBCommentNode(child) && isHerbDisableContent(child.content?.value ?? "")) {
+      end = i
+    } else if (!isHTMLTextNode(child) || !/^[ \t]*$/.test(child.content)) {
+      break
+    }
+  }
+
+  return end
+}
 
 class ActionViewStrictLocalsFirstLineVisitor extends BaseRuleVisitor {
   visitDocumentNode(node: DocumentNode) {
@@ -15,11 +32,14 @@ class ActionViewStrictLocalsFirstLineVisitor extends BaseRuleVisitor {
       const child = children[i]
       if (!isERBStrictLocalsNode(child)) continue
 
-      const next = children[i + 1]
+      const end = findDeclarationEnd(children, i)
+      const next = children[end + 1]
       if (!next) break
 
       if (isHTMLTextNode(next)) {
-        if (!next.content.startsWith("\n\n") && children[i + 2]) {
+        const hasContent = next.content.trim() !== "" || children[end + 2]
+
+        if (!next.content.startsWith("\n\n") && hasContent) {
           this.addOffense(
             "Add a blank line after the strict locals declaration.",
             child.location
@@ -79,16 +99,18 @@ export class ActionViewStrictLocalsFirstLineRule extends ParserRule {
 
     if (index === -1) return null
 
+    const end = findDeclarationEnd(children, index)
+
     if (offense.location.start.line === 1) {
-      const next = children[index + 1]
+      const next = children[end + 1]
 
       if (isHTMLTextNode(next)) {
-        children.splice(index + 1, 1, createLiteral("\n\n"))
+        children.splice(end + 1, 1, createLiteral(`\n\n${next.content.trimStart()}`))
       } else {
-        children.splice(index + 1, 0, createLiteral("\n\n"))
+        children.splice(end + 1, 0, createLiteral("\n\n"))
       }
     } else {
-      const [node] = children.splice(index, 1)
+      const declaration = children.splice(index, end - index + 1)
 
       if (index > 0) {
         const previous = children[index - 1]
@@ -104,7 +126,7 @@ export class ActionViewStrictLocalsFirstLineRule extends ParserRule {
         children.unshift(createLiteral("\n\n"))
       }
 
-      children.unshift(node)
+      children.unshift(...declaration)
     }
 
     return result

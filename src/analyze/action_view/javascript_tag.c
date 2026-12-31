@@ -3,7 +3,6 @@
 #include "../../include/ast/ast_nodes.h"
 #include "../../include/lib/hb_array.h"
 #include "../../include/lib/hb_string.h"
-#include "../../include/visitor.h"
 
 #include <stdbool.h>
 #include <stdlib.h>

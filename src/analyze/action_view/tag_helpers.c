@@ -15,7 +15,6 @@
 #include "../../include/location/position.h"
 #include "../../include/parser/parser_helpers.h"
 #include "../../include/util/html_util.h"
-#include "../../include/util/utf8.h"
 #include "../../include/util/util.h"
 #include "../../include/visitor.h"
 
@@ -926,10 +925,10 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
       pm_call_node_t* call = parse_context->info->call_node;
 
       if (call && call->arguments) {
-        size_t content_arg_index = string_equals(handler->name, "content_tag") ? 1 : 0;
+        size_t content_argument_index = string_equals(handler->name, "content_tag") ? 1 : 0;
 
-        if (call->arguments->arguments.size > content_arg_index) {
-          pm_node_t* content_node = call->arguments->arguments.nodes[content_arg_index];
+        if (call->arguments->arguments.size > content_argument_index) {
+          pm_node_t* content_node = call->arguments->arguments.nodes[content_argument_index];
           prism_node_location_to_positions(&content_node->location, parse_context, &content_start, &content_end);
         }
       }
@@ -1023,8 +1022,8 @@ static size_t count_asset_tag_sources(pm_call_node_t* call_node) {
   pm_arguments_node_t* arguments = call_node->arguments;
 
   for (size_t i = 0; i < arguments->arguments.size; i++) {
-    pm_node_t* arg = arguments->arguments.nodes[i];
-    if (arg->type == PM_KEYWORD_HASH_NODE) { break; }
+    pm_node_t* argument = arguments->arguments.nodes[i];
+    if (argument->type == PM_KEYWORD_HASH_NODE) { break; }
     count++;
   }
 
@@ -1180,11 +1179,17 @@ static hb_array_T* transform_javascript_include_tag_multi_source(
   hb_array_T* elements = hb_array_pointer_new(source_count * 2, allocator);
 
   for (size_t i = 0; i < source_count; i++) {
-    pm_node_t* source_arg = call_node->arguments->arguments.nodes[i];
+    pm_node_t* source_argument = call_node->arguments->arguments.nodes[i];
     hb_array_T* attributes = build_asset_tag_attributes(call_node, parse_context, allocator);
 
-    AST_NODE_T* element =
-      create_javascript_include_tag_element(erb_node, parse_context, source_arg, attributes, path_options, allocator);
+    AST_NODE_T* element = create_javascript_include_tag_element(
+      erb_node,
+      parse_context,
+      source_argument,
+      attributes,
+      path_options,
+      allocator
+    );
 
     hb_array_free(&attributes);
 
@@ -1286,11 +1291,11 @@ static hb_array_T* transform_stylesheet_link_tag_multi_source(
   hb_array_T* elements = hb_array_pointer_new(source_count * 2, allocator);
 
   for (size_t i = 0; i < source_count; i++) {
-    pm_node_t* source_arg = call_node->arguments->arguments.nodes[i];
+    pm_node_t* source_argument = call_node->arguments->arguments.nodes[i];
     hb_array_T* attributes = build_asset_tag_attributes(call_node, parse_context, allocator);
 
     AST_NODE_T* element =
-      create_stylesheet_link_tag_element(erb_node, parse_context, source_arg, attributes, path_options, allocator);
+      create_stylesheet_link_tag_element(erb_node, parse_context, source_argument, attributes, path_options, allocator);
 
     hb_array_free(&attributes);
 
@@ -1613,10 +1618,10 @@ static AST_NODE_T* transform_link_to_helper(
   pm_arguments_node_t* link_arguments = info->call_node->arguments;
   bool has_inline_block = info->call_node->block && info->call_node->block->type == PM_BLOCK_NODE;
 
-  bool second_arg_is_hash = link_arguments && link_arguments->arguments.size == 2
-                         && (link_arguments->arguments.nodes[1]->type == PM_KEYWORD_HASH_NODE
-                             || link_arguments->arguments.nodes[1]->type == PM_HASH_NODE);
-  bool keyword_hash_is_url = !has_inline_block && second_arg_is_hash;
+  bool second_argument_is_hash = link_arguments && link_arguments->arguments.size == 2
+                              && (link_arguments->arguments.nodes[1]->type == PM_KEYWORD_HASH_NODE
+                                  || link_arguments->arguments.nodes[1]->type == PM_HASH_NODE);
+  bool keyword_hash_is_url = !has_inline_block && second_argument_is_hash;
 
   if (!keyword_hash_is_url) {
     attributes = extract_html_attributes_from_call_node(
@@ -1631,14 +1636,14 @@ static AST_NODE_T* transform_link_to_helper(
   if (!attributes) { attributes = hb_array_pointer_new(4, allocator); }
 
   if (has_inline_block && link_arguments && link_arguments->arguments.size >= 2) {
-    pm_node_t* second_arg = link_arguments->arguments.nodes[1];
+    pm_node_t* second_argument = link_arguments->arguments.nodes[1];
 
-    if (second_arg->type != PM_KEYWORD_HASH_NODE && second_arg->type != PM_HASH_NODE
-        && second_arg->type != PM_STRING_NODE && second_arg->type != PM_SYMBOL_NODE) {
-      size_t source_length = second_arg->location.length;
+    if (second_argument->type != PM_KEYWORD_HASH_NODE && second_argument->type != PM_HASH_NODE
+        && second_argument->type != PM_STRING_NODE && second_argument->type != PM_SYMBOL_NODE) {
+      size_t source_length = second_argument->location.length;
       char* content = hb_allocator_strndup(
         allocator,
-        (const char*) (parse_context->prism_source + second_arg->location.start),
+        (const char*) (parse_context->prism_source + second_argument->location.start),
         source_length
       );
 
@@ -1650,7 +1655,7 @@ static AST_NODE_T* transform_link_to_helper(
         hb_buffer_append(&wrapped, "})");
 
         position_T position = prism_location_to_position_with_offset(
-          &second_arg->location,
+          &second_argument->location,
           parse_context->source_offsets,
           parse_context->erb_content_offset,
           parse_context->prism_source
@@ -1951,11 +1956,11 @@ static void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T
                                         && count_asset_tag_sources(parse_context->info->call_node) > 1;
 
           if (is_multi_source_asset_tag) {
-            hb_array_T* multi = strcmp(parse_context->matched_handler->name, "stylesheet_link_tag") == 0
-                                ? transform_stylesheet_link_tag_multi_source(erb_node, context, parse_context)
-                                : transform_javascript_include_tag_multi_source(erb_node, context, parse_context);
+            hb_array_T* elements = strcmp(parse_context->matched_handler->name, "stylesheet_link_tag") == 0
+                                   ? transform_stylesheet_link_tag_multi_source(erb_node, context, parse_context)
+                                   : transform_javascript_include_tag_multi_source(erb_node, context, parse_context);
 
-            i = expand_node(array, i, multi, context->allocator);
+            i = expand_node(array, i, elements, context->allocator);
           } else if (strcmp(parse_context->matched_handler->name, "link_to") == 0) {
             replacement = transform_link_to_helper(erb_node, context, parse_context);
           } else if (string_equals(parse_context->matched_handler->name, "tag") && parse_context->info->tag_name
@@ -2058,19 +2063,7 @@ static void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T
             && ((AST_ERB_END_NODE_T*) element->close_tag)->tag_closing) {
           AST_ERB_END_NODE_T* close_erb = (AST_ERB_END_NODE_T*) element->close_tag;
           size_t trailing_start = close_erb->tag_closing->range.to;
-          size_t source_length = strlen(context->source);
-          size_t trailing_end = trailing_start;
-
-          while (trailing_end < source_length) {
-            position_T position = position_from_source_with_offset(context->source, trailing_end);
-
-            if (position.line > original_end.line
-                || (position.line == original_end.line && position.column >= original_end.column)) {
-              break;
-            }
-
-            trailing_end++;
-          }
+          size_t trailing_end = source_offsets_offset_at(context->source_offsets, original_end);
 
           if (trailing_end > trailing_start) {
             hb_string_T trailing_content =

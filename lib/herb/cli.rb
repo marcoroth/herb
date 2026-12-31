@@ -104,6 +104,9 @@ class Herb::CLI
         bundle exec herb analyze [path]             Analyze a project by passing a directory to the root of the project.
         bundle exec herb report [file]              Generate a Markdown bug report for a file.
         bundle exec herb config [path]              Show configuration and file patterns for a project.
+        bundle exec herb upgrade [path]             Update `.herb.yml` for the installed Herb version and check new linter rules.
+        bundle exec herb config sync [path]         Update `.herb.yml` to match the project, like its Ruby version.
+        bundle exec herb config check [path]        Check if `.herb.yml` matches the project, without changing it.
         bundle exec herb ruby [file]                Extract Ruby from a file.
         bundle exec herb html [file]                Extract HTML from a file.
         bundle exec herb diff [old] [new]           Diff two files and show the minimal set of AST differences.
@@ -172,8 +175,15 @@ class Herb::CLI
                   generate_report
                   exit(0)
                 when "config"
-                  show_config
+                  case @args[1]
+                  when "sync" then sync_config
+                  when "check" then check_config
+                  else show_config
+                  end
+
                   exit(0)
+                when "upgrade"
+                  upgrade_project
                 when "parse"
                   Herb.parse(file_content, strict: strict.nil? || strict, analyze: analyze.nil? || analyze, track_whitespace: track_whitespace || false, track_locations: track_locations.nil? || track_locations, arena_stats: arena_stats, action_view_helpers: action_view_helpers || false)
                 when "compile"
@@ -991,14 +1001,17 @@ class Herb::CLI
       exit 1
     end
 
-    remaining_args = @args[1..]
+    exec(*node_tool_command(binary_name, package_name, @args[1..]))
+  end
+
+  def node_tool_command(binary_name, package_name, arguments)
     binary = find_node_binary(binary_name)
     node_version = `node --version 2>/dev/null`.strip
 
     command_parts = if binary
-                      [binary, *remaining_args]
+                      [binary, *arguments]
                     else
-                      ["npx", package_name, *remaining_args]
+                      ["npx", package_name, *arguments]
                     end
 
     escaped_command = command_parts.map { |arg| arg.include?(" ") ? "\"#{arg}\"" : arg }.join(" ")
@@ -1007,7 +1020,7 @@ class Herb::CLI
     warn "Running: #{escaped_command}"
     warn ""
 
-    exec(*command_parts)
+    command_parts
   end
 
   def print_error_summary(errors)
@@ -1512,6 +1525,95 @@ class Herb::CLI
       show_tool_config(config, path)
     else
       show_general_config(config, path)
+    end
+  end
+
+  def upgrade_project
+    sync = config_sync(@args[1])
+
+    print_applied_changes(sync, sync.apply)
+
+    Dir.chdir(File.dirname(sync.path)) { upgrade_linter(sync) }
+
+    exit(0)
+  rescue Herb::Configuration::Sync::Error => e
+    abort(e.message)
+  end
+
+  def upgrade_linter(sync)
+    return unless sync.version_outdated?
+    return print_applied_changes(sync, sync.upgrade_version) unless sync.linter_enabled?
+
+    unless node_available?
+      abort("Skipped the linter upgrade because it needs Node.js. Install it from https://nodejs.org and run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` again.")
+    end
+
+    $stdout.flush
+
+    exit(1) unless system(*node_tool_command("herb-lint", "@herb-tools/linter", ["--upgrade"]))
+    return unless sync.version_outdated?
+
+    abort("The linter is older than Herb #{Herb::VERSION}, so the version in .herb.yml is still outdated. Update `@herb-tools/linter` and run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` again.")
+  end
+
+  def sync_config
+    sync = config_sync(@args[2])
+
+    print_applied_changes(sync, sync.apply)
+    print_version_hint(sync)
+  rescue Herb::Configuration::Sync::Error => e
+    abort(e.message)
+  end
+
+  def check_config
+    sync = config_sync(@args[2])
+    changes = sync.changes
+
+    if changes.empty?
+      puts "#{green("✓")} #{sync.path} is up to date."
+      print_version_hint(sync)
+      return
+    end
+
+    puts "#{yellow("!")} #{sync.path} is outdated:"
+    print_config_changes(changes)
+    puts "  #{sync.version_hint}" if sync.version_hint
+    puts
+    puts "Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` to update it."
+
+    exit(1)
+  rescue Herb::Configuration::Sync::Error => e
+    abort(e.message)
+  end
+
+  def print_applied_changes(sync, applied)
+    if applied.empty?
+      puts "#{green("✓")} #{sync.path} is up to date."
+    else
+      puts "#{green("✓")} Updated #{sync.path}:"
+      print_config_changes(applied)
+    end
+  end
+
+  def config_sync(path)
+    require_relative "configuration/sync"
+
+    path ||= "."
+
+    abort("Not a directory: '#{path}'.") unless File.directory?(path)
+
+    Herb::Configuration::Sync.new(File.expand_path(path))
+  end
+
+  def print_version_hint(sync)
+    hint = sync.version_hint
+
+    puts "#{yellow("!")} #{hint}. Run `#{Herb::Configuration::Sync::UPGRADE_COMMAND}` to upgrade." if hint
+  end
+
+  def print_config_changes(changes)
+    changes.each do |change|
+      puts "  #{change.name}: #{change} #{dimmed("(from #{change.source})")}"
     end
   end
 

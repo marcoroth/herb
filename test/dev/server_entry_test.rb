@@ -108,6 +108,20 @@ module Dev
       end
     end
 
+    test "a port that refuses the connection is not listening even when Socket.tcp returns a socket" do
+      port = free_port
+      addr = Socket.sockaddr_in(port, "127.0.0.1")
+      socket = Socket.new(:INET, :STREAM)
+      socket.connect_nonblock(addr, exception: false)
+      socket.wait_writable(1)
+
+      Socket.stub(:tcp, ->(*, **, &block) { block.call(socket) }) do
+        refute Herb::Dev::ServerEntry.port_listening?(port)
+      end
+    ensure
+      socket&.close
+    end
+
     test "an entry without a host is checked on the loopback interface" do
       Dir.mktmpdir do |root|
         listener = TCPServer.new("127.0.0.1", 0)

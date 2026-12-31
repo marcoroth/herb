@@ -339,3 +339,41 @@ fn load_still_rejects_unknown_top_level_keys() {
 
   assert!(Config::load(&config_path, None).is_err());
 }
+
+#[test]
+fn load_accepts_an_unquoted_ruby_version() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  let versions: Vec<Option<String>> = ["3.4", "4.0", "4", "3.4.2", "\"3.4\""]
+    .iter()
+    .map(|version| {
+      fs::write(&config_path, format!("parser:\n  ruby_version: {version}\n")).unwrap();
+
+      Config::load(dir.path(), None).unwrap().ruby_version()
+    })
+    .collect();
+
+  assert_eq!(
+    versions,
+    ["3.4", "4.0", "4.0", "3.4.2", "3.4"].map(|version| Some(version.to_string())).to_vec()
+  );
+}
+
+#[test]
+fn load_rejects_a_ruby_version_that_is_not_a_version() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  fs::write(&config_path, "parser:\n  ruby_version: true\n").unwrap();
+
+  let error = Config::load(dir.path(), None).err().unwrap();
+
+  assert_eq!(
+    error,
+    format!(
+      "Configuration errors in {}: `ruby_version` must be a Ruby version such as \"3.4\"",
+      config_path.canonicalize().unwrap().display()
+    )
+  );
+}

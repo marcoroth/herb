@@ -6,7 +6,6 @@
 #include "../include/ast/ast_nodes.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
-#include "../include/lib/hb_string.h"
 #include "../include/prism/herb_prism_node.h"
 #include "../include/prism/prism_helpers.h"
 #include "../include/visitor.h"

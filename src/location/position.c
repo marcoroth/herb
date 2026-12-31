@@ -1,4 +1,5 @@
 #include "../include/location/position.h"
+#include "../include/util/utf8.h"
 #include "../include/util/util.h"
 
 position_T position_from_source_with_offset(const char* source, size_t offset) {
@@ -10,7 +11,7 @@ position_T position_from_source_with_offset(const char* source, size_t offset) {
     } else if (is_newline(source[i])) {
       position.line++;
       position.column = 0;
-    } else {
+    } else if (!utf8_is_valid_continuation_byte((unsigned char) source[i])) {
       position.column++;
     }
   }

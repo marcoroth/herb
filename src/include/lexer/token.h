@@ -16,7 +16,7 @@ hb_string_T token_to_string(hb_allocator_T* allocator, const token_T* token);
 hb_string_T token_type_to_string(token_type_T type);
 hb_string_T token_type_to_friendly_string(token_type_T type);
 char* token_types_to_friendly_string_va(hb_allocator_T* allocator, token_type_T first_token, ...);
-char* token_types_to_friendly_string_valist(hb_allocator_T* allocator, token_type_T first_token, va_list args);
+char* token_types_to_friendly_string_valist(hb_allocator_T* allocator, token_type_T first_token, va_list arguments);
 
 #define token_types_to_friendly_string(allocator, ...)                                                                 \
   token_types_to_friendly_string_va(allocator, __VA_ARGS__, TOKEN_SENTINEL)

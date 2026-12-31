@@ -58,11 +58,11 @@ hb_string_T quoted_string(hb_allocator_T* allocator, hb_string_T input) {
 char* convert_underscores_to_dashes(const char* input) {
   if (!input) { return NULL; }
 
-  size_t len = strlen(input);
-  char* output = calloc(len + 1, sizeof(char));
+  size_t length = strlen(input);
+  char* output = calloc(length + 1, sizeof(char));
   if (!output) { return NULL; }
 
-  for (size_t i = 0; i < len; i++) {
+  for (size_t i = 0; i < length; i++) {
     output[i] = (input[i] == '_') ? '-' : input[i];
   }
 

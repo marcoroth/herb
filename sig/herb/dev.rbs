@@ -58,6 +58,9 @@ module Herb
     # : () -> String?
     def self.missing_dependency: () -> String?
 
+    # : (String) -> String
+    def self.missing_dependency_message: (String) -> String
+
     # : (Watcher::Event, Classifier::Classification?) -> String?
     def self.activity_line: (Watcher::Event, Classifier::Classification?) -> String?
 

@@ -15,7 +15,6 @@
 #include "include/lib/hb_arena_debug.h"
 #include "include/lib/hb_buffer.h"
 #include "include/lib/string.h"
-#include "include/macros.h"
 #include "include/prism/ruby_parser.h"
 #include "include/util/io.h"
 
@@ -27,19 +26,19 @@
 static void print_time_diff(const struct timespec start, const struct timespec end, const char* verb) {
   const double seconds = (double) end.tv_sec - (double) start.tv_sec;
   const double nanoseconds = (double) end.tv_nsec - (double) start.tv_nsec;
-  const double total_ns = seconds * 1e9 + nanoseconds;
+  const double total_nanoseconds = seconds * 1e9 + nanoseconds;
 
-  const double us = total_ns / 1e3;
-  const double ms = total_ns / 1e6;
-  const double s = total_ns / 1e9;
+  const double total_microseconds = total_nanoseconds / 1e3;
+  const double total_milliseconds = total_nanoseconds / 1e6;
+  const double total_seconds = total_nanoseconds / 1e9;
 
   printf("Finished");
   printf(" %s ", verb);
   printf("in:\n\n");
 
-  printf("  %8.0f µs\n", us);
-  printf("  %8.3f ms\n", ms);
-  printf("  %8.6f  s\n\n", s);
+  printf("  %8.0f µs\n", total_microseconds);
+  printf("  %8.3f ms\n", total_milliseconds);
+  printf("  %8.6f  s\n\n", total_seconds);
 }
 
 int main(const int argc, char* argv[]) {

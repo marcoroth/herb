@@ -10,14 +10,14 @@
 char* wrap_in_url_for(const char* source, size_t source_length, hb_allocator_T* allocator) {
   const char* prefix = "url_for(";
   const char* suffix = ")";
-  size_t prefix_len = strlen(prefix);
-  size_t suffix_len = strlen(suffix);
-  size_t total_length = prefix_len + source_length + suffix_len;
+  size_t prefix_length = strlen(prefix);
+  size_t suffix_length = strlen(suffix);
+  size_t total_length = prefix_length + source_length + suffix_length;
   char* result = hb_allocator_alloc(allocator, total_length + 1);
 
-  memcpy(result, prefix, prefix_len);
-  memcpy(result + prefix_len, source, source_length);
-  memcpy(result + prefix_len + source_length, suffix, suffix_len);
+  memcpy(result, prefix, prefix_length);
+  memcpy(result + prefix_length, source, source_length);
+  memcpy(result + prefix_length + source_length, suffix, suffix_length);
   result[total_length] = '\0';
 
   return result;
@@ -82,12 +82,12 @@ static char* extract_link_to_content(pm_call_node_t* call_node, pm_parser_t* par
   // Format: "<expression>.to_s"
   if (arguments->arguments.size == 1) {
     const char* suffix = ".to_s";
-    size_t suffix_len = strlen(suffix);
-    size_t total_length = source_length + suffix_len;
+    size_t suffix_length = strlen(suffix);
+    size_t total_length = source_length + suffix_length;
     char* ruby_expression = hb_allocator_alloc(allocator, total_length + 1);
 
     memcpy(ruby_expression, (const char*) (source + first_argument->location.start), source_length);
-    memcpy(ruby_expression + source_length, suffix, suffix_len);
+    memcpy(ruby_expression + source_length, suffix, suffix_length);
     ruby_expression[total_length] = '\0';
 
     return ruby_expression;

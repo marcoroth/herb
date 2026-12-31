@@ -155,14 +155,14 @@ static char* extract_<%= helper.safe_name %>_content(pm_call_node_t* call_node, 
   char* block_content = extract_inline_block_content(call_node, parser, allocator);
   if (block_content) { return block_content; }
 
-  <%- arg_index = (content.arg_position || 1) - 1 -%>
+  <%- argument_index = (content.arg_position || 1) - 1 -%>
 
   <%- if content.arg_position -%>
   if (call_node->arguments) {
     pm_arguments_node_t* arguments = call_node->arguments;
 
     if (arguments->arguments.size >= <%= content.arg_position %>) {
-      pm_node_t* argument = arguments->arguments.nodes[<%= arg_index %>];
+      pm_node_t* argument = arguments->arguments.nodes[<%= argument_index %>];
 
       <%- if content.skip_if_hash -%>
       if (argument->type != PM_KEYWORD_HASH_NODE) {
