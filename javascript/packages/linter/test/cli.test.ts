@@ -711,6 +711,55 @@ describe("CLI Output Formatting", () => {
         expect(status).toBe(0)
         expect(stderr).toContain("Skipped 1 file")
       })
+
+      describe("with an excluded path", () => {
+        const notice = (path: string) => `⚠️  File ${path} is excluded by configuration patterns. Use --force to lint it anyway.`
+
+        function excludedTemplates(): string {
+          const directory = plainTemplates()
+
+          writeFileSync(join(directory, ".herb.yml"), "linter:\n  enabled: true\n  exclude:\n    - 'views/excluded-*.html.erb'\n")
+          writeFileSync(join(directory, "views/excluded-a.html.erb"), "<img>\n")
+          writeFileSync(join(directory, "views/excluded-b.html.erb"), "<img>\n")
+          writeFileSync(join(directory, "views/index.html.erb"), "<DIV></DIV>\n")
+
+          return directory
+        }
+
+        test.each([
+          ["before", ["views/excluded-a.html.erb", "views/index.html.erb"]],
+          ["after", ["views/index.html.erb", "views/excluded-a.html.erb"]]
+        ])("lints the other files when it comes %s them", (_description, paths) => {
+          const { stdout, stderr, status } = runIn(excludedTemplates(), "--only", "html-tag-name-lowercase", ...paths)
+
+          expect(status).toBe(1)
+          expect(stderr).toContain(notice("views/excluded-a.html.erb"))
+          expect(stdout).toContain("Opening tag name `<DIV>` should be lowercase")
+        })
+
+        test("keeps the notice out of the JSON report of the other files", () => {
+          const { stdout, stderr, status } = runIn(excludedTemplates(), "--json", "--only", "html-tag-name-lowercase", "views/excluded-a.html.erb", "views/index.html.erb")
+
+          expect(status).toBe(1)
+          expect(stderr).not.toContain("is excluded by configuration patterns")
+          expect(JSON.parse(stdout).summary.filesChecked).toBe(1)
+        })
+
+        test("fails for a glob without matches next to it", () => {
+          const { stderr, status } = runIn(excludedTemplates(), "views/excluded-a.html.erb", "missing/**/*.erb")
+
+          expect(status).toBe(1)
+          expect(stderr).toContain("✗ No files found matching pattern: missing/**/*.erb")
+        })
+
+        test("passes and lists every path when all of them are excluded", () => {
+          const { stdout, status } = runIn(excludedTemplates(), "views/excluded-a.html.erb", "views/excluded-b.html.erb")
+
+          expect(status).toBe(0)
+          expect(stdout).toContain(notice("views/excluded-a.html.erb"))
+          expect(stdout).toContain(notice("views/excluded-b.html.erb"))
+        })
+      })
     })
 
     test("lints a file outside the configured file patterns with --force", () => {
