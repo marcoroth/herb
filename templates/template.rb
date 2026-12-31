@@ -1554,7 +1554,9 @@ module Herb
     end
 
     def self.action_view_boolean_attributes
-      YAML.load_file("config/action_view_boolean_attributes.yml")["boolean_attributes"]
+      attributes = YAML.load_file("config/action_view_boolean_attributes.yml")["boolean_attributes"]
+
+      attributes.reject { |attribute| attribute["since"] }.map { |attribute| attribute["name"] }
     end
 
     def self.html_attributes

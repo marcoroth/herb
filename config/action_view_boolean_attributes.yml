@@ -3,48 +3,128 @@
 #
 # Attributes that Action View tag helpers render by presence, so `disabled: true` renders the
 # attribute and `disabled: false` leaves it out. Any other attribute renders its value.
+#
+# since is the Rails version that started to treat the attribute as boolean. Attributes without
+# it are boolean in Rails 7.0 and later. Herb follows Rails 8.1, so attributes with a newer
+# version aren't used yet.
 boolean_attributes:
-  - "allowfullscreen"
-  - "allowpaymentrequest"
-  - "async"
-  - "autofocus"
-  - "autoplay"
-  - "checked"
-  - "compact"
-  - "controls"
-  - "declare"
-  - "default"
-  - "defaultchecked"
-  - "defaultmuted"
-  - "defaultselected"
-  - "defer"
-  - "disabled"
-  - "enabled"
-  - "formnovalidate"
-  - "hidden"
-  - "indeterminate"
-  - "inert"
-  - "ismap"
-  - "itemscope"
-  - "loop"
-  - "multiple"
-  - "muted"
-  - "nohref"
-  - "nomodule"
-  - "noresize"
-  - "noshade"
-  - "novalidate"
-  - "nowrap"
-  - "open"
-  - "pauseonexit"
-  - "playsinline"
-  - "readonly"
-  - "required"
-  - "reversed"
-  - "scoped"
-  - "seamless"
-  - "selected"
-  - "sortable"
-  - "truespeed"
-  - "typemustmatch"
-  - "visible"
+  - name: "allowfullscreen"
+
+  - name: "allowpaymentrequest"
+
+  - name: "alpha"
+    since: "8.2"
+
+  - name: "async"
+
+  - name: "autofocus"
+
+  - name: "autoplay"
+
+  - name: "checked"
+
+  - name: "compact"
+
+  - name: "controls"
+
+  - name: "customelementregistry"
+    since: "8.2"
+
+  - name: "declare"
+
+  - name: "default"
+
+  - name: "defaultchecked"
+
+  - name: "defaultmuted"
+
+  - name: "defaultselected"
+
+  - name: "defer"
+
+  - name: "disabled"
+
+  - name: "disablepictureinpicture"
+    since: "8.2"
+
+  - name: "disableremoteplayback"
+    since: "8.2"
+
+  - name: "enabled"
+
+  - name: "formnovalidate"
+
+  - name: "headingreset"
+    since: "8.2"
+
+  - name: "hidden"
+
+  - name: "indeterminate"
+
+  - name: "inert"
+
+  - name: "ismap"
+
+  - name: "itemscope"
+
+  - name: "loop"
+
+  - name: "multiple"
+
+  - name: "muted"
+
+  - name: "nohref"
+
+  - name: "nomodule"
+
+  - name: "noresize"
+
+  - name: "noshade"
+
+  - name: "novalidate"
+
+  - name: "nowrap"
+
+  - name: "open"
+
+  - name: "pauseonexit"
+
+  - name: "playsinline"
+
+  - name: "readonly"
+
+  - name: "required"
+
+  - name: "reversed"
+
+  - name: "scoped"
+
+  - name: "seamless"
+
+  - name: "selected"
+
+  - name: "shadowrootclonable"
+    since: "8.2"
+
+  - name: "shadowrootcustomelementregistry"
+    since: "8.2"
+
+  - name: "shadowrootdelegatesfocus"
+    since: "8.2"
+
+  - name: "shadowrootserializable"
+    since: "8.2"
+
+  - name: "sortable"
+
+  - name: "switch"
+    since: "8.2"
+
+  - name: "truespeed"
+
+  - name: "typemustmatch"
+
+  - name: "visible"
+
+  - name: "webkitdirectory"
+    since: "8.2"
