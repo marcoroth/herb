@@ -873,6 +873,14 @@ module Analyze::ActionView::TagHelper
       HTML
     end
 
+    test "tag.script with HTML-like content in block followed by non-ASCII text" do
+      assert_parsed_snapshot(<<~HTML.chomp, action_view_helpers: true)
+        <%= tag.script do %>
+          n <o.length
+        <% end %>é😀
+      HTML
+    end
+
     test "tag.input with attribute only Action View treats as boolean" do
       assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
         <%= tag.input type: "checkbox", indeterminate: true %>

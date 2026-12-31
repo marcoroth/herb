@@ -181,12 +181,20 @@ cat template.html.erb | herb-format
 
 **Quiet Mode:**
 ```bash
-# Suppress the experimental preview banner and the config file notice on stderr
+# Only print problems, without notices, formatted files and the summary
 herb-format --quiet
 
 # Combine with other options
 herb-format --check --quiet
 ```
+
+Problems stay visible with `--quiet`. These are warnings, files that could not be parsed or formatted, the unformatted files found by `--check`, and a run in which every file was skipped.
+
+**Exit Codes:**
+
+`herb-format` exits with `1` when `--check` finds unformatted files, when a path you name does not exist, and when it finds files but skips all of them because they don't match the configured file patterns or are [non-HTML templates](#non-html-templates).
+
+Skipping only some of the files does not fail the run, and neither does a glob or directory without any matching files. Naming only skipped files by their path exits with `0` as well, because [git hooks](https://herb-tools.dev/integrations/git-hooks) pass the paths of all staged files. An unquoted glob counts as a list of paths, since your shell expands it, so quote globs in scripts and on CI.
 
 **Help and Version:**
 ```bash
@@ -249,7 +257,7 @@ formatter:
     - 'app/views/template.erb'
 ```
 
-If your project keeps HTML in plain `.erb` files, `app/views/**/+([^.]).erb` matches only the files without a format in their name.
+If your project keeps HTML in plain `.erb` files, `app/views/**/+([^.]).erb` matches only the files without a format in their name. When `herb-format` skips such files, it suggests this pattern for the directory they are in.
 
 The same applies to `--force`. Running `herb-format --force app/views/mailer/message.text.erb` formats the file, while `herb-format --force app/views` still skips it.
 

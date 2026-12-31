@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use herb_config::{apply_mutation_to_yaml_string, create_config_yaml_string, enable_rules, mutate_config_file, Config, HerbConfigOptions};
+use herb_config::{apply_mutation_to_yaml_string, create_config_yaml_string, disable_rules, enable_rules, mutate_config_file, Config, HerbConfigOptions};
 
 fn disable(rule_name: &str) -> HerbConfigOptions {
   serde_yaml::from_str(&format!("linter:\n  rules:\n    {}:\n      enabled: false\n", rule_name)).unwrap()
@@ -372,5 +372,101 @@ fn enable_rules_creates_nothing_when_no_rules_are_given() {
   let config_path = dir.path().join(".herb.yml");
 
   assert!(!enable_rules(&config_path, &[], None).unwrap().created);
+  assert!(!config_path.exists());
+}
+
+#[test]
+fn disable_rules_disables_rules_and_keeps_the_rest_of_the_file() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  fs::write(
+    &config_path,
+    "# project config\nversion: 0.8.0\n\nlinter:\n  rules:\n    existing-rule:\n      enabled: true # keep this note\n      severity: warning\n    disabled-rule:\n      enabled: false\n",
+  )
+  .unwrap();
+
+  let result = disable_rules(&config_path, &["existing-rule", "disabled-rule", "new-rule", "new-rule"], None).unwrap();
+
+  assert_eq!(result.disabled, ["existing-rule", "new-rule"]);
+  assert_eq!(result.already_disabled, ["disabled-rule"]);
+  assert!(result.aliased_targets.is_empty());
+  assert!(!result.created);
+
+  assert_eq!(
+    fs::read_to_string(&config_path).unwrap(),
+    "# project config\nversion: 0.8.0\n\nlinter:\n  rules:\n    existing-rule:\n      enabled: false # keep this note\n      severity: warning\n    disabled-rule:\n      enabled: false\n    new-rule:\n      enabled: false\n"
+  );
+}
+
+#[test]
+fn disable_rules_leaves_the_file_untouched_when_every_rule_is_already_disabled() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+  let original = "version: 0.8.0\nlinter:\n  rules:\n    some-rule: { enabled: false }   # inline\n";
+
+  fs::write(&config_path, original).unwrap();
+
+  let result = disable_rules(&config_path, &["some-rule"], None).unwrap();
+
+  assert!(result.disabled.is_empty());
+  assert_eq!(result.already_disabled, ["some-rule"]);
+  assert_eq!(fs::read_to_string(&config_path).unwrap(), original);
+}
+
+#[test]
+fn disable_rules_reports_changes_to_an_anchored_rule() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+  let original = "version: 0.11.3\nlinter:\n  rules:\n    target: &on\n      enabled: true\n      severity: warning\n    alias-rule: *on\n";
+
+  fs::write(&config_path, original).unwrap();
+
+  let result = disable_rules(&config_path, &["target"], None).unwrap();
+
+  assert_eq!(result.disabled, ["target"]);
+  assert_eq!(result.aliased_targets, ["linter.rules.target.enabled"]);
+  assert_eq!(fs::read_to_string(&config_path).unwrap(), original.replace("enabled: true", "enabled: false"));
+}
+
+#[test]
+fn disable_rules_overrides_a_rule_alias_and_keeps_its_inherited_options() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+  let original = "version: 0.11.3\nlinter:\n  rules:\n    other: &on\n      enabled: true\n      severity: warning\n    target: *on\n";
+
+  fs::write(&config_path, original).unwrap();
+
+  let result = disable_rules(&config_path, &["target"], None).unwrap();
+
+  assert_eq!(result.disabled, ["target"]);
+  assert!(result.aliased_targets.is_empty());
+  assert_eq!(
+    fs::read_to_string(&config_path).unwrap(),
+    original.replace("target: *on", "target:\n      <<: *on\n      enabled: false")
+  );
+}
+
+#[test]
+fn disable_rules_creates_a_missing_config_file_from_the_template() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  let result = disable_rules(&config_path, &["some-rule"], Some("0.12.0")).unwrap();
+  let contents = fs::read_to_string(&config_path).unwrap();
+  let parsed: serde_yaml::Value = serde_yaml::from_str(&contents).unwrap();
+
+  assert!(result.created);
+  assert!(contents.contains("# This file configures Herb for your project and team."));
+  assert!(contents.contains("version: 0.12.0"));
+  assert_eq!(parsed["linter"]["rules"]["some-rule"]["enabled"].as_bool(), Some(false));
+}
+
+#[test]
+fn disable_rules_creates_nothing_when_no_rules_are_given() {
+  let dir = tempfile::tempdir().unwrap();
+  let config_path = dir.path().join(".herb.yml");
+
+  assert!(!disable_rules(&config_path, &[], None).unwrap().created);
   assert!(!config_path.exists());
 }

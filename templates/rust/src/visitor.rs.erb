@@ -37,11 +37,11 @@ pub trait Visitor {
   }
 
   fn walk_<%= node.human %>(&mut self, node: &<%= node.name %>) {
-    <%- children_fields = node.fields.select { |field|
+    <%- children_fields = node.child_fields.select { |field|
       case field
       when Herb::Template::ArrayField
         true
-      when Herb::Template::NodeField, Herb::Template::BorrowedNodeField
+      when Herb::Template::NodeField
         true
       else
         false
@@ -52,7 +52,7 @@ pub trait Visitor {
     <%- case field -%>
     <%- when Herb::Template::ArrayField -%>
     self.visit_all(&node.<%= field.name %>);
-    <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+    <%- when Herb::Template::NodeField -%>
     <%- if field.specific_kind && field.specific_kind != "Node" -%>
     if let Some(ref child) = node.<%= field.name %> {
       self.visit_<%= Herb::Template.underscore(field.specific_kind).downcase %>(child);

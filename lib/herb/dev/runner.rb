@@ -192,13 +192,16 @@ module Herb
         Herb::Dependencies.ensure_installed("cruise")
       rescue LoadError, StandardError
         abort <<~MESSAGE
-          The 'cruise' gem is required for the Herb Dev Server.
+          The 'cruise' gem (#{Herb::Dependencies.requirement("cruise")}) is required for the Herb Dev Server.
 
           Install it:
             gem install cruise
 
           or add to your Gemfile:
             bundle add cruise
+
+          or update it:
+            bundle update cruise
         MESSAGE
       end
 
@@ -340,7 +343,7 @@ module Herb
       def reload_config(event, watcher, pipeline)
         timestamp = fg(Time.now.strftime("%H:%M:%S.%L"), 241)
         config = load_changed_config
-        count = watcher.reconfigure(config, @path)
+        count = watcher.reconfigure(config)
 
         pipeline.reconfigure(config, watcher.sources)
         @broken_files = Set.new(pipeline.broken_files)

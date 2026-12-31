@@ -13,13 +13,22 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
 
 import { Formatter } from "./formatter.js"
-import { SummaryReporter } from "./cli/summary-reporter.js"
+import { SummaryReporter, plainTemplateHint } from "./cli/summary-reporter.js"
 import { ASTRewriter, StringRewriter, CustomRewriterLoader, builtinRewriters, isASTRewriterClass, isStringRewriterClass } from "@herb-tools/rewriter/loader"
 
 import type { SkippedFile } from "./cli/summary-reporter.js"
 
 const pluralize = (count: number, singular: string, plural: string = singular + 's'): string => {
   return count === 1 ? singular : plural
+}
+
+type ProcessOptions = {
+  forcedPatterns: string[]
+  isCheckMode: boolean
+  isQuietMode: boolean
+  selectedByPattern: boolean
+  startTime: number
+  startDate: Date
 }
 
 export class CLI {
@@ -68,7 +77,7 @@ export class CLI {
       --indent-width <number>         number of spaces per indentation level (default: 2)
       --indent-style <space|tab>      character used for indentation (default: space)
       --max-line-length <number>      maximum line length before wrapping (default: 80)
-      -q, --quiet                     suppress log output
+      -q, --quiet                     only print problems, without notices and the summary
 
     Examples:
       herb-format                                 # Format all configured files in current directory
@@ -152,11 +161,11 @@ export class CLI {
 
     return {
       positionals,
-      isCheckMode: values.check,
+      isCheckMode: values.check ?? false,
       isVersionMode: values.version,
-      isForceMode: values.force,
+      isForceMode: values.force ?? false,
       isInitMode: values.init,
-      isQuietMode: values.quiet,
+      isQuietMode: values.quiet ?? false,
       configFile: values["config-file"],
       indentWidth,
       indentStyle,
@@ -284,7 +293,7 @@ export class CLI {
           rewriterBaseDirs.set(name, rewriterBaseDir)
         }
 
-        if (customRewriters.length > 0) {
+        if (customRewriters.length > 0 && !isQuietMode) {
           console.error(colorize(`\nLoaded ${customRewriters.length} custom ${pluralize(customRewriters.length, 'rewriter')}:`, "green"))
 
           for (const { name, path } of rewriterInfo) {
@@ -359,7 +368,7 @@ export class CLI {
           }
         }
 
-        if (preRewriters.length > 0 || postRewriters.length > 0) {
+        if (!isQuietMode && (preRewriters.length > 0 || postRewriters.length > 0)) {
           const customRewriterPaths = new Map(rewriterInfo.map(r => [r.name, r.path]))
 
           if (preRewriters.length > 0) {
@@ -421,10 +430,11 @@ export class CLI {
         const allFiles: string[] = []
 
         let hasErrors = false
+        let selectedByPattern = false
 
         for (const pattern of positionals) {
           try {
-            const files = await this.resolvePatternToFiles(pattern, config, isForceMode)
+            const { files, isExplicitFile } = await this.resolvePatternToFiles(pattern, config, isForceMode)
 
             if (files.length === 0) {
               const isLikelySpecificFile = !pattern.includes('*') && !pattern.includes('?') &&
@@ -442,6 +452,7 @@ export class CLI {
             }
 
             allFiles.push(...files)
+            selectedByPattern ||= !isExplicitFile
           } catch (error: any) {
             console.error(`Error: ${error.message}`)
             hasErrors = true
@@ -453,14 +464,25 @@ export class CLI {
           process.exit(1)
         }
 
-        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, positionals, isForceMode)
-
-        if (files.length === 0) {
+        if (allFiles.length === 0) {
           console.log(`No files found matching patterns: ${positionals.join(', ')}`)
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
+        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, positionals, isForceMode, isQuietMode)
+
+        if (files.length === 0) {
+          this.exitWithEverythingSkipped(isCheckMode, selectedByPattern)
+        }
+
+        this.processFiles(files, formatter, config, {
+          forcedPatterns: isForceMode ? positionals : [],
+          isCheckMode,
+          isQuietMode,
+          selectedByPattern,
+          startTime,
+          startDate
+        })
       } else {
         const files = await config.findFilesForTool('formatter', process.cwd())
 
@@ -470,7 +492,14 @@ export class CLI {
           process.exit(0)
         }
 
-        this.processFiles(files, formatter, config, isForceMode ? positionals : [], isCheckMode, startTime, startDate)
+        this.processFiles(files, formatter, config, {
+          forcedPatterns: [],
+          isCheckMode,
+          isQuietMode,
+          selectedByPattern: true,
+          startTime,
+          startDate
+        })
       }
     } catch (error) {
       console.error(error)
@@ -479,7 +508,8 @@ export class CLI {
     }
   }
 
-  private processFiles(files: string[], formatter: Formatter, config: Config, forcedPatterns: string[], isCheckMode: boolean = false, startTime: number = Date.now(), startDate: Date = new Date()): void {
+  private processFiles(files: string[], formatter: Formatter, config: Config, options: ProcessOptions): void {
+    const { forcedPatterns, isCheckMode, isQuietMode, selectedByPattern, startTime, startDate } = options
     const changedFiles: string[] = []
     const skippedFiles: SkippedFile[] = []
 
@@ -511,7 +541,10 @@ export class CLI {
 
           if (!isCheckMode) {
             writeFileSync(filePath, output, "utf-8")
-            console.log(`${colorize("✓", "brightGreen")} ${colorize("Formatted:", "green")} ${colorize(displayPath, "cyan")}`)
+
+            if (!isQuietMode) {
+              console.log(`${colorize("✓", "brightGreen")} ${colorize("Formatted:", "green")} ${colorize(displayPath, "cyan")}`)
+            }
           }
         }
       } catch (error) {
@@ -522,6 +555,7 @@ export class CLI {
     }
 
     const reporter = new SummaryReporter()
+    const unsupportedFiles = skippedFiles.filter(file => file.reason === "unsupported-file-type")
 
     const data = {
       fileCount: files.length,
@@ -529,6 +563,8 @@ export class CLI {
       skippedFiles,
       erroredCount,
       isCheckMode,
+      isQuietMode,
+      plainTemplatePattern: config.plainTemplatePatternFor(unsupportedFiles.map(file => resolve(file.path))),
       startTime,
       startDate,
       showTiming: true
@@ -540,9 +576,28 @@ export class CLI {
     }
 
     reporter.displaySkipped(data)
-    reporter.displaySummary(data)
+
+    if (!isQuietMode) {
+      reporter.displaySummary(data)
+    }
+
+    if (unsupportedFiles.length === files.length) {
+      console.error()
+      this.exitWithEverythingSkipped(isCheckMode, selectedByPattern)
+    }
 
     process.exit(isCheckMode && changedFiles.length > 0 ? 1 : 0)
+  }
+
+  /**
+   * Fail when a glob, a directory or the configured patterns selected only files the formatter can't process.
+   * Git hooks pass the paths of staged files, which may all be unrelated, so explicit paths alone don't fail.
+   */
+  private exitWithEverythingSkipped(isCheckMode: boolean, selectedByPattern: boolean): never {
+    const message = `No files were ${isCheckMode ? "checked" : "formatted"} because every matching file was skipped.`
+
+    console.error(selectedByPattern ? `${colorize("✗", "brightRed")} ${message}` : message)
+    process.exit(selectedByPattern ? 1 : 0)
   }
 
   private isFormatIncluded(file: string, config: Config, patterns: string[]): boolean {
@@ -556,7 +611,7 @@ export class CLI {
     return config.isTemplateFormatIncludedForTool(filePath, "formatter", absolutePatterns)
   }
 
-  private rejectUnsupportedFiles(files: string[], config: Config, patterns: string[], isForceMode: boolean | undefined): string[] {
+  private rejectUnsupportedFiles(files: string[], config: Config, patterns: string[], isForceMode: boolean, isQuietMode: boolean): string[] {
     if (isForceMode) {
       return files
     }
@@ -564,23 +619,34 @@ export class CLI {
     const supported = files.filter(file => config.isPathIncludedForTool(file, 'formatter'))
     const unsupported = files.filter(file => !config.isPathIncludedForTool(file, 'formatter'))
 
-    if (unsupported.length > 0) {
-      console.error(`⚠️  Skipped ${unsupported.length} ${pluralize(unsupported.length, 'file')} that ${unsupported.length === 1 ? "doesn't" : "don't"} match the configured file patterns:`)
+    if (unsupported.length === 0 || (isQuietMode && supported.length > 0)) {
+      return supported
+    }
 
+    const verb = unsupported.length === 1 ? "doesn't" : "don't"
+    const pronoun = unsupported.length === 1 ? "it" : "them"
+
+    console.error(`⚠️  Skipped ${unsupported.length} ${pluralize(unsupported.length, 'file')} that ${verb} match the configured file patterns${isQuietMode ? "." : ":"}`)
+
+    if (!isQuietMode) {
       for (const file of unsupported) {
         console.error(`  ${colorize(relative(process.cwd(), resolve(file)), "cyan")}`)
       }
-
-      const pronoun = unsupported.length === 1 ? "it" : "them"
-
-      if (unsupported.every(file => this.isFormatIncluded(file, config, patterns))) {
-        console.error(`   Use --force to format ${pronoun} anyway.`)
-      } else {
-        console.error(`   Use --force with the file path or a pattern that names the format, such as "**/*.text.erb", to format ${pronoun} anyway.`)
-      }
-
-      console.error()
     }
+
+    const plainTemplatePattern = config.plainTemplatePatternFor(unsupported.map(file => resolve(file)))
+
+    if (plainTemplatePattern) {
+      console.error(`   ${plainTemplateHint(plainTemplatePattern)}`)
+    }
+
+    if (unsupported.every(file => this.isFormatIncluded(file, config, patterns))) {
+      console.error(`   Use --force to format ${pronoun} anyway.`)
+    } else if (!plainTemplatePattern || !unsupported.every(file => Config.isPlainTemplate(file))) {
+      console.error(`   Use --force with the file path or a pattern that names the format, such as "**/*.text.erb", to format ${pronoun} anyway.`)
+    }
+
+    console.error()
 
     return supported
   }
@@ -609,7 +675,7 @@ export class CLI {
     return Buffer.concat(chunks).toString("utf8")
   }
 
-  private async resolvePatternToFiles(pattern: string, config: Config, isForceMode: boolean | undefined): Promise<string[]> {
+  private async resolvePatternToFiles(pattern: string, config: Config, isForceMode: boolean): Promise<{ files: string[], isExplicitFile: boolean }> {
     let isDirectory = false
     let isFile = false
 
@@ -622,21 +688,21 @@ export class CLI {
     }
 
     if (isDirectory) {
-      return config.findFilesForTool('formatter', resolve(pattern))
+      return { files: await config.findFilesForTool('formatter', resolve(pattern)), isExplicitFile: false }
     } else if (isFile) {
       if (config.isPathExcludedForTool(pattern, 'formatter', process.cwd())) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)
-          return []
+          return { files: [], isExplicitFile: true }
         } else {
           console.error(`⚠️  Forcing formatter on excluded file: ${pattern}`)
           console.error()
-          return [pattern]
+          return { files: [pattern], isExplicitFile: true }
         }
       }
 
-      return [pattern]
+      return { files: [pattern], isExplicitFile: true }
     }
 
     const files = await config.globFilesForTool('formatter', pattern)
@@ -651,6 +717,6 @@ export class CLI {
       }
     }
 
-    return files.sort()
+    return { files: files.sort(), isExplicitFile: false }
   }
 }

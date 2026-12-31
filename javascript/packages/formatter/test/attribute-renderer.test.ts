@@ -17,6 +17,10 @@ function createMockDelegate(): AttributeRendererDelegate {
 
       return `${open} ${content.trim()} ${close}`
     },
+
+    dependsOnLineBreaks(): boolean {
+      return false
+    },
   }
 }
 

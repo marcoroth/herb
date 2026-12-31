@@ -19,6 +19,7 @@ import {
 
 import {
   collectTextFlowRun as collectTextFlowRunHelper,
+  isAdjacentRunGluedToText,
   isControlFlowGluedToOutput,
   isInTextFlowContext as isInTextFlowContextHelper,
   isTextFlowNode as isTextFlowNodeHelper,
@@ -67,7 +68,7 @@ export class TextFlowEngine {
 
     const adjacentInlineCount = countAdjacentInlineElements(children)
 
-    if (adjacentInlineCount >= 2) {
+    if (adjacentInlineCount >= 2 && !isAdjacentRunGluedToText(children, 0, adjacentInlineCount)) {
       const { processedIndices } = this.renderAdjacentInlineElements(children, adjacentInlineCount)
       this.visitRemainingChildrenAsTextFlow(children, processedIndices)
 
@@ -237,7 +238,7 @@ export class TextFlowEngine {
       const adjacentCount = remainingAdjacentCount || countAdjacentInlineElements(children, index, processedIndices)
       remainingAdjacentCount = 0
 
-      if (adjacentCount >= 2) {
+      if (adjacentCount >= 2 && !isAdjacentRunGluedToText(children, index, adjacentCount)) {
         flushTextFlow()
 
         const { processedIndices: newProcessedIndices, lastIndex } =

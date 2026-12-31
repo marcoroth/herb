@@ -11,11 +11,13 @@ require_relative "../../lib/herb/dev/watcher"
 module Dev
   class WatcherTest < Minitest::Spec
     RawEvent = Struct.new(:kind, :path)
+    READY = ->(*, on_ready:, **) { on_ready.call }
 
-    def with_watcher
+    def with_watcher(config: nil)
       Dir.mktmpdir do |root|
         root = File.realpath(root)
         events = []
+        write(root, ".herb.yml", config) if config
         config = Herb::Configuration.load(root)
         watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| events << event }
 
@@ -91,7 +93,7 @@ module Dev
 
         watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| events << event }
 
-        Cruise.stub(:watch, ->(*, **) {}) { 2.times { watcher.run } }
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
 
         changes = events.map { |event| [event.kind, event.previous, event.current] }
 
@@ -105,7 +107,7 @@ module Dev
 
         watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) { |event| events << event }
 
-        Cruise.stub(:watch, ->(*, **) {}) { watcher.run }
+        Cruise.stub(:watch, READY) { watcher.run }
 
         assert_equal [], summary(events)
       end
@@ -119,7 +121,7 @@ module Dev
 
         watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(directory), root: directory) { |event| events << event }
 
-        Cruise.stub(:watch, ->(*, **) {}) { watcher.run }
+        Cruise.stub(:watch, READY) { watcher.run }
 
         assert_equal [], summary(events)
       end
@@ -139,6 +141,221 @@ module Dev
         changes = events.map { |event| [event.kind, event.previous, event.current] }
 
         assert_equal [[:config, nil, "framework: ruby\n"], [:config, "framework: actionview\n", "framework: ruby\n"]], changes
+      end
+    end
+
+    test "templates changed after they were indexed are reported when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "changed.html.erb", "old")
+        write(root, "same.html.erb", "same")
+        removed = write(root, "removed.html.erb", "removed")
+        watcher.index
+
+        write(root, "changed.html.erb", "new")
+        write(root, "added.html.erb", "added")
+        File.delete(removed)
+
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
+
+        changes = events.map { |event| [event.kind, event.relative_path, event.previous, event.current] }.sort
+
+        assert_equal [
+          [:added, "added.html.erb", nil, "added"],
+          [:changed, "changed.html.erb", "old", "new"],
+          [:removed, "removed.html.erb", "removed", nil]
+        ], changes
+      end
+    end
+
+    test "only the directory that was indexed is checked when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/index.html.erb", "app")
+        write(root, "lib/index.html.erb", "lib")
+        watcher.index(File.join(root, "app"))
+
+        Cruise.stub(:watch, READY) { watcher.run }
+
+        assert_equal [], summary(events)
+      end
+    end
+
+    test "templates added and removed together with the configuration are reported when watching starts" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        events = []
+        write(root, ".herb.yml", "framework: ruby\n")
+        write(root, "kept.html.erb", "kept")
+        write(root, "covered.tpl", "covered")
+        removed = write(root, "removed.html.erb", "removed")
+
+        watcher = Herb::Dev::Watcher.new(config: Herb::Configuration.load(root), root: root) do |event|
+          events << event
+          watcher.reconfigure(Herb::Configuration.load(root)) if event.kind == :config
+        end
+        watcher.index
+
+        write(root, "added.html.erb", "added")
+        File.delete(removed)
+        write(root, ".herb.yml", "files:\n  include:\n    - \"**/*.tpl\"\n")
+
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
+
+        assert_equal [[:config, ".herb.yml"], [:removed, "removed.html.erb"], [:added, "added.html.erb"]], summary(events)
+        assert_equal({ "added.html.erb" => "added", "covered.tpl" => "covered", "kept.html.erb" => "kept" }, watcher.sources.sort.to_h)
+      end
+    end
+
+    test "a file event reports a template added or removed right before the configuration changed" do
+      with_watcher do |root, watcher, events|
+        removed = write(root, "removed.html.erb", "removed")
+        watcher.index
+
+        added = write(root, "added.html.erb", "added")
+        File.delete(removed)
+        watcher.reconfigure(Herb::Configuration.load(root))
+
+        watcher.send(:handle, RawEvent.new("created", added))
+        watcher.send(:handle, RawEvent.new("removed", removed))
+
+        assert_equal [[:added, "added.html.erb"], [:removed, "removed.html.erb"]], summary(events)
+      end
+    end
+
+    test "an indexed directory that links outside the project keeps its path in the project" do
+      with_watcher(config: "files:\n  exclude:\n    - \"views/private/**/*\"\n") do |root, watcher, events|
+        Dir.mktmpdir do |shared|
+          write(shared, "card.html.erb", "card")
+          write(shared, "private/secret.html.erb", "secret")
+          File.symlink(shared, File.join(root, "views"))
+
+          assert_equal 1, watcher.index(File.join(root, "views"))
+          assert_equal({ "views/card.html.erb" => "card" }, watcher.sources)
+
+          write(shared, "card.html.erb", "new")
+          Cruise.stub(:watch, READY) { watcher.run }
+
+          assert_equal [[:changed, "views/card.html.erb"]], summary(events)
+        end
+      end
+    end
+
+    test "a pattern that names a nested link is followed when only a subdirectory is indexed" do
+      with_watcher(config: "files:\n  include:\n    - \"**/shared/**/*.html.erb\"\n") do |root, watcher, events|
+        Dir.mktmpdir do |shared|
+          write(shared, "card.html.erb", "card")
+          write(root, "app/index.html.erb", "index")
+          File.symlink(shared, File.join(root, "app/shared"))
+
+          assert_equal 2, watcher.index(File.join(root, "app"))
+          assert_equal({ "app/index.html.erb" => "index", "app/shared/card.html.erb" => "card" }, watcher.sources)
+
+          write(shared, "card.html.erb", "new")
+          Cruise.stub(:watch, READY) { watcher.run }
+
+          assert_equal [[:changed, "app/shared/card.html.erb"]], summary(events)
+        end
+      end
+    end
+
+    test "a pattern that names a nested link is followed inside an indexed directory that links outside the project" do
+      with_watcher(config: "files:\n  include:\n    - \"**/shared/**/*.html.erb\"\n") do |root, watcher, _events|
+        Dir.mktmpdir do |outside|
+          write(outside, "views/index.html.erb", "index")
+          write(outside, "views/vendor/widget.html.erb", "widget")
+          write(outside, "partials/card.html.erb", "card")
+          File.symlink(File.join(outside, "partials"), File.join(outside, "views/shared"))
+          File.symlink(File.join(outside, "views"), File.join(root, "views"))
+
+          assert_equal 3, watcher.index(File.join(root, "views"))
+          assert_equal(
+            { "views/index.html.erb" => "index", "views/shared/card.html.erb" => "card", "views/vendor/widget.html.erb" => "widget" },
+            watcher.sources.sort.to_h
+          )
+        end
+      end
+    end
+
+    test "a template the project excludes stays quiet when only a subdirectory is indexed" do
+      with_watcher(config: <<~YAML) do |root, watcher, events|
+        files:
+          exclude:
+            - "app/private/**/*"
+      YAML
+        write(root, "app/index.html.erb", "index")
+        write(root, "app/private/secret.html.erb", "old")
+
+        assert_equal 1, watcher.index(File.join(root, "app"))
+
+        write(root, "app/private/secret.html.erb", "new")
+
+        Cruise.stub(:watch, READY) { watcher.run }
+
+        assert_equal [], summary(events)
+        assert_equal 1, watcher.reconfigure(Herb::Configuration.load(root))
+      end
+    end
+
+    test "a pattern below the indexed subdirectory is resolved from the project root" do
+      with_watcher(config: <<~YAML) do |root, watcher, _events|
+        files:
+          include:
+            - "app/custom/**/*.tpl"
+      YAML
+        write(root, "app/custom/card.tpl", "card")
+
+        assert_equal 1, watcher.index(File.join(root, "app"))
+        assert_equal({ "app/custom/card.tpl" => "card" }, watcher.sources)
+      end
+    end
+
+    test "a directory indexed through a symlink uses the paths that are watched" do
+      with_watcher do |root, watcher, _events|
+        write(root, "index.html.erb", "index")
+
+        Dir.mktmpdir do |directory|
+          link = File.join(directory, "link")
+          File.symlink(root, link)
+
+          assert_equal 1, watcher.index(link)
+          assert_equal({ "index.html.erb" => "index" }, watcher.sources)
+        end
+      end
+    end
+
+    test "an asset rebuilt while only a subdirectory is indexed is reported when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/assets/builds/tailwind.css", ".a{}")
+        watcher.index(File.join(root, "app"))
+        write(root, "app/assets/builds/tailwind.css", ".b{}")
+
+        Cruise.stub(:watch, READY) { watcher.run }
+
+        assert_equal [[:stylesheet, "app/assets/builds/tailwind.css"]], summary(events)
+      end
+    end
+
+    test "an asset rebuilt after it was indexed is reported when watching starts" do
+      with_watcher do |root, watcher, events|
+        write(root, "app/assets/builds/tailwind.css", ".a{}")
+        write(root, "app/assets/builds/application.js", "console.log(1)")
+        watcher.index
+
+        write(root, "app/assets/builds/tailwind.css", ".b{}")
+
+        Cruise.stub(:watch, READY) { 2.times { watcher.run } }
+
+        assert_equal [[:stylesheet, "app/assets/builds/tailwind.css"]], summary(events)
+      end
+    end
+
+    test "an asset indexed through a relative path stays quiet until its content moves" do
+      with_watcher do |root, watcher, events|
+        path = write(root, "app/assets/builds/tailwind.css", ".a{}")
+
+        Dir.chdir(root) { watcher.index(".") }
+        watcher.send(:handle, RawEvent.new("modified", path))
+
+        assert_equal [], summary(events)
       end
     end
 

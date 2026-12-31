@@ -26,6 +26,10 @@ function createMockAnalyzerDelegate(): TextFlowAnalyzerDelegate {
       return `${opening}${content}${closing}`
     },
 
+    tryRenderGluedInlineElement(): string | null {
+      return null
+    },
+
     tryRenderControlFlowInline(): string | null {
       return null
     },
@@ -128,6 +132,7 @@ describe("TextFlowAnalyzer", () => {
     test("produces a breaksFlow block unit when delegate returns null", () => {
       const delegate: TextFlowAnalyzerDelegate = {
         tryRenderInlineElement() { return null },
+        tryRenderGluedInlineElement() { return null },
         renderERBAsString() { return "<%= erb %>" },
         tryRenderControlFlowInline() { return null },
       }
@@ -417,6 +422,9 @@ describe("TextFlowAnalyzer", () => {
         renderERBAsString(): string {
           calls.push("renderERBAsString")
           return "<%= erb %>"
+        },
+        tryRenderGluedInlineElement(): string | null {
+          return null
         },
         tryRenderControlFlowInline(): string | null {
           return null

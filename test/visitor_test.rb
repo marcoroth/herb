@@ -21,6 +21,41 @@ class VisitorTest < Minitest::Spec
     visitor.visited_nodes.map { |node| node.class.to_s }
   end
 
+  CONDITIONAL_ELEMENT = <<~HTML
+    <% if wrap? %>
+      <div <%= attributes %>>
+    <% end %>
+    Content
+    <% if wrap? %>
+      </div>
+    <% end %>
+  HTML
+
+  test "visits the tags of a conditional element once" do
+    visitor = VisitedNodesVisitor.new
+
+    result = Herb.parse(CONDITIONAL_ELEMENT)
+    result.visit(visitor)
+
+    assert_equal 1, visited_node_names(visitor).count("Herb::AST::HTMLConditionalElementNode")
+    assert_equal 1, visited_node_names(visitor).count("Herb::AST::HTMLOpenTagNode")
+    assert_equal 1, visited_node_names(visitor).count("Herb::AST::HTMLCloseTagNode")
+  end
+
+  test "collects the errors in the tags of a conditional element once" do
+    result = Herb.parse(CONDITIONAL_ELEMENT.sub("<%= attributes %>", "<% invalid( %>"))
+
+    assert_equal(["Herb::AST::HTMLConditionalElementNode"], result.value.children.first(1).map { |node| node.class.to_s })
+    assert_equal(["Herb::Errors::RubyParseError"], result.errors.map { |error| error.class.to_s })
+  end
+
+  test "sets the source on the tags of a conditional element" do
+    conditional_element = Herb.parse(CONDITIONAL_ELEMENT, prism_nodes: true).value.children.first
+
+    assert_equal CONDITIONAL_ELEMENT, conditional_element.open_tag.source
+    assert_equal CONDITIONAL_ELEMENT, conditional_element.close_tag.source
+  end
+
   test "visitor" do
     visitor = VisitedNodesVisitor.new
 

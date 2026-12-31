@@ -1,0 +1,5 @@
+---
+source: "Engine::SecureCompilerTest#test_0039_erb output in an else branch in attribute position blocked"
+input: "<div <% if @show %>hidden<% else %><%= @malicious %><% end %>>Content</div>"
+---
+1:35 - ERB output tags (<%= %>) are not allowed in attribute position. - Suggestion: Use control flow (<% %>) with static attributes instead.

@@ -25,6 +25,7 @@
         "./extension/libherb/analyze/action_view/turbo_frame_tag.c",
         "./extension/libherb/diff/herb_diff_attributes.c",
         "./extension/libherb/diff/herb_diff_children.c",
+        "./extension/libherb/diff/herb_diff_helpers.c",
         "./extension/libherb/diff/herb_diff_nodes.c",
         "./extension/libherb/diff/herb_diff.c",
         "./extension/libherb/diff/herb_hash_index_map.c",

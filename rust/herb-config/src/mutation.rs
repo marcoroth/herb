@@ -320,6 +320,23 @@ pub struct EnableRulesResult {
   pub created: bool,
 }
 
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DisableRulesResult {
+  pub disabled: Vec<String>,
+  pub already_disabled: Vec<String>,
+  /// The written paths that are aliased elsewhere, so the keys using them changed too.
+  pub aliased_targets: Vec<String>,
+  pub created: bool,
+}
+
+#[derive(Default)]
+struct RulesUpdate {
+  changed: Vec<String>,
+  unchanged: Vec<String>,
+  aliased_targets: Vec<String>,
+  created: bool,
+}
+
 fn resolve_merges(yaml: &str) -> Result<Value, String> {
   let mut document: Value = serde_yaml::from_str(yaml).map_err(|error| format!("failed to parse YAML: {}", error))?;
   crate::merge::resolve_merge_keys(&mut document).map_err(|error| format!("failed to parse YAML: {}", error))?;
@@ -327,7 +344,7 @@ fn resolve_merges(yaml: &str) -> Result<Value, String> {
   Ok(document)
 }
 
-fn explicitly_enabled_rules(yaml: &str) -> Result<Vec<String>, String> {
+fn rules_explicitly_set_to(yaml: &str, enabled: bool) -> Result<Vec<String>, String> {
   let rules = resolve_merges(yaml)?
     .get("linter")
     .and_then(|linter| linter.get("rules"))
@@ -338,7 +355,7 @@ fn explicitly_enabled_rules(yaml: &str) -> Result<Vec<String>, String> {
   Ok(
     rules
       .iter()
-      .filter(|(_, rule)| rule.get("enabled").and_then(Value::as_bool) == Some(true))
+      .filter(|(_, rule)| rule.get("enabled").and_then(Value::as_bool) == Some(enabled))
       .filter_map(|(name, _)| name.as_str().map(String::from))
       .collect(),
   )
@@ -386,6 +403,33 @@ fn aliased_rule_targets(yaml: &str, rule_names: &[String]) -> Result<Vec<String>
 /// enabled by default is still written, since the explicit value also opts it in
 /// regardless of the configured `version` and `framework`.
 pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&str>) -> Result<EnableRulesResult, String> {
+  let update = set_rules_enabled(config_path, rule_names, version, true)?;
+
+  Ok(EnableRulesResult {
+    enabled: update.changed,
+    already_enabled: update.unchanged,
+    aliased_targets: update.aliased_targets,
+    created: update.created,
+  })
+}
+
+/// Turns off linter rules by setting `enabled: false` for each of them in the
+/// given config file. A missing config file is created from the default template.
+///
+/// Rules that already set `enabled: false` are left alone. A rule that is only
+/// disabled by default is still written.
+pub fn disable_rules(config_path: &Path, rule_names: &[&str], version: Option<&str>) -> Result<DisableRulesResult, String> {
+  let update = set_rules_enabled(config_path, rule_names, version, false)?;
+
+  Ok(DisableRulesResult {
+    disabled: update.changed,
+    already_disabled: update.unchanged,
+    aliased_targets: update.aliased_targets,
+    created: update.created,
+  })
+}
+
+fn set_rules_enabled(config_path: &Path, rule_names: &[&str], version: Option<&str>, enabled: bool) -> Result<RulesUpdate, String> {
   let is_missing = !config_path.exists();
 
   let contents = if is_missing {
@@ -394,41 +438,41 @@ pub fn enable_rules(config_path: &Path, rule_names: &[&str], version: Option<&st
     std::fs::read_to_string(config_path).map_err(|error| format!("failed to read {}: {}", config_path.display(), error))?
   };
 
-  let existing = explicitly_enabled_rules(&contents)?;
+  let existing = rules_explicitly_set_to(&contents, enabled)?;
 
-  let mut result = EnableRulesResult::default();
+  let mut update = RulesUpdate::default();
 
   for rule_name in rule_names {
     let rule_name = rule_name.to_string();
 
-    if result.enabled.contains(&rule_name) || result.already_enabled.contains(&rule_name) {
+    if update.changed.contains(&rule_name) || update.unchanged.contains(&rule_name) {
       continue;
     }
 
     if existing.contains(&rule_name) {
-      result.already_enabled.push(rule_name);
+      update.unchanged.push(rule_name);
     } else {
-      result.enabled.push(rule_name);
+      update.changed.push(rule_name);
     }
   }
 
-  if !result.enabled.is_empty() {
-    let rules: serde_json::Map<String, serde_json::Value> = result
-      .enabled
+  if !update.changed.is_empty() {
+    let rules: serde_json::Map<String, serde_json::Value> = update
+      .changed
       .iter()
-      .map(|rule_name| (rule_name.clone(), serde_json::json!({ "enabled": true })))
+      .map(|rule_name| (rule_name.clone(), serde_json::json!({ "enabled": enabled })))
       .collect();
 
     let mutation: HerbConfigOptions = serde_json::from_value(serde_json::json!({ "linter": { "rules": rules } })).map_err(|error| error.to_string())?;
 
-    result.aliased_targets = aliased_rule_targets(&contents, &result.enabled)?;
+    update.aliased_targets = aliased_rule_targets(&contents, &update.changed)?;
 
     mutate_config_file(config_path, &mutation, version)?;
 
-    result.created = is_missing;
+    update.created = is_missing;
   }
 
-  Ok(result)
+  Ok(update)
 }
 
 pub fn add_yaml_spacing(yaml: &str) -> String {

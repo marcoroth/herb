@@ -1,5 +1,5 @@
 ---
-source: "Analyze::ActionView::TagHelper::TagTest#test_0123_tag.input with attribute only Action View treats as boolean"
+source: "Analyze::ActionView::TagHelper::TagTest#test_0124_tag.input with attribute only Action View treats as boolean"
 input: |2-
 <%= tag.input type: "checkbox", indeterminate: true %>
 options: {action_view_helpers: true}

@@ -26,6 +26,7 @@ import type { RuleClass } from "./types.js"
 export * from "./cli/index.js"
 
 const NOT_FAILING_TIP_THRESHOLD = 10
+const EVERYTHING_SKIPPED_MESSAGE = "No files were linted because every matching file was skipped."
 const WASM_SIGILL_WORKAROUND_FLAG = "--no-wasm-generic-wrapper"
 
 export class CLI {
@@ -146,7 +147,11 @@ export class CLI {
     return { files, explicitFile }
   }
 
-  protected rejectUnsupportedFiles(files: string[], config: Config, force: boolean, formatOption: FormatOption): string[] {
+  /**
+   * Leave out files that don't match the configured patterns, and fail when a glob selected nothing else.
+   * Git hooks pass the paths of staged files, which may all be unrelated, so explicit paths alone don't fail.
+   */
+  protected rejectUnsupportedFiles(files: string[], config: Config, force: boolean, formatOption: FormatOption, selectedByPattern: boolean): string[] {
     if (force) {
       return files
     }
@@ -161,7 +166,17 @@ export class CLI {
         console.error(`  ${colorize(relative(process.cwd(), resolve(file)), "cyan")}`)
       }
 
+      const plainTemplatePattern = config.plainTemplatePatternFor(unsupported.map(file => resolve(this.projectPath, file)))
+
+      if (plainTemplatePattern) {
+        console.error(`   If your plain .erb files contain HTML, add '${plainTemplatePattern}' to linter.include in .herb.yml.`)
+      }
+
       console.error(`   Use --force to lint ${unsupported.length === 1 ? 'it' : 'them'} anyway.\n`)
+    }
+
+    if (unsupported.length > 0 && supported.length === 0 && selectedByPattern) {
+      this.exitWithError(`✗ ${EVERYTHING_SKIPPED_MESSAGE}`, formatOption)
     }
 
     return supported
@@ -173,9 +188,10 @@ export class CLI {
     }
 
     const allFiles: string[] = []
+    let selectedByPattern = false
 
     for (const pattern of patterns) {
-      const { files: patternFiles } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
+      const { files: patternFiles, explicitFile } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
 
       if (patternFiles.length === 0) {
         console.error(`✗ No files found matching pattern: ${pattern}`)
@@ -183,9 +199,10 @@ export class CLI {
       }
 
       allFiles.push(...patternFiles)
+      selectedByPattern ||= explicitFile === undefined
     }
 
-    return this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption)
+    return this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption, selectedByPattern)
   }
 
   protected async beforeProcess(): Promise<void> {
@@ -212,6 +229,79 @@ export class CLI {
     }
 
     this.exitWithError(messages.filter(Boolean).join("\n"), formatOption)
+  }
+
+  private async setRulesEnabled(action: "enable" | "disable", ruleNames: string[], configFile: string | undefined, loadCustomRules: boolean, formatOption: FormatOption): Promise<never> {
+    const enabling = action === "enable"
+    const explicitConfigPath = configFile?.endsWith(Config.configPath) ? resolve(configFile) : undefined
+
+    const config = explicitConfigPath && !existsSync(explicitConfigPath)
+      ? Config.fromObject({}, { projectPath: dirname(explicitConfigPath), version })
+      : await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
+
+    const targetPath = explicitConfigPath ?? config.path
+
+    const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
+
+    await this.rejectUnknownRules(ruleNames, `--${action}`, context, formatOption, enabling ? async () => {
+      const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption, this.additionalRuleNames())
+
+      if (disabledRules.length === 0) return ""
+
+      return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
+    } : undefined)
+
+    const configPath = relative(process.cwd(), targetPath)
+
+    const mutation = enabling ? Config.enableRules(targetPath, ruleNames, version) : Config.disableRules(targetPath, ruleNames, version)
+    const result = await mutation.catch((error: Error) => {
+      console.error(`\n✗ Could not update ${configPath}: ${error.message}\n`)
+      process.exit(1)
+    })
+
+    const { aliasedTargets, created } = result
+    const changed = "enabled" in result ? result.enabled : result.disabled
+    const unchanged = "alreadyEnabled" in result ? result.alreadyEnabled : result.alreadyDisabled
+    const verb = enabling ? "Enabled" : "Disabled"
+
+    if (created) {
+      console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)
+    }
+
+    if (changed.length > 0) {
+      console.log(`\n${colorize("✓", "brightGreen")} ${verb} ${colorize(String(changed.length), "bold")} ${changed.length === 1 ? "rule" : "rules"} in ${colorize(configPath, "cyan")}:\n`)
+
+      for (const ruleName of changed) {
+        console.log(`  ${colorize("✓", "brightGreen")} ${colorize(ruleName, "white")}`)
+      }
+    }
+
+    if (unchanged.length > 0) {
+      console.log(`\n${colorize("✓", "brightGreen")} Already ${verb.toLowerCase()} in ${colorize(configPath, "cyan")}:\n`)
+
+      for (const ruleName of unchanged) {
+        console.log(`  ${colorize("-", "gray")} ${colorize(ruleName, "white")}`)
+      }
+    }
+
+    if (aliasedTargets.length > 0) {
+      console.log(`\n${colorize("!", "yellow")} These values are aliased elsewhere in ${colorize(configPath, "cyan")}, so the keys using them changed too:\n`)
+
+      for (const target of aliasedTargets) {
+        console.log(`  ${colorize("!", "yellow")} ${colorize(target, "white")}`)
+      }
+    }
+
+    if (!enabling && changed.includes("parser-no-errors")) {
+      console.log(`\n${colorize("!", "yellow")} Files with syntax errors are no longer reported. Most other rules skip these files.`)
+    }
+
+    if (enabling && changed.length > 0) {
+      console.log(`\n  Run ${colorize(`herb-lint --only ${changed.join(",")}`, "cyan")} to see what ${changed.length === 1 ? "it reports" : "they report"}.`)
+    }
+
+    console.log("")
+    process.exit(0)
   }
 
   protected async afterProcess(_results: any, _outputOptions: any): Promise<void> {
@@ -245,7 +335,7 @@ export class CLI {
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
 
     this.outputs = outputs
     this.determineProjectPath(patterns)
@@ -385,66 +475,10 @@ export class CLI {
       process.exit(0)
     }
 
-    if (enable) {
-      const explicitConfigPath = configFile?.endsWith(Config.configPath) ? resolve(configFile) : undefined
+    const ruleNames = enable ?? disable
 
-      const config = explicitConfigPath && !existsSync(explicitConfigPath)
-        ? Config.fromObject({}, { projectPath: dirname(explicitConfigPath), version })
-        : await Config.load(configFile || this.projectPath, { version, exitOnError: true, createIfMissing: false, quiet: true })
-
-      const targetPath = explicitConfigPath ?? config.path
-
-      const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
-
-      await this.rejectUnknownRules(enable, "--enable", context, formatOption, async () => {
-        const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)
-
-        if (disabledRules.length === 0) return ""
-
-        return `\nDisabled rules you can enable:\n\n${disabledRules.map(ruleName => `  ${colorize(ruleName, "cyan")}`).join("\n")}\n`
-      })
-
-      const configPath = relative(process.cwd(), targetPath)
-
-      const { enabled, alreadyEnabled, aliasedTargets, created } = await Config.enableRules(targetPath, enable, version).catch((error: Error) => {
-        console.error(`\n✗ Could not update ${configPath}: ${error.message}\n`)
-        process.exit(1)
-      })
-
-      if (created) {
-        console.log(`\n${colorize("✓", "brightGreen")} Created ${colorize(configPath, "cyan")}`)
-      }
-
-      if (enabled.length > 0) {
-        console.log(`\n${colorize("✓", "brightGreen")} Enabled ${colorize(String(enabled.length), "bold")} ${enabled.length === 1 ? "rule" : "rules"} in ${colorize(configPath, "cyan")}:\n`)
-
-        for (const ruleName of enabled) {
-          console.log(`  ${colorize("✓", "brightGreen")} ${colorize(ruleName, "white")}`)
-        }
-      }
-
-      if (alreadyEnabled.length > 0) {
-        console.log(`\n${colorize("✓", "brightGreen")} Already enabled in ${colorize(configPath, "cyan")}:\n`)
-
-        for (const ruleName of alreadyEnabled) {
-          console.log(`  ${colorize("-", "gray")} ${colorize(ruleName, "white")}`)
-        }
-      }
-
-      if (aliasedTargets.length > 0) {
-        console.log(`\n${colorize("!", "yellow")} These values are aliased elsewhere in ${colorize(configPath, "cyan")}, so the keys using them changed too:\n`)
-
-        for (const target of aliasedTargets) {
-          console.log(`  ${colorize("!", "yellow")} ${colorize(target, "white")}`)
-        }
-      }
-
-      if (enabled.length > 0) {
-        console.log(`\n  Run ${colorize(`herb-lint --only ${enabled.join(",")}`, "cyan")} to see what ${enabled.length === 1 ? "it reports" : "they report"}.`)
-      }
-
-      console.log("")
-      process.exit(0)
+    if (ruleNames) {
+      await this.setRulesEnabled(enable ? "enable" : "disable", ruleNames, configFile, loadCustomRules, formatOption)
     }
 
     if (disableFailing) {
@@ -644,11 +678,15 @@ export class CLI {
           }
         }
 
-        files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption)
+        files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption, explicitFiles.length < patterns.length)
+
+        if (files.length === 0) {
+          this.exitWithInfo(EVERYTHING_SKIPPED_MESSAGE, formatOption, 0, { startTime, startDate, showTiming })
+        }
       }
 
       if (files.length === 0) {
-        this.exitWithInfo(`No files found matching patterns: ${patterns.join(', ') || 'from config'}`, formatOption, 0, { startTime, startDate, showTiming })
+        this.exitWithInfo("No files found matching patterns: from config", formatOption, 0, { startTime, startDate, showTiming })
       }
 
       if (files.length > 1 && !isStructuredFormat(formatOption) && !useGitHubActions) {
