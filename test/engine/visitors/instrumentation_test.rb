@@ -270,6 +270,39 @@ module Engine
           assert_equal source.lines.size + 1, object.instance_eval(compiled).lines.last.to_i
         end
       end
+
+      {
+        "an output" => %(<%=\n[__LINE__,\n__LINE__]\n%>),
+        "a statement" => %(<%\n\nline = __LINE__\n%><%= line %>),
+        "a render" => %(<%=\n\nrender "card", line: __LINE__\n%>),
+      }.each do |name, source|
+        test "keeps the lines inside #{name} that starts with a line break" do
+          object = Object.new
+          object.define_singleton_method(:render) { |*, line:| line }
+
+          assert_equal object.instance_eval(compile(source, instrument: false)), object.instance_eval(compile(source))
+        end
+      end
+    end
+
+    describe "what it leaves the template able to do" do
+      {
+        "a block comment" => %(<%\n=begin\nnote\n=end\n%>\n<p>x</p>),
+        "a block comment closed by the tag" => %(<%\n=begin\nnote\n=end %>\n<p>x</p>),
+        "a block comment around code" => %(<%\nx = 1\n=begin\nnote\n=end\ny = 2\n%><%= x + y %>),
+        "a block comment split across tags" => %(<%\n=begin %>\nhidden\n<%\n=end %>\n<p>x</p>),
+        "a local assigned in a render" => %(<%= render "card", id: (id = 7) %><%= id %>),
+        "a local assigned in a render with a condition" => %(<%= render "card", id: (id ||= 7) %><%= id %>),
+        "locals assigned at once in a render" => %(<%= render "card", id: ((_, id = 6, 7)) %><%= id %>),
+        "a local assigned in a call" => %(<%= String(id = 7) %><%= id %>),
+      }.each do |name, source|
+        test "renders #{name} the same as an uninstrumented template" do
+          object = Object.new
+          object.define_singleton_method(:render) { |*, id:| "card #{id}" }
+
+          assert_equal object.instance_eval(compile(source, instrument: false)), object.instance_eval(compile(source))
+        end
+      end
     end
 
     describe "what it attributes a render to" do
@@ -383,6 +416,15 @@ module Engine
         session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
 
         assert_equal([["<card>"]], session.entries.map { |entry| entry[:output] })
+      end
+
+      test "records a render whose block assigns a local of its own" do
+        compiled = captured(%(<%= render "card", ids: [1].map { |id| other = id } %>), capture_output: true)
+        context = Class.new { def render(name, ids:) = "<#{name} #{ids.first}>" }.new
+
+        session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
+
+        assert_equal([["<card 1>"]], session.entries.map { |entry| entry[:output] })
       end
 
       test "records one value per render of a tag inside a collection" do

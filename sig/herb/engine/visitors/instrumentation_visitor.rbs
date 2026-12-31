@@ -45,6 +45,8 @@ module Herb
 
       ASSIGNMENT_NODES: untyped
 
+      SCOPE_NODES: untyped
+
       # : () -> bool
       def self.rewrites_erb_source?: () -> bool
 
@@ -78,6 +80,12 @@ module Herb
 
       def assignment?: (untyped node) -> untyped
 
+      # Whether the code assigns to a local of the template, as in `render "card", id: (id = 1)`. A
+      # local of a block inside the code is not one.
+      def assigns?: (untyped parsed) -> untyped
+
+      def prism_node?: (untyped parsed, untyped names) -> untyped
+
       def block?: (untyped node) -> untyped
 
       def via: (untyped node) -> untyped
@@ -90,8 +98,8 @@ module Herb
 
       # The code to wrap, and the line breaks to put after it, if any.
       #
-      # A tag has to take up as many lines wrapped as it did before, so that whatever comes after it
-      # raises on the line it was written on.
+      # A tag has to keep its code on the lines it was written on, and take up as many lines wrapped
+      # as it did before, so that it and whatever comes after it raise on the right line.
       def body_of: (untyped node) -> untyped
 
       # : (String) -> bool

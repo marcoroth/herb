@@ -56,8 +56,11 @@ module Herb
         :LocalVariableOperatorWriteNode,
         :LocalVariableOrWriteNode,
         :LocalVariableAndWriteNode,
+        :LocalVariableTargetNode,
         :MultiWriteNode
       ].freeze
+
+      SCOPE_NODES = [:BlockNode, :LambdaNode, :DefNode, :ClassNode, :ModuleNode, :SingletonClassNode].freeze
 
       #: () -> bool
       def self.rewrites_erb_source?
@@ -171,16 +174,26 @@ module Herb
       end
 
       def assignment?(node)
-        return false unless node.respond_to?(:parsed_prism_node)
-        return false unless defined?(::Prism)
+        return false unless Herb::Engine::Helpers.prism_available?
 
-        parsed = node.parsed_prism_node
+        parsed = ::Prism.parse(code(node))
 
-        return false unless parsed
-
-        ASSIGNMENT_NODES.any? { |name| ::Prism.const_defined?(name) && parsed.is_a?(::Prism.const_get(name)) }
+        parsed.success? && assigns?(parsed.value)
       rescue StandardError
         false
+      end
+
+      # Whether the code assigns to a local of the template, as in `render "card", id: (id = 1)`. A
+      # local of a block inside the code is not one.
+      def assigns?(parsed)
+        return true if prism_node?(parsed, ASSIGNMENT_NODES)
+        return false if prism_node?(parsed, SCOPE_NODES)
+
+        parsed.compact_child_nodes.any? { |child| assigns?(child) }
+      end
+
+      def prism_node?(parsed, names)
+        names.any? { |name| ::Prism.const_defined?(name) && parsed.is_a?(::Prism.const_get(name)) }
       end
 
       def block?(node)
@@ -229,18 +242,22 @@ module Herb
 
       # The code to wrap, and the line breaks to put after it, if any.
       #
-      # A tag has to take up as many lines wrapped as it did before, so that whatever comes after it
-      # raises on the line it was written on.
+      # A tag has to keep its code on the lines it was written on, and take up as many lines wrapped
+      # as it did before, so that it and whatever comes after it raise on the right line.
       def body_of(node)
+        source = node.content&.value.to_s
+        leading = source[/\A\s*/].to_s.count("\n")
         body = Herb::Engine::Helpers.strip_trailing_comment(code(node))
-        breaks = node.content&.value.to_s.count("\n") - body.count("\n")
+        breaks = source.count("\n") - leading - body.count("\n")
         breaks = 1 if breaks.zero? && needs_line_break?(body)
 
-        [body, breaks.positive? ? "\n" * breaks : nil]
+        ["#{"\n" * leading}#{body}", breaks.positive? ? "\n" * breaks : nil]
       end
 
       #: (String) -> bool
       def needs_line_break?(code)
+        return true if code.lines.last.to_s.start_with?("=begin", "=end")
+
         Herb::Engine::Helpers.comment?(code) || Herb::Engine::Helpers.ends_on_heredoc_terminator?(code)
       end
 
