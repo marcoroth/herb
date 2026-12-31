@@ -44,10 +44,7 @@ jobs:
         uses: $/.github/actions/install-apt-packages
 
       - name: Setup Emscripten
-        uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 5.0.2
-          actions-cache-folder: emsdk-cache-deploy
+        uses: $/.github/actions/setup-emscripten
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
