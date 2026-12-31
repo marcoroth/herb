@@ -1,0 +1,38 @@
+name: Install APT packages
+description: Installs the packages from the Aptfile, except emscripten, from the Actions cache and only contacts the APT servers when the cache is missing
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve packages
+      id: resolve
+      shell: bash
+      run: |-
+        packages="$(grep -v emscripten Aptfile | xargs)"
+        system="$(dpkg-query --show libc6 libstdc++6)"
+
+        echo "packages=$packages" >> "$GITHUB_OUTPUT"
+        echo "digest=$({ echo "$packages $system"; cat "$GITHUB_ACTION_PATH"/*; } | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
+
+    - name: Restore packages
+      id: restore
+      uses: actions/cache/restore@v6
+      with:
+        path: /tmp/apt-packages
+        key: apt-${{ steps.resolve.outputs.image }}-${{ runner.arch }}-${{ steps.resolve.outputs.digest }}
+
+    - name: Install packages
+      id: install
+      shell: bash
+      env:
+        PACKAGES: ${{ steps.resolve.outputs.packages }}
+        PACKAGES_DIR: /tmp/apt-packages
+      run: $GITHUB_ACTION_PATH/install.sh
+
+    - name: Save packages
+      if: steps.restore.outputs.cache-hit != 'true' && steps.install.outputs.downloaded == 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: /tmp/apt-packages
+        key: ${{ steps.restore.outputs.cache-primary-key }}

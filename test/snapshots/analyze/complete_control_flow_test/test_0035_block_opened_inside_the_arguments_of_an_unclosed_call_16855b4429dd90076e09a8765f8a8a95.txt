@@ -1,0 +1,46 @@
+---
+source: "Analyze::CompleteControlFlowTest#test_0035_block opened inside the arguments of an unclosed call"
+input: |2-
+<% concat(items.sum do |item| %>
+  <% item.price %>
+<% end) %>
+---
+@ DocumentNode (location: (1:0)-(4:0))
+└── children: (2 items)
+    ├── @ ERBBlockNode (location: (1:0)-(3:10))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " concat(items.sum do |item| " (location: (1:2)-(1:30))
+    │   ├── tag_closing: "%>" (location: (1:30)-(1:32))
+    │   ├── body: (3 items)
+    │   │   ├── @ HTMLTextNode (location: (1:32)-(2:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ ERBContentNode (location: (2:2)-(2:18))
+    │   │   │   ├── tag_opening: "<%" (location: (2:2)-(2:4))
+    │   │   │   ├── content: " item.price " (location: (2:4)-(2:16))
+    │   │   │   ├── tag_closing: "%>" (location: (2:16)-(2:18))
+    │   │   │   ├── parsed: true
+    │   │   │   └── valid: true
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (2:18)-(3:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── block_arguments: (1 item)
+    │   │   └── @ RubyParameterNode (location: (1:24)-(1:28))
+    │   │       ├── name: "item" (location: (1:24)-(1:28))
+    │   │       ├── default_value: ∅
+    │   │       ├── kind: "positional"
+    │   │       └── required: true
+    │   │
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (3:0)-(3:10))
+    │           ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │           ├── content: " end) " (location: (3:2)-(3:8))
+    │           └── tag_closing: "%>" (location: (3:8)-(3:10))
+    │
+    │
+    └── @ HTMLTextNode (location: (3:10)-(4:0))
+        └── content: "\n"

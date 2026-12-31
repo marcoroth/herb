@@ -74,6 +74,7 @@ import {
   isMultilineERBComment,
   shouldPreserveUserSpacing,
   countBlankLines,
+  countTrailingBlankLines,
   normalizeBlankLineCount,
 } from "./format-helpers.js"
 
@@ -860,6 +861,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     }
 
     this.visitElementChildren(children, null)
+    this.removeTrailingBlankLines()
+  }
+
+  private removeTrailingBlankLines(): void {
+    while (this.lines.length > 0 && this.lines[this.lines.length - 1] === "") {
+      this.lines.pop()
+      this.stringLineCount--
+    }
   }
 
   visitHTMLElementNode(node: HTMLElementNode) {
@@ -1168,7 +1177,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.textFlow.visitTextFlowChildren(run.nodes)
 
     const lastRunNode = run.nodes[run.nodes.length - 1]
-    const blankLinesInTrailing = isNode(lastRunNode, HTMLTextNode) ? countBlankLines(lastRunNode.content) : 0
+    const blankLinesInTrailing = isNode(lastRunNode, HTMLTextNode) ? countTrailingBlankLines(lastRunNode.content) : 0
     const blankLinesAfter = normalizeBlankLineCount(Math.max(blankLinesInTrailing, this.spacingAnalyzer.blankLinesBetween(body, run.endIndex)))
 
     for (let blankLine = 0; blankLine < blankLinesAfter; blankLine++) {

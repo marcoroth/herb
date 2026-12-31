@@ -538,9 +538,9 @@ export class <%= node.name %> extends Node {
 <%- end -%>
 
 export type ConcreteNode =
-<%- nodes.each do |node| -%>
+  <%- nodes.each do |node| -%>
   <%= node.name %><%- if nodes.last != node -%> |<%- end -%>
-<%- end -%>
+  <%- end -%>
 
 <%- nodes.each do |node| -%>
 export function fromSerializedNode(node: Serialized<%= node.name %>): <%= node.name %>;

@@ -4,9 +4,9 @@ import { Token } from "./token.js"
 import { ParseResult } from "./parse-result.js"
 
 import {
-<%- nodes.each_with_index do |node, index| -%>
+  <%- nodes.each_with_index do |node, index| -%>
   <%= node.name %>,
-<%- end -%>
+  <%- end -%>
 } from "./nodes.js"
 
 /**
@@ -37,7 +37,7 @@ export function is<%= node.name %>(node: Node | null | undefined): node is <%= 
 export function isHTMLNode(node: Node | null | undefined): node is HTMLNode {
   if (!node) return false
 
-<%- html_nodes = nodes.select(&:html?) -%>
+  <%- html_nodes = nodes.select(&:html?) -%>
   return <%= html_nodes.map { |node| "is#{node.name}(node)" }.join(" ||\n         ") %>
 }
 
@@ -47,7 +47,7 @@ export function isHTMLNode(node: Node | null | undefined): node is HTMLNode {
 export function isERBNode(node: Node | null | undefined): node is ERBNode {
   if (!node) return false
 
-<%- erb_nodes = nodes.select(&:erb_tag?) -%>
+  <%- erb_nodes = nodes.select(&:erb_tag?) -%>
   return <%= erb_nodes.map { |node| "is#{node.name}(node)" }.join(" ||\n         ") %>
 }
 
@@ -62,9 +62,9 @@ export function isERBNode(node: Node | null | undefined): node is ERBNode {
  * }
  */
 export const NODE_TYPE_GUARDS = new Map<new (...args: any[]) => Node, (node: Node) => boolean>([
-<%- nodes.each_with_index do |node, index| -%>
+  <%- nodes.each_with_index do |node, index| -%>
   [<%= node.name %>, is<%= node.name %>],
-<%- end -%>
+  <%- end -%>
 ])
 
 /**
@@ -78,15 +78,15 @@ export const NODE_TYPE_GUARDS = new Map<new (...args: any[]) => Node, (node: Nod
  * }
  */
 export const AST_TYPE_GUARDS = new Map<NodeType, (node: Node) => boolean>([
-<%- nodes.each_with_index do |node, index| -%>
+  <%- nodes.each_with_index do |node, index| -%>
   ["<%= node.type %>", is<%= node.name %>],
-<%- end -%>
+  <%- end -%>
 ])
 
 type NodeTypeToClass = {
-<%- nodes.each do |node| -%>
+  <%- nodes.each do |node| -%>
   "<%= node.type %>": <%= node.name %>;
-<%- end -%>
+  <%- end -%>
 }
 
 type ClassToInstance<T> = T extends new (...args: any[]) => infer R ? R : never

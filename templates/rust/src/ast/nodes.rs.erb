@@ -262,7 +262,7 @@ pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &Convert
     })
   }
 
-<%- end -%>
+  <%- end -%>
 <%- union_kinds.each do |kinds| -%>
 <%-
   enum_name = kinds.sort.join("Or")

@@ -1,0 +1,48 @@
+---
+source: "Analyze::CaseTest#test_0034_complete case with yield"
+input: |2-
+<% case type
+   when "a" then yield
+   end %>
+<p>hi</p>
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (4 items)
+    ├── @ ERBContentNode (location: (1:0)-(3:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case type
+    │      when "a" then yield
+    │      end " (location: (1:2)-(3:7))
+    │   ├── tag_closing: "%>" (location: (3:7)-(3:9))
+    │   ├── parsed: true
+    │   └── valid: false
+    │
+    ├── @ HTMLTextNode (location: (3:9)-(4:0))
+    │   └── content: "\n"
+    │
+    ├── @ HTMLElementNode (location: (4:0)-(4:9))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (4:0)-(4:3))
+    │   │       ├── tag_opening: "<" (location: (4:0)-(4:1))
+    │   │       ├── tag_name: "p" (location: (4:1)-(4:2))
+    │   │       ├── tag_closing: ">" (location: (4:2)-(4:3))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "p" (location: (4:1)-(4:2))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (4:3)-(4:5))
+    │   │       └── content: "hi"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (4:5)-(4:9))
+    │   │       ├── tag_opening: "</" (location: (4:5)-(4:7))
+    │   │       ├── tag_name: "p" (location: (4:7)-(4:8))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (4:8)-(4:9))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

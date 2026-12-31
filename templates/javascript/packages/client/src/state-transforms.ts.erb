@@ -6,14 +6,14 @@ export interface StateTransform {
 }
 
 export const STATE_TRANSFORMS: Record<string, StateTransform> = {
-<%- state_transforms.each do |transform| -%>
+  <%- state_transforms.each do |transform| -%>
   <%= transform.name.inspect %>: {
     operation: <%= transform.operation.inspect %>,
     kinds: <%= transform.typescript_kinds %>,
     returns: <%= transform.returns.inspect %>,
     only: <%= transform.only.inspect %>,
   },
-<%- end -%>
+  <%- end -%>
 }
 
 export const STATE_TRANSFORM_NAMES = Object.keys(STATE_TRANSFORMS)

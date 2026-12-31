@@ -17,6 +17,8 @@ on:
       - "Rakefile"
       - "herb.gemspec"
       - "bin/verify_gems"
+      - "Aptfile"
+      - ".github/actions/install-apt-packages/**"
       - ".ruby-version"
       - "config.yml"
 
@@ -31,6 +33,8 @@ on:
       - "Rakefile"
       - "herb.gemspec"
       - "bin/verify_gems"
+      - "Aptfile"
+      - ".github/actions/install-apt-packages/**"
       - ".ruby-version"
       - "config.yml"
 
@@ -66,17 +70,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          . /etc/os-release
-          sudo wget -O /etc/apt/keyrings/llvm-snapshot.asc https://apt.llvm.org/llvm-snapshot.gpg.key
-          echo "deb [signed-by=/etc/apt/keyrings/llvm-snapshot.asc] https://apt.llvm.org/$VERSION_CODENAME/ llvm-toolchain-$VERSION_CODENAME-23 main" | sudo tee /etc/apt/sources.list.d/llvm.list
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1

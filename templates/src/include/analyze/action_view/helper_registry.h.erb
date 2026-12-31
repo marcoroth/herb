@@ -7,9 +7,9 @@
 #include <stddef.h>
 
 typedef enum {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   HELPER_<%= helper.constant_name %>,
-<%- end -%>
+  <%- end -%>
 } helper_type_T;
 
 #define HELPER_COUNT <%= helpers.size %>

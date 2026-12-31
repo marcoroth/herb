@@ -1,6 +1,7 @@
 #include "../include/analyze/iteration_nodes.h"
 #include "../include/analyze/action_view/tag_helper_node_builders.h"
 #include "../include/analyze/analyze.h"
+#include "../include/analyze/helpers.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
@@ -181,31 +182,22 @@ static bool is_iteration_call(const pm_call_node_t* call, const pm_parser_t* par
   return true;
 }
 
-static pm_call_node_t* find_iteration_call(pm_node_t* node, const pm_parser_t* parser) {
-  if (!node) { return NULL; }
+static pm_call_node_t* find_iteration_call(pm_node_t* root, const pm_parser_t* parser) {
+  if (!root || root->type != PM_PROGRAM_NODE) { return NULL; }
 
-  if (node->type == PM_PROGRAM_NODE) {
-    pm_program_node_t* program = (pm_program_node_t*) node;
+  const pm_statements_node_t* statements = ((const pm_program_node_t*) root)->statements;
 
-    if (program->statements && program->statements->body.size > 0) {
-      return find_iteration_call((pm_node_t*) program->statements->body.nodes[0], parser);
-    }
+  if (!statements) { return NULL; }
 
-    return NULL;
-  }
+  for (size_t index = 0; index < statements->body.size; index++) {
+    pm_node_t* statement = statements->body.nodes[index];
 
-  if (node->type == PM_STATEMENTS_NODE) {
-    pm_statements_node_t* statements = (pm_statements_node_t*) node;
+    if (!opens_unclosed_block(pm_parser_start(parser), statement)) { continue; }
+    if (statement->type != PM_CALL_NODE) { return NULL; }
 
-    if (statements->body.size > 0) { return find_iteration_call((pm_node_t*) statements->body.nodes[0], parser); }
+    pm_call_node_t* call = (pm_call_node_t*) statement;
 
-    return NULL;
-  }
-
-  if (node->type == PM_CALL_NODE) {
-    pm_call_node_t* call = (pm_call_node_t*) node;
-
-    if (is_iteration_call(call, parser)) { return call; }
+    return is_iteration_call(call, parser) ? call : NULL;
   }
 
   return NULL;
