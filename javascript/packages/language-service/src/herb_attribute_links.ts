@@ -1,9 +1,10 @@
-import { Range, Position } from "vscode-languageserver-types"
+import type { Range, Position } from "vscode-languageserver-types"
+import type { TextDocument } from "vscode-languageserver-textdocument"
 
 import { Visitor } from "@herb-tools/core"
 import { HERB_ATTRIBUTES, ACTION_NAMES, splitOutsideQuotes, parseStateDirective } from "@herb-tools/client/directives"
 
-import { lspPosition } from "./range_utils"
+import { documentRangeWithin, nodeToRange } from "./range_utils"
 
 import type { ActionName, StateSignature } from "@herb-tools/client/directives"
 import type { DocumentNode, Node, HTMLAttributeNode, LiteralNode, ERBCommentNode } from "@herb-tools/core"
@@ -26,8 +27,8 @@ export interface HerbAttributeLinks {
 
 const ACTION_ATTRIBUTES = new Map<string, ActionName>(ACTION_NAMES.map(action => [HERB_ATTRIBUTES[action], action]))
 
-export function collectHerbAttributes(document: DocumentNode): HerbAttributeLinks {
-  const collector = new HerbAttributeCollector()
+export function collectHerbAttributes(textDocument: TextDocument, document: DocumentNode): HerbAttributeLinks {
+  const collector = new HerbAttributeCollector(textDocument)
 
   collector.visit(document)
 
@@ -55,6 +56,13 @@ class HerbAttributeCollector extends Visitor {
   readonly stateUsages: AttributeStateUsage[] = []
   readonly slotDeclarations: AttributeStateUsage[] = []
   readonly slotUsages: AttributeStateUsage[] = []
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitChildNodes(node: Node): void {
     if (node.type === "AST_HTML_ATTRIBUTE_NODE") this.collect(node as HTMLAttributeNode)
@@ -72,7 +80,7 @@ class HerbAttributeCollector extends Visitor {
 
     if (action) {
       for (const { name, offset } of stateNamesIn(literal.content ?? "", action)) {
-        this.stateUsages.push({ name, range: literalRange(literal, offset, name.length) })
+        this.stateUsages.push({ name, range: documentRangeWithin(this.document, literal.location.start, offset, name.length) })
       }
 
       return
@@ -86,9 +94,9 @@ class HerbAttributeCollector extends Visitor {
       if (attributeName === HERB_ATTRIBUTES.name) {
         const offset = (literal.content ?? "").indexOf(value)
 
-        this.slotDeclarations.push({ name: value, range: literalRange(literal, offset, value.length) })
+        this.slotDeclarations.push({ name: value, range: documentRangeWithin(this.document, literal.location.start, offset, value.length) })
       } else {
-        this.slotUsages.push({ name: value, range: attributeRange(attribute) })
+        this.slotUsages.push({ name: value, range: nodeToRange(this.document, attribute) })
       }
     }
   }
@@ -142,20 +150,6 @@ function staticText(children: Node[] | undefined): string | null {
   const literal = singleLiteral(children)
 
   return literal ? (literal.content ?? "") : null
-}
-
-function attributeRange(attribute: HTMLAttributeNode): Range {
-  return Range.create(lspPosition(attribute.location.start), lspPosition(attribute.location.end))
-}
-
-function literalRange(literal: LiteralNode, offset: number, length: number): Range {
-  const before = (literal.content ?? "").slice(0, offset)
-  const lines = before.split("\n")
-  const line = literal.location.start.line + lines.length - 1
-  const column = lines.length === 1 ? literal.location.start.column + before.length : lines[lines.length - 1].length
-  const from = lspPosition({ line, column })
-
-  return Range.create(from, Position.create(from.line, from.character + length))
 }
 
 export interface StateDirectiveEntry {

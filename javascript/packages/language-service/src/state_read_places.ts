@@ -3,8 +3,9 @@ import { Position } from "vscode-languageserver-types"
 import { Visitor, substringFromByteOffset } from "@herb-tools/core"
 import { bareReadName, classifyDerivedDefault } from "@herb-tools/client/directives"
 
-import { isPositionInRange, lspRangeFromLocation, hasSourceLocation } from "./range_utils"
+import { isPositionInRange, documentRange, hasSourceLocation } from "./range_utils"
 
+import type { TextDocument } from "vscode-languageserver-textdocument"
 import type { DocumentNode, Node, ERBNode, PrismNode } from "@herb-tools/core"
 
 export type StateReadPlace =
@@ -18,7 +19,7 @@ const CONDITION_KEYWORD = /^\s*(?:if|elsif|unless|case)\s+/
 export class StateReadClassifier {
   private readonly nodes: ERBNode[]
 
-  constructor(document: DocumentNode, private readonly source: string, private readonly declared: ReadonlyMap<string, string>) {
+  constructor(document: DocumentNode, private readonly textDocument: TextDocument, private readonly declared: ReadonlyMap<string, string>) {
     const collector = new ERBTagCollector()
 
     collector.visit(document)
@@ -27,7 +28,7 @@ export class StateReadClassifier {
   }
 
   classify(position: Position, byteOffset: number): StateReadPlace | null {
-    const node = this.nodes.find(candidate => isPositionInRange(position, lspRangeFromLocation(candidate.content!.location)))
+    const node = this.nodes.find(candidate => isPositionInRange(position, documentRange(this.textDocument, candidate.content!.location)))
 
     if (!node) return null
 
@@ -111,7 +112,7 @@ export class StateReadClassifier {
   }
 
   private slice(node: PrismNode): string {
-    return substringFromByteOffset(this.source, node.location.startOffset, node.location.length).trim()
+    return substringFromByteOffset(this.textDocument.getText(), node.location.startOffset, node.location.length).trim()
   }
 }
 

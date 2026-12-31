@@ -5,6 +5,7 @@ import type {
   HTMLConditionalElementNode,
   HTMLAttributeValueNode,
   HTMLDoctypeNode,
+  SourceOffsets,
 } from "@herb-tools/core"
 
 import {
@@ -21,10 +22,10 @@ import {
 import { getStaticAttributeName } from "@herb-tools/core"
 
 import { HerbHTMLNode, type AttributeSourceRange } from "./herb-html-node.js"
-import { type LineOffsetTable, locationToOffsets, positionToOffset } from "./offset-utils.js"
+import { locationToOffsets, positionToOffset } from "./offset-utils.js"
 
-export function adaptDocumentChildren(document: DocumentNode, lineOffsets: LineOffsetTable, source: string, tokenListAttributes?: Set<string>): HerbHTMLNode[] {
-  const roots = adaptChildren(document.children, undefined, lineOffsets, source)
+export function adaptDocumentChildren(document: DocumentNode, sourceOffsets: SourceOffsets, source: string, tokenListAttributes?: Set<string>): HerbHTMLNode[] {
+  const roots = adaptChildren(document.children, undefined, sourceOffsets, source)
 
   if (tokenListAttributes) {
     propagateTokenListAttributes(roots, tokenListAttributes)
@@ -40,31 +41,31 @@ function propagateTokenListAttributes(nodes: HerbHTMLNode[], tokenListAttributes
   }
 }
 
-function adaptChildren(herbChildren: HerbNode[], parent: HerbHTMLNode | undefined, lineOffsets: LineOffsetTable, source: string): HerbHTMLNode[] {
+function adaptChildren(herbChildren: HerbNode[], parent: HerbHTMLNode | undefined, sourceOffsets: SourceOffsets, source: string): HerbHTMLNode[] {
   const result: HerbHTMLNode[] = []
 
   for (const child of herbChildren) {
     if (isHTMLElementNode(child)) {
-      result.push(adaptHTMLElement(child, parent, lineOffsets, source))
+      result.push(adaptHTMLElement(child, parent, sourceOffsets, source))
     } else if (isHTMLConditionalElementNode(child)) {
-      result.push(adaptConditionalElement(child, parent, lineOffsets, source))
+      result.push(adaptConditionalElement(child, parent, sourceOffsets, source))
     } else if (isHTMLDoctypeNode(child)) {
-      result.push(adaptDoctype(child, parent, lineOffsets))
+      result.push(adaptDoctype(child, parent, sourceOffsets))
     } else {
-      result.push(...adaptChildren(child.compactChildNodes(), parent, lineOffsets, source))
+      result.push(...adaptChildren(child.compactChildNodes(), parent, sourceOffsets, source))
     }
   }
 
   return result
 }
 
-function adaptHTMLElement(node: HTMLElementNode, parent: HerbHTMLNode | undefined, lineOffsets: LineOffsetTable, source: string): HerbHTMLNode {
-  const offsets = locationToOffsets(node.location, lineOffsets)
-  const startTagEnd = computeStartTagEnd(node.open_tag, lineOffsets)
+function adaptHTMLElement(node: HTMLElementNode, parent: HerbHTMLNode | undefined, sourceOffsets: SourceOffsets, source: string): HerbHTMLNode {
+  const offsets = locationToOffsets(node.location, sourceOffsets)
+  const startTagEnd = computeStartTagEnd(node.open_tag, sourceOffsets)
   const endTagStart = node.close_tag
-    ? positionToOffset(node.close_tag.location.start.line, node.close_tag.location.start.column, lineOffsets)
+    ? positionToOffset(node.close_tag.location.start, sourceOffsets)
     : undefined
-  const extracted = extractAttributes(node.open_tag, source, lineOffsets)
+  const extracted = extractAttributes(node.open_tag, source, sourceOffsets)
 
   const adapted = new HerbHTMLNode({
     tag: node.tag_name?.value ?? undefined,
@@ -79,24 +80,24 @@ function adaptHTMLElement(node: HTMLElementNode, parent: HerbHTMLNode | undefine
     herbNode: node,
   })
 
-  adapted.children = adaptChildren(node.body, adapted, lineOffsets, source)
+  adapted.children = adaptChildren(node.body, adapted, sourceOffsets, source)
 
   return adapted
 }
 
-function adaptConditionalElement(node: HTMLConditionalElementNode, parent: HerbHTMLNode | undefined, lineOffsets: LineOffsetTable, source: string): HerbHTMLNode {
-  const offsets = locationToOffsets(node.location, lineOffsets)
+function adaptConditionalElement(node: HTMLConditionalElementNode, parent: HerbHTMLNode | undefined, sourceOffsets: SourceOffsets, source: string): HerbHTMLNode {
+  const offsets = locationToOffsets(node.location, sourceOffsets)
 
   const startTagEnd = node.open_tag
-    ? positionToOffset(node.open_tag.location.end.line, node.open_tag.location.end.column, lineOffsets)
+    ? positionToOffset(node.open_tag.location.end, sourceOffsets)
     : undefined
 
   const endTagStart = node.close_tag
-    ? positionToOffset(node.close_tag.location.start.line, node.close_tag.location.start.column, lineOffsets)
+    ? positionToOffset(node.close_tag.location.start, sourceOffsets)
     : undefined
 
   const extracted = node.open_tag && isHTMLOpenTagNode(node.open_tag)
-    ? extractAttributes(node.open_tag, source, lineOffsets)
+    ? extractAttributes(node.open_tag, source, sourceOffsets)
     : undefined
 
   const adapted = new HerbHTMLNode({
@@ -112,13 +113,13 @@ function adaptConditionalElement(node: HTMLConditionalElementNode, parent: HerbH
     herbNode: node,
   })
 
-  adapted.children = adaptChildren(node.body, adapted, lineOffsets, source)
+  adapted.children = adaptChildren(node.body, adapted, sourceOffsets, source)
 
   return adapted
 }
 
-function adaptDoctype(node: HTMLDoctypeNode, parent: HerbHTMLNode | undefined, lineOffsets: LineOffsetTable): HerbHTMLNode {
-  const offsets = locationToOffsets(node.location, lineOffsets)
+function adaptDoctype(node: HTMLDoctypeNode, parent: HerbHTMLNode | undefined, sourceOffsets: SourceOffsets): HerbHTMLNode {
+  const offsets = locationToOffsets(node.location, sourceOffsets)
 
   return new HerbHTMLNode({
     tag: "!DOCTYPE",
@@ -135,7 +136,7 @@ interface ExtractedAttributes {
   sourceRanges: { [name: string]: AttributeSourceRange }
 }
 
-function extractAttributes(openTag: HTMLElementNode["open_tag"], source: string, lineOffsets: LineOffsetTable): ExtractedAttributes | undefined {
+function extractAttributes(openTag: HTMLElementNode["open_tag"], source: string, sourceOffsets: SourceOffsets): ExtractedAttributes | undefined {
   if (!openTag) return undefined
 
   let children: HerbNode[] | undefined
@@ -160,7 +161,7 @@ function extractAttributes(openTag: HTMLElementNode["open_tag"], source: string,
     if (!name) continue
 
     attributes[name] = child.value ? extractAttributeValue(child.value) : null
-    sourceRanges[name] = computeAttributeSourceRange(child, name, attributes[name], source, lineOffsets)
+    sourceRanges[name] = computeAttributeSourceRange(child, name, attributes[name], source, sourceOffsets)
   }
 
   if (Object.keys(attributes).length === 0) return undefined
@@ -190,8 +191,8 @@ function extractAttributeValue(valueNode: HTMLAttributeValueNode): string {
   return `${quote}${content}${closeQuote}`
 }
 
-function computeAttributeSourceRange(attributeNode: HerbNode, name: string, quotedValue: string | null, source: string, lineOffsets: LineOffsetTable): AttributeSourceRange {
-  const attributeOffsets = locationToOffsets(attributeNode.location, lineOffsets)
+function computeAttributeSourceRange(attributeNode: HerbNode, name: string, quotedValue: string | null, source: string, sourceOffsets: SourceOffsets): AttributeSourceRange {
+  const attributeOffsets = locationToOffsets(attributeNode.location, sourceOffsets)
   const regionOffset = Math.max(0, attributeOffsets.start - 20)
 
   const searchRegion = source.slice(
@@ -260,12 +261,8 @@ function computeAttributeSourceRange(attributeNode: HerbNode, name: string, quot
   return { nameStart, nameEnd, valueStart, valueEnd }
 }
 
-function computeStartTagEnd(openTag: HTMLElementNode["open_tag"], lineOffsets: LineOffsetTable): number | undefined {
+function computeStartTagEnd(openTag: HTMLElementNode["open_tag"], sourceOffsets: SourceOffsets): number | undefined {
   if (!openTag) return undefined
 
-  return positionToOffset(
-    openTag.location.end.line,
-    openTag.location.end.column,
-    lineOffsets,
-  )
+  return positionToOffset(openTag.location.end, sourceOffsets)
 }

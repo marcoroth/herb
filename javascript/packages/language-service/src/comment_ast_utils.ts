@@ -1,5 +1,6 @@
 import { ParserService } from "./parser_service"
 import { LineContextCollector } from "./line_context_collector"
+import { lineIndexFromColumn } from "./range_utils"
 
 import { HTMLCommentNode, Token } from "@herb-tools/core"
 import { IdentityPrinter } from "@herb-tools/printer"
@@ -66,14 +67,14 @@ export function determineStrategy(erbNodes: ERBContentNode[], lineText: string):
     const node = erbNodes[0]
     if (!node.tag_opening || !node.tag_closing) return "html-only"
 
-    const nodeStart = node.tag_opening.location.start.column
+    const nodeStart = lineIndexFromColumn(lineText, node.tag_opening.location.start.column)
     const spansMultipleLines = node.tag_closing.location.end.line > node.tag_opening.location.start.line
 
     if (spansMultipleLines) {
       return lineText.substring(0, nodeStart).trim() === "" ? "single-erb" : "whole-line"
     }
 
-    const nodeEnd = node.tag_closing.location.end.column
+    const nodeEnd = lineIndexFromColumn(lineText, node.tag_closing.location.end.column)
     const isSoleContent = lineText.substring(0, nodeStart).trim() === "" && lineText.substring(nodeEnd).trim() === ""
 
     if (isSoleContent) {
@@ -106,8 +107,8 @@ function getLineSegments(lineText: string, erbNodes: ERBContentNode[]): LineSegm
   let position = 0
 
   for (const node of sorted) {
-    const nodeStart = node.tag_opening!.location.start.column
-    const nodeEnd = node.tag_closing!.location.end.column
+    const nodeStart = lineIndexFromColumn(lineText, node.tag_opening!.location.start.column)
+    const nodeEnd = lineIndexFromColumn(lineText, node.tag_closing!.location.end.column)
 
     if (nodeStart > position) {
       segments.push({ text: lineText.substring(position, nodeStart), isERB: false })

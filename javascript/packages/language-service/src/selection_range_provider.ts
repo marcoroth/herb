@@ -6,46 +6,24 @@ import { isHTMLElementNode } from "@herb-tools/core"
 import type { Node } from "@herb-tools/core"
 
 import { ParserService } from "./parser_service"
-import { nodeToRange, lspPosition } from "./range_utils"
+import { documentPosition, isPositionInRange, nodeToRange } from "./range_utils"
 
-function containsPosition(node: Node, position: Position): boolean {
-  const start = node.location.start
-  const end = node.location.end
-
-  const startLine = start.line - 1
-  const endLine = end.line - 1
-
-  if (position.line < startLine || position.line > endLine) return false
-  if (position.line === startLine && position.character < start.column) return false
-  if (position.line === endLine && position.character > end.column) return false
-
-  return true
-}
-
-function collectAncestors(node: Node, position: Position, path: Node[]): void {
+function collectAncestors(document: TextDocument, node: Node, position: Position, path: Node[]): void {
   path.push(node)
 
   for (const child of node.compactChildNodes()) {
-    if (containsPosition(child, position)) {
-      collectAncestors(child, position, path)
+    if (isPositionInRange(position, nodeToRange(document, child))) {
+      collectAncestors(document, child, position, path)
       return
     }
   }
 }
 
-function elementContentRange(node: Node): Range | null {
+function elementContentRange(document: TextDocument, node: Node): Range | null {
   if (!isHTMLElementNode(node)) return null
   if (!node.open_tag || !node.close_tag) return null
 
-  return Range.create(lspPosition(node.open_tag.location.end), lspPosition(node.close_tag.location.start))
-}
-
-function containsRange(outer: Range, position: Position): boolean {
-  if (position.line < outer.start.line || position.line > outer.end.line) return false
-  if (position.line === outer.start.line && position.character < outer.start.character) return false
-  if (position.line === outer.end.line && position.character > outer.end.character) return false
-
-  return true
+  return Range.create(documentPosition(document, node.open_tag.location.end), documentPosition(document, node.close_tag.location.start))
 }
 
 function sameRange(a: Range, b: Range): boolean {
@@ -56,21 +34,21 @@ function sameRange(a: Range, b: Range): boolean {
 }
 
 function enclosesRange(outer: Range, inner: Range): boolean {
-  return containsRange(outer, inner.start) && containsRange(outer, inner.end)
+  return isPositionInRange(inner.start, outer) && isPositionInRange(inner.end, outer)
 }
 
-function buildSelectionRange(node: Node, position: Position): SelectionRange {
+function buildSelectionRange(document: TextDocument, node: Node, position: Position): SelectionRange {
   const path: Node[] = []
-  collectAncestors(node, position, path)
+  collectAncestors(document, node, position, path)
 
   const ranges: Range[] = []
 
   for (const ancestor of path) {
-    ranges.push(nodeToRange(ancestor))
+    ranges.push(nodeToRange(document, ancestor))
 
-    const content = elementContentRange(ancestor)
+    const content = elementContentRange(document, ancestor)
 
-    if (content && containsRange(content, position)) ranges.push(content)
+    if (content && isPositionInRange(position, content)) ranges.push(content)
   }
 
   const nested: Range[] = []
@@ -104,7 +82,7 @@ export class SelectionRangeProvider {
     const parseResult = this.parserService.parseDocument(textDocument)
 
     return positions.map(position =>
-      buildSelectionRange(parseResult.document, position)
+      buildSelectionRange(textDocument, parseResult.document, position)
     )
   }
 }

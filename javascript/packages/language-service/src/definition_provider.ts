@@ -1,7 +1,7 @@
 import { Hover, Location, LocationLink, MarkupKind, Position, Range } from "vscode-languageserver-types"
 import { IdentityPrinter } from "@herb-tools/printer"
 import { ParserService } from "./parser_service"
-import { isPositionInRange, lspRangeFromLocation } from "./range_utils"
+import { isPositionInRange, documentPosition, documentRange } from "./range_utils"
 import { RubyLocalsIndex } from "./ruby_locals_index"
 import { slotNameGroupAt } from "./herb_attribute_links"
 import { pathFromUri, uriFromPath } from "./uri"
@@ -214,7 +214,7 @@ export class DefinitionProvider {
 
     if (!spacer) return null
 
-    const range = lspRangeFromLocation(spacer.location)
+    const range = documentRange(document, spacer.location)
 
     const reference = {
       name: spacer.value,
@@ -235,7 +235,7 @@ export class DefinitionProvider {
 
     if (!rendered) return null
 
-    const range = lspRangeFromLocation(rendered.location)
+    const range = documentRange(document, rendered.location)
     const quoted = QUOTE.test(rendered.value) || QUOTE.test(document.getText(range))
     const derived = !partial && !quoted
 
@@ -250,17 +250,17 @@ export class DefinitionProvider {
 
     if (this.isStatic(reference)) return reference
 
-    const tagRange = this.tagRange(render)
+    const tagRange = this.tagRange(document, render)
 
     return { ...reference, triggerRange: tagRange ?? reference.triggerRange, originRange: tagRange ?? reference.originRange }
   }
 
-  private tagRange(render: ERBRenderNode): Range | null {
+  private tagRange(document: TextDocument, render: ERBRenderNode): Range | null {
     if (!render.tag_opening || !render.tag_closing) return null
 
     return Range.create(
-      lspRangeFromLocation(render.tag_opening.location).start,
-      lspRangeFromLocation(render.tag_closing.location).end
+      documentPosition(document, render.tag_opening.location.start),
+      documentPosition(document, render.tag_closing.location.end)
     )
   }
 

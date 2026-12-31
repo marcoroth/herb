@@ -304,6 +304,21 @@ describe("RuntimeReports", () => {
     expect(reports.inlayHintsFor(TEMPLATE, SOURCE)).toEqual([])
   })
 
+  test("places findings by UTF-16 position after an emoji", () => {
+    const source = "😀<b><%= post.title %></b>"
+
+    shard([
+      header(templateDigest(source)),
+      record({ kind: "value", value: "Upcoming", line: 1, column: 5, end_line: 1, end_column: 22 }),
+    ], source)
+
+    const [overlay] = reports.overlaysFor(TEMPLATE, source)
+    const [hint] = reports.inlayHintsFor(TEMPLATE, source, true)
+
+    expect(source.slice(overlay.range.start.character, overlay.range.end.character)).toBe("<%= post.title %>")
+    expect(hint.position).toEqual(overlay.range.end)
+  })
+
   test("falls back to a hint for a client that cannot draw over the tag", () => {
     shard([
       header(templateDigest(SOURCE)),
