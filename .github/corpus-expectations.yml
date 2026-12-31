@@ -27,3 +27,19 @@ expected:
   - file: RescueRails/app/views/training_mailer/free_training_notice.html.erb
     reason: "NestedCommentError in strict mode for `<!--[if !mso]><!-- -->`"
     pull_request: 2601
+
+  - file: SearchWorks/app/views/layouts/searchworks4.html.erb
+    reason: "`<%= %>` in a conditional in attribute position is now rejected by the `SecurityValidator`"
+    pull_request: 3284
+
+  - file: administrate/app/views/administrate/application/_collection.html.erb
+    reason: "`<%= %>` in a conditional in attribute position is now rejected by the `SecurityValidator`"
+    pull_request: 3284
+
+  - file: canvas-lms/app/views/shared/_current_enrollment.html.erb
+    reason: "`<%= %>` in a conditional in attribute position is now rejected by the `SecurityValidator`"
+    pull_request: 3284
+
+  - file: npd-find-and-explore/app/views/admin/application/_collection.html.erb
+    reason: "`<%= %>` in a conditional in attribute position is now rejected by the `SecurityValidator`"
+    pull_request: 3284

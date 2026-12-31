@@ -1,0 +1,44 @@
+---
+source: "Parser::AttributesTest#test_0174_ERB output tag as attribute name prefix without a value followed by whitespace"
+input: "<div <%= name %>-suffix ></div>"
+---
+@ DocumentNode (location: (1:0)-(1:31))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:31))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:25))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "div" (location: (1:1)-(1:4))
+        │       ├── tag_closing: ">" (location: (1:24)-(1:25))
+        │       ├── children: (1 item)
+        │       │   └── @ HTMLAttributeNode (location: (1:5)-(1:23))
+        │       │       ├── name:
+        │       │       │   └── @ HTMLAttributeNameNode (location: (1:5)-(1:23))
+        │       │       │       └── children: (2 items)
+        │       │       │           ├── @ ERBContentNode (location: (1:5)-(1:16))
+        │       │       │           │   ├── tag_opening: "<%=" (location: (1:5)-(1:8))
+        │       │       │           │   ├── content: " name " (location: (1:8)-(1:14))
+        │       │       │           │   ├── tag_closing: "%>" (location: (1:14)-(1:16))
+        │       │       │           │   ├── parsed: true
+        │       │       │           │   └── valid: true
+        │       │       │           │
+        │       │       │           └── @ LiteralNode (location: (1:16)-(1:23))
+        │       │       │               └── content: "-suffix"
+        │       │       │
+        │       │       │
+        │       │       ├── equals: ∅
+        │       │       └── value: ∅
+        │       │
+        │       └── is_void: false
+        │
+        ├── tag_name: "div" (location: (1:1)-(1:4))
+        ├── body: []
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:25)-(1:31))
+        │       ├── tag_opening: "</" (location: (1:25)-(1:27))
+        │       ├── tag_name: "div" (location: (1:27)-(1:30))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:30)-(1:31))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

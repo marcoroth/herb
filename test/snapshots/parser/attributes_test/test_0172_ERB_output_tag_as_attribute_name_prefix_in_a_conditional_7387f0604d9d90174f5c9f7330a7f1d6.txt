@@ -1,0 +1,67 @@
+---
+source: "Parser::AttributesTest#test_0172_ERB output tag as attribute name prefix in a conditional"
+input: "<div <% if condition %><%= name %>-suffix=\"a\"<% end %>></div>"
+---
+@ DocumentNode (location: (1:0)-(1:61))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:61))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:55))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "div" (location: (1:1)-(1:4))
+        │       ├── tag_closing: ">" (location: (1:54)-(1:55))
+        │       ├── children: (1 item)
+        │       │   └── @ ERBIfNode (location: (1:5)-(1:54))
+        │       │       ├── tag_opening: "<%" (location: (1:5)-(1:7))
+        │       │       ├── content: " if condition " (location: (1:7)-(1:21))
+        │       │       ├── tag_closing: "%>" (location: (1:21)-(1:23))
+        │       │       ├── then_keyword: ∅
+        │       │       ├── statements: (1 item)
+        │       │       │   └── @ HTMLAttributeNode (location: (1:23)-(1:45))
+        │       │       │       ├── name:
+        │       │       │       │   └── @ HTMLAttributeNameNode (location: (1:23)-(1:41))
+        │       │       │       │       └── children: (2 items)
+        │       │       │       │           ├── @ ERBContentNode (location: (1:23)-(1:34))
+        │       │       │       │           │   ├── tag_opening: "<%=" (location: (1:23)-(1:26))
+        │       │       │       │           │   ├── content: " name " (location: (1:26)-(1:32))
+        │       │       │       │           │   ├── tag_closing: "%>" (location: (1:32)-(1:34))
+        │       │       │       │           │   ├── parsed: true
+        │       │       │       │           │   └── valid: true
+        │       │       │       │           │
+        │       │       │       │           └── @ LiteralNode (location: (1:34)-(1:41))
+        │       │       │       │               └── content: "-suffix"
+        │       │       │       │
+        │       │       │       │
+        │       │       │       ├── equals: "=" (location: (1:41)-(1:42))
+        │       │       │       └── value:
+        │       │       │           └── @ HTMLAttributeValueNode (location: (1:42)-(1:45))
+        │       │       │               ├── open_quote: """ (location: (1:42)-(1:43))
+        │       │       │               ├── children: (1 item)
+        │       │       │               │   └── @ LiteralNode (location: (1:43)-(1:44))
+        │       │       │               │       └── content: "a"
+        │       │       │               │
+        │       │       │               ├── close_quote: """ (location: (1:44)-(1:45))
+        │       │       │               └── quoted: true
+        │       │       │
+        │       │       │
+        │       │       ├── subsequent: ∅
+        │       │       └── end_node:
+        │       │           └── @ ERBEndNode (location: (1:45)-(1:54))
+        │       │               ├── tag_opening: "<%" (location: (1:45)-(1:47))
+        │       │               ├── content: " end " (location: (1:47)-(1:52))
+        │       │               └── tag_closing: "%>" (location: (1:52)-(1:54))
+        │       │
+        │       │
+        │       └── is_void: false
+        │
+        ├── tag_name: "div" (location: (1:1)-(1:4))
+        ├── body: []
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:55)-(1:61))
+        │       ├── tag_opening: "</" (location: (1:55)-(1:57))
+        │       ├── tag_name: "div" (location: (1:57)-(1:60))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:60)-(1:61))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"
