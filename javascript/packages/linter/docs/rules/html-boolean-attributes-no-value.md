@@ -27,7 +27,7 @@ One exemption: a value that reads a declared `herb:state`, bare or compared to a
 
 <select multiple></select>
 
-<miller-columns selected="selected-items"></miller-columns>
+<my-component selected="settings"></my-component>
 ```
 
 ### 🚫 Bad

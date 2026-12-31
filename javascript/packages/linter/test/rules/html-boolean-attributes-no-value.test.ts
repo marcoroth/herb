@@ -162,12 +162,12 @@ describe("attributes HTML defines for some elements only", () => {
   })
 
   test("allows values on attributes a custom element defines itself", () => {
-    expectNoOffenses(`<miller-columns selected="selected-items"></miller-columns>`)
+    expectNoOffenses(`<my-component selected="settings"></my-component>`)
   })
 
   test("flags global attributes on custom elements", () => {
     expectError('Boolean attribute `hidden` should not have a value. Use `hidden` instead of `hidden="hidden"`.')
 
-    assertOffenses(`<miller-columns hidden="hidden"></miller-columns>`)
+    assertOffenses(`<my-component hidden="hidden"></my-component>`)
   })
 })
