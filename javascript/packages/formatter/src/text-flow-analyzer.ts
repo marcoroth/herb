@@ -15,6 +15,8 @@ import {
 
 import {
   isGluedControlFlowNode,
+  isGluedToNextSibling,
+  isGluedToPreviousSibling,
   hasWhitespaceBeforeNode as hasWhitespaceBeforeNodeHelper,
   lastUnitEndsWithWhitespace as lastUnitEndsWithWhitespaceHelper,
   tryFuseAdjacentAtomic as tryFuseAdjacentAtomicHelper,
@@ -28,6 +30,7 @@ import {
  */
 export interface TextFlowAnalyzerDelegate {
   tryRenderInlineElement(element: HTMLElementNode): string | null
+  tryRenderGluedInlineElement(element: HTMLElementNode): string | null
   renderERBAsString(node: ERBContentNode | ERBCommentNode): string
   tryRenderControlFlowInline(node: Node): string | null
 }
@@ -159,12 +162,7 @@ export class TextFlowAnalyzer {
     const inlineContent = this.delegate.tryRenderInlineElement(child)
 
     if (inlineContent === null) {
-      result.push({
-        unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
-        node: child
-      })
-
-      return false
+      return this.processEmptyInlineElement(result, children, child, index, lastProcessedIndex)
     }
 
     const hasWhitespace = lastProcessedIndex < 0 ||
@@ -216,6 +214,50 @@ export class TextFlowAnalyzer {
     })
 
     return false
+  }
+
+  /**
+   * An inline element without inline content is laid out on its own line, which is only safe on a side where the source has whitespace.
+   * On a side where it touches its neighbour it becomes part of the neighbour's word, and the line break stays on the other side.
+   */
+  private processEmptyInlineElement(result: ContentUnitWithNode[], children: Node[], child: HTMLElementNode, index: number, lastProcessedIndex: number): boolean {
+    const isGluedBefore = isGluedToPreviousSibling(children, index)
+    const isGluedAfter = isGluedToNextSibling(children, index)
+    const content = isGluedBefore || isGluedAfter ? this.delegate.tryRenderGluedInlineElement(child) : null
+
+    if (content === null) {
+      result.push({
+        unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
+        node: child
+      })
+
+      return false
+    }
+
+    if (!isGluedBefore) this.pushFlowBreak(result)
+
+    const isMerged = isGluedBefore && (
+      tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, content, 'inline', child) ||
+      tryFuseAdjacentAtomicHelper(result, content, child)
+    )
+
+    if (!isMerged) {
+      result.push({
+        unit: { content, type: 'inline', isAtomic: true, breaksFlow: false },
+        node: child
+      })
+    }
+
+    if (!isGluedAfter) this.pushFlowBreak(result)
+
+    return isMerged
+  }
+
+  private pushFlowBreak(result: ContentUnitWithNode[]): void {
+    result.push({
+      unit: { content: '', type: 'text', isAtomic: false, breaksFlow: true },
+      node: null
+    })
   }
 
   /**
