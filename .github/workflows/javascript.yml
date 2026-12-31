@@ -41,7 +41,7 @@ jobs:
 
       - name: Install APT dependencies
         timeout-minutes: 10
-        uses: ./.github/actions/install-apt-packages
+        uses: $/.github/actions/install-apt-packages
 
       - name: Setup Emscripten
         uses: mymindstorm/setup-emsdk@v14

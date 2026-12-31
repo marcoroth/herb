@@ -21,7 +21,7 @@ jobs:
 
       - name: Install APT dependencies
         timeout-minutes: 10
-        uses: ./.github/actions/install-apt-packages
+        uses: $/.github/actions/install-apt-packages
 
       - name: Install valgrind
         timeout-minutes: 5

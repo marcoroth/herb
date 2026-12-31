@@ -12,7 +12,7 @@ runs:
         system="$(dpkg-query --show libc6 libstdc++6)"
 
         echo "packages=$packages" >> "$GITHUB_OUTPUT"
-        echo "digest=$(echo "$packages $system" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+        echo "digest=$({ echo "$packages $system"; cat "$GITHUB_ACTION_PATH"/*; } | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
         echo "image=$ImageOS" >> "$GITHUB_OUTPUT"
 
     - name: Restore packages
@@ -20,7 +20,7 @@ runs:
       uses: actions/cache/restore@v6
       with:
         path: /tmp/apt-packages
-        key: apt-${{ steps.resolve.outputs.image }}-${{ runner.arch }}-${{ steps.resolve.outputs.digest }}-${{ hashFiles('.github/actions/install-apt-packages/*') }}
+        key: apt-${{ steps.resolve.outputs.image }}-${{ runner.arch }}-${{ steps.resolve.outputs.digest }}
 
     - name: Install packages
       id: install
