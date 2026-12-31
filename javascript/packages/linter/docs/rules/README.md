@@ -88,7 +88,6 @@ This page contains documentation for all Herb Linter rules.
 - [`erb-no-silent-tag-in-attribute-name`](./erb-no-silent-tag-in-attribute-name.md) - Disallow ERB silent tags in HTML attribute names
 - [`erb-no-sleep`](./erb-no-sleep.md) - Disallow `sleep` in ERB templates
 - [`erb-no-statement-in-script`](./erb-no-statement-in-script.md) - Disallow ERB statements inside `<script>` tags
-- [`erb-no-tags-in-html-files`](./erb-no-tags-in-html-files.md) - Disallow ERB tags in plain `.html` files
 - [`erb-no-then-in-control-flow`](./erb-no-then-in-control-flow.md) - Disallow `then` in ERB control flow expressions
 - [`erb-no-trailing-comment`](./erb-no-trailing-comment.md) - Disallow Ruby comments at the end of ERB tags
 - [`erb-no-trailing-whitespace`](./erb-no-trailing-whitespace.md) - Disallow trailing whitespace at end of lines.
@@ -178,6 +177,7 @@ This page contains documentation for all Herb Linter rules.
 - [`html-no-empty-attributes`](./html-no-empty-attributes.md) - Attributes must not have empty values
 - [`html-no-empty-css-rule`](./html-no-empty-css-rule.md) - No empty CSS rule in a `<style>` block.
 - [`html-no-empty-headings`](./html-no-empty-headings.md) - Disallow empty heading elements
+- [`html-no-erb-tags`](./html-no-erb-tags.md) - Disallow ERB tags in plain `.html` files
 - [`html-no-event-handler-attributes`](./html-no-event-handler-attributes.md) - Disallow inline event handler attributes
 - [`html-no-inline-script-elements`](./html-no-inline-script-elements.md) - Disallow inline script elements
 - [`html-no-literal-nbsp`](./html-no-literal-nbsp.md) - Disallow literal non-breaking spaces, prefer `&nbsp;`

@@ -77,7 +77,6 @@ import { ERBNoSilentStatementRule } from "./rules/erb-no-silent-statement.js"
 import { ERBNoSilentTagInAttributeNameRule } from "./rules/erb-no-silent-tag-in-attribute-name.js"
 import { ERBNoSleepRule } from "./rules/erb-no-sleep.js"
 import { ERBNoStatementInScriptRule } from "./rules/erb-no-statement-in-script.js"
-import { ERBNoTagsInHTMLFilesRule } from "./rules/erb-no-tags-in-html-files.js"
 import { ERBNoThenInControlFlowRule } from "./rules/erb-no-then-in-control-flow.js"
 import { ERBNoTrailingCommentRule } from "./rules/erb-no-trailing-comment.js"
 import { ERBNoTrailingWhitespaceRule } from "./rules/erb-no-trailing-whitespace.js"
@@ -161,6 +160,7 @@ import { HTMLNoDuplicateMetaNamesRule } from "./rules/html-no-duplicate-meta-nam
 import { HTMLNoEmptyAttributesRule } from "./rules/html-no-empty-attributes.js"
 import { HTMLNoEmptyCSSRuleRule } from "./rules/html-no-empty-css-rule.js"
 import { HTMLNoEmptyHeadingsRule } from "./rules/html-no-empty-headings.js"
+import { HTMLNoERBTagsRule } from "./rules/html-no-erb-tags.js"
 import { HTMLNoEventHandlerAttributesRule } from "./rules/html-no-event-handler-attributes.js"
 import { HTMLNoInlineScriptElementsRule } from "./rules/html-no-inline-script-elements.js"
 import { HTMLNoLiteralNBSPRule } from "./rules/html-no-literal-nbsp.js"
@@ -273,7 +273,6 @@ export const rules: RuleClass[] = [
   ERBNoSilentTagInAttributeNameRule,
   ERBNoSleepRule,
   ERBNoStatementInScriptRule,
-  ERBNoTagsInHTMLFilesRule,
   ERBNoThenInControlFlowRule,
   ERBNoTrailingCommentRule,
   ERBNoTrailingWhitespaceRule,
@@ -357,6 +356,7 @@ export const rules: RuleClass[] = [
   HTMLNoEmptyAttributesRule,
   HTMLNoEmptyCSSRuleRule,
   HTMLNoEmptyHeadingsRule,
+  HTMLNoERBTagsRule,
   HTMLNoEventHandlerAttributesRule,
   HTMLNoInlineScriptElementsRule,
   HTMLNoLiteralNBSPRule,

@@ -1,15 +1,15 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
-import { ERBNoTagsInHTMLFilesRule } from "../../src/rules/erb-no-tags-in-html-files.js"
+import { HTMLNoERBTagsRule } from "../../src/rules/html-no-erb-tags.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ERBNoTagsInHTMLFilesRule)
+const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(HTMLNoERBTagsRule)
 
 function message(basename: string): string {
   return `This ERB tag is not evaluated when \`${basename}\` is served as a static file. Move the markup to an \`.html.erb\` template, or remove the ERB tags.`
 }
 
-describe("erb-no-tags-in-html-files", () => {
+describe("html-no-erb-tags", () => {
   test("passes for a plain .html file without ERB", () => {
     expectNoOffenses("<h1>Welcome</h1>", { fileName: "public/index.html" })
   })

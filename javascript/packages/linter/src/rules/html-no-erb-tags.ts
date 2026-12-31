@@ -15,7 +15,7 @@ function isEscapedTag(node: ERBNode): boolean {
   return "content" in node && !node.content?.value
 }
 
-class ERBNoTagsInHTMLFilesVisitor extends BaseRuleVisitor {
+class HTMLNoERBTagsVisitor extends BaseRuleVisitor {
   private readonly basename: string
 
   constructor(ruleName: string, basename: string, context?: Partial<LintContext>) {
@@ -35,8 +35,8 @@ class ERBNoTagsInHTMLFilesVisitor extends BaseRuleVisitor {
   }
 }
 
-export class ERBNoTagsInHTMLFilesRule extends ParserRule {
-  static ruleName = "erb-no-tags-in-html-files"
+export class HTMLNoERBTagsRule extends ParserRule {
+  static ruleName = "html-no-erb-tags"
   static introducedIn = this.version("unreleased")
   static defaultEnabledIn = this.version("unreleased")
   static consumesParserErrors = true
@@ -58,7 +58,7 @@ export class ERBNoTagsInHTMLFilesRule extends ParserRule {
     const basename = getBasename(context.fileName)
     if (!basename.endsWith(".html")) return []
 
-    const visitor = new ERBNoTagsInHTMLFilesVisitor(this.ruleName, basename, context)
+    const visitor = new HTMLNoERBTagsVisitor(this.ruleName, basename, context)
 
     visitor.visit(result.value)
 

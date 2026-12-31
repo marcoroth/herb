@@ -1,6 +1,6 @@
 # Linter Rule: Disallow ERB tags in plain `.html` files
 
-**Rule:** `erb-no-tags-in-html-files`
+**Rule:** `html-no-erb-tags`
 
 ## Description
 
@@ -57,7 +57,7 @@ The rule reports a file once, at its first ERB tag, because the problem is the f
 ```yaml
 linter:
   rules:
-    erb-no-tags-in-html-files:
+    html-no-erb-tags:
       exclude:
         - "app/javascript/templates/**/*"
 ```
