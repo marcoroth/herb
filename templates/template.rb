@@ -464,6 +464,14 @@ module Herb
         end
       end
 
+      def child_fields
+        fields.grep_v(BorrowedNodeField)
+      end
+
+      def borrowed_fields
+        fields.grep(BorrowedNodeField)
+      end
+
       def erb_tag?
         names = fields.map(&:name)
 

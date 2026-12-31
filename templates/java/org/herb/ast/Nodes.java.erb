@@ -135,8 +135,8 @@ class <%= node.name %> extends BaseNode {
 
   @Override
   public <R, C> void visitChildren(NodeVisitor<R, C> visitor, C context) {
-    <%- if node.fields.any? -%>
-    <%- node.fields.each do |field| -%>
+    <%- if node.child_fields.any? -%>
+    <%- node.child_fields.each do |field| -%>
     <%- if field.is_a?(Herb::Template::ArrayField) -%>
     if (<%= field.name %> != null) {
       for (Node child : <%= field.name %>) {
@@ -144,7 +144,7 @@ class <%= node.name %> extends BaseNode {
       }
     }
 
-    <%- elsif field.is_a?(Herb::Template::NodeField) || field.is_a?(Herb::Template::BorrowedNodeField) -%>
+    <%- elsif field.is_a?(Herb::Template::NodeField) -%>
     if (<%= field.name %> != null) <%= field.name %>.accept(visitor, context);
 
     <%- end -%>
@@ -262,8 +262,8 @@ class <%= node.name %> extends BaseNode {
       accumulator.addAll(errors);
     }
 
-    <%- if node.fields.any? -%>
-    <%- node.fields.each do |field| -%>
+    <%- if node.child_fields.any? -%>
+    <%- node.child_fields.each do |field| -%>
     <%- if field.is_a?(Herb::Template::ArrayField) -%>
 
     if (<%= field.name %> != null) {
@@ -274,7 +274,7 @@ class <%= node.name %> extends BaseNode {
       }
     }
 
-    <%- elsif field.is_a?(Herb::Template::NodeField) || field.is_a?(Herb::Template::BorrowedNodeField) -%>
+    <%- elsif field.is_a?(Herb::Template::NodeField) -%>
     if (<%= field.name %> != null) {
       ((BaseNode) <%= field.name %>).collectErrors(accumulator);
     }
