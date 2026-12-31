@@ -77,6 +77,7 @@ import { ERBNoSilentStatementRule } from "./rules/erb-no-silent-statement.js"
 import { ERBNoSilentTagInAttributeNameRule } from "./rules/erb-no-silent-tag-in-attribute-name.js"
 import { ERBNoSleepRule } from "./rules/erb-no-sleep.js"
 import { ERBNoStatementInScriptRule } from "./rules/erb-no-statement-in-script.js"
+import { ERBNoTagsInHTMLFilesRule } from "./rules/erb-no-tags-in-html-files.js"
 import { ERBNoThenInControlFlowRule } from "./rules/erb-no-then-in-control-flow.js"
 import { ERBNoTrailingCommentRule } from "./rules/erb-no-trailing-comment.js"
 import { ERBNoTrailingWhitespaceRule } from "./rules/erb-no-trailing-whitespace.js"
@@ -272,6 +273,7 @@ export const rules: RuleClass[] = [
   ERBNoSilentTagInAttributeNameRule,
   ERBNoSleepRule,
   ERBNoStatementInScriptRule,
+  ERBNoTagsInHTMLFilesRule,
   ERBNoThenInControlFlowRule,
   ERBNoTrailingCommentRule,
   ERBNoTrailingWhitespaceRule,
