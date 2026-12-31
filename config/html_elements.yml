@@ -445,7 +445,6 @@ elements:
     description: "Heading group"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hgroup"
     categories: ["flow", "heading", "palpable"]
-    conditional_categories: ["heading"]
     content:
       allow: ["p", "h1", "h2", "h3", "h4", "h5", "h6", "script-supporting"]
 
@@ -664,8 +663,7 @@ elements:
     description: "Embedded object"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object"
     inline: true
-    categories: ["flow", "phrasing", "embedded", "interactive", "listed", "form-associated", "palpable"]
-    conditional_categories: ["interactive"]
+    categories: ["flow", "phrasing", "embedded", "listed", "form-associated", "palpable"]
     content:
       allow: ["transparent"]
 
@@ -832,7 +830,6 @@ elements:
     description: "Selected content placeholder"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/selectedcontent"
     categories: ["phrasing"]
-    conditional_categories: ["phrasing"]
     content:
       allow: []
 
@@ -962,8 +959,6 @@ elements:
   - name: "th"
     description: "Table header cell"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th"
-    categories: ["interactive"]
-    conditional_categories: ["interactive"]
     content:
       allow: ["flow"]
       forbid: ["header", "footer", "sectioning", "heading"]

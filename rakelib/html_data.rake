@@ -34,6 +34,13 @@ module HTMLData
     "mathml" => ["mover accentunder", "munder accent"],
   }.freeze
 
+  CATEGORIES_URL = "https://html.spec.whatwg.org/multipage/indices.html"
+  CATEGORIES_HEADER = ["Category", "Elements", "Elements with exceptions"].freeze
+
+  # A category that only affects how two attributes are inherited, and a pair that the definition of
+  # form-associated elements doesn't include.
+  IGNORED_CATEGORIES = ["autocapitalize-and-autocorrect inheriting", "label form-associated"].freeze
+
   # HTML lists both as obsolete, while MDN describes a proposal to bring them back.
   OVERRIDDEN = { "html" => ["area hreflang", "area type"] }.freeze
 
@@ -51,6 +58,43 @@ module HTMLData
 
   def self.definitions(spec, type)
     package("@webref/xref", "ed/dfns/#{spec}.json").fetch("dfns").select { |definition| definition["type"] == type }
+  end
+
+  def self.download(url)
+    attempts ||= 0
+    uri = URI(url)
+    response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https", open_timeout: 10, read_timeout: 20) { |http| http.get(uri.path) }
+
+    raise "it responded with #{response.code}" unless response.is_a?(Net::HTTPSuccess)
+
+    response.body.force_encoding("UTF-8")
+  rescue StandardError => e
+    attempts += 1
+
+    abort "Could not download #{url}: #{e.message}" if attempts == 3
+
+    sleep attempts
+    retry
+  end
+
+  def self.categories
+    @categories ||= begin
+      table = Nokogiri::HTML5(download(CATEGORIES_URL)).at_css("#element-content-categories ~ table")
+      header = table&.css("thead th")&.map { |cell| cell.text.strip }
+
+      abort "The table of element content categories changed at #{CATEGORIES_URL}" unless header == CATEGORIES_HEADER
+
+      table.css("tbody tr").to_h do |row|
+        category, always, conditional = row.css("td").to_a
+
+        [category.text.split.join(" ").downcase.sub(/ (content|elements)\z/, ""), { always: always.css("code").map(&:text), conditional: conditional_elements(conditional) }]
+      end
+    end
+  end
+
+  # The conditions mention other elements and attributes, so only the start of each item counts.
+  def self.conditional_elements(cell)
+    cell.css("> code").select { |code| code.previous_sibling.nil? || code.previous_sibling.text.strip.match?(/(\A|;)\z/) }.map(&:text)
   end
 
   class Vocabulary
@@ -74,6 +118,7 @@ module HTMLData
       add_aria_attributes if html?
 
       update_entries
+      update_categories if html?
     end
 
     def save!
@@ -228,6 +273,44 @@ module HTMLData
       entry["docs"] = docs
     end
 
+    def update_categories
+      specified = HTMLData.categories.except(*HTMLData::IGNORED_CATEGORIES)
+      known = Herb::Template::HTMLContentModel::CATEGORIES
+
+      (specified.keys - known).each { |category| problems << "HTML defines the category `#{category}`, add it to `HTMLContentModel::CATEGORIES`" }
+      (known - specified.keys).each { |category| problems << "HTML doesn't define the category `#{category}`, remove it from `HTMLContentModel::CATEGORIES`" }
+
+      entries("elements").each do |entry|
+        name = entry["name"].value
+        belonging = specified.reject { |category, _elements| HTMLData::IGNORED_CATEGORIES.include?("#{name} #{category}") }
+        conditional = belonging.select { |_category, elements| elements[:conditional].include?(name) }.keys
+        always = belonging.select { |_category, elements| elements[:always].include?(name) }.keys
+
+        update_list(entry, "categories", always | conditional, after: "docs")
+        update_list(entry, "conditional_categories", conditional, after: "categories")
+      end
+    end
+
+    def update_list(entry, key, values, after:)
+      current = entry.key?(key) ? entry[key].to_a : []
+      added = values - current
+      removed = current - values
+
+      return if added.empty? && removed.empty?
+
+      changes << "#{entry["name"].value} #{key}: #{[*added.map { |value| "added #{value}" }, *removed.map { |value| "removed #{value}" }].join(", ")}"
+
+      if values.empty?
+        entry.delete(key)
+      elsif entry.key?(key)
+        entry.set(key, (current - removed) + added, style: :flow)
+      else
+        entry.insert(key, values, after: after, style: :flow)
+      end
+
+      entry[key].each { |value| value.quote_style = :double } if values.any?
+    end
+
     def update_flag(entry, label, flag, value)
       return if (entry.key?(flag) && entry[flag].value) == value
 
@@ -240,7 +323,11 @@ end
 
 namespace :html_data do
   task :compile do
+    require "net/http"
+    require "nokogiri"
     require "yerba"
+
+    require_relative "../templates/template"
 
     @vocabularies = HTMLData::LANGUAGES.keys.map { |language| HTMLData::Vocabulary.new(language).tap(&:sync) }
 
