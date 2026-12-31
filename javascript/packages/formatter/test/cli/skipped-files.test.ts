@@ -269,6 +269,19 @@ describe("CLI reporting for files the formatter declines to format", () => {
       expect(result.stderr).not.toContain(SKIPPED_MESSAGE)
     })
 
+    it("accepts a glob that is longer than a file name can be", async () => {
+      const alternatives = Array.from({ length: 40 }, (_, index) => `other${index}.erb`)
+      const pattern = `${DIRECTORY}/{clean.html.erb,${alternatives.join(",")}}`
+
+      await writeFile(clean, "<div>ok</div>\n")
+
+      const result = await execBinary(["--quiet", pattern])
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toBe("")
+      expect(result.stderr).toBe("")
+    })
+
     it("passes when a glob matches nothing", async () => {
       await writeProject()
 

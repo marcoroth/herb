@@ -1049,7 +1049,7 @@ export class Config {
       return difference === -1 ? common : common.slice(0, difference)
     })
 
-    const literalSegments = commonDirectory.map(segment => segment.replace(/[*?[\]{}()|!+@]/g, "\\$&"))
+    const literalSegments = commonDirectory.map(segment => Config.escapeGlob(segment))
     const pattern = [...literalSegments, "**", PLAIN_TEMPLATE_PATTERN].join("/")
     const matchesAll = plainTemplates.every(filePath => this.isPathIncluded(filePath, [pattern]) && this.isSingledOutByInclude(filePath, pattern))
 

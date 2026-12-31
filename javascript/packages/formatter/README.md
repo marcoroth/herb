@@ -194,7 +194,7 @@ Problems stay visible with `--quiet`. These are warnings, files that could not b
 
 `herb-format` exits with `1` when `--check` finds unformatted files, when a path you name does not exist, and when it finds files but skips all of them because they don't match the configured file patterns or are [non-HTML templates](#non-html-templates).
 
-Skipping only some of the files does not fail the run, and neither does a glob or directory without any matching files. Naming only skipped files by their path exits with `0` as well, because [git hooks](/integrations/git-hooks) pass the paths of all staged files. An unquoted glob counts as a list of paths, since your shell expands it, so quote globs in scripts and on CI.
+Skipping only some of the files does not fail the run, and neither does a glob or directory without any matching files. Naming only skipped files by their path exits with `0` as well, because [git hooks](https://herb-tools.dev/integrations/git-hooks) pass the paths of all staged files. An unquoted glob counts as a list of paths, since your shell expands it, so quote globs in scripts and on CI.
 
 **Help and Version:**
 ```bash

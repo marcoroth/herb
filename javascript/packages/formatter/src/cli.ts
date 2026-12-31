@@ -434,7 +434,7 @@ export class CLI {
 
         for (const pattern of positionals) {
           try {
-            const files = await this.resolvePatternToFiles(pattern, config, isForceMode)
+            const { files, isExplicitFile } = await this.resolvePatternToFiles(pattern, config, isForceMode)
 
             if (files.length === 0) {
               const isLikelySpecificFile = !pattern.includes('*') && !pattern.includes('?') &&
@@ -452,7 +452,7 @@ export class CLI {
             }
 
             allFiles.push(...files)
-            selectedByPattern ||= !this.isExistingFile(pattern)
+            selectedByPattern ||= !isExplicitFile
           } catch (error: any) {
             console.error(`Error: ${error.message}`)
             hasErrors = true
@@ -600,10 +600,6 @@ export class CLI {
     process.exit(selectedByPattern ? 1 : 0)
   }
 
-  private isExistingFile(path: string): boolean {
-    return statSync(path, { throwIfNoEntry: false })?.isFile() ?? false
-  }
-
   private isFormatIncluded(file: string, config: Config, patterns: string[]): boolean {
     const filePath = resolve(file)
 
@@ -679,7 +675,7 @@ export class CLI {
     return Buffer.concat(chunks).toString("utf8")
   }
 
-  private async resolvePatternToFiles(pattern: string, config: Config, isForceMode: boolean): Promise<string[]> {
+  private async resolvePatternToFiles(pattern: string, config: Config, isForceMode: boolean): Promise<{ files: string[], isExplicitFile: boolean }> {
     let isDirectory = false
     let isFile = false
 
@@ -692,21 +688,21 @@ export class CLI {
     }
 
     if (isDirectory) {
-      return config.findFilesForTool('formatter', resolve(pattern))
+      return { files: await config.findFilesForTool('formatter', resolve(pattern)), isExplicitFile: false }
     } else if (isFile) {
       if (config.isPathExcludedForTool(pattern, 'formatter', process.cwd())) {
         if (!isForceMode) {
           console.error(`⚠️  File ${pattern} is excluded by configuration patterns.`)
           console.error(`   Use --force to format it anyway.\n`)
-          return []
+          return { files: [], isExplicitFile: true }
         } else {
           console.error(`⚠️  Forcing formatter on excluded file: ${pattern}`)
           console.error()
-          return [pattern]
+          return { files: [pattern], isExplicitFile: true }
         }
       }
 
-      return [pattern]
+      return { files: [pattern], isExplicitFile: true }
     }
 
     const files = await config.globFilesForTool('formatter', pattern)
@@ -721,6 +717,6 @@ export class CLI {
       }
     }
 
-    return files.sort()
+    return { files: files.sort(), isExplicitFile: false }
   }
 }
