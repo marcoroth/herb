@@ -84,7 +84,8 @@ END
 TEST(html_util_is_action_view_boolean_attribute)
   ck_assert(is_action_view_boolean_attribute(hb_string("disabled")));
   ck_assert(is_action_view_boolean_attribute(hb_string("hidden")));
-  ck_assert(is_action_view_boolean_attribute(hb_string("SORTABLE")));
+  ck_assert(is_action_view_boolean_attribute(hb_string("sortable")));
+  ck_assert(!is_action_view_boolean_attribute(hb_string("SORTABLE")));
   ck_assert(is_action_view_boolean_attribute(hb_string("indeterminate")));
   ck_assert(!is_action_view_boolean_attribute(hb_string("webkitdirectory")));
   ck_assert(!is_action_view_boolean_attribute(hb_string("class")));

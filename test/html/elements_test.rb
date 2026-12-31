@@ -54,6 +54,17 @@ module HTML
       assert_equal ["math", "svg", "template"], unrestricted.map(&:name)
     end
 
+    test "transparent elements are phrasing content without a condition" do
+      ["a", "del", "ins", "map"].each do |name|
+        element = Elements.find(name)
+
+        assert_equal [true, false], [element.categories.include?(:phrasing), element.conditional_categories.include?(:phrasing)], name
+      end
+
+      assert_equal [:interactive], Elements.find("a").conditional_categories
+      assert_equal [:flow, :phrasing], Elements.find("area").conditional_categories
+    end
+
     test "conditional categories are part of the categories" do
       assert_equal [:interactive], Elements.find("img").conditional_categories
 

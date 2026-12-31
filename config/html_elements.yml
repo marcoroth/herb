@@ -56,7 +56,7 @@ elements:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a"
     inline: true
     categories: ["flow", "phrasing", "interactive", "palpable"]
-    conditional_categories: ["phrasing", "interactive"]
+    conditional_categories: ["interactive"]
     content:
       allow: ["transparent"]
       forbid: ["interactive", "a"]
@@ -271,7 +271,6 @@ elements:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/del"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
-    conditional_categories: ["phrasing"]
     content:
       allow: ["transparent"]
 
@@ -513,7 +512,6 @@ elements:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ins"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
-    conditional_categories: ["phrasing"]
     content:
       allow: ["transparent"]
 
@@ -586,7 +584,6 @@ elements:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/map"
     inline: true
     categories: ["flow", "phrasing", "palpable"]
-    conditional_categories: ["phrasing"]
     content:
       allow: ["transparent", "area"]
 

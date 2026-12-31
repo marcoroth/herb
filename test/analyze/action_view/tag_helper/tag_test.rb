@@ -884,5 +884,11 @@ module Analyze::ActionView::TagHelper
         <%= tag.input type: "file", webkitdirectory: false %>
       HTML
     end
+
+    test "tag.input with uppercase boolean attributes that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input DISABLED: false, INDETERMINATE: true %>
+      HTML
+    end
   end
 end
