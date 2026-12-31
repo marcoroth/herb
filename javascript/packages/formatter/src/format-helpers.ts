@@ -422,18 +422,19 @@ export function shouldPreserveUserSpacing(child: Node, siblings: Node[], index: 
 }
 
 /**
- * Count the blank lines represented by a run of consecutive newlines.
- * The longest newline run in the content determines the count. Two
- * newlines separate two lines with one blank line between them.
+ * Count the blank lines represented by a run of whitespace.
+ * The run with the most newlines in the content determines the count. Two
+ * newlines separate two lines with one blank line between them, also when
+ * that line holds spaces, tabs or a carriage return.
  */
 export function countBlankLines(content: string): number {
-  let longestRun = 0
+  let mostNewlines = 0
 
-  for (const run of content.match(/\n+/g) || []) {
-    if (run.length > longestRun) longestRun = run.length
+  for (const run of content.match(ASCII_WHITESPACE) || []) {
+    mostNewlines = Math.max(mostNewlines, run.split("\n").length - 1)
   }
 
-  return Math.max(0, longestRun - 1)
+  return Math.max(0, mostNewlines - 1)
 }
 
 /**

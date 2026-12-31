@@ -95,6 +95,27 @@ describe("Blank lines around a run of text and ERB tags", () => {
     `)
   })
 
+  test("keeps a blank line with spaces after the run", () => {
+    expectFormatted(
+      `<div>x</div>\n<%= a %>\n\nend\n  \n<div>y</div>`,
+      `<div>x</div>\n<%= a %> end\n\n<div>y</div>`,
+    )
+  })
+
+  test("keeps a blank line with a tab before the run", () => {
+    expectFormatted(
+      `<div>x</div>\n\t\na <b>c</b>\n<div>y</div>`,
+      `<div>x</div>\n\na <b>c</b>\n<div>y</div>`,
+    )
+  })
+
+  test("keeps a blank line after the run with Windows line endings", () => {
+    expectFormatted(
+      `<div>x</div>\r\n<%= a %> end\r\n\r\n<div>y</div>`,
+      `<div>x</div>\n<%= a %> end\n\n<div>y</div>`,
+    )
+  })
+
   test("keeps blank lines that were written before and after the run", () => {
     expectFormattedToMatch(dedent`
       <div>x</div>
