@@ -626,6 +626,30 @@ describe("JavaScript lexical context across ERB", () => {
     assertOffenses("<script>const s = <% " + loop + " %><%== name.to_json %> + '<% end %>;</script>")
   })
 
+  test.each(["names.each do |name|", "for name in names", "while ready", "until done"])("a direct break prevents replay in %s", (loop) => {
+    expectNoOffenses("<script>const s = <% " + loop + " %><%= name.to_json %> + '<% break %><% end %>';</script>")
+  })
+
+  test("a conditional break still permits another iteration", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const s = <% names.each do |name| %><%= name.to_json %> + '<% break if done %><% end %>';</script>")
+  })
+
+  test("a break carries the current quote past the loop", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% names.each do |name| %>'<% break %><% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("a loop with a break can still execute zero times", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>'<% names.each do |name| %>'<% break %><% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("a next before a break can still start another iteration", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% names.each do |name| %><%= name.to_json %> + '<% next if more %><% break %><% end %>';</script>")
+  })
+
   test("zero iterations leave a string open", () => {
     expectError(INSIDE_STRING_MESSAGE)
     assertOffenses("<script>const s = '<% names.each do |name| %>'<% end %><%= @name.to_json %>';</script>")

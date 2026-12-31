@@ -8,6 +8,7 @@ import {
   getAttribute,
   getStaticAttributeValue,
   isERBNode,
+  isERBContentNode,
   isERBIfNode,
   isERBUnlessNode,
   isERBCaseNode,
@@ -43,6 +44,13 @@ const ESCAPE_JAVASCRIPT_METHOD_NAMES = new Set([
 const TO_JSON_METHOD_NAMES = new Set([
   "to_json",
 ])
+
+function canRestartLoop(node: PrismNode | null): boolean {
+  if (!node) return false
+  if (isPrismNodeType(node, "NextNode") || isPrismNodeType(node, "RedoNode")) return true
+
+  return node.childNodes().some((child: PrismNode | null) => canRestartLoop(child))
+}
 
 class MethodCallDetector extends PrismVisitor {
   public hasCall = false
@@ -160,6 +168,24 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
   // Share a replay budget across nested loops to avoid multiplying work.
   private checkLoop(body: Node[], states: JavaScriptStringTracker[]): JavaScriptStringTracker[] {
     const exits = new Map<string, JavaScriptStringTracker>()
+
+    // A direct break after straight-line output leaves the loop without
+    // feeding its lexical state into another iteration. Keep zero trips.
+    const stop = body.findIndex(node => isERBContentNode(node) && isPrismNodeType(node.prismNode, "BreakNode"))
+
+    if (stop >= 0) {
+      const prefix = body.slice(0, stop)
+      const straight = prefix.every(node => isLiteralNode(node) || isHTMLTextNode(node) ||
+        (isERBContentNode(node) && !canRestartLoop(node.prismNode)))
+
+      if (straight) {
+        const after = this.checkNodesForUnsafeOutput(prefix, states.map(state => state.fork()))
+        if (after.length === 0) return []
+
+        for (const state of [...states, ...after]) exits.set(JSON.stringify(state), state)
+        return exits.size > MAX_LEXICAL_STATES ? [] : [...exits.values()]
+      }
+    }
 
     while (states.length > 0) {
       const fresh = states.filter(state => !exits.has(JSON.stringify(state)))
