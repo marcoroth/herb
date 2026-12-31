@@ -1,5 +1,6 @@
 pub mod glob;
 pub mod semver;
+pub mod typescript;
 pub mod validation;
 pub mod vscode;
 
@@ -28,5 +29,6 @@ pub use mutation::{
 };
 pub use semver::{compare_semver, parse_semver, semver_greater_than, UNRELEASED_VERSION};
 pub use severity::{resolve_severity, LinterMode, Severity, SeverityConfig};
+pub use typescript::{add_typescript_content_mapper, CONTENT_MAPPER_PACKAGE, HERB_TSCONFIG_FILE};
 pub use validation::{validate_config_text, ConfigValidationError, ValidateOptions, ValidationSeverity};
 pub use vscode::{add_herb_extension_recommendation, get_extensions_json_relative_path, VSCodeExtensionsJson};
