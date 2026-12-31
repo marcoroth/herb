@@ -40,19 +40,19 @@ module Herb
 
       result.each_value(&:freeze).freeze
     end
-<%- [["SVG", svg], ["MathML", mathml]].each do |name, vocabulary| -%>
+    <%- [["SVG", svg], ["MathML", mathml]].each do |name, vocabulary| -%>
 
     module <%= name %>
       ELEMENTS = {
-<%- vocabulary.elements.each do |element| -%>
+        <%- vocabulary.elements.each do |element| -%>
         <%= element.name.inspect %> => ForeignElement.new(<%= element.name.inspect %>, <%= element.description.inspect %>, <%= element.docs.inspect %>, <%= element.deprecated? %>),
-<%- end -%>
+        <%- end -%>
       }.freeze #: Hash[String, ForeignElement]
 
       GLOBAL_ATTRIBUTES = {
-<%- (vocabulary.global_attributes + aria_attributes).each do |attribute| -%>
+        <%- (vocabulary.global_attributes + aria_attributes).each do |attribute| -%>
         <%= attribute.name.inspect %> => <%= build.call(attribute) %>,
-<%- end -%>
+        <%- end -%>
       }.freeze #: Hash[String, Attributes::Attribute]
 
       ELEMENT_ATTRIBUTES = HTML.group_by_element(
@@ -85,6 +85,6 @@ module Herb
         nil
       end
     end
-<%- end -%>
+    <%- end -%>
   end
 end

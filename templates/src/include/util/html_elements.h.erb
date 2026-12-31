@@ -5,24 +5,24 @@
 
 // https://developer.mozilla.org/en-US/docs/Glossary/Void_element
 static hb_string_T void_tags[] = HB_STRING_LIST(
-<%- void_elements = html_elements.select(&:void?) -%>
-<%- void_elements.each_with_index do |element, index| -%>
+  <%- void_elements = html_elements.select(&:void?) -%>
+  <%- void_elements.each_with_index do |element, index| -%>
   <%= element.name.inspect %><%= index < void_elements.size - 1 ? "," : "" %>
-<%- end -%>
+  <%- end -%>
 );
 
 // https://github.com/rails/rails/blob/main/actionview/lib/action_view/helpers/tag_helper.rb
 static hb_string_T action_view_boolean_attributes[] = HB_STRING_LIST(
-<%- action_view_boolean_attributes.each_with_index do |attribute, index| -%>
+  <%- action_view_boolean_attributes.each_with_index do |attribute, index| -%>
   <%= attribute.inspect %><%= index < action_view_boolean_attributes.size - 1 ? "," : "" %>
-<%- end -%>
+  <%- end -%>
 );
 
 // https://html.spec.whatwg.org/multipage/rendering.html#the-page
 static hb_string_T whitespace_preserving_tags[] = HB_STRING_LIST(
-<%- whitespace_preserving_elements.each_with_index do |element, index| -%>
+  <%- whitespace_preserving_elements.each_with_index do |element, index| -%>
   <%= element.inspect %><%= index < whitespace_preserving_elements.size - 1 ? "," : "" %>
-<%- end -%>
+  <%- end -%>
 );
 
 #endif

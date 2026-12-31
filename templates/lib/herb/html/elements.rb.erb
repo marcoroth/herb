@@ -60,9 +60,9 @@ module Herb
       NO_CONDITIONS = Array.new(0).freeze #: Array[ContentCondition]
 
       ELEMENTS = {
-<%- html_elements.each do |element| -%>
+        <%- html_elements.each do |element| -%>
         <%= element.name.inspect %> => Element.new(<%= element.name.inspect %>, <%= element.description.inspect %>, <%= element.docs.inspect %>, <%= element.void? %>, <%= element.deprecated? %>, <%= symbols.call(element.categories) %>, <%= symbols.call(element.conditional_categories) %>, <%= build_model.call(element.content) %>, <%= build_conditions.call(element.content_conditions) %>),
-<%- end -%>
+        <%- end -%>
       }.freeze #: Hash[String, Element]
 
       # Looks up an element of HTML. Its content is nil when HTML doesn't restrict it.

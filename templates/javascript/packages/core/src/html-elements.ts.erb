@@ -51,9 +51,9 @@ export interface HTMLElementInfo {
 }
 
 export const HTML_ELEMENTS: HTMLElementInfo[] = [
-<%- html_elements.each do |element| -%>
+  <%- html_elements.each do |element| -%>
   { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, docs: <%= element.docs&.inspect || "null" %>, isVoid: <%= element.void? %>, isDeprecated: <%= element.deprecated? %>, categories: <%= element.categories.inspect %>, conditionalCategories: <%= element.conditional_categories.inspect %>, content: <%= build_model.call(element.content) %>, contentConditions: <%= build_conditions.call(element.content_conditions) %> },
-<%- end -%>
+  <%- end -%>
 ]
 
 export const HTML_ELEMENT_NAMES = new Set(HTML_ELEMENTS.map(element => element.name))

@@ -29,11 +29,6 @@ typedef struct HTML_NAME_LIST_STRUCT {
   size_t count;
 } html_name_list_T;
 
-/**
- * What an element may contain. Categories and elements apply to its direct children, the
- * forbidden ones to all descendants. Transparent content also allows what the parent allows.
- * Categories are combinations of `html_category_T` flags.
- */
 typedef struct HTML_CONTENT_MODEL_STRUCT {
   uint16_t categories;
   uint16_t forbidden_categories;
@@ -43,9 +38,6 @@ typedef struct HTML_CONTENT_MODEL_STRUCT {
   bool transparent;
 } html_content_model_T;
 
-/**
- * A content model that applies in place of the usual one below one of the parents or ancestors.
- */
 typedef struct HTML_CONTENT_CONDITION_STRUCT {
   html_name_list_T parents;
   html_name_list_T ancestors;
@@ -64,11 +56,6 @@ typedef struct HTML_ELEMENT_INFO_STRUCT {
   size_t content_conditions_count;
 } html_element_info_T;
 
-/**
- * Looks up an element of HTML. Its content only applies when `restricts_content` is set.
- *
- * @return The element, or NULL when HTML doesn't define it
- */
 const html_element_info_T* html_element_info_find(hb_string_T tag_name);
 
 #endif

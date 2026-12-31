@@ -23,16 +23,16 @@ static const hb_string_T names_<%= index %>[] = { <%= list.map(&string).join(", 
 
 <%- html_elements.reject { |element| element.content_conditions.empty? }.each do |element| -%>
 static const html_content_condition_T <%= element.name %>_conditions[] = {
-<%- element.content_conditions.each do |condition| -%>
+  <%- element.content_conditions.each do |condition| -%>
   { .parents = <%= names.call(condition.parents) %>, .ancestors = <%= names.call(condition.ancestors) %>, .content = <%= build_model.call(condition) %> },
-<%- end -%>
+  <%- end -%>
 };
 
 <%- end -%>
 static const html_element_info_T elements[] = {
-<%- html_elements.each do |element| -%>
+  <%- html_elements.each do |element| -%>
   { .name = <%= string.call(element.name) %>, .categories = <%= flags.call(element.categories) %>, .conditional_categories = <%= flags.call(element.conditional_categories) %>, .is_void = <%= element.void? %>, .deprecated = <%= element.deprecated? %>, .restricts_content = <%= !element.content.nil? %>, .content = <%= build_model.call(element.content) %>, .content_conditions = <%= element.content_conditions.empty? ? "NULL" : "#{element.name}_conditions" %>, .content_conditions_count = <%= element.content_conditions.size %> },
-<%- end -%>
+  <%- end -%>
 };
 
 const html_element_info_T* html_element_info_find(hb_string_T tag_name) {
