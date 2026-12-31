@@ -1,0 +1,76 @@
+<%-
+  build = lambda do |attribute|
+    "{ name: #{attribute.name.inspect}, description: #{attribute.description.inspect}, docs: #{attribute.docs&.inspect || "null"}, type: #{attribute.type.inspect}, valueType: #{attribute.value_type.inspect}, valueDescription: #{attribute.value_description&.inspect || "null"}, values: #{attribute.values.inspect}, suggestions: #{attribute.suggestions.inspect}, isDeprecated: #{attribute.deprecated?}, isExperimental: #{attribute.experimental?} }"
+  end
+-%>
+// https://www.w3.org/TR/SVG2/
+// https://www.w3.org/TR/mathml-core/
+
+import { HTML_ARIA_ATTRIBUTES } from "./html-attributes.js"
+
+import type { HTMLAttributeInfo } from "./html-attributes.js"
+
+export interface ForeignElementInfo {
+  name: string
+  description: string
+  docs: string | null
+  isDeprecated: boolean
+}
+
+function groupByElement(entries: [string[], HTMLAttributeInfo][]): ReadonlyMap<string, readonly HTMLAttributeInfo[]> {
+  const attributes = new Map<string, HTMLAttributeInfo[]>()
+
+  for (const [elements, attribute] of entries) {
+    for (const element of elements) {
+      attributes.set(element, [...(attributes.get(element) ?? []), attribute])
+    }
+  }
+
+  return attributes
+}
+
+function findByName<T extends { name: string }>(items: readonly T[], name: string): T | null {
+  const lowercaseName = name.toLowerCase()
+
+  return items.find(item => item.name.toLowerCase() === lowercaseName) ?? null
+}
+<%- [["SVG", svg], ["MATHML", mathml]].each do |prefix, vocabulary| -%>
+
+export const <%= prefix %>_ELEMENTS: readonly ForeignElementInfo[] = [
+<%- vocabulary.elements.each do |element| -%>
+  { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, docs: <%= element.docs&.inspect || "null" %>, isDeprecated: <%= element.deprecated? %> },
+<%- end -%>
+]
+
+export const <%= prefix %>_GLOBAL_ATTRIBUTES: readonly HTMLAttributeInfo[] = [
+<%- vocabulary.global_attributes.each do |attribute| -%>
+  <%= build.call(attribute) %>,
+<%- end -%>
+]
+
+export const <%= prefix %>_ELEMENT_ATTRIBUTES: ReadonlyMap<string, readonly HTMLAttributeInfo[]> = /* @__PURE__ */ groupByElement([
+<%- vocabulary.element_attributes.each do |attribute| -%>
+  [<%= attribute.elements.inspect %>, <%= build.call(attribute) %>],
+<%- end -%>
+])
+<%- end -%>
+<%- [["SVG", "SVG"], ["MathML", "MATHML"]].each do |name, prefix| -%>
+
+/**
+ * Looks up an element of <%= name %> in any case, the way the HTML parser does. The name of the
+ * result is written the way it is in the DOM.
+ */
+export function get<%= name %>Element(tagName: string): ForeignElementInfo | null {
+  return findByName(<%= prefix %>_ELEMENTS, tagName)
+}
+
+/**
+ * Looks up an attribute as it applies to an element of <%= name %>, in any case. Attributes specific
+ * to the element take precedence over global attributes with the same name.
+ */
+export function get<%= name %>Attribute(tagName: string, attributeName: string): HTMLAttributeInfo | null {
+  const specific = <%= prefix %>_ELEMENT_ATTRIBUTES.get(get<%= name %>Element(tagName)?.name ?? "") ?? []
+
+  return findByName([...specific, ...<%= prefix %>_GLOBAL_ATTRIBUTES, ...HTML_ARIA_ATTRIBUTES], attributeName)
+}
+<%- end -%>

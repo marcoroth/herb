@@ -84,6 +84,7 @@
         "./extension/libherb/util/html_util.c",
         "./extension/libherb/util/io.c",
         "./extension/libherb/util/ruby_util.c",
+        "./extension/libherb/util/svg_mathml.c",
         "./extension/libherb/util/utf8.c",
         "./extension/libherb/util/util.c",
         "./extension/libherb/visitor.c",

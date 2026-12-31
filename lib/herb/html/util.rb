@@ -6,6 +6,9 @@ require_relative "elements"
 module Herb
   module HTML
     autoload :Attributes, "#{__dir__}/attributes"
+    autoload :ForeignElement, "#{__dir__}/svg_mathml"
+    autoload :MathML, "#{__dir__}/svg_mathml"
+    autoload :SVG, "#{__dir__}/svg_mathml"
 
     module Util
       VOID_ELEMENTS = Elements::VOID_ELEMENTS #: Array[String]

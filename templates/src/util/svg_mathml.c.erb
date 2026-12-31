@@ -1,0 +1,123 @@
+<%-
+  vocabularies = { "svg" => svg, "mathml" => mathml }
+  attributes = vocabularies.values.flat_map { |vocabulary| vocabulary.global_attributes + vocabulary.element_attributes } + aria_attributes
+  name_lists = (attributes.map(&:values) + vocabularies.values.flat_map(&:element_attributes).map(&:elements)).reject(&:empty?).uniq
+  string = ->(value) { "HB_STRING_LITERAL(#{value.inspect})" }
+
+  build = lambda do |attribute|
+    index = name_lists.index(attribute.values)
+
+    "{ .name = #{string.call(attribute.name)}, .type = HTML_ATTRIBUTE_TYPE_#{attribute.type.upcase}, .value_type = #{string.call(attribute.value_type)}, .values = #{index ? "names_#{index}" : "NULL"}, .values_count = #{attribute.values.size}, .deprecated = #{attribute.deprecated?}, .experimental = #{attribute.experimental?} }"
+  end
+-%>
+#include "../include/util/svg_mathml.h"
+#include "../include/lib/hb_string.h"
+#include "../include/util/html_attributes.h"
+
+#include <stdbool.h>
+#include <stddef.h>
+
+typedef struct {
+  const hb_string_T* elements;
+  size_t elements_count;
+  html_attribute_T attribute;
+} element_attribute_T;
+
+typedef struct {
+  const foreign_element_info_T* elements;
+  size_t elements_count;
+  const html_attribute_T* global_attributes;
+  size_t global_attributes_count;
+  const element_attribute_T* element_attributes;
+  size_t element_attributes_count;
+} vocabulary_T;
+
+<%- name_lists.each_with_index do |list, index| -%>
+static const hb_string_T names_<%= index %>[] = { <%= list.map(&string).join(", ") %> };
+<%- end -%>
+<%- vocabularies.each do |prefix, vocabulary| -%>
+
+static const foreign_element_info_T <%= prefix %>_elements[] = {
+<%- vocabulary.elements.each do |element| -%>
+  { .name = <%= string.call(element.name) %>, .deprecated = <%= element.deprecated? %> },
+<%- end -%>
+};
+
+static const html_attribute_T <%= prefix %>_global_attributes[] = {
+<%- (vocabulary.global_attributes + aria_attributes).each do |attribute| -%>
+  <%= build.call(attribute) %>,
+<%- end -%>
+};
+
+static const element_attribute_T <%= prefix %>_element_attributes[] = {
+<%- vocabulary.element_attributes.each do |attribute| -%>
+  { .elements = names_<%= name_lists.index(attribute.elements) %>, .elements_count = <%= attribute.elements.size %>, .attribute = <%= build.call(attribute) %> },
+<%- end -%>
+};
+
+static const vocabulary_T <%= prefix %> = {
+  .elements = <%= prefix %>_elements,
+  .elements_count = sizeof(<%= prefix %>_elements) / sizeof(<%= prefix %>_elements[0]),
+  .global_attributes = <%= prefix %>_global_attributes,
+  .global_attributes_count = sizeof(<%= prefix %>_global_attributes) / sizeof(<%= prefix %>_global_attributes[0]),
+  .element_attributes = <%= prefix %>_element_attributes,
+  .element_attributes_count = sizeof(<%= prefix %>_element_attributes) / sizeof(<%= prefix %>_element_attributes[0]),
+};
+<%- end -%>
+
+static const foreign_element_info_T* find_element(const vocabulary_T* vocabulary, hb_string_T tag_name) {
+  if (hb_string_is_empty(tag_name)) { return NULL; }
+
+  for (size_t i = 0; i < vocabulary->elements_count; i++) {
+    if (hb_string_equals_case_insensitive(vocabulary->elements[i].name, tag_name)) { return &vocabulary->elements[i]; }
+  }
+
+  return NULL;
+}
+
+static bool applies_to_element(const element_attribute_T* attribute, hb_string_T tag_name) {
+  for (size_t i = 0; i < attribute->elements_count; i++) {
+    if (hb_string_equals_case_insensitive(attribute->elements[i], tag_name)) { return true; }
+  }
+
+  return false;
+}
+
+static const html_attribute_T* find_attribute(
+  const vocabulary_T* vocabulary,
+  hb_string_T tag_name,
+  hb_string_T attribute_name
+) {
+  if (hb_string_is_empty(tag_name) || hb_string_is_empty(attribute_name)) { return NULL; }
+
+  for (size_t i = 0; i < vocabulary->element_attributes_count; i++) {
+    const element_attribute_T* candidate = &vocabulary->element_attributes[i];
+
+    if (!hb_string_equals_case_insensitive(candidate->attribute.name, attribute_name)) { continue; }
+    if (applies_to_element(candidate, tag_name)) { return &candidate->attribute; }
+  }
+
+  for (size_t i = 0; i < vocabulary->global_attributes_count; i++) {
+    if (hb_string_equals_case_insensitive(vocabulary->global_attributes[i].name, attribute_name)) {
+      return &vocabulary->global_attributes[i];
+    }
+  }
+
+  return NULL;
+}
+
+const foreign_element_info_T* svg_element_find(hb_string_T tag_name) {
+  return find_element(&svg, tag_name);
+}
+
+const foreign_element_info_T* mathml_element_find(hb_string_T tag_name) {
+  return find_element(&mathml, tag_name);
+}
+
+const html_attribute_T* svg_attribute_find(hb_string_T tag_name, hb_string_T attribute_name) {
+  return find_attribute(&svg, tag_name, attribute_name);
+}
+
+const html_attribute_T* mathml_attribute_find(hb_string_T tag_name, hb_string_T attribute_name) {
+  return find_attribute(&mathml, tag_name, attribute_name);
+}

@@ -843,6 +843,50 @@ module Herb
       def presence? = @presence
     end
 
+    class ForeignAttribute < HTMLAttribute
+      attr_reader :elements
+
+      def initialize(config, value_types)
+        super
+
+        @elements = config.fetch("elements", [])
+      end
+    end
+
+    # The elements and attributes of a language that is embedded in HTML, which is SVG or MathML.
+    class ForeignVocabulary
+      attr_reader :elements, :global_attributes, :element_attributes
+
+      def initialize(config, html_value_types)
+        value_types = html_value_types.merge(config.fetch("value_types")) do |name|
+          raise "Value type #{name.inspect} is already defined for HTML"
+        end
+
+        @elements = config.fetch("elements").map { |element| HTMLElement.new(element) }
+        @global_attributes = config.fetch("global_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
+        @element_attributes = config.fetch("element_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
+
+        validate!
+      end
+
+      private
+
+      def validate!
+        pairs = element_attributes.flat_map { |attribute| attribute.elements.map { |element| "#{element} #{attribute.name}" } }
+        unknown = element_attributes.flat_map(&:elements).uniq - elements.map(&:name)
+        incomplete = element_attributes.select { |attribute| attribute.elements.empty? }.map(&:name)
+
+        raise "Unknown elements in attributes: #{unknown.inspect}" if unknown.any?
+        raise "Attributes without elements: #{incomplete.inspect}" if incomplete.any?
+
+        [elements.map(&:name), global_attributes.map(&:name), pairs].each do |names|
+          duplicates = names.map(&:downcase).tally.select { |_name, count| count > 1 }.keys
+
+          raise "Defined more than once: #{duplicates.inspect}" if duplicates.any?
+        end
+      end
+    end
+
     class ForeignContentElement
       attr_reader :name, :kind
 
@@ -1230,7 +1274,7 @@ module Herb
                       end
 
       rendered_template = read_template(template_path.to_s).result_with_hash(
-        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, boolean_attributes: boolean_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
+        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, svg: svg, mathml: mathml, boolean_attributes: boolean_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
       )
       content = heading_for(name, template_file_display) + rendered_template
 
@@ -1581,6 +1625,14 @@ module Herb
 
     def self.element_attributes
       html_attributes["element_attributes"].transform_values { |attributes| build_html_attributes(attributes) }
+    end
+
+    def self.svg
+      @svg ||= ForeignVocabulary.new(YAML.load_file("config/svg.yml"), html_attributes["value_types"])
+    end
+
+    def self.mathml
+      @mathml ||= ForeignVocabulary.new(YAML.load_file("config/mathml.yml"), html_attributes["value_types"])
     end
 
     def self.build_html_attributes(attributes)

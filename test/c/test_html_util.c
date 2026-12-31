@@ -2,6 +2,7 @@
 #include "../../src/include/util/html_attributes.h"
 #include "../../src/include/util/html_element_info.h"
 #include "../../src/include/util/html_util.h"
+#include "../../src/include/util/svg_mathml.h"
 #include "../../src/include/lib/hb_allocator.h"
 #include "include/test.h"
 #include <stdio.h>
@@ -124,6 +125,37 @@ TEST(html_util_html_element_info_find)
   ck_assert(html_element_info_find(hb_string("")) == NULL);
 END
 
+TEST(html_util_svg_and_mathml_element_find)
+  ck_assert(hb_string_equals(svg_element_find(hb_string("LINEARGRADIENT"))->name, hb_string("linearGradient")));
+  ck_assert(!svg_element_find(hb_string("path"))->deprecated);
+  ck_assert(svg_element_find(hb_string("tref"))->deprecated);
+  ck_assert(svg_element_find(hb_string("div")) == NULL);
+  ck_assert(svg_element_find(hb_string("")) == NULL);
+
+  ck_assert(hb_string_equals(mathml_element_find(hb_string("mfrac"))->name, hb_string("mfrac")));
+  ck_assert(mathml_element_find(hb_string("mfenced"))->deprecated);
+  ck_assert(mathml_element_find(hb_string("path")) == NULL);
+END
+
+TEST(html_util_svg_and_mathml_attribute_find)
+  const html_attribute_T* units = svg_attribute_find(hb_string("CLIPPATH"), hb_string("clippathunits"));
+
+  ck_assert(hb_string_equals(units->name, hb_string("clipPathUnits")));
+  ck_assert_int_eq(units->type, HTML_ATTRIBUTE_TYPE_ENUM);
+  ck_assert_int_eq(units->values_count, 2);
+  ck_assert(hb_string_equals(units->values[0], hb_string("userSpaceOnUse")));
+
+  ck_assert(hb_string_equals(svg_attribute_find(hb_string("path"), hb_string("fill"))->value_type, hb_string("paint")));
+  ck_assert(hb_string_equals(svg_attribute_find(hb_string("animate"), hb_string("fill"))->value_type, hb_string("enum")));
+  ck_assert(hb_string_equals(svg_attribute_find(hb_string("g"), hb_string("aria-labelledby"))->value_type, hb_string("ids")));
+  ck_assert(svg_attribute_find(hb_string("use"), hb_string("xlink:href"))->deprecated);
+  ck_assert(svg_attribute_find(hb_string("circle"), hb_string("viewBox")) == NULL);
+  ck_assert(svg_attribute_find(hb_string("circle"), hb_string("")) == NULL);
+
+  ck_assert_int_eq(mathml_attribute_find(hb_string("math"), hb_string("display"))->type, HTML_ATTRIBUTE_TYPE_ENUM);
+  ck_assert(mathml_attribute_find(hb_string("mi"), hb_string("display")) == NULL);
+END
+
 TCase* html_util_tests(void) {
   TCase* html_util = tcase_create("HTML Util");
 
@@ -134,6 +166,8 @@ TCase* html_util_tests(void) {
   tcase_add_test(html_util, html_util_html_attribute_find);
   tcase_add_test(html_util, html_util_is_action_view_boolean_attribute);
   tcase_add_test(html_util, html_util_html_element_info_find);
+  tcase_add_test(html_util, html_util_svg_and_mathml_element_find);
+  tcase_add_test(html_util, html_util_svg_and_mathml_attribute_find);
 
   return html_util;
 }

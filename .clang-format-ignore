@@ -21,4 +21,5 @@ src/include/util/html_elements.h
 src/parser/match_tags.c
 src/util/html_attributes.c
 src/util/html_element_info.c
+src/util/svg_mathml.c
 src/visitor.c
