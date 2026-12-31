@@ -872,5 +872,13 @@ module Analyze::ActionView::TagHelper
         <%= tag.div title: "&amp;", data: { **attributes } %>
       HTML
     end
+
+    test "tag.script with HTML-like content in block followed by non-ASCII text" do
+      assert_parsed_snapshot(<<~HTML.chomp, action_view_helpers: true)
+        <%= tag.script do %>
+          n <o.length
+        <% end %>é😀
+      HTML
+    end
   end
 end

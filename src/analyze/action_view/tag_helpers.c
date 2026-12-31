@@ -2063,19 +2063,7 @@ static void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T
             && ((AST_ERB_END_NODE_T*) element->close_tag)->tag_closing) {
           AST_ERB_END_NODE_T* close_erb = (AST_ERB_END_NODE_T*) element->close_tag;
           size_t trailing_start = close_erb->tag_closing->range.to;
-          size_t source_length = strlen(context->source);
-          size_t trailing_end = trailing_start;
-
-          while (trailing_end < source_length) {
-            position_T position = position_from_source_with_offset(context->source, trailing_end);
-
-            if (position.line > original_end.line
-                || (position.line == original_end.line && position.column >= original_end.column)) {
-              break;
-            }
-
-            trailing_end++;
-          }
+          size_t trailing_end = source_offsets_offset_at(context->source_offsets, original_end);
 
           if (trailing_end > trailing_start) {
             hb_string_T trailing_content =
