@@ -51,6 +51,8 @@ module HTML
       assert_equal :length, SVG.find_attribute("path", "stroke-width").value_type
       assert_equal :ids, SVG.find_attribute("svg", "aria-labelledby").value_type
       assert_equal :true_false, MathML.find_attribute("mfrac", "displaystyle").value_type
+      assert_equal ["luminance", "alpha"], SVG.find_attribute("mask", "mask-type").suggestions
+      assert_equal "ARIA role of the element", MathML.find_attribute("math", "role").description
     end
 
     test "find_attribute returns nil for attributes the element doesn't have" do

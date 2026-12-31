@@ -237,6 +237,10 @@ global_attributes:
     description: "Nonce that a content security policy checks"
     type: "string"
 
+  - name: "role"
+    description: "ARIA role of the element"
+    type: "string"
+
   - name: "scriptlevel"
     description: "Script level of the element, or a change to it like `+1`"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/scriptlevel"

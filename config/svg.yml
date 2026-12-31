@@ -636,6 +636,12 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/mask"
     type: "reference"
 
+  - name: "mask-type"
+    description: "Whether a mask uses luminance or alpha values"
+    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/mask-type"
+    type: "string"
+    suggestions: ["luminance", "alpha"]
+
   - name: "nonce"
     description: "Nonce that a content security policy checks"
     type: "string"
