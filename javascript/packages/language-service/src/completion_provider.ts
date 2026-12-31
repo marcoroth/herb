@@ -5,7 +5,8 @@ import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, Complet
 
 import { getBlockArgumentCompletions } from "./language-service"
 import { nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
-import { locateHTMLAttribute } from "./html_attribute_locator"
+import { locateAttributeNamePosition, locateHTMLAttribute } from "./html_attribute_locator"
+import { htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_links"
 import { HERB_ATTRIBUTES } from "@herb-tools/client/directives"
 
@@ -14,10 +15,10 @@ import { partialNameForRoots, strictLocalsDeclaration, templateNameForRoots } fr
 import { isERBContentNode, isERBOutputNode, isHTMLOpenTagNode, isHTMLTextNode, isValidLocalName, getHelperEntries } from "@herb-tools/core"
 
 import type { ProjectConfig } from "./types.js"
-import type { Node, ERBContentNode, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, RubyReference } from "@herb-tools/core"
+import type { Node, ERBContentNode, HTMLAttributeInfo, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, RubyReference } from "@herb-tools/core"
 import type { PartialIndex, PartialDeclaration } from "@herb-tools/analysis"
 
-import { HELPER_REGISTRY, HTML_NAMED_CHARACTER_REFERENCES, HTML_ELEMENTS } from "@herb-tools/core"
+import { HELPER_REGISTRY, HTML_ARIA_ATTRIBUTES, HTML_ELEMENT_ATTRIBUTES, HTML_ELEMENTS, HTML_GLOBAL_ATTRIBUTES, HTML_NAMED_CHARACTER_REFERENCES } from "@herb-tools/core"
 
 const HTML_OPEN_TAG_PATTERN = /<(\w*)$/
 const AUTHORED_HERB_ATTRIBUTES = [
@@ -154,6 +155,16 @@ function preselectBest(items: CompletionItem[]): CompletionItem[] {
   return items
 }
 
+function attributesOf(tagName: string): HTMLAttributeInfo[] {
+  const attributes = new Map<string, HTMLAttributeInfo>()
+
+  for (const attribute of [...HTML_ELEMENT_ATTRIBUTES.get(tagName) ?? [], ...HTML_GLOBAL_ATTRIBUTES, ...HTML_ARIA_ATTRIBUTES]) {
+    if (!attributes.has(attribute.name)) attributes.set(attribute.name, attribute)
+  }
+
+  return [...attributes.values()]
+}
+
 class NodeAtPositionCollector extends Visitor {
   public matches: { node: Node; range: Range }[] = []
   private position: Position
@@ -221,9 +232,13 @@ export class CompletionProvider {
 
     if (herb) return herb
 
-    const attributeValues = this.getHTMLAttributeValueCompletions(document, position, parseResult.value as DocumentNode)
+    const attributeValues = this.getHTMLAttributeValueCompletions(document, position)
 
     if (attributeValues) return attributeValues
+
+    const attributeNames = this.getHTMLAttributeNameCompletions(position, parseResult.value as DocumentNode)
+
+    if (attributeNames) return attributeNames
 
     const collector = new NodeAtPositionCollector(position)
     collector.visit(parseResult.value)
@@ -287,7 +302,43 @@ export class CompletionProvider {
     return null
   }
 
-  private getHTMLAttributeValueCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+  private getHTMLAttributeNameCompletions(position: Position, root: DocumentNode): CompletionList | null {
+    const located = locateAttributeNamePosition(root, position)
+    if (!located) return null
+
+    const { tagName, range, hasValue, writtenNames } = located
+    const attributes = attributesOf(tagName).filter(attribute => !writtenNames.has(attribute.name))
+
+    const items = attributes.map((attribute, index) => {
+      const item: CompletionItem = {
+        label: attribute.name,
+        kind: CompletionItemKind.Property,
+        detail: `<${tagName}> attribute`,
+        documentation: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute) },
+        sortText: `${attribute.isDeprecated ? 1 : 0}${String(index).padStart(3, "0")}`,
+        textEdit: TextEdit.replace(range, attribute.name),
+      }
+
+      if (attribute.isDeprecated) item.tags = [CompletionItemTag.Deprecated]
+      if (hasValue || attribute.type === "boolean") return item
+
+      item.textEdit = TextEdit.replace(range, `${attribute.name}="$1"`)
+      item.insertTextFormat = InsertTextFormat.Snippet
+
+      if (attribute.values.length > 0 || attribute.suggestions.length > 0) item.command = TRIGGER_SUGGEST
+
+      return item
+    })
+
+    return { isIncomplete: false, items }
+  }
+
+  private getHTMLAttributeValueCompletions(document: TextDocument, position: Position): CompletionList | null {
+    const { value: root } = this.parserService.parseContent(document.getText(), {
+      track_whitespace: true,
+      action_view_helpers: this.config?.framework === "actionview",
+    }, document.uri)
+
     const located = locateHTMLAttribute(root, position)
 
     if (!located?.valueRange || !isPositionInRange(position, located.valueRange)) return null
@@ -560,7 +611,7 @@ export class CompletionProvider {
       position.line >= tagNameStart.line - 1 && position.line <= tagNameEnd.line - 1 &&
       position.character >= tagNameStart.column && position.character <= tagNameEnd.column
 
-    if (!isAfterOpenBracket && !isInTagName) return null
+    if (node.tag_name ? !isInTagName : !isAfterOpenBracket) return null
 
     const prefix = node.tag_name ? node.tag_name.value.substring(0, position.character - node.tag_name.location.start.column) : ""
 

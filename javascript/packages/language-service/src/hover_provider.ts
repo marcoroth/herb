@@ -8,6 +8,7 @@ import { isERBOpenTagNode, isHTMLElementNode, isERBCommentNode, isERBContentNode
 import { ParserService } from "./parser_service"
 import { lspPosition, isPositionInRange, rangeSize, hasSourceLocation, nodeToRange } from "./range_utils"
 import { locateHTMLAttribute, locateHTMLElement } from "./html_attribute_locator"
+import { code, htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { RubyLocalsIndex } from "./ruby_locals_index"
 import { collectStateDirectives } from "./herb_attribute_links"
 import { StateReadClassifier } from "./state_read_places"
@@ -145,12 +146,6 @@ const REFUSED_STATE_KINDS = new Set(["float", "array", "hash", "missing"])
 
 function declaredStateKind(kind: string): string {
   return LITERAL_STATE_KINDS.has(kind) || REFUSED_STATE_KINDS.has(kind) ? kind : "seeded"
-}
-
-function code(values: string[]): string {
-  const spelled = values.map(value => `\`${value}\``)
-
-  return spelled.length <= 1 ? spelled.join("") : `${spelled.slice(0, -1).join(", ")} and ${spelled[spelled.length - 1]}`
 }
 
 function stateOriginLine(declaration: StateDeclaration, derived: DerivedDefault | null): string {
@@ -532,26 +527,16 @@ export class HoverProvider {
     return { contents: { kind: MarkupKind.Markdown, value: lines.join("\n") }, range: nameRange }
   }
 
-  private getHTMLAttributeHover(textDocument: TextDocument, position: Position): Hover | null {
-    const parsed = this.parserService.parseContent(textDocument.getText(), { track_whitespace: true }, textDocument.uri)
+  private getHTMLAttributeHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
+    const parserOptions = { track_whitespace: true, action_view_helpers: options?.framework === "actionview" }
+    const parsed = this.parserService.parseContent(textDocument.getText(), parserOptions, textDocument.uri)
     const located = locateHTMLAttribute(parsed.value, position)
 
     if (!located || !isPositionInRange(position, located.nameRange)) return null
 
     const { attribute, tagName, nameRange } = located
-    const lines = [`**${attribute.name}** · \`<${tagName}>\` attribute`, "", attribute.description]
 
-    if (attribute.isDeprecated) lines.push("", "**Obsolete.** Avoid it in new markup.")
-    if (attribute.isExperimental) lines.push("", "**Experimental.** Browser support is limited and it may still change.")
-    if (attribute.type === "boolean") lines.push("", "On whenever the attribute is present, whatever its value.")
-    if (attribute.valueDescription) lines.push("", `Accepts ${attribute.valueDescription}.`)
-    if (attribute.type === "number") lines.push("", "Accepts a number.")
-    if (attribute.type === "enum") lines.push("", `Accepts ${code(attribute.values.filter(value => value !== ""))}.`)
-    if (attribute.suggestions.length > 0) lines.push("", `Common values are ${code(attribute.suggestions.filter(value => value !== ""))}.`)
-
-    if (attribute.docs) lines.push("", `[MDN Reference](${attribute.docs})`)
-
-    return { contents: { kind: MarkupKind.Markdown, value: lines.join("\n") }, range: nameRange }
+    return { contents: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute) }, range: nameRange }
   }
 
   getHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
@@ -564,7 +549,7 @@ export class HoverProvider {
     const scopedStyle = this.getScopedStyleHover(textDocument, position)
     if (scopedStyle) return scopedStyle
 
-    const attribute = this.getHTMLAttributeHover(textDocument, position)
+    const attribute = this.getHTMLAttributeHover(textDocument, position, options)
     if (attribute) return attribute
 
     const element = this.getHTMLElementHover(textDocument, position)

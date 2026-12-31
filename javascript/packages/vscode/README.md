@@ -108,7 +108,7 @@ Hovering a `render` call shows the partial it resolves to, along with a preview 
 
 #### Completions
 
-HTML tags, HTML attribute values, HTML character references, Action View helpers, and `tag.` / `content_tag` element names.
+HTML tags, HTML attribute names and values, HTML character references, Action View helpers, and `tag.` / `content_tag` element names.
 
 #### Navigation
 

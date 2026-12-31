@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest"
-import { CompletionItemKind } from "vscode-languageserver-types"
+import { CompletionItemKind, CompletionItemTag } from "vscode-languageserver-types"
 import { TextDocument } from "vscode-languageserver-textdocument"
 
 import { Herb } from "@herb-tools/node-wasm"
@@ -7,8 +7,12 @@ import { CompletionProvider } from "../src/completion_provider"
 import { HoverProvider } from "../src/hover_provider"
 import { ParserService } from "../src/parser_service"
 
+import type { CompletionItem } from "vscode-languageserver-types"
+import type { FrameworkOptions } from "../src/types"
+
 describe("HTML attributes", () => {
   let completions: CompletionProvider
+  let helperCompletions: CompletionProvider
   let hovers: HoverProvider
 
   beforeAll(async () => {
@@ -16,12 +20,14 @@ describe("HTML attributes", () => {
 
     const parserService = new ParserService(Herb)
     completions = new CompletionProvider(parserService)
+    helperCompletions = new CompletionProvider(parserService)
+    helperCompletions.setConfig({ framework: "actionview" })
     hovers = new HoverProvider(parserService)
   })
 
   function at(marked: string) {
     const offset = marked.indexOf("|")
-    const document = TextDocument.create("file:///test.html.erb", "erb", 1, marked.replace("|", ""))
+    const document = TextDocument.create("file:///test.html.erb", "erb", 1, marked.slice(0, offset) + marked.slice(offset + 1))
 
     return { document, position: document.positionAt(offset) }
   }
@@ -39,10 +45,30 @@ describe("HTML attributes", () => {
     return TextDocument.applyEdits(document, [item!.textEdit as any])
   }
 
-  function hover(marked: string): string | null {
+  function completeHelper(marked: string): string[] {
+    const { document, position } = at(marked)
+    const items = helperCompletions.getCompletions(document, position)?.items ?? []
+
+    return items.filter(item => item.kind === CompletionItemKind.Value).map(item => item.label)
+  }
+
+  function completeNames(marked: string): CompletionItem[] {
     const { document, position } = at(marked)
 
-    return (hovers.getHover(document, position)?.contents as any)?.value ?? null
+    return completions.getCompletions(document, position)?.items.filter(item => item.detail?.endsWith(" attribute")) ?? []
+  }
+
+  function acceptName(marked: string, label: string): string {
+    const { document } = at(marked)
+    const item = completeNames(marked).find(candidate => candidate.label === label)
+
+    return TextDocument.applyEdits(document, [item!.textEdit as any])
+  }
+
+  function hover(marked: string, options?: FrameworkOptions): string | null {
+    const { document, position } = at(marked)
+
+    return (hovers.getHover(document, position, options)?.contents as any)?.value ?? null
   }
 
   describe("value completions", () => {
@@ -68,6 +94,97 @@ describe("HTML attributes", () => {
       expect(complete(`<div class="|"></div>`)).toEqual([])
       expect(complete(`<button type="<%= type %>|"></button>`)).toEqual([])
       expect(complete(`<svg><a target="|"></a></svg>`)).toEqual([])
+    })
+  })
+
+  describe("value completions in Action View helpers", () => {
+    it("offers the values of the attribute", () => {
+      expect(completeHelper(`<%= tag.button type: "|" do %>Save<% end %>`)).toEqual(["submit", "reset", "button"])
+      expect(completeHelper(`<%= content_tag :button, "Save", type: "|" %>`)).toEqual(["submit", "reset", "button"])
+      expect(completeHelper(`<%= tag.div aria: { live: "|" } %>`)).toEqual(["off", "polite", "assertive"])
+      expect(completeHelper(`<button <%= tag.attributes(type: "|") %>>Save</button>`)).toEqual(["submit", "reset", "button"])
+    })
+
+    it("offers nothing for arguments, lists and other frameworks", () => {
+      expect(completeHelper(`<%= link_to "Home", "/|" %>`)).toEqual([])
+      expect(completeHelper(`<%= tag.a rel: ["no|follow"] %>`)).toEqual([])
+      expect(complete(`<%= tag.button type: "|" %>`)).toEqual([])
+    })
+  })
+
+  describe("name completions", () => {
+    it("offers the attributes of the element before the global ones", () => {
+      const names = completeNames(`<label |></label>`).map(item => item.label)
+
+      expect(names.slice(0, 3)).toMatchInlineSnapshot(`
+        [
+          "for",
+          "form",
+          "about",
+        ]
+      `)
+      expect(names).toContain("aria-label")
+      expect(names).not.toContain("type")
+      expect(new Set(names).size).toBe(names.length)
+    })
+
+    it("works wherever an attribute can start", () => {
+      const positions = [
+        `<button |`,
+        `<button ty|></button>`,
+        `<button name="a" |></button>`,
+        `<button\n  |\n  name="a"></button>`,
+        `<button <% if a? %> | <% end %>></button>`,
+        `<button <%= a %> |></button>`,
+        `<div><button |\n</div>`,
+        `<input |/>`,
+      ]
+
+      expect(positions.filter(position => !completeNames(position).some(item => item.label === "type"))).toEqual([])
+    })
+
+    it("offers nothing elsewhere", () => {
+      const positions = [
+        `<but|ton></button>`,
+        `<button|></button>`,
+        `<button name="a"|></button>`,
+        `<button name="a |b"></button>`,
+        `<button |name="a"></button>`,
+        `<button <%= | %>></button>`,
+        `<button> | </button>`,
+        `<button></button |>`,
+        `<svg><a |></a></svg>`,
+      ]
+
+      expect(positions.filter(position => completeNames(position).length > 0)).toEqual([])
+    })
+
+    it("offers no tag names inside attribute values", () => {
+      const { document, position } = at(`<button name="|"></button>`)
+
+      expect(completions.getCompletions(document, position)).toBeNull()
+    })
+
+    it("leaves out attributes the element already has", () => {
+      const names = completeNames(`<button type="submit" NAME="a" <% if a? %>value="a"<% end %> |></button>`).map(item => item.label)
+
+      expect(names).not.toContain("type")
+      expect(names).not.toContain("name")
+      expect(names).toContain("value")
+    })
+
+    it("adds quotes only when the attribute takes a value and has none", () => {
+      expect(acceptName(`<button ty|></button>`, "type")).toBe(`<button type="$1"></button>`)
+      expect(acceptName(`<button dis|></button>`, "disabled")).toBe(`<button disabled></button>`)
+      expect(acceptName(`<button na|="save"></button>`, "name")).toBe(`<button name="save"></button>`)
+    })
+
+    it("marks obsolete attributes and sorts them last", () => {
+      const items = [...completeNames(`<table |></table>`)].sort((a, b) => a.sortText!.localeCompare(b.sortText!))
+      const firstObsolete = items.findIndex(item => item.tags?.includes(CompletionItemTag.Deprecated))
+
+      expect(firstObsolete).toBeGreaterThan(0)
+      expect(items.slice(firstObsolete).every(item => item.tags?.includes(CompletionItemTag.Deprecated))).toBe(true)
     })
   })
 
@@ -104,6 +221,18 @@ describe("HTML attributes", () => {
       expect(hover(`<my-but|ton></my-button>`)).toBeNull()
       expect(hover(`<svg><ti|tle></title></svg>`)).toBeNull()
       expect(hover(`<%= tag.d|iv %>`)).toBeNull()
+    })
+
+    it("documents the attributes of Action View helpers", () => {
+      const options: FrameworkOptions = { framework: "actionview" }
+      const documentation = hover(`<button ty|pe="submit"></button>`)
+
+      expect(hover(`<%= tag.button ty|pe: "submit" do %>Save<% end %>`, options)).toBe(documentation)
+      expect(hover(`<%= content_tag :button, "Save", ty|pe: "submit" %>`, options)).toBe(documentation)
+      expect(hover(`<%= tag.input dis|abled: true %>`, options)).toBe(hover(`<input dis|abled>`))
+      expect(hover(`<%= tag.div aria: { li|ve: "polite" } %>`, options)).toBe(hover(`<div aria-li|ve="polite"></div>`))
+      expect(hover(`<%= link_to "Home", "/ho|me" %>`, options)).toBeNull()
+      expect(hover(`<%= tag.button ty|pe: "submit" %>`)).toBeNull()
     })
 
     it("marks experimental attributes", () => {
