@@ -175,7 +175,7 @@ export class SpacingAnalyzer {
    */
   private isMultilineElement(node: Node): boolean {
     if (isERBTagNode(node)) {
-      return (node.content?.value || "").includes("\n")
+      return (node.content?.value ?? "").trim().includes("\n")
     }
 
     if (isNode(node, HTMLElementNode) && isContentPreserving(node)) {
