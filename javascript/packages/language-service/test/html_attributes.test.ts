@@ -266,6 +266,21 @@ describe("HTML attributes", () => {
       expect(names(`<%= tag.div aria: { live: "off", | } %>`).filter(name => ["live", "label", "class"].includes(name))).toEqual(["label"])
     })
 
+    it("replaces quoted and symbol keys that already have a value", () => {
+      expect(acceptKey(`<%= tag.button "ty|": "submit" %>`, "type")).toBe(`<%= tag.button "type": "submit" %>`)
+      expect(acceptKey(`<%= tag.button "ty|pe" => "submit" %>`, "type")).toBe(`<%= tag.button "type" => "submit" %>`)
+      expect(acceptKey(`<%= tag.button 'ty|pe' => "submit" %>`, "type")).toBe(`<%= tag.button 'type' => "submit" %>`)
+      expect(acceptKey(`<%= tag.button :ty|pe => "submit" %>`, "type")).toBe(`<%= tag.button :type => "submit" %>`)
+      expect(acceptKey(`<%= tag.form "accept-ch|": "utf-8" %>`, "accept-charset")).toBe(`<%= tag.form "accept-charset": "utf-8" %>`)
+      expect(acceptKey(`<%= tag.form acc|: "utf-8" %>`, "accept-charset")).toBe(`<%= tag.form "accept-charset": "utf-8" %>`)
+      expect(acceptKey(`<%= tag.p "😀é" %><%= tag.button "ty|": "submit" %>`, "type")).toBe(`<%= tag.p "😀é" %><%= tag.button "type": "submit" %>`)
+    })
+
+    it("offers no values inside of adjacent strings", () => {
+      expect(completeHelper(`<%= tag.button type: "sub" "m|it" %>`)).toEqual([])
+      expect(completeHelper(`<%= tag.button type: "subm|it" %>`)).toEqual(["submit", "reset", "button"])
+    })
+
     it("leaves out hashes that are already written", () => {
       const hashes = (marked: string) => {
         const { document, position } = at(marked)

@@ -1,12 +1,12 @@
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { ParserService } from "./parser_service"
-import { Visitor, RubyReferenceCollector } from "@herb-tools/core"
+import { SourceOffsets, Visitor, RubyReferenceCollector } from "@herb-tools/core"
 import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, CompletionList, InsertTextFormat, MarkupKind, Position, Range, TextEdit } from "vscode-languageserver-types"
 
 import { getBlockArgumentCompletions } from "./language-service"
 import { documentPosition, documentRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
 import { attributesOf } from "./markup_vocabulary"
-import { siblingHashKeys } from "./ruby_hash_keys"
+import { locateWrittenKey, siblingHashKeys } from "./ruby_hash_keys"
 import { locateAttributeNamePosition, locateContentVocabulary, locateERBContent, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
 import { locateQuotedValue, locateRubyHash } from "./herb_attribute_position"
 import { htmlAttributeDocumentation } from "./html_attribute_documentation"
@@ -21,7 +21,7 @@ import type { ProjectConfig } from "./types.js"
 import type { MarkupElement } from "./markup_vocabulary"
 import type { AttributeNamePosition } from "./html_attribute_locator"
 import type { HerbAttributeValue, HerbHashKey } from "./herb_attribute_position"
-import type { Node, ERBContentNode, HTMLAttributeInfo, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, RubyReference } from "@herb-tools/core"
+import type { Node, ERBContentNode, HTMLAttributeInfo, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, PrismNode, RubyReference } from "@herb-tools/core"
 import type { PartialIndex, PartialDeclaration } from "@herb-tools/analysis"
 
 import { HELPER_REGISTRY, HTML_NAMED_CHARACTER_REFERENCES } from "@herb-tools/core"
@@ -332,13 +332,16 @@ export class CompletionProvider {
   }
 
   private getHerbHashCompletions(document: TextDocument, position: Position, root: DocumentNode, erbContent: Range): CompletionList | null {
-    const { value: program } = this.parserService.parseContent(document.getText(), { track_whitespace: true, prism_program: true }, document.uri)
-    const { value, key } = locateRubyHash(program.prismNode, document, position, erbContent)
+    const { value, key } = locateRubyHash(this.parseRuby(document), document, position, erbContent)
 
     if (value) return this.getHerbValueCompletions({ ...value, name: herbAttributeName(value.name) }, document, position, root)
     if (key) return this.getHerbHashKeyCompletions(key, document, position)
 
     return null
+  }
+
+  private parseRuby(document: TextDocument): PrismNode | null {
+    return this.parserService.parseContent(document.getText(), { track_whitespace: true, prism_program: true }, document.uri).value.prismNode
   }
 
   private parseWithHelpers(document: TextDocument): DocumentNode {
@@ -380,9 +383,12 @@ export class CompletionProvider {
 
     const source = document.getText()
     const offset = document.offsetAt(position)
-    const start = runStart(source, offset, /\w/)
-    const end = runEnd(source, offset, /\w/)
-    const hasValue = source[end] === ":" && source[end + 1] !== ":"
+    const offsets = SourceOffsets.for(source)
+    const written = locateWrittenKey(this.parseRuby(document), offsets.byteOffsetFromStringIndex(offset))
+    const hasValue = written !== null
+
+    const start = written ? offsets.stringIndexFromByteOffset(written.location.startOffset) : runStart(source, offset, /\w/)
+    const end = written ? offsets.stringIndexFromByteOffset(written.location.startOffset + written.location.length) : runEnd(source, offset, /\w/)
 
     const completed = source.slice(0, start) + HELPER_KEY_PLACEHOLDER + (hasValue ? "" : ": nil") + source.slice(end)
     const parsed = this.parserService.parseContent(completed, { track_whitespace: true, action_view_helpers: true, prism_program: true }, document.uri)
@@ -400,7 +406,7 @@ export class CompletionProvider {
 
     const items = attributes.map((attribute, index) => {
       const key = insideAria ? attribute.name.slice(ARIA_PREFIX.length) : attribute.name
-      const spelled = /^\w+$/.test(key) ? key : `"${key}"`
+      const spelled = written?.isQuoted || /^\w+$/.test(key) ? key : `"${key}"`
       const item = attributeNameItem(tagName, attribute, index, key, TextEdit.replace(range, spelled))
 
       if (hasValue) return item

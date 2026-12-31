@@ -1574,17 +1574,22 @@ describe("herb attribute completions", () => {
     expect(labels(content, ...insideValue(content, 'data-herb-into="'))).toEqual(["messages"])
   })
 
-  function offered(marked: string): string[] {
-    const content = marked.replace("|", "")
-    const { line, character } = TextDocument.create("", "erb", 1, content).positionAt(marked.indexOf("|"))
+  function at(marked: string) {
+    const offset = marked.indexOf("|")
+    const document = TextDocument.create("file:///test.html.erb", "erb", 1, marked.slice(0, offset) + marked.slice(offset + 1))
 
-    return labels(content, line, character)
+    return { document, position: document.positionAt(offset) }
+  }
+
+  function offered(marked: string): string[] {
+    const { document, position } = at(marked)
+
+    return labels(document.getText(), position.line, position.character)
   }
 
   function accepted(marked: string, label: string): string {
-    const content = marked.replace("|", "")
-    const document = TextDocument.create("file:///test.html.erb", "erb", 1, content)
-    const items = service.getCompletions(document, document.positionAt(marked.indexOf("|")))!.items
+    const { document, position } = at(marked)
+    const items = service.getCompletions(document, position)!.items
     const { textEdit } = items.find(item => item.label === label)!
 
     return TextDocument.applyEdits(document, [textEdit as TextEdit])
@@ -1628,6 +1633,11 @@ describe("herb attribute completions", () => {
   it("keeps the value when it replaces a name that already has one", () => {
     expect(accepted(`<button data-herb-to|ggle="open">x</button>`, "data-herb-toggle")).toBe(`<button data-herb-toggle="open">x</button>`)
     expect(accepted(`<%= tag.button data: { herb_|set: "open" } %>`, "herb_toggle:")).toBe(`<%= tag.button data: { herb_toggle: "open" } %>`)
+    expect(accepted(`<%= tag.button data: { "herb_|set" => "open" } %>`, "herb_toggle:")).toBe(`<%= tag.button data: { "herb_toggle" => "open" } %>`)
+    expect(accepted(`<%= tag.button data: { "herb_|set": "open" } %>`, "herb_toggle:")).toBe(`<%= tag.button data: { "herb_toggle": "open" } %>`)
+    expect(accepted(`<%= tag.button data: { :herb_|set => "open" } %>`, "herb_toggle:")).toBe(`<%= tag.button data: { :herb_toggle => "open" } %>`)
+    expect(accepted(`<%= tag.button data: { herb_to|: } %>`, "herb_toggle:")).toBe(`<%= tag.button data: { herb_toggle: } %>`)
+    expect(offered(`<%= tag.button data: { "herb_to|" } %>`)).toEqual([])
   })
 
   it("completes herb keys after other keys, but not inside other values", () => {

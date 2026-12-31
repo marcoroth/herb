@@ -1,7 +1,7 @@
 import { Range } from "vscode-languageserver-types"
 import { PrismVisitor, SourceOffsets, Visitor, isLiteralNode, isPrismNodeType } from "@herb-tools/core"
 
-import { hashKeyName } from "./ruby_hash_keys"
+import { hashKeyName, writtenKeyLocation } from "./ruby_hash_keys"
 import { documentPosition, documentRange, isPositionInRange } from "./range_utils"
 
 import type { HTMLAttributeNode, Node, PrismLocation, PrismNode, PrismNodes } from "@herb-tools/core"
@@ -107,13 +107,15 @@ class RubyHashLocator extends PrismVisitor {
 
     if (!isPrismNodeType(element, "AssocNode")) return
 
-    const { key } = element
-    const name = isPrismNodeType(key, "SymbolNode") ? key.contentLoc : key.location
-    if (!name || this.offset > endOf(name)) return
+    const written = writtenKeyLocation(element)
+    if (!written && isPrismNodeType(element.key, "StringNode")) return
+
+    const name = written ?? element.key.location
+    if (this.offset < name.startOffset || this.offset > endOf(name)) return
 
     this.key = {
       range: Range.create(this.positionAt(name.startOffset), this.positionAt(endOf(name))),
-      hasValue: !isPrismNodeType(element.value, "ErrorRecoveryNode"),
+      hasValue: written !== null,
     }
   }
 

@@ -7,7 +7,7 @@ import { documentPosition, documentRange, isPositionInRange } from "./range_util
 import type { Position } from "vscode-languageserver-types"
 import type { TextDocument } from "vscode-languageserver-textdocument"
 import type { MarkupElement, MarkupVocabulary, OpenTagNode } from "./markup_vocabulary"
-import type { ERBNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLOpenTagNode, Node, WhitespaceNode } from "@herb-tools/core"
+import type { ERBNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLOpenTagNode, Node, Token, WhitespaceNode } from "@herb-tools/core"
 
 export interface LocatedHTMLAttribute {
   tagName: string
@@ -49,6 +49,13 @@ function isWrittenAttribute({ name, value }: HTMLAttributeNode): boolean {
   if (!name) return false
 
   return !value || !isPositionEqual(name.location.start, value.location.start)
+}
+
+/**
+ * Adjacent Ruby strings like `"sub" "mit"` have no quotes around the whole value, so the parser adds empty ones.
+ */
+function isSynthetic(openQuote: Token): boolean {
+  return isPositionEqual(openQuote.location.start, openQuote.location.end)
 }
 
 function writtenAttributeNames(openTag: OpenTagNode, current?: HTMLAttributeNode): Set<string> {
@@ -106,6 +113,7 @@ class HTMLAttributeLocator extends VocabularyVisitor {
   private staticValueRange({ value }: HTMLAttributeNode): Range | null {
     if (!value?.open_quote || !value.close_quote) return null
     if (!value.children.every(isLiteralNode)) return null
+    if (isSynthetic(value.open_quote)) return null
 
     return Range.create(
       documentPosition(this.document, value.open_quote.location.end),
