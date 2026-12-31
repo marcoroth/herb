@@ -409,16 +409,16 @@ export function shouldAppendToLastLine(child: Node, siblings: Node[], index: num
 }
 
 /**
- * Check if user-intentional spacing should be preserved (double newlines between elements)
+ * Check if user-intentional spacing should be preserved (blank lines between elements)
  */
 export function shouldPreserveUserSpacing(child: Node, siblings: Node[], index: number): boolean {
   if (!isAsciiWhitespaceNode(child)) return false
 
   const hasPreviousNonWhitespace = index > 0 && isNonWhitespaceNode(siblings[index - 1])
   const hasNextNonWhitespace = index < siblings.length - 1 && isNonWhitespaceNode(siblings[index + 1])
-  const hasMultipleNewlines = isNode(child, HTMLTextNode) && child.content.includes('\n\n')
+  const hasBlankLine = isNode(child, HTMLTextNode) && countBlankLines(child.content) > 0
 
-  return hasPreviousNonWhitespace && hasNextNonWhitespace && hasMultipleNewlines
+  return hasPreviousNonWhitespace && hasNextNonWhitespace && hasBlankLine
 }
 
 /**
