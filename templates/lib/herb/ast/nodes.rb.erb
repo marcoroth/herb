@@ -65,6 +65,17 @@ module Herb
         }) #: Herb::serialized_<%= node.human %>
       end
 
+      <%- if node.borrowed_fields.any? -%>
+      #: (String?) -> void
+      def source=(source)
+        super
+
+        <%- node.borrowed_fields.each do |field| -%>
+        <%= field.name %>&.source = source
+        <%- end -%>
+      end
+
+      <%- end -%>
       #: (Visitor) -> void
       def accept(visitor)
         visitor.visit_<%= node.human %>(self)
@@ -72,8 +83,8 @@ module Herb
 
       #: () -> Array[Herb::AST::Node?]
       def child_nodes
-        [<%= node.fields.map { |field|
-          if field.is_a?(Herb::Template::NodeField) || field.is_a?(Herb::Template::BorrowedNodeField)
+        [<%= node.child_fields.map { |field|
+          if field.is_a?(Herb::Template::NodeField)
             field.name
           elsif field.is_a?(Herb::Template::ArrayField) && (field.specific_kind&.end_with?("Node") || field.union_kind&.all? { |kind| kind.end_with?("Node") })
             "*(#{field.name} || [])"

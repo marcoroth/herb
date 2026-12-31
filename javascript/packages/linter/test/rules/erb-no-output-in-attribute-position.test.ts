@@ -182,6 +182,20 @@ describe("ERBNoOutputInAttributePositionRule", () => {
         <div <% if first %><%= tag.attributes(id: "main") if second %><% end %>></div>
       `)
     })
+
+    test("ERB output tag in an open tag inside a conditional is reported once", () => {
+      expectError(MESSAGE)
+
+      assertOffenses(dedent`
+        <% if wrap? %>
+          <div <% if condition %><%= data_attributes %><% end %>>
+        <% end %>
+        Content
+        <% if wrap? %>
+          </div>
+        <% end %>
+      `)
+    })
   })
 
   describe("allowed", () => {
