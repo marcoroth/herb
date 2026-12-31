@@ -332,5 +332,100 @@ module Engine
 
       assert_equal "<div class=active id=static>Content</div>", result
     end
+
+    test "tag.attributes followed by HTML attributes allowed" do
+      template = '<button <%= tag.attributes(id: "cta", aria: { expanded: false }) %> class="primary">Click</button>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
+
+    test "non-tag.attributes erb output followed by HTML attributes blocked" do
+      template = '<div <%= @malicious %> class="primary">Content</div>'
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "tag.attributes in a conditional followed by an attribute without whitespace allowed" do
+      template = '<button <% if @cta %><%= tag.attributes(id: "cta") %><% end %>disabled >Click</button>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
+
+    test "tag.attributes in a conditional with an attribute in the else branch allowed" do
+      template = '<button <% if @cta %><%= tag.attributes(id: "cta") %><% else %>disabled <% end %>>Click</button>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
+
+    test "erb output in a conditional in attribute position blocked" do
+      template = "<div <% if @show %><%= @malicious %><% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in a conditional followed by an attribute blocked" do
+      template = '<div <% if @show %><%= @malicious %><% end %>class="a">Content</div>'
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in an else branch in attribute position blocked" do
+      template = "<div <% if @show %>hidden<% else %><%= @malicious %><% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in a nested conditional in attribute position blocked" do
+      template = "<div <% if @show %><% unless @hide %><%= @malicious %><% end %><% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "erb output in a loop in attribute position blocked" do
+      template = "<div <% @items.each do |item| %><%= item %> <% end %>>Content</div>"
+
+      error = assert_raises(Herb::Engine::SecurityError) do
+        compile_template(template)
+      end
+
+      assert_snapshot_matches(error.message, template)
+    end
+
+    test "tag.attributes in a conditional in attribute position allowed" do
+      template = '<div <% if @show %><%= tag.attributes(id: "a") %><% end %>>Content</div>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
+
+    test "erb output in an attribute value in a conditional allowed" do
+      template = '<div <% if @show %>class="<%= @name %>"<% end %>>Content</div>'
+
+      result = compile_template(template)
+      assert result.is_a?(String)
+    end
   end
 end
