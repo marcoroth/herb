@@ -107,4 +107,52 @@ describe("ActionViewNoSilentRenderRule", () => {
       <%% render "shared/error" %>
     `)
   })
+
+  test("valid silent render as the return value of a block with a used result", () => {
+    expectNoOffenses(dedent`
+      <% items_html = @records.map do |record| %>
+        <% render ItemComponent.new(record) %>
+      <% end.join %>
+      <% rows = @records.map do |record| %>
+        <% render "row", record: record if record.visible? %>
+      <% end %>
+      <%= turbo_stream.append(:list, items_html) %>
+    `)
+  })
+
+  test("valid silent render in the branches of an assigned conditional", () => {
+    expectNoOffenses(dedent`
+      <% content = if compact? %>
+        <% render "compact" %>
+      <% else %>
+        <% render "full" %>
+      <% end %>
+      <%= content %>
+    `)
+  })
+
+  test("invalid silent render in a block with an unused result", () => {
+    expectError("Avoid using `<% %>` with `render`. Use `<%= %>` to ensure the rendered content is output.")
+    expectError("Avoid using `<% %>` with `render`. Use `<%= %>` to ensure the rendered content is output.")
+
+    assertOffenses(dedent`
+      <%= card_component do %>
+        <% render "body" %>
+      <% end %>
+      <% if compact? %>
+        <% render "compact" %>
+      <% end %>
+    `)
+  })
+
+  test("invalid silent render followed by text in a block with a used result", () => {
+    expectError("Avoid using `<% %>` with `render`. Use `<%= %>` to ensure the rendered content is output.")
+
+    assertOffenses(dedent`
+      <% rows = @records.map do |record| %>
+        <% render "row", record: record %>
+        <hr>
+      <% end %>
+    `)
+  })
 })

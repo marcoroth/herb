@@ -56,6 +56,16 @@ A helper that is the return value of a block is consumed by whatever method take
 <% end %>
 ```
 
+The same goes for a helper that is the last expression of a block or branch with a result that is used, when nothing is rendered after it:
+
+```erb
+<% links = @pages.map do |page| %>
+  <% link_to page.title, page_path(page) %>
+<% end %>
+
+<%= safe_join(links) %>
+```
+
 ### 🚫 Bad
 
 ```erb

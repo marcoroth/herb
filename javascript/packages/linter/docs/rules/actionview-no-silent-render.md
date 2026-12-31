@@ -38,6 +38,16 @@ Escaped ERB tags (`<%%` and `<%%=`) are ignored. They render as the literal text
 <%% end %>
 ```
 
+A silent tag is fine when the result of `render` is used instead of being discarded. That is the case at the end of a block or branch with a result that is used, when nothing is rendered after it:
+
+```erb
+<% items = @records.map do |record| %>
+  <% render ItemComponent.new(record) %>
+<% end %>
+
+<%= safe_join(items) %>
+```
+
 ### 🚫 Bad
 
 ```erb
