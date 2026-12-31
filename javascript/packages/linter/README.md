@@ -202,6 +202,10 @@ npx @herb-tools/linter template.html.erb --format=simple --github
 npx @herb-tools/linter template.html.erb --no-github
 ```
 
+**Skipped Files:**
+
+`herb-lint` skips files that don't match the configured file patterns. It exits with `1` when a glob matches only such files, for example `herb-lint 'views/**/*.erb'` in a project with plain `.erb` files and no matching `include` pattern. Naming only skipped files by their path exits with `0`, because [git hooks](https://herb-tools.dev/integrations/git-hooks) pass the paths of all staged files.
+
 **Exit Behavior:** <Badge type="info" text="v0.8.7+" />
 
 By default, the linter exits with code `1` only when errors are present. The `--fail-level` option allows you to control this behavior for CI/CD pipelines where you want stricter enforcement. Valid values are: `error` (default), `warning`, `info`, `hint`.

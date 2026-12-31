@@ -26,6 +26,7 @@ import type { RuleClass } from "./types.js"
 export * from "./cli/index.js"
 
 const NOT_FAILING_TIP_THRESHOLD = 10
+const EVERYTHING_SKIPPED_MESSAGE = "No files were linted because every matching file was skipped."
 const WASM_SIGILL_WORKAROUND_FLAG = "--no-wasm-generic-wrapper"
 
 export class CLI {
@@ -146,7 +147,11 @@ export class CLI {
     return { files, explicitFile }
   }
 
-  protected rejectUnsupportedFiles(files: string[], config: Config, force: boolean, formatOption: FormatOption): string[] {
+  /**
+   * Leave out files that don't match the configured patterns, and fail when a glob selected nothing else.
+   * Git hooks pass the paths of staged files, which may all be unrelated, so explicit paths alone don't fail.
+   */
+  protected rejectUnsupportedFiles(files: string[], config: Config, force: boolean, formatOption: FormatOption, selectedByPattern: boolean): string[] {
     if (force) {
       return files
     }
@@ -161,7 +166,17 @@ export class CLI {
         console.error(`  ${colorize(relative(process.cwd(), resolve(file)), "cyan")}`)
       }
 
+      const plainTemplatePattern = config.plainTemplatePatternFor(unsupported.map(file => resolve(this.projectPath, file)))
+
+      if (plainTemplatePattern) {
+        console.error(`   If your plain .erb files contain HTML, add '${plainTemplatePattern}' to linter.include in .herb.yml.`)
+      }
+
       console.error(`   Use --force to lint ${unsupported.length === 1 ? 'it' : 'them'} anyway.\n`)
+    }
+
+    if (unsupported.length > 0 && supported.length === 0 && selectedByPattern) {
+      this.exitWithError(`✗ ${EVERYTHING_SKIPPED_MESSAGE}`, formatOption)
     }
 
     return supported
@@ -173,9 +188,10 @@ export class CLI {
     }
 
     const allFiles: string[] = []
+    let selectedByPattern = false
 
     for (const pattern of patterns) {
-      const { files: patternFiles } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
+      const { files: patternFiles, explicitFile } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
 
       if (patternFiles.length === 0) {
         console.error(`✗ No files found matching pattern: ${pattern}`)
@@ -183,9 +199,10 @@ export class CLI {
       }
 
       allFiles.push(...patternFiles)
+      selectedByPattern ||= explicitFile === undefined
     }
 
-    return this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption)
+    return this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption, selectedByPattern)
   }
 
   protected async beforeProcess(): Promise<void> {
@@ -644,11 +661,15 @@ export class CLI {
           }
         }
 
-        files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption)
+        files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption, explicitFiles.length < patterns.length)
+
+        if (files.length === 0) {
+          this.exitWithInfo(EVERYTHING_SKIPPED_MESSAGE, formatOption, 0, { startTime, startDate, showTiming })
+        }
       }
 
       if (files.length === 0) {
-        this.exitWithInfo(`No files found matching patterns: ${patterns.join(', ') || 'from config'}`, formatOption, 0, { startTime, startDate, showTiming })
+        this.exitWithInfo("No files found matching patterns: from config", formatOption, 0, { startTime, startDate, showTiming })
       }
 
       if (files.length > 1 && !isStructuredFormat(formatOption) && !useGitHubActions) {

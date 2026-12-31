@@ -40,7 +40,7 @@ describe("CLI reporting for files the formatter declines to format", () => {
 
     const result = await execBinary(["--config-file", configPath, ...args, DIRECTORY])
 
-    expectExitCode(result, 0)
+    expectExitCode(result, 1)
     expect(await readFile(textPath, "utf-8")).toBe(text)
     expect(await readFile(rubyPath, "utf-8")).toBe(ruby)
     expect(result.stdout).toContain("2 skipped")
@@ -180,6 +180,157 @@ describe("CLI reporting for files the formatter declines to format", () => {
     expect(broad.stderr).toContain("Use --force with the file path or a pattern that names the format")
   })
 
+  describe("when every file is skipped", () => {
+    const PLAIN_SOURCE = "<div><p>   Not formatted   </p></div>\n"
+    const PATTERN = "views/**/+([^.]).erb"
+    const SKIPPED_MESSAGE = "because every matching file was skipped."
+
+    const writeProject = async (include: string[] = []) => {
+      const patterns = include.length > 0 ? `  include:\n${include.map(pattern => `    - '${pattern}'\n`).join("")}` : ""
+
+      await mkdir(join(DIRECTORY, "views", "users"), { recursive: true })
+      await writeFile(join(DIRECTORY, ".herb.yml"), `formatter:\n  enabled: true\n${patterns}`)
+      await writeFile(join(DIRECTORY, "views", "a.erb"), PLAIN_SOURCE)
+      await writeFile(join(DIRECTORY, "views", "users", "b.erb"), PLAIN_SOURCE)
+    }
+
+    const run = (...args: string[]) => execBinary(args, undefined, { cwd: DIRECTORY, stdin: "ignore" })
+
+    it.each([
+      ["a glob without include patterns", [], ["views/**/*.erb"]],
+      ["a glob with a broad include pattern", ["views/**/*.erb"], ["views/**/*.erb"]],
+      ["a directory with a broad include pattern", ["views/**/*.erb"], ["views"]],
+      ["a broad include pattern alone", ["views/**/*.erb"], []],
+      ["--force and a broad glob", [], ["--force", "views/**/*.erb"]],
+      ["a glob next to an explicit path", [], ["views/a.erb", "views/users/*.erb"]],
+      ["globs skipped for different reasons", ["views/users/*.erb"], ["views/**/*.erb"]],
+    ])("fails for %s", async (_description, include, args) => {
+      await writeProject(include)
+
+      for (const flags of [[], ["--check"], ["--quiet"]]) {
+        const result = await run(...flags, ...args)
+
+        expectExitCode(result, 1)
+        expect(result.stderr).toContain(SKIPPED_MESSAGE)
+        expect(result.stdout).not.toContain("No files found")
+        expect(result.stdout + result.stderr).toContain("+([^.]).erb' to formatter.include in .herb.yml.")
+        expect(result.stdout + result.stderr).not.toContain("*.text.erb")
+      }
+
+      expect(await readFile(join(DIRECTORY, "views", "a.erb"), "utf-8")).toBe(PLAIN_SOURCE)
+    })
+
+    it.each([[[]], [["views/**/*.erb"]]])("suggests a pattern that formats the files (include: %j)", async (include) => {
+      await writeProject(include)
+
+      const skipped = await run("views/**/*.erb")
+
+      expect(skipped.stdout + skipped.stderr).toContain(`add '${PATTERN}' to formatter.include`)
+
+      await writeProject([...include, PATTERN])
+
+      const result = await run("views/**/*.erb")
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toContain("2 formatted")
+    })
+
+    it("suggests both patterns when the skipped files are mixed", async () => {
+      await writeProject()
+      await writeFile(join(DIRECTORY, "views", "message.text.erb"), "First\n")
+
+      const result = await run("views/**/*.erb")
+
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain(PATTERN)
+      expect(result.stderr).toContain("*.text.erb")
+    })
+
+    it.each([[[]], [["**/*"]]])("passes when only explicit paths are given, like from a git hook (include: %j)", async (include) => {
+      await writeProject(include)
+      await writeFile(join(DIRECTORY, "script.js"), "let a = 1\n")
+
+      for (const flags of [[], ["--check"], ["--quiet"]]) {
+        const result = await run(...flags, "script.js", "views/a.erb")
+
+        expectExitCode(result, 0)
+        expect(result.stderr).toContain(SKIPPED_MESSAGE)
+      }
+    })
+
+    it("passes when only some files are skipped", async () => {
+      await writeProject()
+      await writeFile(join(DIRECTORY, "views", "page.html.erb"), "<div></div>\n")
+
+      const result = await run("--check", "views/**/*.erb")
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain("Skipped 2 files")
+      expect(result.stderr).not.toContain(SKIPPED_MESSAGE)
+    })
+
+    it("accepts a glob that is longer than a file name can be", async () => {
+      const alternatives = Array.from({ length: 40 }, (_, index) => `other${index}.erb`)
+      const pattern = `${DIRECTORY}/{clean.html.erb,${alternatives.join(",")}}`
+
+      await writeFile(clean, "<div>ok</div>\n")
+
+      const result = await execBinary(["--quiet", pattern])
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toBe("")
+      expect(result.stderr).toBe("")
+    })
+
+    it("passes when a glob matches nothing", async () => {
+      await writeProject()
+
+      const result = await run("views/**/*.html.erb")
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toContain("No files found matching patterns: views/**/*.html.erb")
+      expect(result.stderr).not.toContain(SKIPPED_MESSAGE)
+    })
+  })
+
+  describe("--quiet", () => {
+    it("prints nothing when files were formatted, unchanged or partially skipped", async () => {
+      await writeFile(join(DIRECTORY, ".herb.yml"), 'formatter:\n  enabled: true\n  include:\n    - "included/*.erb"\n')
+      await mkdir(join(DIRECTORY, "included"))
+      await writeFile(join(DIRECTORY, "included", "template.erb"), "<div></div>\n")
+      await writeFile(join(DIRECTORY, "template.erb"), "<div></div>\n")
+      await writeFile(clean, "<div></div>\n")
+      await writeFile(unformatted, "<div><p>   Not formatted   </p></div>\n")
+
+      const result = await execBinary(["--quiet", "**/*.erb"], undefined, { cwd: DIRECTORY })
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toBe("")
+      expect(result.stderr).toBe("")
+      expect(await readFile(unformatted, "utf-8")).toBe("<div>\n  <p>Not formatted</p>\n</div>\n")
+    })
+
+    it("still reports files that could not be parsed", async () => {
+      await writeFile(unparseable, UNPARSEABLE_SOURCE)
+
+      const result = await execBinary(["--quiet", DIRECTORY])
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toContain("broken.html.erb")
+      expect(result.stdout).not.toContain("Summary:")
+    })
+
+    it("still lists unformatted files with --check", async () => {
+      await writeFile(unformatted, "<div><p>   Not formatted   </p></div>\n")
+
+      const result = await execBinary(["--quiet", "--check", DIRECTORY])
+
+      expectExitCode(result, 1)
+      expect(result.stdout).toContain("unformatted.html.erb")
+      expect(result.stdout).not.toContain("Summary:")
+    })
+  })
+
   it("reports a file that could not be parsed instead of counting it as clean", async () => {
     await writeFile(unparseable, UNPARSEABLE_SOURCE)
 
@@ -239,7 +390,7 @@ describe("CLI reporting for files the formatter declines to format", () => {
 
     const result = await execBinary(["--config-file", configPath, ...args, DIRECTORY])
 
-    expectExitCode(result, 0)
+    expectExitCode(result, 1)
     expect(result.stdout).toContain("2 skipped")
     expect(result.stdout).not.toContain("All files are")
   })

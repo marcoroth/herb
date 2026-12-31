@@ -1,5 +1,7 @@
 import { colorize } from "@herb-tools/highlighter"
 
+import { Config } from "@herb-tools/config"
+
 import type { FormatSkipReason } from "../formatter.js"
 
 export type SkipReason = FormatSkipReason | "unsupported-file-type"
@@ -16,6 +18,8 @@ export interface SummaryData {
   skippedFiles: SkippedFile[]
   erroredCount: number
   isCheckMode: boolean
+  isQuietMode: boolean
+  plainTemplatePattern: string | undefined
   startTime: number
   startDate: Date
   showTiming: boolean
@@ -26,6 +30,10 @@ const SKIP_LABELS: Record<SkipReason, string> = {
   "scaffold": "scaffold templates",
   "ignore-directive": "with herb:formatter ignore",
   "unsupported-file-type": "non-HTML templates"
+}
+
+export const plainTemplateHint = (pattern: string): string => {
+  return `If your plain .erb files contain HTML, add '${pattern}' to formatter.include in .herb.yml.`
 }
 
 export class SummaryReporter {
@@ -48,15 +56,23 @@ export class SummaryReporter {
 
     const unsupported = this.unsupportedFiles(data)
 
-    if (unsupported.length > 0) {
+    if (unsupported.length > 0 && (!data.isQuietMode || unsupported.length === data.fileCount)) {
       console.log("")
       console.log(` ${colorize("Skipped:", "bold")} ${colorize(`${unsupported.length} ${this.pluralize(unsupported.length, "file")} not recognized as HTML ${this.pluralize(unsupported.length, "was", "were")} left unchanged`, "gray")}`)
 
-      for (const file of unsupported) {
-        console.log(`  ${colorize("!", "yellow")} ${colorize(file.path, "cyan")}`)
+      if (!data.isQuietMode) {
+        for (const file of unsupported) {
+          console.log(`  ${colorize("!", "yellow")} ${colorize(file.path, "cyan")}`)
+        }
       }
 
-      console.log(`  ${colorize("To format these files, add their paths or a pattern such as **/*.text.erb to the include patterns.", "gray")}`)
+      if (data.plainTemplatePattern) {
+        console.log(`  ${colorize(plainTemplateHint(data.plainTemplatePattern), "gray")}`)
+      }
+
+      if (!data.plainTemplatePattern || !unsupported.every(file => Config.isPlainTemplate(file.path))) {
+        console.log(`  ${colorize("To format files with another format, add their paths or a pattern such as **/*.text.erb to the include patterns.", "gray")}`)
+      }
     }
 
     const parseErrors = this.parseErrorFiles(data)
