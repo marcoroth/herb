@@ -97,6 +97,48 @@ describe("HTML attributes", () => {
     })
   })
 
+  describe("character references", () => {
+    function labels(marked: string): string[] {
+      const { document, position } = at(marked)
+
+      return completions.getCompletions(document, position)?.items.map(item => item.label) ?? []
+    }
+
+    it("are completed in values that have their own completions", () => {
+      const references = labels(`<a href="&am|"></a>`)
+
+      expect(references.length).toBeGreaterThan(0)
+      expect(labels(`<a target="&am|"></a>`)).toEqual(references)
+      expect(labels(`<a rel="noopener &am|"></a>`)).toEqual(references)
+    })
+  })
+
+  describe("characters outside of the Basic Multilingual Plane", () => {
+    it("don't shift the completed value", () => {
+      expect(accept(`😀<button type="s|ubmit"></button>`, "submit")).toBe(`😀<button type="submit"></button>`)
+      expect(accept(`<button name="😀" type="s|ubmit"></button>`, "submit")).toBe(`<button name="😀" type="submit"></button>`)
+      expect(accept(`😀\n<button type="s|ubmit"></button>`, "submit")).toBe(`😀\n<button type="submit"></button>`)
+    })
+
+    it("don't shift the completed name", () => {
+      expect(acceptName(`😀😀<button ty|></button>`, "type")).toBe(`😀😀<button type="$1"></button>`)
+      expect(completeNames(`😀😀<button |></button>`).length).toBeGreaterThan(0)
+    })
+
+    it("don't shift the hover", () => {
+      const hovered = (marked: string, options?: FrameworkOptions) => {
+        const { document, position } = at(marked)
+        const range = hovers.getHover(document, position, options)?.range
+
+        return range ? document.getText(range) : null
+      }
+
+      expect(hovered(`😀😀<button |type="submit"></button>`)).toBe("type")
+      expect(hovered(`😀😀<|button></button>`)).toBe("button")
+      expect(hovered(`😀😀<%= tag.button |type: "submit" %>`, { framework: "actionview" })).toBe("type")
+    })
+  })
+
   describe("value completions in Action View helpers", () => {
     it("offers the values of the attribute", () => {
       expect(completeHelper(`<%= tag.button type: "|" do %>Save<% end %>`)).toEqual(["submit", "reset", "button"])

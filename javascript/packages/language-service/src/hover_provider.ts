@@ -514,7 +514,7 @@ export class HoverProvider {
 
   private getHTMLElementHover(textDocument: TextDocument, position: Position): Hover | null {
     const parsed = this.parserService.parseContent(textDocument.getText(), { track_whitespace: true }, textDocument.uri)
-    const located = locateHTMLElement(parsed.value, position)
+    const located = locateHTMLElement(parsed.value, textDocument, position)
 
     if (!located) return null
 
@@ -530,7 +530,7 @@ export class HoverProvider {
   private getHTMLAttributeHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
     const parserOptions = { track_whitespace: true, action_view_helpers: options?.framework === "actionview" }
     const parsed = this.parserService.parseContent(textDocument.getText(), parserOptions, textDocument.uri)
-    const located = locateHTMLAttribute(parsed.value, position)
+    const located = locateHTMLAttribute(parsed.value, textDocument, position)
 
     if (!located || !isPositionInRange(position, located.nameRange)) return null
 

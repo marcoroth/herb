@@ -236,7 +236,7 @@ export class CompletionProvider {
 
     if (attributeValues) return attributeValues
 
-    const attributeNames = this.getHTMLAttributeNameCompletions(position, parseResult.value as DocumentNode)
+    const attributeNames = this.getHTMLAttributeNameCompletions(document, position, parseResult.value as DocumentNode)
 
     if (attributeNames) return attributeNames
 
@@ -302,8 +302,8 @@ export class CompletionProvider {
     return null
   }
 
-  private getHTMLAttributeNameCompletions(position: Position, root: DocumentNode): CompletionList | null {
-    const located = locateAttributeNamePosition(root, position)
+  private getHTMLAttributeNameCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+    const located = locateAttributeNamePosition(root, document, position)
     if (!located) return null
 
     const { tagName, range, hasValue, writtenNames } = located
@@ -339,7 +339,7 @@ export class CompletionProvider {
       action_view_helpers: this.config?.framework === "actionview",
     }, document.uri)
 
-    const located = locateHTMLAttribute(root, position)
+    const located = locateHTMLAttribute(root, document, position)
 
     if (!located?.valueRange || !isPositionInRange(position, located.valueRange)) return null
 
@@ -349,6 +349,9 @@ export class CompletionProvider {
     if (values.length === 0) return null
 
     const before = document.getText(Range.create(valueRange.start, position)).match(/\S*$/)![0]
+
+    if (CHARACTER_REFERENCE_PATTERN.test(before)) return null
+
     const after = document.getText(Range.create(position, valueRange.end)).match(/^\S*/)![0]
 
     const token = Range.create(

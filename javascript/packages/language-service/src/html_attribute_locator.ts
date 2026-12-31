@@ -1,9 +1,10 @@
 import { Range } from "vscode-languageserver-types"
 import { Visitor, getHTMLAttribute, getHTMLElement, getTagLocalName, isHTMLAttributeNode, isLiteralNode, isPositionEqual } from "@herb-tools/core"
 
-import { isPositionInRange, lspPosition, nodeToRange } from "./range_utils"
+import { documentPosition, documentRange, isPositionInRange } from "./range_utils"
 
 import type { Position } from "vscode-languageserver-types"
+import type { TextDocument } from "vscode-languageserver-textdocument"
 import type { ERBOpenTagNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, Node, WhitespaceNode } from "@herb-tools/core"
 
 export interface LocatedHTMLAttribute {
@@ -45,11 +46,13 @@ function isWrittenAttribute({ name, value }: HTMLAttributeNode): boolean {
 class HTMLAttributeLocator extends Visitor {
   found: LocatedHTMLAttribute | null = null
 
+  private readonly document: TextDocument
   private readonly position: Position
   private tagName: string | null = null
 
-  constructor(position: Position) {
+  constructor(document: TextDocument, position: Position) {
     super()
+    this.document = document
     this.position = position
   }
 
@@ -68,7 +71,7 @@ class HTMLAttributeLocator extends Visitor {
   }
 
   private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
-    if (!isPositionInRange(this.position, nodeToRange(node))) return
+    if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
 
     this.tagName = node.tag_name?.value.toLowerCase() ?? null
     this.visitChildNodes(node)
@@ -76,7 +79,7 @@ class HTMLAttributeLocator extends Visitor {
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
     if (!this.tagName || !node.name) return
-    if (!isPositionInRange(this.position, nodeToRange(node))) return
+    if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
     if (!isWrittenAttribute(node)) return
 
     const name = staticAttributeName(node)
@@ -89,7 +92,7 @@ class HTMLAttributeLocator extends Visitor {
     this.found = {
       tagName: this.tagName,
       attribute,
-      nameRange: nodeToRange(node.name),
+      nameRange: documentRange(this.document, node.name.location),
       valueRange: this.staticValueRange(node),
     }
   }
@@ -99,8 +102,8 @@ class HTMLAttributeLocator extends Visitor {
     if (!value.children.every(isLiteralNode)) return null
 
     return Range.create(
-      lspPosition(value.open_quote.location.end),
-      lspPosition(value.close_quote.location.start),
+      documentPosition(this.document, value.open_quote.location.end),
+      documentPosition(this.document, value.close_quote.location.start),
     )
   }
 }
@@ -108,11 +111,13 @@ class HTMLAttributeLocator extends Visitor {
 class AttributeNamePositionLocator extends Visitor {
   found: AttributeNamePosition | null = null
 
+  private readonly document: TextDocument
   private readonly position: Position
   private openTag: HTMLOpenTagNode | null = null
 
-  constructor(position: Position) {
+  constructor(document: TextDocument, position: Position) {
     super()
+    this.document = document
     this.position = position
   }
 
@@ -123,7 +128,7 @@ class AttributeNamePositionLocator extends Visitor {
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    if (!isPositionInRange(this.position, nodeToRange(node))) return
+    if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
 
     this.openTag = node
     this.visitChildNodes(node)
@@ -147,15 +152,15 @@ class AttributeNamePositionLocator extends Visitor {
     if (!this.isAfterStartOf(node.name)) return
     if (staticAttributeName(node) === null) return
 
-    this.locate(nodeToRange(node.name), node.equals !== null, node)
+    this.locate(documentRange(this.document, node.name.location), node.equals !== null, node)
   }
 
   private isAfterStartOf(node: Node): boolean {
-    return isPositionInRange(this.position, nodeToRange(node)) && !this.isAtStartOf(node)
+    return isPositionInRange(this.position, documentRange(this.document, node.location)) && !this.isAtStartOf(node)
   }
 
   private isAtStartOf(node: Node): boolean {
-    const { line, character } = nodeToRange(node).start
+    const { line, character } = documentRange(this.document, node.location).start
 
     return this.position.line === line && this.position.character === character
   }
@@ -177,10 +182,12 @@ class AttributeNamePositionLocator extends Visitor {
 class HTMLTagNameLocator extends Visitor {
   found: LocatedHTMLElement | null = null
 
+  private readonly document: TextDocument
   private readonly position: Position
 
-  constructor(position: Position) {
+  constructor(document: TextDocument, position: Position) {
     super()
+    this.document = document
     this.position = position
   }
 
@@ -202,7 +209,7 @@ class HTMLTagNameLocator extends Visitor {
   private locate({ tag_name }: HTMLOpenTagNode | HTMLCloseTagNode): void {
     if (!tag_name) return
 
-    const nameRange = Range.create(lspPosition(tag_name.location.start), lspPosition(tag_name.location.end))
+    const nameRange = documentRange(this.document, tag_name.location)
     if (!isPositionInRange(this.position, nameRange)) return
 
     const element = getHTMLElement(tag_name.value)
@@ -210,22 +217,22 @@ class HTMLTagNameLocator extends Visitor {
   }
 }
 
-export function locateHTMLElement(root: Node, position: Position): LocatedHTMLElement | null {
-  const locator = new HTMLTagNameLocator(position)
+export function locateHTMLElement(root: Node, document: TextDocument, position: Position): LocatedHTMLElement | null {
+  const locator = new HTMLTagNameLocator(document, position)
   locator.visit(root)
 
   return locator.found
 }
 
-export function locateHTMLAttribute(root: Node, position: Position): LocatedHTMLAttribute | null {
-  const locator = new HTMLAttributeLocator(position)
+export function locateHTMLAttribute(root: Node, document: TextDocument, position: Position): LocatedHTMLAttribute | null {
+  const locator = new HTMLAttributeLocator(document, position)
   locator.visit(root)
 
   return locator.found
 }
 
-export function locateAttributeNamePosition(root: Node, position: Position): AttributeNamePosition | null {
-  const locator = new AttributeNamePositionLocator(position)
+export function locateAttributeNamePosition(root: Node, document: TextDocument, position: Position): AttributeNamePosition | null {
+  const locator = new AttributeNamePositionLocator(document, position)
   locator.visit(root)
 
   return locator.found
