@@ -48,6 +48,7 @@ bool is_brace_block(const uint8_t* source, pm_location_t opening_location);
 bool is_complete_control_flow(const uint8_t* source, const pm_node_t* node);
 bool is_unclosed_control_flow(const uint8_t* source, const pm_node_t* node);
 bool is_unclosed_block(const uint8_t* source, pm_location_t opening_loc, pm_location_t closing_loc);
+bool opens_unclosed_block(const uint8_t* source, const pm_node_t* node);
 bool is_closing_brace(const uint8_t* source, pm_location_t location);
 bool has_valid_block_closing(const uint8_t* source, pm_location_t opening_loc, pm_location_t closing_loc);
 

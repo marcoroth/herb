@@ -467,6 +467,26 @@ bool is_unclosed_block(const uint8_t* source, pm_location_t opening_loc, pm_loca
   return has_opening && !has_valid_block_closing(source, opening_loc, closing_loc);
 }
 
+bool opens_unclosed_block(const uint8_t* source, const pm_node_t* node) {
+  if (node->type == PM_CALL_NODE) {
+    const pm_node_t* block = ((const pm_call_node_t*) node)->block;
+
+    if (block == NULL || block->type != PM_BLOCK_NODE) { return false; }
+
+    const pm_block_node_t* block_node = (const pm_block_node_t*) block;
+
+    return is_unclosed_block(source, block_node->opening_loc, block_node->closing_loc);
+  }
+
+  if (node->type == PM_LAMBDA_NODE) {
+    const pm_lambda_node_t* lambda = (const pm_lambda_node_t*) node;
+
+    return is_unclosed_block(source, lambda->opening_loc, lambda->closing_loc);
+  }
+
+  return false;
+}
+
 pm_visit_result_t search_control_flow_nodes(const pm_node_t* node, void* data) {
   analyzed_ruby_T* analyzed = (analyzed_ruby_T*) data;
   const uint8_t* source = pm_parser_start(analyzed->parser);
