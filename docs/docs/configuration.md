@@ -63,6 +63,8 @@ This will generate a configuration file with sensible defaults:
 
 <<< @/../../javascript/packages/config/src/config-template.yml{yaml}
 
+If the project has a `tsconfig.json` and TypeScript 7.1 or later is installed, `--init` also creates a `tsconfig.herb.json` that type-checks the HTML attributes in your templates. See the [TypeScript Content Mapper](/projects/ts-content-mapper) for how to run it.
+
 ### Keeping the Configuration in Sync <Badge type="tip" text="^0.12.1" />
 
 Some settings describe your project and go out of date when the project or Herb changes. Run `upgrade` to update them:

@@ -183,6 +183,24 @@ describe("--enable", { timeout: 30_000 }, () => {
     expect(existsSync(configPath)).toBe(false)
   })
 
+  test("--init sets up type checking when the project has TypeScript 7.1", () => {
+    mkdirSync(join(directory, "node_modules/typescript"), { recursive: true })
+    writeFileSync(join(directory, "node_modules/typescript/package.json"), '{ "version": "7.1.2" }')
+    writeFileSync(join(directory, "tsconfig.json"), "{}")
+
+    const { stdout, status } = run(["--init"])
+
+    expect(status).toBe(0)
+    expect(stdout.replaceAll(directory, "PROJECT")).toMatchInlineSnapshot(`
+      "✓ Configuration initialized at PROJECT/.herb.yml
+      ✓ VSCode extension recommended in .vscode/extensions.json
+      ✓ Type checking for templates set up in tsconfig.herb.json
+        Install @herb-tools/ts-content-mapper and run: tsc -p tsconfig.herb.json --runExternalCode
+        Edit this file to customize linter and formatter settings."
+    `)
+    expect(existsSync(join(directory, "tsconfig.herb.json"))).toBe(true)
+  })
+
   test("--init fails when the config file can't be created", () => {
     writeFileSync(join(directory, "blocked"), "")
 

@@ -1,6 +1,6 @@
 import { glob } from "tinyglobby"
 import { Herb } from "@herb-tools/node-wasm"
-import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from "@herb-tools/config"
+import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath, addTypeScriptContentMapper, CONTENT_MAPPER_PACKAGE, HERB_TSCONFIG_FILE } from "@herb-tools/config"
 
 import { existsSync, statSync } from "fs"
 import { dirname, resolve, relative } from "path"
@@ -372,11 +372,17 @@ export class CLI {
       })
 
       const extensionAdded = addHerbExtensionRecommendation(this.projectPath)
+      const contentMapperAdded = addTypeScriptContentMapper(this.projectPath)
 
       console.log(`\n✓ Configuration initialized at ${createdPath}`)
 
       if (extensionAdded) {
         console.log(`✓ VSCode extension recommended in ${getExtensionsJsonRelativePath()}`)
+      }
+
+      if (contentMapperAdded) {
+        console.log(`✓ Type checking for templates set up in ${HERB_TSCONFIG_FILE}`)
+        console.log(`  Install ${CONTENT_MAPPER_PACKAGE} and run: tsc -p ${HERB_TSCONFIG_FILE} --runExternalCode`)
       }
 
       console.log(`  Edit this file to customize linter and formatter settings.\n`)

@@ -42,18 +42,19 @@ bun add --dev @herb-tools/ts-content-mapper
 
 ## Usage
 
-Register the content mapper in your `tsconfig.json` and include the directory your templates are in.
+Create a `tsconfig.herb.json` next to your `tsconfig.json`. `herb-lint --init` and `herb-format --init` create it for you when the project has a `tsconfig.json` and TypeScript 7.1 or later is installed.
 
-```json
+```json [tsconfig.herb.json]
 {
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "strict": true,
     "noEmit": true
   },
   "contentMappers": [
     { "package": "@herb-tools/ts-content-mapper" }
   ],
-  "include": ["app/javascript", "app/views"]
+  "files": [],
+  "include": ["**/*.html.erb", "**/*.html.herb"]
 }
 ```
 
@@ -62,8 +63,10 @@ It handles `.html.erb` and `.html.herb` files. Set `extensions` on the entry to 
 Content mappers run code from `node_modules`, so TypeScript asks you to allow that explicitly.
 
 ```shell
-tsc --runExternalCode
+tsc -p tsconfig.herb.json --runExternalCode
 ```
+
+You can also add `contentMappers` to your `tsconfig.json` and check everything in one run. Every `tsc` command that uses the file then needs `--runExternalCode`, and fails without it.
 
 ### Projects without TypeScript
 

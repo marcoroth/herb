@@ -2,6 +2,7 @@ export { Config, resolveSeverity, ALL_RULES_KEY, defaultPersonalSettings } from 
 export { HerbConfigSchema, FRAMEWORKS, FRAMEWORK_NAMES } from "./config-schema.js"
 export { ENVIRONMENT_NAMES } from "./config-schema.js"
 export { addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from "./vscode.js"
+export { addTypeScriptContentMapper, CONTENT_MAPPER_PACKAGE, HERB_TSCONFIG_FILE } from "./typescript.js"
 
 export type {
   EnableRulesResult,
