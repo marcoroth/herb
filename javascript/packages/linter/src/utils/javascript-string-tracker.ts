@@ -17,6 +17,8 @@ export class JavaScriptStringTracker {
   private inCharacterClass = false
   private braceDepths: number[] = []
 
+  constructor(private readonly classicScript = true) {}
+
   fork(): JavaScriptStringTracker {
     const copy = Object.assign(new JavaScriptStringTracker(), this)
     copy.controlParens = [...this.controlParens]
@@ -52,7 +54,7 @@ export class JavaScriptStringTracker {
         continue
       }
 
-      if (!next && ((this.state === "code" && character === "/") ||
+      if (!next && ((this.state === "code" && "/+-".includes(character)) ||
         (this.state === "template" && character === "$") ||
         (this.state === "block-comment" && character === "*"))) {
         this.pending = character
@@ -72,7 +74,16 @@ export class JavaScriptStringTracker {
           }
           if (/\s/.test(character)) break
 
-          if (character === "/" && next === "/") {
+          if (this.classicScript && character === "<" && source.startsWith("<!--", index)) {
+            this.state = "line-comment"
+            index += 3
+          } else if (this.classicScript && character === "<" && source.length - index < 4 && "<!--".startsWith(source.slice(index))) {
+            this.pending = source.slice(index)
+            return
+          } else if ((character === "+" || character === "-") && next === character && !this.canStartRegex()) {
+            this.previous = "value"
+            index++
+          } else if (character === "/" && next === "/") {
             this.state = "line-comment"
             index++
           } else if (character === "/" && next === "*") {

@@ -568,6 +568,56 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
 })
 
 describe("JavaScript lexical context across ERB", () => {
+  test("case/in arms close the same quote after end", () => {
+    expectNoOffenses("<script>let s = <% case v %><% in 1 %>'a<% else %>'b<% end %>'; let x = <%= @name.to_json %>;</script>")
+  })
+
+  test("case/in arms keep a value inside a string", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = <% case v %><% in 1 %>'a<% else %>'b<% end %><%= @name.to_json %>';</script>")
+  })
+
+  test.each(["i++", "i--", "i+<%# gap %>+"])("division after %s", (operand) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script>const a = ' + operand + ' / 2 + "<%= @name.to_json %>";</script>')
+  })
+
+  test("separated unary plus before a regex", () => {
+    expectNoOffenses('<script>const a = i + +/"/.test(s); const b = <%= @name.to_json %>;</script>')
+  })
+
+  test.each(["<!--", "<!<%# gap %>--", "<!-<%# gap %>-"])("classic script comment %s", (opening) => {
+    expectNoOffenses("<script>" + opening + " `\nconst a = <%= @name.to_json %>;\n// --></script>")
+  })
+
+  test("a module does not enable legacy line comments", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script type="module">if (a<!--b) { const x = "<%= @name.to_json %>"; }</script>')
+  })
+
+  test.each(["names.each do |name|", "for name in names", "while ready", "until done"])("output on later iterations of %s", (loop) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const s = <% " + loop + " %><%== name.to_json %> + '<% end %>;</script>")
+  })
+
+  test("zero iterations leave a string open", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const s = '<% names.each do |name| %>'<% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("balanced nested iterations keep the value outside strings", () => {
+    expectNoOffenses("<script><% names.each do |name| %><% while ready %>f(<%= name.to_json %>);<% end %><% end %></script>")
+  })
+
+  test("unbounded nested control stacks fall back without duplicate offenses", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% while outer %><% while inner %>if (<% end %><%= name.to_json %><% end %></script>")
+  })
+
+  test("an ordinary block helper is not assumed to loop", () => {
+    expectNoOffenses("<script><% capture do %><%= name.to_json %> + '<% end %>';</script>")
+  })
+
   test("falls back to possible string context for too many distinct control stacks", () => {
     const choices = "<% if a %>if (<% else %>(<% end %>".repeat(8)
     expectError(INSIDE_STRING_MESSAGE)

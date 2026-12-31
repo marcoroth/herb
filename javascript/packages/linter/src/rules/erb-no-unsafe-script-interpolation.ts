@@ -11,6 +11,12 @@ import {
   isERBIfNode,
   isERBUnlessNode,
   isERBCaseNode,
+  isERBCaseMatchNode,
+  isERBInNode,
+  isERBBlockNode,
+  isERBForNode,
+  isERBWhileNode,
+  isERBUntilNode,
   isERBWhenNode,
   isERBOutputNode,
   isHTMLOpenTagNode,
@@ -110,6 +116,7 @@ function isSerializedOutput(node: PrismNode | null | undefined): boolean {
 
 class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
   private checkedNodes = new Set<ERBContentNode>()
+  private remainingLoopReplays = MAX_LEXICAL_STATES
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (!isHTMLOpenTagNode(node.open_tag)) {
@@ -126,6 +133,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
 
   visitERBBlockNode(node: ERBBlockNode): void {
     if (isJavaScriptTagBlock(node)) {
+      this.remainingLoopReplays = MAX_LEXICAL_STATES
       this.checkNodesForUnsafeOutput(javaScriptTagBlockContent(node))
     }
 
@@ -141,7 +149,29 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
     if (typeValue === "text/html") return
     if (!node.body || node.body.length === 0) return
 
-    this.checkNodesForUnsafeOutput(node.body)
+    this.remainingLoopReplays = MAX_LEXICAL_STATES
+    this.checkNodesForUnsafeOutput(node.body, [new JavaScriptStringTracker(typeValue?.trim().toLowerCase() !== "module")])
+  }
+
+  // Each distinct loop entry is also a possible exit (including zero trips).
+  // Share a replay budget across nested loops to avoid multiplying work.
+  private checkLoop(body: Node[], states: JavaScriptStringTracker[]): JavaScriptStringTracker[] {
+    const exits = new Map<string, JavaScriptStringTracker>()
+
+    while (states.length > 0) {
+      const fresh = states.filter(state => !exits.has(JSON.stringify(state)))
+      if (fresh.length === 0) return [...exits.values()]
+      if (exits.size + fresh.length > MAX_LEXICAL_STATES) break
+      if (exits.size > 0) {
+        if (this.remainingLoopReplays === 0) break
+        this.remainingLoopReplays--
+      }
+
+      for (const state of fresh) exits.set(JSON.stringify(state), state)
+      states = this.checkNodesForUnsafeOutput(body, fresh.map(state => state.fork()))
+    }
+
+    return this.checkNodesForUnsafeOutput(body, [])
   }
 
   // An empty array means unknown context after too many divergent lexical
@@ -159,13 +189,17 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
         for (const state of states) state.pushValue()
       }
 
-      if (isERBIfNode(child) || isERBUnlessNode(child) || isERBCaseNode(child)) {
+      if (isERBForNode(child) || isERBWhileNode(child) || isERBUntilNode(child)) {
+        states = this.checkLoop(child.statements, states)
+      } else if (isERBBlockNode(child) && /\.(?:each|each_with_index|times)\s+do\b/.test(child.content?.value ?? "")) {
+        states = this.checkLoop(child.compactChildNodes(), states)
+      } else if (isERBIfNode(child) || isERBUnlessNode(child) || isERBCaseNode(child) || isERBCaseMatchNode(child)) {
         // Missing else clauses also have a path that emits nothing.
         const branches = isERBIfNode(child)
           ? [child.statements, child.subsequent ? [child.subsequent] : []]
           : isERBUnlessNode(child)
             ? [child.statements, child.else_clause?.statements ?? []]
-            : [...child.conditions.filter(isERBWhenNode).map(branch => branch.statements), child.else_clause?.statements ?? []]
+            : [...child.conditions.filter(node => isERBWhenNode(node) || isERBInNode(node)).map(branch => branch.statements), child.else_clause?.statements ?? []]
 
         const exits = new Map<string, JavaScriptStringTracker>()
         let unknown = false
@@ -197,12 +231,11 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
   private checkOutputNode(node: ERBContentNode, insideString: boolean): void {
     if (this.checkedNodes.has(node)) return
 
-    this.checkedNodes.add(node)
-
     const prismNode = node.prismNode
 
     if (isSerializedOutput(prismNode)) {
       if (insideString && hasMethodCall(prismNode, TO_JSON_METHOD_NAMES)) {
+        this.checkedNodes.add(node)
         this.addOffense(
           "Avoid `.to_json` inside a JavaScript string or template literal. It returns a complete JavaScript value and is only safe outside of quotes.",
           node.location,
@@ -212,6 +245,7 @@ class ERBNoUnsafeScriptInterpolationVisitor extends BaseRuleVisitor {
       return
     }
 
+    this.checkedNodes.add(node)
     if (hasMethodCall(prismNode, ESCAPE_JAVASCRIPT_METHOD_NAMES)) {
       this.addOffense(
         "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position outside of quotes.",
