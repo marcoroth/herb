@@ -1,4 +1,5 @@
 #include "../include/prism/prism_helpers.h"
+#include "../include/analyze/helpers.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
 #include "../include/lib/hb_buffer.h"
@@ -150,6 +151,7 @@ RUBY_PARSE_ERROR_T* ruby_parse_error_from_prism_error_with_positions(
 }
 
 typedef struct {
+  const uint8_t* unclosed_only_source;
   pm_location_t then_keyword_loc;
   bool found;
 } then_keyword_search_context_T;
@@ -158,6 +160,10 @@ static pm_visit_result_t search_then_keyword_location(const pm_node_t* node, voi
   then_keyword_search_context_T* context = (then_keyword_search_context_T*) data;
 
   if (context->found) { return PM_VISIT_SKIP; }
+
+  if (context->unclosed_only_source != NULL && is_complete_control_flow(context->unclosed_only_source, node)) {
+    return PM_VISIT_SKIP;
+  }
 
   switch (node->type) {
     case PM_IF_NODE: {
@@ -212,7 +218,11 @@ static pm_visit_result_t search_then_keyword_location(const pm_node_t* node, voi
 location_T* get_then_keyword_location(analyzed_ruby_T* analyzed, const char* source, hb_allocator_T* allocator) {
   if (analyzed == NULL || analyzed->root == NULL || source == NULL) { return NULL; }
 
-  then_keyword_search_context_T context = { .then_keyword_loc = { .start = 0, .length = 0 }, .found = false };
+  then_keyword_search_context_T context = {
+    .unclosed_only_source = pm_parser_start(analyzed->parser),
+    .then_keyword_loc = { .start = 0, .length = 0 },
+    .found = false,
+  };
 
   herb_prism_walk_children(analyzed->root, search_then_keyword_location, &context);
 
@@ -245,7 +255,11 @@ static location_T* parse_wrapped_and_find_then_keyword(
     return NULL;
   }
 
-  then_keyword_search_context_T context = { .then_keyword_loc = { .start = 0, .length = 0 }, .found = false };
+  then_keyword_search_context_T context = {
+    .unclosed_only_source = NULL,
+    .then_keyword_loc = { .start = 0, .length = 0 },
+    .found = false,
+  };
 
   herb_prism_walk_children(root, search_then_keyword_location, &context);
 
