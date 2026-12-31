@@ -105,6 +105,20 @@ describe("Whitespace inside Ruby literals of expanded ERB tags", () => {
     )
   })
 
+  test("keeps an escaped space at the end of an array element", () => {
+    expectFormatted(
+      template(`<%`, `# note`, `if %w[`, `  a\\ `, `  b\\   `, `  c   `, `].include?(d)`, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `  # note`, `  if %w[`, `    a\\ `, `    b\\ `, `    c`, `  ].include?(d)`, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
+  test("keeps an escaped space in a character literal at the end of a line", () => {
+    expectFormatted(
+      template(`<%`, `# note`, `if a == ?\\ `, `%>`, `  YES`, `<% end %>`),
+      template(`<%`, `  # note`, `  if a == ?\\ `, `%>`, `  YES`, `<% end %>`),
+    )
+  })
+
   test("keeps a non-breaking space in an array literal", () => {
     expectFormatted(
       template(`<%`, `# note`, `if %w[`, `  \u00A0`, `].any?`, `%>`, `  YES`, `<% end %>`),

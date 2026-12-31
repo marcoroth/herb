@@ -12,7 +12,7 @@ type Range = { start: number, end: number }
  */
 class RubyLiteralCollector extends PrismVisitor {
   readonly fixedIndentation: Range[] = []
-  readonly fixedLineEndings: Range[] = []
+  readonly contents: Range[] = []
 
   constructor(private readonly source: string) {
     super()
@@ -71,7 +71,7 @@ class RubyLiteralCollector extends PrismVisitor {
     const end = this.indexOf(content.startOffset + content.length)
 
     this.fixedIndentation.push({ start: start + 1, end })
-    this.fixedLineEndings.push({ start, end })
+    this.contents.push({ start, end })
   }
 
   /**
@@ -89,7 +89,7 @@ class RubyLiteralCollector extends PrismVisitor {
       this.fixedIndentation.push({ start, end })
     }
 
-    this.fixedLineEndings.push({ start, end })
+    this.contents.push({ start, end })
   }
 
   private isHeredoc(node: PrismNode): boolean {
@@ -134,9 +134,13 @@ export function reindentERBContentLines(content: string, indent: string, herb?: 
     offset = end + 1
 
     const hasFixedIndentation = literals.fixedIndentation.some(range => start >= range.start && start <= range.end)
-    const hasFixedLineEnding = literals.fixedLineEndings.some(range => end >= range.start && end < range.end)
+    const literalEnd = literals.contents
+      .filter(range => range.start <= end && range.end > start)
+      .reduce((maximum, range) => Math.max(maximum, range.end), start)
 
-    return { hasFixedIndentation, text: hasFixedLineEnding ? line : trimTrailingAsciiWhitespace(line) }
+    const text = source.slice(start, Math.min(literalEnd, end)) + trimTrailingAsciiWhitespace(source.slice(literalEnd, end))
+
+    return { hasFixedIndentation, text }
   })
 
   while (lines.length > 0 && lines[0].text === "") lines.shift()
