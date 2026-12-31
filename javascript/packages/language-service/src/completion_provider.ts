@@ -4,10 +4,11 @@ import { Visitor, RubyReferenceCollector } from "@herb-tools/core"
 import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, CompletionList, InsertTextFormat, MarkupKind, Position, Range, TextEdit } from "vscode-languageserver-types"
 
 import { getBlockArgumentCompletions } from "./language-service"
-import { documentPosition, documentRange, nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
+import { documentPosition, documentRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
 import { attributesOf } from "./markup_vocabulary"
 import { siblingHashKeys } from "./ruby_hash_keys"
-import { isInsideERBTag, locateAttributeNamePosition, locateContentVocabulary, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
+import { locateAttributeNamePosition, locateContentVocabulary, locateERBContent, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
+import { locateQuotedValue, locateRubyHash } from "./herb_attribute_position"
 import { htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_links"
 import { HERB_ATTRIBUTES } from "@herb-tools/client/directives"
@@ -18,6 +19,8 @@ import { isERBContentNode, isERBOutputNode, isHTMLOpenTagNode, isHTMLTextNode, i
 
 import type { ProjectConfig } from "./types.js"
 import type { MarkupElement } from "./markup_vocabulary"
+import type { AttributeNamePosition } from "./html_attribute_locator"
+import type { HerbAttributeValue, HerbHashKey } from "./herb_attribute_position"
 import type { Node, ERBContentNode, HTMLAttributeInfo, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, RubyReference } from "@herb-tools/core"
 import type { PartialIndex, PartialDeclaration } from "@herb-tools/analysis"
 
@@ -43,6 +46,10 @@ const HERB_VALUE_ATTRIBUTES = new Set<string>([
   HERB_ATTRIBUTES.decrement,
   HERB_ATTRIBUTES.reset,
 ])
+
+function herbAttributeName(key: string): string {
+  return `data-${key.replace(/_/g, "-")}`
+}
 
 const COMMON_ACTION_EVENTS = ["click", "change", "input", "submit", "focus", "blur", "focusin", "focusout", "mouseenter", "mouseleave", "keydown", "keyup"]
 
@@ -100,6 +107,7 @@ const OPTION_SNIPPETS: Record<string, string> = {
 
 const SUGGESTS_AFTER_INSERT = new Set(["partial", "layout", SPACER_KEYWORD, LOCALS_KEYWORD])
 const ARIA_PREFIX = "aria-"
+const DATA_PREFIX = "data-"
 const HELPER_KEY_PLACEHOLDER = "herbattributekey"
 
 const TRIGGER_SUGGEST: Command = { title: "Suggest", command: "editor.action.triggerSuggest" }
@@ -269,7 +277,8 @@ export class CompletionProvider {
       track_whitespace: true,
     }, document.uri)
 
-    const herb = this.getHerbAttributeCompletions(document, position, parseResult.value as DocumentNode)
+    const erbContent = locateERBContent(parseResult.value, document, position)
+    const herb = this.getHerbAttributeCompletions(document, position, parseResult.value as DocumentNode, erbContent)
 
     if (herb) return herb
 
@@ -277,7 +286,7 @@ export class CompletionProvider {
 
     if (attributeValues) return attributeValues
 
-    const attributeNames = isInsideERBTag(parseResult.value, document, position)
+    const attributeNames = erbContent
       ? this.getHelperAttributeNameCompletions(document, position)
       : this.getHTMLAttributeNameCompletions(document, position)
 
@@ -308,39 +317,26 @@ export class CompletionProvider {
     return this.getDocumentLevelCompletions(document, position)
   }
 
-  private getHerbAttributeCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
-    const lineText = document.getText({
-      start: Position.create(position.line, 0),
-      end: position,
-    })
+  private getHerbAttributeCompletions(document: TextDocument, position: Position, root: DocumentNode, erbContent: Range | null): CompletionList | null {
+    if (erbContent) return this.getHerbHashCompletions(document, position, root, erbContent)
 
-    const valueMatch = lineText.match(/([\w-]+)="([^"]*)$/)
+    const value = locateQuotedValue(root, document, position)
 
-    if (valueMatch && HERB_VALUE_ATTRIBUTES.has(valueMatch[1])) {
-      return this.getHerbValueCompletions(valueMatch[1], valueMatch[2], position, root)
-    }
+    if (value) return this.getHerbValueCompletions(value, document, position, root)
 
-    const rubyValueMatch = lineText.match(/\bherb_([a-z]+):\s*["']([^"']*)$/)
+    const attributeName = locateAttributeNamePosition(root, document, position)
 
-    if (rubyValueMatch) {
-      const attribute = (HERB_ATTRIBUTES as Record<string, string>)[rubyValueMatch[1]]
+    if (attributeName) return this.getHerbNameCompletions(attributeName, document, position)
 
-      if (attribute && HERB_VALUE_ATTRIBUTES.has(attribute)) {
-        return this.getHerbValueCompletions(attribute, rubyValueMatch[2], position, root)
-      }
-    }
+    return null
+  }
 
-    const rubyKeyMatch = lineText.match(/\bdata:\s*\{[^{}]*?([a-z_]*)$/)
+  private getHerbHashCompletions(document: TextDocument, position: Position, root: DocumentNode, erbContent: Range): CompletionList | null {
+    const { value: program } = this.parserService.parseContent(document.getText(), { track_whitespace: true, prism_program: true }, document.uri)
+    const { value, key } = locateRubyHash(program.prismNode, document, position, erbContent)
 
-    if (rubyKeyMatch) {
-      return this.getHerbHashKeyCompletions(rubyKeyMatch[1], position)
-    }
-
-    const nameMatch = lineText.match(/<[a-zA-Z][^<>]*\s(data-[\w-]*)$/)
-
-    if (nameMatch) {
-      return this.getHerbNameCompletions(nameMatch[1], position)
-    }
+    if (value) return this.getHerbValueCompletions({ ...value, name: herbAttributeName(value.name) }, document, position, root)
+    if (key) return this.getHerbHashKeyCompletions(key, document, position)
 
     return null
   }
@@ -464,46 +460,51 @@ export class CompletionProvider {
     return { isIncomplete: false, items }
   }
 
-  private getHerbHashKeyCompletions(prefix: string, position: Position): CompletionList | null {
+  private getHerbHashKeyCompletions({ range, hasValue }: HerbHashKey, document: TextDocument, position: Position): CompletionList | null {
+    const prefix = document.getText(Range.create(range.start, position))
     const keys = AUTHORED_HERB_ATTRIBUTES.map(attribute => attribute.replace("data-", "").replace(/-/g, "_"))
     const matching = keys.filter(key => key.startsWith(prefix))
 
     if (matching.length === 0) return null
 
-    const replaced = Range.create(Position.create(position.line, position.character - prefix.length), position)
-
     const items = matching.map(key => ({
       label: `${key}:`,
       kind: CompletionItemKind.Property,
       insertTextFormat: InsertTextFormat.Snippet,
-      textEdit: TextEdit.replace(replaced, `${key}: "$1"`),
+      textEdit: TextEdit.replace(range, hasValue ? key : `${key}: "$1"`),
       detail: "Herb",
-      command: HERB_VALUE_ATTRIBUTES.has(`data-${key.replace(/_/g, "-")}`) ? TRIGGER_SUGGEST : undefined,
+      command: !hasValue && HERB_VALUE_ATTRIBUTES.has(herbAttributeName(key)) ? TRIGGER_SUGGEST : undefined,
     }))
 
     return { isIncomplete: false, items }
   }
 
-  private getHerbNameCompletions(prefix: string, position: Position): CompletionList | null {
+  private getHerbNameCompletions({ range, hasValue }: AttributeNamePosition, document: TextDocument, position: Position): CompletionList | null {
+    const prefix = document.getText(Range.create(range.start, position))
+    if (!prefix.startsWith(DATA_PREFIX)) return null
+
     const matching = AUTHORED_HERB_ATTRIBUTES.filter(attribute => attribute.startsWith(prefix))
 
     if (matching.length === 0) return null
 
-    const replaced = Range.create(Position.create(position.line, position.character - prefix.length), position)
-
     const items = matching.map(attribute => ({
       label: attribute,
       kind: CompletionItemKind.Property,
-      textEdit: TextEdit.replace(replaced, `${attribute}="$1"`),
+      textEdit: TextEdit.replace(range, hasValue ? attribute : `${attribute}="$1"`),
       insertTextFormat: InsertTextFormat.Snippet,
       detail: "Herb",
-      command: HERB_VALUE_ATTRIBUTES.has(attribute) ? TRIGGER_SUGGEST : undefined,
+      command: !hasValue && HERB_VALUE_ATTRIBUTES.has(attribute) ? TRIGGER_SUGGEST : undefined,
     }))
 
     return { isIncomplete: false, items }
   }
 
-  private getHerbValueCompletions(attribute: string, valueText: string, position: Position, root: DocumentNode): CompletionList | null {
+  private getHerbValueCompletions({ name: attribute, start }: HerbAttributeValue, document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+    if (!HERB_VALUE_ATTRIBUTES.has(attribute)) return null
+
+    const lineStart = Position.create(position.line, 0)
+    const valueText = document.getText(Range.create(start.line === position.line ? start : lineStart, position))
+
     if (attribute === HERB_ATTRIBUTES.into) {
       const names = collectHerbAttributes(root).slotNames.filter(group => group.declarations.length > 0)
 
@@ -511,7 +512,7 @@ export class CompletionProvider {
     }
 
     const states = collectStateDirectives(root)
-      .filter(entry => entry.scope === null || isPositionInRange(position, nodeToRange(entry.scope)))
+      .filter(entry => entry.scope === null || isPositionInRange(position, documentRange(document, entry.scope.location)))
       .flatMap(entry => entry.signature.declarations)
     const kinds = new Map(states.map(declaration => [declaration.name, declaration.kind]))
 

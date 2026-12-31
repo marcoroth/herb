@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest"
-import { CompletionItemKind, InsertTextFormat, MarkupKind, Position, Range } from "vscode-languageserver/node"
+import { CompletionItemKind, InsertTextFormat, MarkupKind, Position, Range, TextEdit } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
 
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs"
@@ -1573,5 +1573,70 @@ describe("herb attribute completions", () => {
 
     expect(labels(content, ...insideValue(content, 'data-herb-into="'))).toEqual(["messages"])
   })
-})
 
+  function offered(marked: string): string[] {
+    const content = marked.replace("|", "")
+    const { line, character } = TextDocument.create("", "erb", 1, content).positionAt(marked.indexOf("|"))
+
+    return labels(content, line, character)
+  }
+
+  function accepted(marked: string, label: string): string {
+    const content = marked.replace("|", "")
+    const document = TextDocument.create("file:///test.html.erb", "erb", 1, content)
+    const items = service.getCompletions(document, document.positionAt(marked.indexOf("|")))!.items
+    const { textEdit } = items.find(item => item.label === label)!
+
+    return TextDocument.applyEdits(document, [textEdit as TextEdit])
+  }
+
+  it("completes attributes that span several lines", () => {
+    expect(offered(`<button\n  class="a"\n  data-herb-to|\n>x</button>`)).toEqual(["data-herb-toggle"])
+    expect(offered(`${STATES}<button\n  data-herb-reset="open\n    att|"\n>x</button>`)).toEqual(["attempts"])
+    expect(accepted(`${STATES}<button data-herb-reset="open\n    att|">x</button>`, "attempts")).toBe(`${STATES}<button data-herb-reset="open\n    attempts$0">x</button>`)
+    expect(offered(`${STATES}<%= tag.button data: {\n  herb_to|\n} %>`)).toEqual(["herb_toggle:"])
+  })
+
+  it("completes at the right place after an emoji", () => {
+    expect(accepted(`${STATES}<p>😀😀</p><button data-herb-toggle="o|">x</button>`, "open")).toBe(`${STATES}<p>😀😀</p><button data-herb-toggle="open$0">x</button>`)
+    expect(accepted(`<p>😀😀</p><button data-herb-to|>x</button>`, "data-herb-toggle")).toBe(`<p>😀😀</p><button data-herb-toggle="$1">x</button>`)
+    expect(accepted(`${STATES}<%= tag.button "😀é", data: { herb_toggle: "o|" } %>`, "open")).toBe(`${STATES}<%= tag.button "😀é", data: { herb_toggle: "open$0" } %>`)
+    expect(accepted(`<%= tag.button "😀é", data: { herb_to| } %>`, "herb_toggle:")).toBe(`<%= tag.button "😀é", data: { herb_toggle: "$1" } %>`)
+  })
+
+  it("offers an item state after an emoji only inside its loop", () => {
+    const loop = "<p>😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀</p><% @items.each do |item| %><%# herb:state (locked: true) %>"
+    const inside = `${loop}<b data-herb-toggle="`
+    const outside = `${loop}<% end %><b data-herb-toggle="`
+
+    expect(labels(`${inside}"></b><% end %>`, 0, inside.length)).toEqual(["locked"])
+    expect(labels(`${outside}"></b>`, 0, outside.length)).toEqual([])
+  })
+
+  it("completes unfinished tags", () => {
+    expect(offered(`<button data-herb-to|`)).toEqual(["data-herb-toggle"])
+    expect(offered(`${STATES}<button data-herb-toggle="|`)).toEqual(["open"])
+    expect(offered(`${STATES}<button data-herb-toggle="o|>x</button>\n<p class="a">b</p>`)).toEqual(["open"])
+    expect(offered(`<%= tag.button data: { herb_to|`)).toEqual(["herb_toggle:"])
+    expect(offered(`<%= tag.button data: { herb_to| %>\n<p class="a">b</p>`)).toEqual(["herb_toggle:"])
+    expect(offered(`<%= tag.button data: { | %>`)).toHaveLength(8)
+    expect(offered(`${STATES}<%= tag.button data: { herb_toggle: "o|`)).toEqual(["open"])
+    expect(offered(`${STATES}<%= tag.button data: { herb_toggle: "o| %>`)).toEqual(["open"])
+    expect(offered(`${STATES}<%= tag.button herb_toggle: "o|" %>`)).toEqual(["open"])
+  })
+
+  it("keeps the value when it replaces a name that already has one", () => {
+    expect(accepted(`<button data-herb-to|ggle="open">x</button>`, "data-herb-toggle")).toBe(`<button data-herb-toggle="open">x</button>`)
+    expect(accepted(`<%= tag.button data: { herb_|set: "open" } %>`, "herb_toggle:")).toBe(`<%= tag.button data: { herb_toggle: "open" } %>`)
+  })
+
+  it("completes herb keys after other keys, but not inside other values", () => {
+    expect(offered(`<%= tag.button data: { controller: "a", herb_to| } %>`)).toEqual(["herb_toggle:"])
+    expect(offered(`<%= tag.button "data" => { herb_to| } %>`)).toEqual(["herb_toggle:"])
+    expect(offered(`<%= tag.button data: { controller: "herb_to|" } %>`)).toEqual([])
+    expect(offered(`<%= tag.button data: { nested: { herb_to| } } %>`)).toEqual([])
+    expect(offered(`<%= tag.button aria: { herb_to| } %>`)).toEqual([])
+    expect(offered(`${STATES}<%= tag.button data: { herb_set: "open=#{value}, att|" } %>`)).toEqual(["attempts"])
+    expect(offered(`${STATES}<%= tag.button data: { herb_toggle: "#{o|}" } %>`)).toEqual([])
+  })
+})

@@ -231,7 +231,7 @@ class ContentVocabularyLocator extends VocabularyVisitor {
 }
 
 class ERBTagLocator extends Visitor {
-  found = false
+  found: Range | null = null
 
   private readonly document: TextDocument
   private readonly position: Position
@@ -243,7 +243,11 @@ class ERBTagLocator extends Visitor {
   }
 
   visitERBNode({ content }: ERBNode): void {
-    if (content && isPositionInRange(this.position, documentRange(this.document, content.location))) this.found = true
+    if (!content) return
+
+    const range = documentRange(this.document, content.location)
+
+    if (isPositionInRange(this.position, range)) this.found = range
   }
 }
 
@@ -309,7 +313,10 @@ export function locateHelperAttributeKey(root: Node, names: string[]): HelperAtt
   return locator.found
 }
 
-export function isInsideERBTag(root: Node, document: TextDocument, position: Position): boolean {
+/**
+ * The range of the code in the ERB tag at the position.
+ */
+export function locateERBContent(root: Node, document: TextDocument, position: Position): Range | null {
   const locator = new ERBTagLocator(document, position)
   locator.visit(root)
 

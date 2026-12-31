@@ -2,7 +2,7 @@ import { PrismVisitor, isPrismNodeType } from "@herb-tools/core"
 
 import type { PrismNode, PrismNodes } from "@herb-tools/core"
 
-function keyName(element: PrismNode): string | null {
+export function hashKeyName(element: PrismNode): string | null {
   if (!isPrismNodeType(element, "AssocNode")) return null
 
   const { key } = element
@@ -30,7 +30,7 @@ class SiblingHashKeyCollector extends PrismVisitor {
   }
 
   private collect(node: PrismNodes.HashNode | PrismNodes.KeywordHashNode): void {
-    const names = node.elements.map(keyName).filter(name => name !== null)
+    const names = node.elements.map(hashKeyName).filter(name => name !== null)
 
     if (names.includes(this.name)) {
       names.filter(name => name !== this.name).forEach(name => this.keys.add(name))
