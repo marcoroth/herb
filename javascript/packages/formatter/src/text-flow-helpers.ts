@@ -246,6 +246,39 @@ export function hasFlowContentAfter(siblings: Node[], index: number): boolean {
 }
 
 /**
+ * Check whether a node touches the content before it, so that a line break between the two adds a rendered space
+ */
+export function isGluedToPreviousSibling(siblings: Node[], index: number): boolean {
+  const previous = siblings[index - 1]
+
+  return (previous !== undefined && isERBControlFlowNode(previous)) || hasFlowContentBefore(siblings, index)
+}
+
+/**
+ * Check whether a node touches the content after it, so that a line break between the two adds a rendered space
+ */
+export function isGluedToNextSibling(siblings: Node[], index: number): boolean {
+  const next = siblings[index + 1]
+
+  return (next !== undefined && isERBControlFlowNode(next)) || hasFlowContentAfter(siblings, index)
+}
+
+/**
+ * Check whether a run of adjacent inline nodes starting at the given index touches the text before or after it.
+ * A run with an ERB tag that takes its own line is split at that tag, so it does not count as glued.
+ */
+export function isAdjacentRunGluedToText(children: Node[], startIndex: number, count: number): boolean {
+  const firstIndex = children.findIndex((child, index) => index >= startIndex && !isTextFlowWhitespace(child))
+  const previous = children[firstIndex - 1]
+  const next = children[firstIndex + count]
+
+  if (children.slice(firstIndex, firstIndex + count).some(isOwnLineERBTag)) return false
+
+  return (isNode(previous, HTMLTextNode) && !endsWithWhitespace(previous.content)) ||
+    (isNode(next, HTMLTextNode) && !startsWithWhitespace(next.content))
+}
+
+/**
  * Try to merge text that follows an atomic unit (ERB/inline) with no whitespace.
  * Merges the first word of the text into the preceding atomic unit.
  * Returns true if merge was performed.
