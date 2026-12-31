@@ -136,6 +136,21 @@ describe("--disable", { timeout: 30_000 }, () => {
     `)
   })
 
+  test("warns that files with syntax errors are no longer reported when disabling parser-no-errors", () => {
+    const { stdout, status } = run(["--disable", "parser-no-errors"])
+
+    expect(status).toBe(0)
+    expect(stdout).toBe(dedent`
+      ✓ Created .herb.yml
+
+      ✓ Disabled 1 rule in .herb.yml:
+
+        ✓ parser-no-errors
+
+      ! Files with syntax errors are no longer reported. Most other rules skip these files.
+    `)
+  })
+
   test("uses --config-file for both missing and existing configs", () => {
     const args = ["--config-file", "config/custom.herb.yml", "--disable", "html-no-title-attribute"]
     const { stdout, status } = run(args)

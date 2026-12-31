@@ -251,7 +251,7 @@ herb-lint --enable html-no-title-attribute,html-no-style-elements
 
 Each rule gets `enabled: true`, and the rest of the file, including your comments, is kept. If the project doesn't have a `.herb.yml` yet, Herb creates one.
 
-### Disabling Rules from the Command Line
+### Disabling Rules from the Command Line <Badge type="tip" text="^0.12.1" />
 
 Use `--disable` to set `enabled: false` for a comma-separated list of rules:
 

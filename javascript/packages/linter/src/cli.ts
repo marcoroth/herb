@@ -227,7 +227,7 @@ export class CLI {
     const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
 
     await this.rejectUnknownRules(ruleNames, `--${action}`, context, formatOption, enabling ? async () => {
-      const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption)
+      const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption, this.additionalRuleNames())
 
       if (disabledRules.length === 0) return ""
 
@@ -273,6 +273,10 @@ export class CLI {
       for (const target of aliasedTargets) {
         console.log(`  ${colorize("!", "yellow")} ${colorize(target, "white")}`)
       }
+    }
+
+    if (!enabling && changed.includes("parser-no-errors")) {
+      console.log(`\n${colorize("!", "yellow")} Files with syntax errors are no longer reported. Most other rules skip these files.`)
     }
 
     if (enabling && changed.length > 0) {

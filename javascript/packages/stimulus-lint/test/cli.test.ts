@@ -19,13 +19,13 @@ describe("--disable", { timeout: 30_000 }, () => {
   })
 
   function run(...args: string[]) {
-    const { stdout, status } = spawnSync(binary, args, {
+    const { stdout, stderr, status } = spawnSync(binary, args, {
       cwd: directory,
       encoding: "utf-8",
       env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
     })
 
-    return { stdout, status }
+    return { stdout, stderr, status }
   }
 
   test("stops reporting a disabled Stimulus rule, except with --only and --all-rules", () => {
@@ -40,6 +40,16 @@ describe("--disable", { timeout: 30_000 }, () => {
     expect(stdout).not.toContain(rule)
     expect(run("index.html.erb", "--simple", "--only", rule).stdout).toContain(rule)
     expect(run("index.html.erb", "--simple", "--all-rules").stdout).toContain(rule)
+  })
+
+  test("lists disabled Stimulus rules when --enable gets an unknown rule", () => {
+    const listedStimulusRules = () => run("--enable", "zzzzzzzzzzzz").stderr.split("\n").map(line => line.trim()).filter(line => line.startsWith("stimulus-"))
+
+    expect(listedStimulusRules()).toEqual([])
+
+    run("--disable", "stimulus-data-controller-valid,stimulus-attribute-format")
+
+    expect(listedStimulusRules()).toEqual(["stimulus-attribute-format", "stimulus-data-controller-valid"])
   })
 
   test("honors all.enabled for Stimulus rules and allows overrides", () => {
