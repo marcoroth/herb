@@ -259,8 +259,11 @@ module Herb
         def port_listening?(port, host = DEFAULT_HOST)
           return false unless port
 
-          Socket.tcp(WILDCARD_HOSTS.fetch(host, host), port, connect_timeout: 1).close
-          true
+          # On recent macOS versions, a refused connection can still return a socket (https://bugs.ruby-lang.org/issues/22223).
+          # TODO: Drop the `SO_ERROR` check once we only support Ruby versions that include the fix.
+          Socket.tcp(WILDCARD_HOSTS.fetch(host, host), port, connect_timeout: 1) do |socket|
+            socket.getsockopt(:SOCKET, :SO_ERROR).int.zero?
+          end
         rescue SystemCallError, SocketError, IOError
           false
         end
