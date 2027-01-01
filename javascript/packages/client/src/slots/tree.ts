@@ -21,8 +21,16 @@ export function link(parent: Slot | null, child: Slot): void {
 }
 
 export function unlink(child: Slot): void {
-  if (child.parent) {
-    child.parent.children = child.parent.children.filter((sibling) => sibling !== child)
+  unlinkAll([child])
+}
+
+export function unlinkAll(slots: Slot[]): void {
+  const removed = new Set(slots)
+
+  for (const parent of new Set(slots.map((slot) => slot.parent))) {
+    if (parent) {
+      parent.children = parent.children.filter((child) => !removed.has(child))
+    }
   }
 }
 

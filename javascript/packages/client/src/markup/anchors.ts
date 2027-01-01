@@ -245,11 +245,14 @@ export function htmlOf(range: Range): string {
   return holder.innerHTML
 }
 
-export function withinBounds(bounds: Bounds, node: Node): boolean {
-  const after = bounds.start.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
-  const before = bounds.end.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING
+function follows(node: Node, other: Node): boolean {
+  const position = other.compareDocumentPosition(node)
 
-  return Boolean(after && before)
+  return !(position & Node.DOCUMENT_POSITION_DISCONNECTED) && Boolean(position & Node.DOCUMENT_POSITION_FOLLOWING)
+}
+
+export function withinBounds(bounds: Bounds, node: Node): boolean {
+  return follows(node, bounds.start) && follows(bounds.end, node)
 }
 
 export function holdsContent(slot: { type: SlotType }): boolean {
@@ -271,17 +274,7 @@ export function nests(outer: Slot, inner: Slot): boolean {
 }
 
 export function withinRegionRange(range: RegionRange, node: Node): boolean {
-  const after = range.start.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING
-
-  if (!after) {
-    return false
-  }
-
-  if (!range.end) {
-    return true
-  }
-
-  return Boolean(range.end.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_PRECEDING)
+  return follows(node, range.start) && (!range.end || follows(range.end, node))
 }
 
 export function withinRegion(region: Region, node: Node): boolean {

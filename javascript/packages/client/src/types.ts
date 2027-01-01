@@ -207,10 +207,16 @@ export interface OpenRegion {
   range: RegionRange
 }
 
+export interface ReleasedSlots {
+  kept: Map<Node, Slot[]>
+  removed: Slot[]
+}
+
 export interface ParseState {
   openRegions: OpenRegion[]
   openSlots: OpenSlot[]
   openItems: OpenItem[]
+  released: ReleasedSlots
 }
 
 export interface SlotEventDetail {

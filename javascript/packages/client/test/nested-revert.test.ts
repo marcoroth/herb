@@ -649,15 +649,45 @@ describe("markup that is replaced on the page and scanned again", () => {
     expect(held(index)).toEqual({ keys: ["b"], children: ["b"] })
   })
 
-  test("keeps a slot whose element is still on the page", () => {
-    const index = mounted(`<div>${keyed("a")}</div>`)
-    const element = document.querySelector("div")!
-    const kept = document.querySelector("b")!
+  describe.each([
+    ["a keyed slot", (key: string, content: string) => `<!--herb-slot:0:keyed:${key}-->${content}<!--/herb-slot:0-->`],
+    ["a collection", (key: string, content: string) => list(`<!--herb-item:0:${key}-->${content}<!--/herb-item:0-->`)],
+  ])("with an element kept in %s", (_, wrap) => {
+    function moved(content: string): { index: Slots; before: Slot; kept: Element } {
+      const index = mounted(`<div>${wrap("a", content)}</div>`)
+      const before = index.slotInItem(FILE, 0, "a", 1)!
+      const element = document.querySelector("div")!
+      const kept = element.firstElementChild!
 
-    element.innerHTML = "<!--herb-slot:0:keyed:b--><!--/herb-slot:0-->"
-    element.firstChild!.after(kept)
-    index.scan(element)
+      element.innerHTML = wrap("b", "<u></u>")
+      element.firstElementChild!.replaceWith(kept)
+      index.scan(element)
 
-    expect(held(index)).toEqual({ keys: ["b"], children: ["a"] })
+      return { index, before, kept }
+    }
+
+    test.each([
+      ["on the element", `<b data-herb-slot="1:child">first</b>`],
+      ["inside the element", `<b><!--herb-slot:1-->first<!--/herb-slot:1--></b>`],
+    ])("moves the slot %s to the new item", (_, content) => {
+      const { index, before, kept } = moved(content)
+      const slot = index.slotInItem(FILE, 0, "b", 1)
+
+      expect(slot).toBe(before)
+      expect(slot!.item).toBe(index.slot(FILE, 0)!.items.get("b"))
+      expect(held(index)).toEqual({ keys: ["b"], children: ["first"] })
+
+      index.update(slot!, "changed")
+
+      expect(kept.textContent).toBe("changed")
+    })
+
+    test("moves a partial inside the element to the new item", () => {
+      const { index } = moved(`<b data-herb-slot="1:child">${bare("first")}</b>`)
+      const partial = index.region(PARTIAL)!
+
+      expect(partial.item).toBe(index.slot(FILE, 0)!.items.get("b"))
+      expect(partial.slot).toBe(index.slotInItem(FILE, 0, "b", 1))
+    })
   })
 })
