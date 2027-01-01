@@ -207,6 +207,61 @@ describe('StimulusDataValueValidRule', () => {
     })
   })
 
+  describe('value names that fit more than one controller', () => {
+    const mockProject = {
+      registeredControllers: [
+        { identifier: 'list', controllerDefinition: { values: [{ name: 'itemCount', type: 'String' }] } },
+        { identifier: 'list-item', controllerDefinition: { values: [{ name: 'count', type: 'Number' }, { name: 'label', type: 'String' }] } }
+      ]
+    } as Project
+
+    it('should prefer the controller on the element when both define the value', () => {
+      const html = `
+        <div data-controller="list" data-list-item-count-value="three"></div>
+        <div data-controller="  other
+          list  " data-list-item-count-value="three"></div>
+        <div data-controller="list-item" data-list-item-count-value="3"></div>
+      `
+
+      expect(parseAndCheck(html, mockProject)).toHaveLength(0)
+    })
+
+    it('should use the longest identifier when both controllers are on the element', () => {
+      const html = '<div data-controller="list list-item" data-list-item-count-value="three"></div>'
+
+      const offenses = parseAndCheck(html, mockProject)
+      expect(offenses).toHaveLength(1)
+      expect(offenses[0].message).toBe('Value `count` on controller `list-item` expects type `Number` but received `String`.')
+    })
+
+    it('should use the longest identifier when the controllers on the element are not known', () => {
+      const html = `
+        <div data-list-item-count-value="three"></div>
+        <div data-controller="list <%= controllers %>" data-list-item-count-value="three"></div>
+      `
+
+      const offenses = parseAndCheck(html, mockProject)
+      expect(offenses.map(offense => offense.message)).toEqual([
+        'Value `count` on controller `list-item` expects type `Number` but received `String`.',
+        'Value `count` on controller `list-item` expects type `Number` but received `String`.'
+      ])
+    })
+
+    it('should pick another controller that defines the value when the one on the element does not', () => {
+      const html = '<div data-controller="list" data-list-item-label-value="Item"></div>'
+
+      expect(parseAndCheck(html, mockProject)).toHaveLength(0)
+    })
+
+    it('should report unknown values on the controller on the element', () => {
+      const html = '<div data-controller="list" data-list-item-cuont-value="three"></div>'
+
+      const offenses = parseAndCheck(html, mockProject)
+      expect(offenses).toHaveLength(1)
+      expect(offenses[0].message).toBe('Unknown value `item-cuont` on controller `list`. Did you mean `item-count`?')
+    })
+  })
+
   describe('type validation', () => {
     it('should report type mismatches', () => {
       const html = '<div data-controller="hello" data-hello-count-value="not-a-number"></div>'

@@ -1,6 +1,6 @@
 import { StimulusRuleVisitor, HerbParserRule } from './rule-utils.js'
 import { dasherize } from "stimulus-parser"
-import { getAttributeName, getStaticAttributeValue, hasStaticAttributeValue, forEachAttribute, didyoumean } from "@herb-tools/core"
+import { getAttributeName, getStaticAttributeValue, hasStaticAttributeValue, getTokenList, forEachAttribute, didyoumean } from "@herb-tools/core"
 
 import type { UnboundLintOffense, StimulusLintContext, FullRuleConfig } from '../types.js'
 import type { ParseResult, HTMLOpenTagNode, HTMLAttributeNode } from '@herb-tools/core'
@@ -16,7 +16,7 @@ export class DataValueValidVisitor extends StimulusRuleVisitor {
       const name = getAttributeName(attribute)
       if (!name) return
 
-      const descriptor = this.parseValueAttributeName(name)
+      const descriptor = this.parseValueAttributeName(name, node)
       if (!descriptor) return
 
       const { identifier, valueName } = descriptor
@@ -31,17 +31,21 @@ export class DataValueValidVisitor extends StimulusRuleVisitor {
 
   /**
    * Both the identifier and the value name can contain hyphens, so the registered controllers decide where to split.
-   * If more than one fits, like `list` and `list-item`, the one defining the value wins, then the longest one.
+   * If more than one fits, like `list` and `list-item`, the one defining the value wins, then the one on the element,
+   * then the longest one.
    */
-  private parseValueAttributeName(attributeName: string): { identifier: string, valueName: string } | null {
+  private parseValueAttributeName(attributeName: string, node: HTMLOpenTagNode): { identifier: string, valueName: string } | null {
     const match = attributeName.match(/^data-(.+?)-(.+?)-value$/)
     if (!match) return null
 
     const name = attributeName.slice("data-".length, -"-value".length)
 
+    const elementIdentifiers = getTokenList(node, "data-controller")
+    const isOnElement = (identifier: string) => elementIdentifiers.includes(identifier)
+
     const candidates = this.registeredControllerIdentifiers
       .filter(identifier => name.startsWith(`${identifier}-`))
-      .sort((a, b) => b.length - a.length)
+      .sort((a, b) => Number(isOnElement(b)) - Number(isOnElement(a)) || b.length - a.length)
       .map(identifier => ({ identifier, valueName: name.slice(identifier.length + 1) }))
 
     return candidates.find(({ identifier, valueName }) => this.findValueDefinition(identifier, valueName))
