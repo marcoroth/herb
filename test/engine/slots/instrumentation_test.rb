@@ -30,7 +30,7 @@ module Engine
       end
 
       def anchors_in(source)
-        source.scan(/data-herb-slot=\\"[^"]*\\"|<!--herb-slot:\d+[^>]*-->/).sort
+        source.scan(/data-herb-slot=\\?"[^"]*"|<!--herb-slot:\d+[^>]*-->/).sort
       end
 
       test "instrumentation after slots keeps every marker and anchor" do
@@ -44,6 +44,33 @@ module Engine
         instrumented, = compile(TEMPLATE, instrumented: true)
 
         assert_snapshot_matches(instrumented, TEMPLATE, { visitors: "slots, instrumentation" })
+      end
+
+      {
+        "a render" => %(<%# herb:slots client %>\n<div><%= render "shared/card", title: "x" %></div>),
+        "a render that binds a state" => %(<div><%= render "shared/card", title: "x", state: { open: true } %></div>),
+      }.each do |name, template|
+        test "instrumentation after slots anchors #{name} the same way" do
+          Dir.mktmpdir do |directory|
+            project = File.realpath(directory)
+            partial = File.join(project, "app/views/shared/_card.html.erb")
+
+            FileUtils.mkdir_p(File.dirname(partial))
+            File.write(partial, "<%# locals: (title:) %>\n<%# herb:state (open: false) %>\n<p><%= title %></p>\n")
+
+            plain, instrumented = [[], [Herb::Engine::InstrumentationVisitor.new]].map do |extra|
+              Herb::Engine.new(
+                template,
+                filename: File.join(project, "app/views/test.html.erb"),
+                project_path: project,
+                visitors: [Herb::Engine::Slots::Visitor.new(mode: :client), *extra]
+              ).src
+            end
+
+            refute_empty anchors_in(plain)
+            assert_equal anchors_in(plain), anchors_in(instrumented)
+          end
+        end
       end
     end
   end

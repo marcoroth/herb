@@ -2120,7 +2120,7 @@ module Herb
           annotation = @standing[body[0]]&.survivor
           return nil unless annotation
           return nil unless annotation.type == :child
-          return nil if @render_bindings.key?(body[0])
+          return nil if @render_bindings.key?(context.replacements.original_of(body[0]))
 
           annotation.index
         end
