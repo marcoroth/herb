@@ -88,6 +88,10 @@ describe("erb-no-trailing-whitespace", () => {
       expectNoOffenses("<style>.class { color: red; }   </style>")
     })
 
+    test("ignores trailing whitespace inside <listing> and <xmp> tags", () => {
+      expectNoOffenses("<listing>code   \n</listing>\n<xmp>code   \n</xmp>")
+    })
+
     test("ignores trailing whitespace on multiple lines inside <pre>", () => {
       expectNoOffenses("<pre>\n  code   \n  more   \n</pre>")
     })

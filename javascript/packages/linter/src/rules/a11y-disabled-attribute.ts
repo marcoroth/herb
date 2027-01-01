@@ -1,13 +1,11 @@
 import { getTagLocalName, getAttribute } from "@herb-tools/core"
 
-import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, elementsWithAttribute } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
 
-const VALID_DISABLED_TAGS = new Set([
-  "button", "fieldset", "input", "optgroup", "option", "select", "textarea", "task-lists"
-])
+const VALID_DISABLED_TAGS = new Set([...elementsWithAttribute("disabled"), "task-lists"])
 
 class DisabledAttributeVisitor extends BaseRuleVisitor {
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {

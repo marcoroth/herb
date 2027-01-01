@@ -16,6 +16,17 @@ export function isBooleanAttribute(attributeName: string): boolean {
   return HTML_BOOLEAN_ATTRIBUTES.has(attributeName.toLowerCase())
 }
 
+// https://html.spec.whatwg.org/multipage/webappapis.html#event-handler-attributes
+export const HTML_EVENT_HANDLER_ATTRIBUTES: ReadonlySet<string> = new Set([
+  <%- event_handler_attributes.each do |attribute| -%>
+  <%= attribute.inspect %>,
+  <%- end -%>
+])
+
+export function isEventHandlerAttribute(attributeName: string): boolean {
+  return HTML_EVENT_HANDLER_ATTRIBUTES.has(attributeName.toLowerCase())
+}
+
 // https://html.spec.whatwg.org/multipage/rendering.html#the-page
 export const HTML_WHITESPACE_PRESERVING_ELEMENTS: ReadonlySet<string> = new Set([
   <%- whitespace_preserving_elements.each do |element| -%>

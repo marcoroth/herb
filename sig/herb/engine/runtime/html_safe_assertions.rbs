@@ -8,8 +8,6 @@ module Herb
 
         MAX_VALUE_LENGTH: ::Integer
 
-        EVENT_HANDLER_NAMES: untyped
-
         EVENT_HANDLER_PATTERN: ::Regexp
 
         class Violation

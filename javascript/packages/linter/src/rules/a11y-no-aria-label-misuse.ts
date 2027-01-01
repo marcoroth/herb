@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, getRoleToken, attributeNameLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, HEADING_TAGS, getRoleToken, attributeNameLocation } from "../utils/rule-utils.js"
 
 import { getTagLocalName, getAttribute } from "@herb-tools/core"
 
@@ -7,7 +7,7 @@ import type { ParseResult, ParserOptions, HTMLElementNode } from "@herb-tools/co
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
 const GENERIC_ELEMENTS = ["span", "div"]
-const NAME_RESTRICTED_ELEMENTS = ["h1", "h2", "h3", "h4", "h5", "h6", "strong", "em", "i", "p", "b", "code", "wbr"]
+const NAME_RESTRICTED_ELEMENTS = [...HEADING_TAGS, "strong", "em", "i", "p", "b", "code", "wbr"]
 
 // https://www.w3.org/TR/html-aria/#docconformance
 const NAME_PROHIBITED_ELEMENTS = [

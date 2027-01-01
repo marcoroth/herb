@@ -12,6 +12,7 @@ import {
   isERBWhenNode,
   isEquivalentElement,
   isPureWhitespaceNode,
+  isWhitespacePreservingElement,
   getTagLocalName,
   findParentArray,
   removeNodeFromArray,
@@ -25,8 +26,6 @@ import type { ParseResult, Node, ERBIfNode, ERBUnlessNode, ERBCaseNode, ERBElseN
 import type { Mutable } from "@herb-tools/rewriter"
 
 type ConditionalNode = ERBIfNode | ERBUnlessNode | ERBCaseNode
-
-const CONTENT_PRESERVING_TAGS = new Set(["pre", "textarea", "script", "style"])
 
 interface DuplicateBranchAutofixContext extends BaseAutofixContext {
   node: Mutable<ConditionalNode>
@@ -48,7 +47,7 @@ function trimWhitespaceNodes(nodes: Node[]): Node[] {
 function isContentPreserving(element: HTMLElementNode): boolean {
   const tagName = getTagLocalName(element)
 
-  return tagName !== null && CONTENT_PRESERVING_TAGS.has(tagName)
+  return tagName !== null && isWhitespacePreservingElement(tagName)
 }
 
 function haveIdenticalBodies(elements: HTMLElementNode[]): boolean {
