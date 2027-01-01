@@ -17,6 +17,8 @@ This rule does **not** flag trailing whitespace inside:
 * Other elements that keep their whitespace or hold raw text, like `<iframe>` and the obsolete `<listing>` and `<xmp>`
 * ERB tags (`<% %>`, `<%= %>`, `<%# %>`) - Ruby code where trailing whitespace could be significant (heredocs, string literals)
 
+Only the content of these elements is skipped. Trailing whitespace between the attributes of their opening tags is still flagged.
+
 ## Rationale
 
 Trailing whitespace is invisible and serves no purpose, but it can cause several issues:

@@ -47,18 +47,23 @@ class SkipZoneCollector extends Visitor {
   skipZones: SkipZone[] = []
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    if (isWhitespacePreservingElement(node.open_tag)) {
-      this.skipZones.push({
-        startLine: node.location.start.line,
-        startColumn: node.location.start.column,
-        endLine: node.location.end.line,
-        endColumn: node.location.end.column
-      })
-
+    if (!node.open_tag || !isWhitespacePreservingElement(node.open_tag)) {
+      super.visitHTMLElementNode(node)
       return
     }
 
-    super.visitHTMLElementNode(node)
+    const contentStart = node.open_tag.location.end
+    const contentEnd = node.close_tag?.location.start ?? node.location.end
+
+    this.skipZones.push({
+      startLine: contentStart.line,
+      startColumn: contentStart.column,
+      endLine: contentEnd.line,
+      endColumn: contentEnd.column
+    })
+
+    this.visit(node.open_tag)
+    this.visit(node.close_tag)
   }
 
   visitERBNode(node: ERBNode) {
