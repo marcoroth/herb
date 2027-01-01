@@ -1,7 +1,7 @@
-import { CHARACTER_REFERENCE_PATTERN, HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
+import { CHARACTER_REFERENCE_PATTERN, HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -574,23 +574,11 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 }
 
-function elementsInCategory(category: HTMLContentCategory): string[] {
-  return HTML_ELEMENTS
-    .filter(element => element.categories.includes(category) && !element.conditionalCategories.includes(category))
-    .map(element => element.name)
+function isAlwaysInCategory(element: HTMLElementInfo, category: HTMLContentCategory): boolean {
+  return element.categories.includes(category) && !element.conditionalCategories.includes(category)
 }
 
-export const HEADING_TAGS = new Set(elementsInCategory("heading"))
-
-/**
- * Common HTML element categorization
- */
-export const HTML_BLOCK_ELEMENTS = new Set([
-  ...HEADING_TAGS,
-  "address", "article", "aside", "blockquote", "canvas", "dd", "div", "dl",
-  "dt", "fieldset", "figcaption", "figure", "footer", "form",
-  "header", "hr", "li", "main", "nav", "noscript", "ol", "p", "pre", "section", "table", "tfoot", "ul", "video"
-])
+export const HEADING_TAGS = new Set(HTML_ELEMENTS.filter(element => isAlwaysInCategory(element, "heading")).map(element => element.name))
 
 export { HTML_BOOLEAN_ATTRIBUTES, isBooleanAttribute } from "@herb-tools/core"
 export { HTML_INLINE_ELEMENTS, isInlineElement } from "@herb-tools/core"
@@ -1154,10 +1142,15 @@ export function elementsWithAttribute(attributeName: string): string[] {
 }
 
 /**
- * Checks if an element is block-level
+ * Checks if an element is block-level, so it is or holds flow content but isn't allowed in phrasing content
  */
 export function isBlockElement(tagName: string): boolean {
-  return HTML_BLOCK_ELEMENTS.has(tagName.toLowerCase())
+  const element = getHTMLElement(tagName)
+
+  if (!element) return false
+  if (element.categories.includes("phrasing") || element.categories.includes("metadata")) return false
+
+  return element.categories.includes("flow") || element.content?.categories.includes("flow") === true
 }
 
 /**
@@ -1520,64 +1513,16 @@ export function findParent(root: Node, target: Node): Node | null {
   return parentNode
 }
 
-export const DOCUMENT_ONLY_TAG_NAMES = new Set<string>([
-  "html"
-])
-
-export const HTML_ONLY_TAG_NAMES = new Set<string>([
-  "head", "body"
-])
-
-const PHRASING_TAG_NAMES = new Set(elementsInCategory("phrasing"))
-
-export const HEAD_ONLY_TAG_NAMES = new Set(elementsInCategory("metadata").filter(name => !PHRASING_TAG_NAMES.has(name)))
-
-export const HEAD_AND_BODY_TAG_NAMES = new Set(elementsInCategory("metadata").filter(name => PHRASING_TAG_NAMES.has(name)))
-
-export function isDocumentOnlyTag(tagName: string): boolean {
-  return DOCUMENT_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
-
-export function isHtmlOnlyTag(tagName: string): boolean {
-  return HTML_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+const DOCUMENT_STRUCTURE_TAGS = new Set(["html", "head", "body"])
 
 export function isHeadOnlyTag(tagName: string): boolean {
-  return HEAD_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+  const element = getHTMLElement(tagName)
 
-export function isHeadAndBodyTag(tagName: string): boolean {
-  return HEAD_AND_BODY_TAG_NAMES.has(tagName.toLowerCase())
+  return element !== null && isAlwaysInCategory(element, "metadata") && !isAlwaysInCategory(element, "phrasing")
 }
 
 export function isBodyOnlyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    !isHeadOnlyTag(tag) &&
-    !isHeadAndBodyTag(tag)
-  )
-}
-
-export function isBodyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isBodyOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
-}
-
-export function isHeadTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isHeadOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
+  return !DOCUMENT_STRUCTURE_TAGS.has(tagName.toLowerCase()) && !getHTMLElement(tagName)?.categories.includes("metadata")
 }
 
 /**
