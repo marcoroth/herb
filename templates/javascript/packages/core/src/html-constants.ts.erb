@@ -1,3 +1,5 @@
+import type { Token } from "./token.js"
+
 // https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes
 export const HTML_BOOLEAN_ATTRIBUTES = new Set([
   <%- boolean_attributes.each do |attribute| -%>
@@ -34,8 +36,10 @@ export const HTML_WHITESPACE_PRESERVING_ELEMENTS: ReadonlySet<string> = new Set(
   <%- end -%>
 ])
 
-export function isWhitespacePreservingElement(tagName: string | null): boolean {
-  return tagName !== null && HTML_WHITESPACE_PRESERVING_ELEMENTS.has(tagName.toLowerCase())
+export function isWhitespacePreservingElement(element: string | { tag_name: Token | null } | null): boolean {
+  const tagName = typeof element === "string" ? element : element?.tag_name?.value
+
+  return tagName !== undefined && HTML_WHITESPACE_PRESERVING_ELEMENTS.has(tagName.toLowerCase())
 }
 
 // https://html.spec.whatwg.org/multipage/rendering.html#phrasing-content-3

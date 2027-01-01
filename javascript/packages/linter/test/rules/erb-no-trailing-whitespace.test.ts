@@ -96,6 +96,10 @@ describe("erb-no-trailing-whitespace", () => {
       expectNoOffenses("<pre>\n  code   \n  more   \n</pre>")
     })
 
+    test("ignores trailing whitespace inside <pre> with a conditional open tag", () => {
+      expectNoOffenses(`<% if wide? %><pre class="wide"><% else %><pre><% end %>\n  code   \n</pre>`)
+    })
+
     test("ignores trailing whitespace on multiple lines inside <textarea>", () => {
       expectNoOffenses("<textarea>\n  text   \n  more   \n</textarea>")
     })

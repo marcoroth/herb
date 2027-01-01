@@ -1,7 +1,7 @@
 import { Location, Position, SourceOffsets, Visitor, isPositionEqual } from "@herb-tools/core"
 import { ParserRule, Mutable, BaseAutofixContext } from "../types.js"
 
-import { isHTMLOpenTagNode, isHTMLTextNode, isLiteralNode, isWhitespaceNode, isWhitespacePreservingElement, getTagLocalName } from "@herb-tools/core"
+import { isHTMLTextNode, isLiteralNode, isWhitespaceNode, isWhitespacePreservingElement } from "@herb-tools/core"
 import { findNodeAtPosition } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -47,19 +47,15 @@ class SkipZoneCollector extends Visitor {
   skipZones: SkipZone[] = []
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    if (isHTMLOpenTagNode(node.open_tag)) {
-      const tagName = getTagLocalName(node.open_tag)
+    if (isWhitespacePreservingElement(node.open_tag)) {
+      this.skipZones.push({
+        startLine: node.location.start.line,
+        startColumn: node.location.start.column,
+        endLine: node.location.end.line,
+        endColumn: node.location.end.column
+      })
 
-      if (isWhitespacePreservingElement(tagName)) {
-        this.skipZones.push({
-          startLine: node.location.start.line,
-          startColumn: node.location.start.column,
-          endLine: node.location.end.line,
-          endColumn: node.location.end.column
-        })
-
-        return
-      }
+      return
     }
 
     super.visitHTMLElementNode(node)
