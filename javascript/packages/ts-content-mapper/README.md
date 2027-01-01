@@ -65,6 +65,36 @@ Content mappers run code from `node_modules`, so TypeScript asks you to allow th
 tsc --runExternalCode
 ```
 
+### Projects without TypeScript
+
+Your project doesn't need any TypeScript or JavaScript of its own. TypeScript only runs the check, so Node.js and a `package.json` are enough. Install TypeScript next to the content mapper.
+
+```shell
+npm add --save-dev typescript@^7.1 @herb-tools/ts-content-mapper
+```
+
+Then add a `tsconfig.json` that only includes your templates.
+
+```json
+{
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "contentMappers": [
+    { "package": "@herb-tools/ts-content-mapper" }
+  ],
+  "include": ["app/views"]
+}
+```
+
+Run the check with `npx`, locally or in CI.
+
+```shell
+npx tsc --runExternalCode
+```
+
+If you include a directory with plain JavaScript files, TypeScript doesn't report type errors in them unless you enable `checkJs`.
+
 ## What is checked
 
 Attribute names are checked against the attributes the element supports, and values are checked where HTML only allows certain keywords or a number. Attributes and tags inside ERB control flow are checked like any other, in every branch.
