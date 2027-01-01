@@ -8,6 +8,8 @@ Disallows attributes that are deprecated in HTML, SVG and MathML, and names the 
 
 An attribute can be deprecated on one element and valid on another. For example, `width` is deprecated on `<table>` but not on `<img>`. Attributes passed to Action View helpers like `link_to` are checked too.
 
+When the value is static and has an exact replacement, the message suggests it, for example `vertical-align: top` for `valign="top"`.
+
 ## Rationale
 
 Browsers still support many of these attributes, so a page that uses one keeps working and the problem goes unnoticed. Most of them describe presentation that belongs in CSS, like `bgcolor` and `cellpadding`. Others belong to features that browsers no longer support.

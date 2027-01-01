@@ -1,5 +1,6 @@
 import { ParserRule } from "../types.js"
 import { ElementStackVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { suggestReplacement } from "../utils/deprecated-attribute-suggestions.js"
 
 import {
   MATHML_HTML_INTEGRATION_POINT_ENCODINGS,
@@ -227,7 +228,7 @@ function vocabularyInside(ancestors: string[]): Vocabulary {
 }
 
 class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
-  private openTag: { tagName: string, vocabulary: Vocabulary } | null = null
+  private openTag: { node: HTMLOpenTagNode | ERBOpenTagNode, tagName: string, vocabulary: Vocabulary } | null = null
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     this.enterOpenTag(node, () => super.visitHTMLOpenTagNode(node))
@@ -247,7 +248,7 @@ class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
     const tagName = node.tag_name?.value
     const vocabulary = tagName ? this.vocabularyOf(tagName.toLowerCase()) : null
 
-    this.openTag = tagName && vocabulary && !ELEMENT_LOOKUPS[vocabulary](tagName)?.isDeprecated ? { tagName, vocabulary } : null
+    this.openTag = tagName && vocabulary && !ELEMENT_LOOKUPS[vocabulary](tagName)?.isDeprecated ? { node, tagName, vocabulary } : null
     visitChildren()
     this.openTag = surroundingTag
   }
@@ -274,14 +275,15 @@ class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
   private checkAttribute(node: HTMLAttributeNode): void {
     if (!this.openTag) return
 
-    const { tagName, vocabulary } = this.openTag
+    const { node: openTag, tagName, vocabulary } = this.openTag
     const attributeName = getAttributeName(node, false)
     if (!attributeName) return
 
     const attribute = ATTRIBUTE_LOOKUPS[vocabulary](tagName, attributeName)
     if (!attribute?.isDeprecated || this.isScopedStyle(tagName, vocabulary, attribute)) return
 
-    const replacement = deprecatedAttributeReplacement(vocabulary, tagName, attribute.name)
+    const replacement = suggestReplacement({ tagName, attributeName: attribute.name, attribute: node, openTag })
+      ?? deprecatedAttributeReplacement(vocabulary, tagName, attribute.name)
 
     this.addOffense(
       [`The \`${attributeName}\` attribute is deprecated on \`<${tagName}>\`.`, replacement].filter(Boolean).join(" "),

@@ -53,9 +53,9 @@ describe("html-no-deprecated-attributes", () => {
 
   describe("HTML", () => {
     test("fails for presentational attributes", () => {
-      expectError("The `cellpadding` attribute is deprecated on `<table>`. Set the CSS `padding` property on the cells instead.", [1, 7])
-      expectError("The `bgcolor` attribute is deprecated on `<table>`. Use the CSS `background-color` property instead.", [1, 23])
-      expectError("The `valign` attribute is deprecated on `<td>`. Use the CSS `vertical-align` property instead.", [3, 8])
+      expectError("The `cellpadding` attribute is deprecated on `<table>`. Set `padding: 4px` on the cells with CSS instead.", [1, 7])
+      expectError("The `bgcolor` attribute is deprecated on `<table>`. Set `background-color: #eee` with CSS instead.", [1, 23])
+      expectError("The `valign` attribute is deprecated on `<td>`. Set `vertical-align: top` with CSS instead.", [3, 8])
 
       assertOffenses(dedent`
         <table cellpadding="4" bgcolor="#eee">
@@ -67,9 +67,9 @@ describe("html-no-deprecated-attributes", () => {
     })
 
     test("fails with advice that depends on the element", () => {
-      expectError("The `align` attribute is deprecated on `<table>`. Use the CSS `margin` property instead.")
-      expectError("The `align` attribute is deprecated on `<td>`. Use the CSS `text-align` property instead.")
-      expectError("The `align` attribute is deprecated on `<img>`. Use the CSS `float` or `vertical-align` property instead.")
+      expectError("The `align` attribute is deprecated on `<table>`. Set `margin-inline: auto` with CSS instead.")
+      expectError("The `align` attribute is deprecated on `<td>`. Set `text-align: right` with CSS instead.")
+      expectError("The `align` attribute is deprecated on `<img>`. Set `float: left` with CSS instead.")
 
       assertOffenses(`<table align="center"><tr><td align="right"><img src="/a.png" alt="A" align="left"></td></tr></table>`)
     })
@@ -81,7 +81,7 @@ describe("html-no-deprecated-attributes", () => {
     })
 
     test("fails for uppercase names, a missing value and a dynamic value", () => {
-      expectError("The `BGCOLOR` attribute is deprecated on `<TABLE>`. Use the CSS `background-color` property instead.")
+      expectError("The `BGCOLOR` attribute is deprecated on `<TABLE>`. Set `background-color: red` with CSS instead.")
       expectError("The `nowrap` attribute is deprecated on `<td>`. Set the CSS `white-space` property to `nowrap` instead.")
       expectError("The `width` attribute is deprecated on `<td>`. Use the CSS `width` property instead.")
 
@@ -89,7 +89,7 @@ describe("html-no-deprecated-attributes", () => {
     })
 
     test("fails for an attribute in a conditional", () => {
-      expectError("The `align` attribute is deprecated on `<p>`. Use the CSS `text-align` property instead.")
+      expectError("The `align` attribute is deprecated on `<p>`. Set `text-align: center` with CSS instead.")
 
       assertOffenses(`<p <% if centered? %>align="center"<% end %>>Text</p>`)
     })
@@ -101,15 +101,53 @@ describe("html-no-deprecated-attributes", () => {
     })
   })
 
+  describe("suggestions for the value in the template", () => {
+    test.each([
+      [`<a name="top">Top</a>`, "name", "a", "Use `id=\"top\"` instead."],
+      [`<a name="top" id="top">Top</a>`, "name", "a", "Remove it, the `id` attribute already has the same value."],
+      [`<a name="top" id="other">Top</a>`, "name", "a", "Use the `id` attribute instead."],
+      [`<a name="<%= anchor %>">Top</a>`, "name", "a", "Use the `id` attribute instead."],
+      [`<a name="two words">Top</a>`, "name", "a", "Use the `id` attribute instead."],
+      [`<%= link_to "Home", root_path, name: anchor %>`, "name", "a", "Use the `id` attribute instead."],
+      [`<td scope="row">Name</td>`, "scope", "td", "Use `<th scope=\"row\">` instead."],
+      [`<td scope="unknown">Name</td>`, "scope", "td", "Use a `<th>` element for header cells instead."],
+      [`<th width="20%">Name</th>`, "width", "th", "Set `width: 20%` with CSS instead."],
+      [`<th width="200">Name</th>`, "width", "th", "Set `width: 200px` with CSS instead."],
+      [`<th width="0">Name</th>`, "width", "th", "Use the CSS `width` property instead."],
+      [`<table width="<%= width %>%"></table>`, "width", "table", "Use the CSS `width` property instead."],
+      [`<pre width="80">Text</pre>`, "width", "pre", "Use the CSS `width` property instead."],
+      [`<td valign="TOP">Name</td>`, "valign", "td", "Set `vertical-align: top` with CSS instead."],
+      [`<td align="char">Name</td>`, "align", "td", "Use the CSS `text-align` property instead."],
+      [`<legend align="center">Name</legend>`, "align", "legend", "Set `justify-self: center` with CSS instead."],
+      [`<table align="right"></table>`, "align", "table", "Set `float: right` with CSS instead."],
+      [`<img src="/a.png" alt="A" align="middle">`, "align", "img", "Set `vertical-align: middle` with CSS instead."],
+      [`<img src="/a.png" alt="A" border="2">`, "border", "img", "Set `border: 2px solid` with CSS instead."],
+      [`<iframe src="/a" frameborder="0"></iframe>`, "frameborder", "iframe", "Set `border: 0` with CSS instead."],
+      [`<iframe src="/a" frameborder="1"></iframe>`, "frameborder", "iframe", "Use the CSS `border` property instead."],
+      [`<iframe src="/a" mozallowfullscreen></iframe>`, "mozallowfullscreen", "iframe", "Use the `allowfullscreen` attribute instead."],
+      [`<iframe src="/a" allowfullscreen mozallowfullscreen></iframe>`, "mozallowfullscreen", "iframe", "Remove it, the `<iframe>` already has the `allowfullscreen` attribute."],
+      [`<table cellspacing="0"></table>`, "cellspacing", "table", "Set `border-spacing: 0` with CSS instead."],
+      [`<table border="0"></table>`, "border", "table", "Remove it, tables have no border by default."],
+      [`<table border="1"></table>`, "border", "table", "Use the CSS `border` property instead."],
+      [`<table bgcolor="fff"></table>`, "bgcolor", "table", "Use the CSS `background-color` property instead."],
+      [`<svg><use href="#a" xlink:href="#a"></use></svg>`, "xlink:href", "use", "Remove it, the `<use>` already has the `href` attribute."],
+      [`<svg><use xlink:href="<%= icon %>"></use></svg>`, "xlink:href", "use", "Use the `href` attribute instead."],
+    ])("fails for %s", (template, attributeName, tagName, advice) => {
+      expectError(`The \`${attributeName}\` attribute is deprecated on \`<${tagName}>\`. ${advice}`)
+
+      assertOffenses(template)
+    })
+  })
+
   describe("Action View helpers", () => {
     test("fails for an option of link_to", () => {
-      expectError("The `name` attribute is deprecated on `<a>`. Use the `id` attribute instead.")
+      expectError("The `name` attribute is deprecated on `<a>`. Use `id: \"home\"` instead.")
 
       assertOffenses(`<%= link_to "Home", root_path, name: "home" %>`)
     })
 
     test("fails for an option of image_tag", () => {
-      expectError("The `border` attribute is deprecated on `<img>`. Use the CSS `border` property instead.")
+      expectError("The `border` attribute is deprecated on `<img>`. Remove it, images have no border by default.")
 
       assertOffenses(`<%= image_tag "logo.png", alt: "Logo", border: 0 %>`)
     })
@@ -127,7 +165,7 @@ describe("html-no-deprecated-attributes", () => {
     test("fails for xlink:href, version and xml:space", () => {
       expectError("The `version` attribute is deprecated on `<svg>`. Remove it, it has no replacement.")
       expectError("The `xml:space` attribute is deprecated on `<svg>`. Use the CSS `white-space` property instead.")
-      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use the `href` attribute instead.")
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
 
       assertOffenses(`<svg version="1.1" xml:space="preserve"><use xlink:href="#icon"></use></svg>`)
     })
@@ -137,7 +175,7 @@ describe("html-no-deprecated-attributes", () => {
     })
 
     test("fails for HTML attributes inside foreignObject", () => {
-      expectError("The `align` attribute is deprecated on `<p>`. Use the CSS `text-align` property instead.")
+      expectError("The `align` attribute is deprecated on `<p>`. Set `text-align: center` with CSS instead.")
 
       assertOffenses(`<svg><foreignObject><p align="center">Text</p></foreignObject></svg>`)
     })
@@ -149,7 +187,7 @@ describe("html-no-deprecated-attributes", () => {
     })
 
     test("fails in a partial that is always rendered inside an svg", () => {
-      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use the `href` attribute instead.")
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
 
       assertOffenses(`<use xlink:href="#icon"></use>`, renderedFrom(PARTIAL, ["body", "svg"]))
     })
@@ -168,7 +206,7 @@ describe("html-no-deprecated-attributes", () => {
     })
 
     test("fails for HTML attributes inside mtext", () => {
-      expectError("The `clear` attribute is deprecated on `<br>`. Use the CSS `clear` property instead.")
+      expectError("The `clear` attribute is deprecated on `<br>`. Set `clear: both` with CSS instead.")
 
       assertOffenses(`<math><mtext><br clear="all"></mtext></math>`)
     })
@@ -188,7 +226,7 @@ describe("html-no-deprecated-attributes", () => {
     })
 
     test("fails for other views", () => {
-      expectError("The `bgcolor` attribute is deprecated on `<table>`. Use the CSS `background-color` property instead.")
+      expectError("The `bgcolor` attribute is deprecated on `<table>`. Set `background-color: red` with CSS instead.")
 
       assertOffenses(template, { fileName: "app/views/emails/index.html.erb" })
     })
