@@ -17,6 +17,8 @@ export const HTML_NAMED_CHARACTER_REFERENCES: Record<string, HTMLCharacterRefere
  */
 export const CHARACTER_REFERENCE_PATTERN = /&(?:#[xX]([0-9a-fA-F]+)|#([0-9]+)|([a-zA-Z][a-zA-Z0-9]*));/g
 
+const DECODABLE_CHARACTER_REFERENCE_PATTERN = /&(?:#[xX]([0-9a-fA-F]+);?|#([0-9]+);?|([a-zA-Z][a-zA-Z0-9]*);)/g
+
 export function isNamedCharacterReference(name: string): boolean {
   return name in HTML_NAMED_CHARACTER_REFERENCES
 }
@@ -49,10 +51,13 @@ function decodeCodePoint(codePoint: number): string {
 
 /**
  * Replaces the character references in `text` with the characters they stand for.
- * Unknown named references are kept as written.
+ * Numeric references are decoded with or without the closing semicolon, like in browsers.
+ * Named references are kept as written when they are unknown or have no closing semicolon.
+ *
+ * @see https://html.spec.whatwg.org/multipage/parsing.html#numeric-character-reference-end-state
  */
 export function decodeCharacterReferences(text: string): string {
-  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
+  return text.replace(DECODABLE_CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
     if (hex) return decodeCodePoint(parseInt(hex, 16))
     if (decimal) return decodeCodePoint(parseInt(decimal, 10))
 
