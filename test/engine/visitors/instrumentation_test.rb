@@ -347,6 +347,13 @@ module Engine
 
         ::Prism.stub(:parse, ->(*, **) { raise "cannot analyze" }) { assert_equal(expected, compile(source)) }
       end
+
+      test "frames an output tag when prism is not available" do
+        source = %(<% [1, 2, 3].each do |item| %><%= render "card", id: (break if item == 2; item) %><% end %>)
+        expected = compile(source)
+
+        Herb::Engine::Helpers.stub(:prism_available?, false) { assert_equal(expected, compile(source)) }
+      end
     end
 
     describe "what it attributes a render to" do
