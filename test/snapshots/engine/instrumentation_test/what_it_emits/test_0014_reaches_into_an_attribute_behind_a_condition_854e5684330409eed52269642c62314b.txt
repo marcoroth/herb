@@ -1,0 +1,6 @@
+---
+source: "Engine::InstrumentationTest::what it emits#test_0014_reaches into an attribute behind a condition"
+input: "{source: \"<a <% if active? %>class=\\\"<%= tone %>\\\"<% end %>>x</a>\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; _buf << '<a '.freeze; ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 1, 3, nil, end_line: 1, end_column: 47); begin; if active?; _buf << 'class="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 26, nil, end_line: 1, end_column: 37) { tone })); _buf << '"'.freeze; end; ensure; ::Herb::Engine::Runtime::Session.leave; end; _buf << '>x</a>'.freeze; ensure; ::Herb::Engine::Runtime::Session.leave_render; end;
+_buf.to_s

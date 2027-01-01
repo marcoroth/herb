@@ -42,6 +42,8 @@ module Herb
     # of the wrapper, and `break` would leave the wrapper instead of the loop. What a framed tag
     # rendered is not recorded, even when `capture_output` matches it.
     #
+    # A tag that another visitor generated has no position in the template, so it is left alone.
+    #
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
       include Herb::Visitor::ContextAware
@@ -52,7 +54,20 @@ module Herb
 
       SESSION = "::Herb::Engine::Runtime::Session"
       ARRAY_PROPERTIES = [:children, :body, :statements].freeze
-      NODE_PROPERTIES = [:subsequent, :else_clause, :rescue_clause, :ensure_clause].freeze
+      BRANCH_PROPERTIES = [:conditions].freeze
+
+      NODE_PROPERTIES = [
+        :open_conditional,
+        :open_tag,
+        :close_conditional,
+        :conditional,
+        :name,
+        :value,
+        :subsequent,
+        :else_clause,
+        :rescue_clause,
+        :ensure_clause
+      ].freeze
 
       ASSIGNMENT_NODES = [
         :LocalVariableWriteNode,
@@ -123,8 +138,14 @@ module Herb
           rewrite(node.send(property))
         end
 
+        BRANCH_PROPERTIES.each do |property|
+          next unless node.respond_to?(property)
+
+          node.send(property).each { |branch| instrument(branch) }
+        end
+
         NODE_PROPERTIES.each do |property|
-          next unless node.respond_to?(property) && node.send(property)
+          next unless node.respond_to?(property) && node.send(property).is_a?(Herb::AST::Node)
 
           instrument(node.send(property))
         end
@@ -159,7 +180,7 @@ module Herb
 
         instrument(node)
 
-        return [node] if literal?(node)
+        return [node] if literal?(node) || generated?(node)
 
         if framed?(node)
           [enter_node(node), node, leave_node(node)]
@@ -183,6 +204,13 @@ module Herb
         return false unless node.respond_to?(:tag_opening) && node.tag_opening
 
         erb_escaped?(node.tag_opening.value)
+      end
+
+      #: (Herb::AST::Node) -> bool
+      def generated?(node)
+        location = node.location
+
+        location.nil? || !location.start.line.positive?
       end
 
       def framed?(node)

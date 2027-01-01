@@ -36,6 +36,15 @@ module Engine
       "an output tag followed by a newline" => %(<%= "x" %>\n<p></p>\n),
       "a literal tag" => %(<%% x %><%%= y %>\n),
       "an output inside literal tags" => %(<%% if a %><%= "y" %><%% end %>),
+      "an output in an attribute value" => %(<a title="<%= %("quoted" & <b>) %>">x</a>),
+      "an output in an unquoted attribute value" => %(<a title=<%= "one two" %>>x</a>),
+      "an output assignment in an attribute value" => %(<a class="<%= tone = "red" %>"><%= tone %></a>),
+      "a conditional in an attribute value" => %(<a class="a <% if true %>b<% end %> c">x</a>),
+      "a conditional around an attribute" => %(<a <% if true %>class="<%= "b" %>"<% end %>>x</a>),
+      "an output in an attribute name" => %(<a data-<%= "name" %>="1">x</a>),
+      "a case" => "<% case 2 %>\n<% when 1 %>\n  <%= 1 %>\n<% when 2 %>\n  <%= 2 %>\n<% end %>\n",
+      "a case that falls through to its else" => "<% case 3 %><% when 1 %><%= 1 %><% else %><%= 3 %><% end %>",
+      "a case with patterns" => "<% case { id: 7 } %>\n<% in { id: } %>\n  <%= id %>\n<% end %>\n",
     }.freeze
 
     def instrumented(source)
@@ -125,6 +134,26 @@ module Engine
 
       test "leaves a literal tag alone" do
         instrumented(%(<%% if admin? %><%= secret %><%% end %>))
+      end
+
+      test "reaches into an attribute value" do
+        instrumented(%(<a class="<%= tone %>" href="<%= url %>"><%= title %></a>))
+      end
+
+      test "reaches into an attribute behind a condition" do
+        instrumented(%(<a <% if active? %>class="<%= tone %>"<% end %>>x</a>))
+      end
+
+      test "reaches into an open tag behind a condition" do
+        instrumented(%(<% if active? %><div class="<%= tone %>"><% end %>x<% if active? %></div><% end %>))
+      end
+
+      test "reaches into the branches of a case" do
+        instrumented("<% case status %><% when :active %><%= active %><% when :archived %><%= archived %><% else %><%= unknown %><% end %>")
+      end
+
+      test "reaches into the branches of a case with patterns" do
+        instrumented("<% case status %><% in Symbol => name %><%= name %><% end %>")
       end
     end
 
@@ -468,6 +497,22 @@ module Engine
         session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
 
         assert_equal([["<card>"]], session.entries.map { |entry| entry[:output] })
+      end
+
+      {
+        "an attribute value" => %(<a class="<%= render "card" %>">x</a>),
+        "a when branch" => %(<% case 1 %><% when 1 %><%= render "card" %><% end %>),
+        "an in branch" => %(<% case 1 %><% in Integer %><%= render "card" %><% end %>),
+        "the else branch of a case" => %(<% case 1 %><% when 2 %>x<% else %><%= render "card" %><% end %>),
+      }.each do |name, source|
+        test "records what a render tag in #{name} rendered" do
+          compiled = captured(source, capture_output: true)
+          context = Class.new { def render(name) = "<#{name}>" }.new
+
+          session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
+
+          assert_equal([["<card>"]], session.entries.filter_map { |entry| entry[:output] })
+        end
       end
 
       test "records a render whose block assigns a local of its own" do

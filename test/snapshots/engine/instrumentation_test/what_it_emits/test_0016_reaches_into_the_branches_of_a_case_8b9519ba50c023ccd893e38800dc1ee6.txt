@@ -1,0 +1,6 @@
+---
+source: "Engine::InstrumentationTest::what it emits#test_0016_reaches into the branches of a case"
+input: "{source: \"<% case status %><% when :active %><%= active %><% when :archived %><%= archived %><% else %><%= unknown %><% end %>\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 1, 0, nil, end_line: 1, end_column: 116); begin; case status; when :active; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 35, nil, end_line: 1, end_column: 48) { active }).to_s; when :archived; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 68, nil, end_line: 1, end_column: 83) { archived }).to_s; else; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 93, nil, end_line: 1, end_column: 107) { unknown }).to_s; end; ensure; ::Herb::Engine::Runtime::Session.leave; end; ensure; ::Herb::Engine::Runtime::Session.leave_render; end;
+_buf.to_s

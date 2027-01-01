@@ -1,0 +1,6 @@
+---
+source: "Engine::InstrumentationTest::what it emits#test_0013_reaches into an attribute value"
+input: "{source: \"<a class=\\\"<%= tone %>\\\" href=\\\"<%= url %>\\\"><%= title %></a>\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; _buf << '<a class="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 10, nil, end_line: 1, end_column: 21) { tone })); _buf << '" href="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 29, nil, end_line: 1, end_column: 39) { url })); _buf << '">'.freeze; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 41, nil, end_line: 1, end_column: 53) { title }).to_s; _buf << '</a>'.freeze; ensure; ::Herb::Engine::Runtime::Session.leave_render; end;
+_buf.to_s

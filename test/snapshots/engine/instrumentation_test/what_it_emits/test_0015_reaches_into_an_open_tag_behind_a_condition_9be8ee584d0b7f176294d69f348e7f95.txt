@@ -1,0 +1,6 @@
+---
+source: "Engine::InstrumentationTest::what it emits#test_0015_reaches into an open tag behind a condition"
+input: "{source: \"<% if active? %><div class=\\\"<%= tone %>\\\"><% end %>x<% if active? %></div><% end %>\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; if active?; _buf << '<div class="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 28, nil, end_line: 1, end_column: 39) { tone })); _buf << '">'.freeze; end; _buf << 'x'.freeze; if active?; _buf << '</div>'.freeze; end; ensure; ::Herb::Engine::Runtime::Session.leave_render; end;
+_buf.to_s

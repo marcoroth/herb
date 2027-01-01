@@ -35,6 +35,8 @@ module Herb
     # assignment would bind inside the wrapper instead of the template, `it` would be the parameter
     # of the wrapper, and `break` would leave the wrapper instead of the loop. What a framed tag
     # rendered is not recorded, even when `capture_output` matches it.
+    #
+    # A tag that another visitor generated has no position in the template, so it is left alone.
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
 
@@ -43,6 +45,8 @@ module Herb
       SESSION: ::String
 
       ARRAY_PROPERTIES: untyped
+
+      BRANCH_PROPERTIES: untyped
 
       NODE_PROPERTIES: untyped
 
@@ -86,6 +90,9 @@ module Herb
       def replacing: (Herb::AST::Node, Herb::AST::Node) -> Herb::AST::Node
 
       def literal?: (untyped node) -> untyped
+
+      # : (Herb::AST::Node) -> bool
+      def generated?: (Herb::AST::Node) -> bool
 
       def framed?: (untyped node) -> untyped
 

@@ -1,0 +1,6 @@
+---
+source: "Engine::InstrumentationTest::what it emits#test_0017_reaches into the branches of a case with patterns"
+input: "{source: \"<% case status %><% in Symbol => name %><%= name %><% end %>\", options: {filename: \"app/views/test.html.erb\", visitors: [#<Herb::Engine::InstrumentationVisitor>]}}"
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.enter_render("app/views/test.html.erb"); begin ; ::Herb::Engine::Runtime::Session.enter("app/views/test.html.erb", 1, 0, nil, end_line: 1, end_column: 60); begin; case status; in Symbol => name; _buf << (::Herb::Engine::Runtime::Session.at("app/views/test.html.erb", 1, 40, nil, end_line: 1, end_column: 51) { name }).to_s; end; ensure; ::Herb::Engine::Runtime::Session.leave; end; ensure; ::Herb::Engine::Runtime::Session.leave_render; end;
+_buf.to_s
