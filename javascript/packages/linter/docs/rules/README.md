@@ -87,6 +87,8 @@ This page contains documentation for all Herb Linter rules.
 - [`erb-no-silent-statement`](./erb-no-silent-statement.md) - Disallow silent ERB statements
 - [`erb-no-silent-tag-in-attribute-name`](./erb-no-silent-tag-in-attribute-name.md) - Disallow ERB silent tags in HTML attribute names
 - [`erb-no-sleep`](./erb-no-sleep.md) - Disallow `sleep` in ERB templates
+- [`erb-no-split-collection-value`](./erb-no-split-collection-value.md) - Disallow splitting a `map` block over several ERB tags when its result is used
+- [`erb-no-split-conditional-value`](./erb-no-split-conditional-value.md) - Disallow splitting the value of a conditional over several ERB tags
 - [`erb-no-statement-in-script`](./erb-no-statement-in-script.md) - Disallow ERB statements inside `<script>` tags
 - [`erb-no-then-in-control-flow`](./erb-no-then-in-control-flow.md) - Disallow `then` in ERB control flow expressions
 - [`erb-no-trailing-comment`](./erb-no-trailing-comment.md) - Disallow Ruby comments at the end of ERB tags

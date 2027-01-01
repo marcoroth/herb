@@ -26,13 +26,7 @@ The rule covers `map`, `flat_map`, `select`, `filter`, `reject` and `filter_map`
 
 Output tags are left to [`erb-no-output-control-flow`](./erb-no-output-control-flow.md), which reports `<%= @users.map do |user| %>` for a different reason: iteration methods return the collection rather than the rendered markup, so the collection is printed on top of the block's output.
 
-A result that is assigned is not discarded, and is not reported:
-
-```erb
-<% names = @users.map do |user| %>
-  <%= user.name %>
-<% end %>
-```
+A result that is assigned is not discarded, and is not reported. When such a block is spread over several ERB tags, [`erb-no-split-collection-value`](./erb-no-split-collection-value.md) reports it.
 
 ## Examples
 
@@ -49,9 +43,9 @@ A result that is assigned is not discarded, and is not reported:
 ```
 
 ```erb
-<% names = @users.map do |user| %>
-  <%= user.name %>
-<% end %>
+<% names = @users.map { |user| user.name } %>
+
+<p><%= names.to_sentence %></p>
 ```
 
 ### 🚫 Bad
