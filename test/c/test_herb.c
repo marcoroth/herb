@@ -14,9 +14,20 @@ static void* (*tracked_alloc)(hb_allocator_T* self, size_t size);
 static void* (*tracked_realloc)(hb_allocator_T* self, void* pointer, size_t old_size, size_t new_size);
 static size_t failing_size;
 static size_t failure_count;
+static size_t matching_count;
+static size_t failing_match;
 
 static void* alloc_unless_failing_size(hb_allocator_T* self, size_t size) {
   if (size == failing_size) {
+    failure_count++;
+    return NULL;
+  }
+
+  return tracked_alloc(self, size);
+}
+
+static void* alloc_unless_failing_match_of_size(hb_allocator_T* self, size_t size) {
+  if (size == failing_size && ++matching_count == failing_match) {
     failure_count++;
     return NULL;
   }
@@ -414,13 +425,47 @@ TEST(test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored)
   hb_allocator_T allocator = hb_allocator_with_tracking();
   tracked_realloc = allocator.realloc;
   allocator.realloc = realloc_unless_growing_from_failing_size;
-  failing_size = 512;
+  failing_size = 768;
   failure_count = 0;
 
   AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
 
   ck_assert_uint_eq(hb_array_size(document->children), 18);
   ck_assert_uint_eq(failure_count, 1);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+  ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_keeps_the_nodes_when_a_shared_conditional_element_cannot_be_stored)
+  const char* source = "<% if a %><div><span><% end %>b<% if a %></span></div><% end %>";
+
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.transform_conditionals = true;
+
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+  tracked_alloc = allocator.alloc;
+  allocator.alloc = alloc_unless_failing_match_of_size;
+  failing_size = sizeof(AST_HTML_CONDITIONAL_ELEMENT_NODE_T);
+  failure_count = 0;
+  matching_count = 0;
+  failing_match = 4;
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+
+  ck_assert_uint_eq(sizeof(AST_ERB_IF_NODE_T), failing_size);
+  ck_assert_uint_eq(matching_count, failing_match);
+  ck_assert_uint_eq(failure_count, 1);
+  ck_assert_uint_eq(hb_array_size(document->children), 3);
+  ck_assert_int_eq(((AST_NODE_T*) hb_array_pointer_get(document->children, 0))->type, AST_ERB_IF_NODE);
+  ck_assert_int_eq(((AST_NODE_T*) hb_array_pointer_get(document->children, 1))->type, AST_HTML_TEXT_NODE);
+  ck_assert_int_eq(((AST_NODE_T*) hb_array_pointer_get(document->children, 2))->type, AST_ERB_IF_NODE);
 
   ast_node_free((AST_NODE_T*) document, &allocator);
 
@@ -786,6 +831,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
   tcase_add_test(herb, test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored);
+  tcase_add_test(herb, test_herb_keeps_the_nodes_when_a_shared_conditional_element_cannot_be_stored);
   tcase_add_test(herb, test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source);
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive);
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive);

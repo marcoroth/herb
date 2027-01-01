@@ -918,7 +918,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
 
       if (node.body.length > 0) {
-        this.push("")
+        if (node.open_conditional) this.push("")
 
         this.withIndent(() => {
           for (const child of node.body) {
@@ -928,7 +928,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           }
         })
 
-        this.push("")
+        if (node.close_conditional) this.push("")
       }
 
       if (node.close_conditional) {

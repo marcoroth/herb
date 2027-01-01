@@ -1,6 +1,6 @@
 import { Visitor } from "@herb-tools/core"
 import { ParserService } from "./parser_service"
-import { nodeToRange, lspRangeFromLocation, erbTagToRange } from "./range_utils"
+import { nodeToRange, documentRange, erbTagToRange } from "./range_utils"
 import { DocumentSymbol, SymbolKind } from "vscode-languageserver-types"
 
 import { getAttributeName } from "@herb-tools/core"
@@ -27,20 +27,22 @@ class DocumentSymbolCollector extends Visitor {
 
   private stack: DocumentSymbol[][] = [this.symbols]
   private attributes = 0
+  private readonly document: TextDocument
   private options: NodeLabelOptions
 
-  constructor(options: NodeLabelOptions = {}) {
+  constructor(document: TextDocument, options: NodeLabelOptions = {}) {
     super()
 
+    this.document = document
     this.options = options
   }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    this.nest(this.symbolFor(elementName(node, this.options), SymbolKind.Field, nodeToRange(node), this.tagNameRange(node)), node)
+    this.nest(this.symbolFor(elementName(node, this.options), SymbolKind.Field, nodeToRange(this.document, node), this.tagNameRange(node)), node)
   }
 
   visitERBRenderNode(node: ERBRenderNode): void {
-    this.nest(this.symbolFor(this.renderName(node), SymbolKind.Module, nodeToRange(node), null), node)
+    this.nest(this.symbolFor(this.renderName(node), SymbolKind.Module, nodeToRange(this.document, node), null), node)
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
@@ -50,7 +52,7 @@ class DocumentSymbolCollector extends Visitor {
 
     this.attributes += 1
 
-    this.nest(this.symbolFor(`[${name}]`, SymbolKind.Property, nodeToRange(node), this.rangeOf(node.name)), node)
+    this.nest(this.symbolFor(`[${name}]`, SymbolKind.Property, nodeToRange(this.document, node), this.rangeOf(node.name)), node)
 
     this.attributes -= 1
   }
@@ -70,7 +72,7 @@ class DocumentSymbolCollector extends Visitor {
       return
     }
 
-    this.nest(this.symbolFor(this.erbLabel(node), SymbolKind.Variable, nodeToRange(node), erbTagToRange(node)), node)
+    this.nest(this.symbolFor(this.erbLabel(node), SymbolKind.Variable, nodeToRange(this.document, node), erbTagToRange(this.document, node)), node)
   }
 
   visitERBIfNode(node: ERBNode): void { this.control(node) }
@@ -98,7 +100,7 @@ class DocumentSymbolCollector extends Visitor {
       return
     }
 
-    const symbol = this.symbolFor(name, SymbolKind.Namespace, nodeToRange(node), erbTagToRange(node))
+    const symbol = this.symbolFor(name, SymbolKind.Namespace, nodeToRange(this.document, node), erbTagToRange(this.document, node))
     const subsequent = (node as { subsequent?: Node | null }).subsequent ?? null
 
     this.stack.at(-1)!.push(symbol)
@@ -131,13 +133,13 @@ class DocumentSymbolCollector extends Visitor {
   }
 
   private rangeOf(node: Node | null): Range | null {
-    return node ? nodeToRange(node) : null
+    return node ? nodeToRange(this.document, node) : null
   }
 
   private tagNameRange(node: HTMLElementNode): Range | null {
     const location = node.open_tag?.tag_name?.location
 
-    return location ? lspRangeFromLocation(location) : null
+    return location ? documentRange(this.document, location) : null
   }
 
   private renderName(node: ERBRenderNode): string {
@@ -159,7 +161,7 @@ export class DocumentSymbolProvider {
   getDocumentSymbols(document: TextDocument, options: NodeLabelOptions & FrameworkOptions = {}): DocumentSymbol[] {
     const parserOptions = options.framework === "actionview" ? PARSER_OPTIONS : PLAIN_PARSER_OPTIONS
     const result = this.parserService.parseContent(document.getText(), parserOptions, document.uri)
-    const collector = new DocumentSymbolCollector({ ...LABEL_OPTIONS, ...options })
+    const collector = new DocumentSymbolCollector(document, { ...LABEL_OPTIONS, ...options })
 
     collector.visit(result.value as DocumentNode)
 

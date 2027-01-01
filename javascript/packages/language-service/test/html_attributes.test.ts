@@ -434,6 +434,7 @@ describe("HTML attributes", () => {
 
     it("keeps the MathML elements that text elements can contain", () => {
       expect(hover(`<math><mtext><mgl|yph></mglyph></mtext></math>`)).toBe(hover(`<math><mgl|yph></mglyph></math>`))
+      expect(hover(`<math><mtext><malign|mark></malignmark></mtext></math>`)?.split("\n")[0]).toBe("**`<malignmark>`** element")
       expect(hover(`<math><mgl|yph></mglyph></math>`)?.split("\n")[0]).toBe("**`<mglyph>`** element")
       expect(hover(`<math><mtext><b><mgl|yph></mglyph></b></mtext></math>`)).toBeNull()
       expect(hover(`<math><mtext><di|v></div></mtext></math>`)).toBe(hover(`<di|v></div>`))
@@ -444,6 +445,18 @@ describe("HTML attributes", () => {
 
       expect(offered(`${conditional("")}<img |>`, ["viewBox", "loading"])).toEqual(["loading"])
       expect(offered(conditional(`<circle |/>`), ["cx", "loading"])).toEqual(["cx"])
+    })
+
+    it("tracks elements that share an opening conditional", () => {
+      const open = `<% if a? %><svg><foreignObject><% end %>`
+      const closeForeignObject = `<% if a? %></foreignObject><% end %>`
+      const closeSVG = `<% if a? %></svg><% end %>`
+
+      expect(offered(`${open}<img |>${closeForeignObject}${closeSVG}`, ["cx", "loading"])).toEqual(["loading"])
+      expect(offered(`${open}${closeForeignObject}<circle |/>${closeSVG}`, ["cx", "loading"])).toEqual(["cx"])
+      expect(offered(`${open}${closeForeignObject}${closeSVG}<img |>`, ["cx", "loading"])).toEqual(["loading"])
+      expect(offered(`<% if a? %><svg><g><circle |/><% end %><% if a? %></g></svg><% end %>`, ["cx", "loading"])).toEqual(["cx"])
+      expect(hover(`${open}${closeForeignObject}<cir|cle/>${closeSVG}`)).toBe(hover(`<svg><cir|cle/></svg>`))
     })
 
     it("knows that a tag is inside of an Action View helper", () => {

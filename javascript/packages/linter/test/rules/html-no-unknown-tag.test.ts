@@ -376,6 +376,15 @@ describe("html-no-unknown-tag", () => {
     })
   })
 
+  test("elements of SVG fonts and animation paths in partials are not flagged", () => {
+    expectNoOffenses(`
+      <altglyph></altglyph>
+      <glyph></glyph>
+      <mpath></mpath>
+      <view></view>
+    `)
+  })
+
   describe("MathML context is skipped", () => {
     test("math element itself passes", () => {
       expectNoOffenses(`<math></math>`)
@@ -412,6 +421,7 @@ describe("html-no-unknown-tag", () => {
         <msubsup><mi>x</mi><mn>1</mn><mn>2</mn></msubsup>
         <munder><mi>x</mi><mo>_</mo></munder>
         <mover><mi>x</mi><mo>^</mo></mover>
+        <malignmark></malignmark>
         <munderover><mi>x</mi><mo>_</mo><mo>^</mo></munderover>
         <mtable><mtr><mtd></mtd></mtr></mtable>
         <mtext>text</mtext>

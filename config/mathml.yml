@@ -4,6 +4,10 @@
 # Links and most flags are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
 #
 # The elements and attributes that are available inside of <math>, described the same way as in svg.yml.
+#
+# An element with the `integration_point` "mathml_text" holds HTML too, but the elements with
+# `mathml_in_text` are still MathML directly inside of it. An integration point with
+# `integration_point_encodings` only applies if the `encoding` attribute has one of these values.
 
 value_types:
   math_length:
@@ -37,11 +41,18 @@ elements:
   - name: "annotation-xml"
     description: "Annotation in an XML format"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/annotation-xml"
+    integration_point: "html"
+    integration_point_encodings: ["text/html", "application/xhtml+xml"]
 
   - name: "maction"
     description: "Content with an action"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/maction"
     deprecated: true
+
+  - name: "malignmark"
+    description: "Alignment point"
+    deprecated: true
+    mathml_in_text: true
 
   - name: "math"
     description: "Mathematical expression"
@@ -67,10 +78,12 @@ elements:
   - name: "mglyph"
     description: "Image of a symbol"
     deprecated: true
+    mathml_in_text: true
 
   - name: "mi"
     description: "Identifier"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mi"
+    integration_point: "mathml_text"
 
   - name: "mlabeledtr"
     description: "Row of a table with a label"
@@ -83,10 +96,12 @@ elements:
   - name: "mn"
     description: "Number"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mn"
+    integration_point: "mathml_text"
 
   - name: "mo"
     description: "Operator"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mo"
+    integration_point: "mathml_text"
 
   - name: "mover"
     description: "Content with an accent or limit above"
@@ -115,6 +130,7 @@ elements:
   - name: "ms"
     description: "String literal"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/ms"
+    integration_point: "mathml_text"
 
   - name: "mspace"
     description: "Empty space"
@@ -151,6 +167,7 @@ elements:
   - name: "mtext"
     description: "Text"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mtext"
+    integration_point: "mathml_text"
 
   - name: "mtr"
     description: "Row of a table"

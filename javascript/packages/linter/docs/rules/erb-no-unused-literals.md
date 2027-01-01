@@ -20,7 +20,7 @@ This rule detects and warns about ERB tags containing:
 
 These expressions are evaluated but unused, they don't produce output (not `<%= ... %>`), and they don't perform side effects (no assignments, method calls, or control flow). They're likely accidental leftovers, debugging artifacts, or misunderstandings of ERB syntax.
 
-The last expression of a block is its return value, so a literal there isn't reported when the method can use that value. This only applies when nothing is rendered between the literal and the end of the block, because the block returns the output buffer otherwise. Blocks of methods that ignore the return value, such as `each` or `times`, are still checked.
+The last expression of a block is its return value, so a literal there isn't reported when the method can use that value. The same goes for the last expression in each branch of an `if`, `unless`, `case` or `begin` with a result that is used, for example by assigning it. This only applies when nothing is rendered between the literal and the end of the block or branch, because Ruby then returns the output buffer instead. Blocks of methods that ignore the return value, such as `each` or `times`, are still checked.
 
 ## Examples
 
@@ -43,6 +43,16 @@ The last expression of a block is its return value, so a literal there isn't rep
 <% end %>
 
 <%= data[:count] %>
+```
+
+```erb
+<% title = if admin? %>
+  <% "Admin" %>
+<% else %>
+  <% "Home" %>
+<% end %>
+
+<%= title %>
 ```
 
 ### 🚫 Bad

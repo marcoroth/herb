@@ -1,4 +1,4 @@
-import { Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
+import { MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
@@ -593,41 +593,9 @@ export const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"])
 /**
  * SVG elements that use camelCase naming
  */
-export const SVG_CAMEL_CASE_ELEMENTS = new Set([
-  "animateMotion",
-  "animateTransform",
-  "clipPath",
-  "feBlend",
-  "feColorMatrix",
-  "feComponentTransfer",
-  "feComposite",
-  "feConvolveMatrix",
-  "feDiffuseLighting",
-  "feDisplacementMap",
-  "feDistantLight",
-  "feDropShadow",
-  "feFlood",
-  "feFuncA",
-  "feFuncB",
-  "feFuncG",
-  "feFuncR",
-  "feGaussianBlur",
-  "feImage",
-  "feMerge",
-  "feMergeNode",
-  "feMorphology",
-  "feOffset",
-  "fePointLight",
-  "feSpecularLighting",
-  "feSpotLight",
-  "feTile",
-  "feTurbulence",
-  "foreignObject",
-  "glyphRef",
-  "linearGradient",
-  "radialGradient",
-  "textPath"
-])
+export const SVG_CAMEL_CASE_ELEMENTS = new Set(
+  SVG_ELEMENTS.map(element => element.name).filter(name => name !== name.toLowerCase())
+)
 
 /**
  * Mapping from lowercase SVG element names to their correct camelCase versions
@@ -640,13 +608,7 @@ export const SVG_LOWERCASE_TO_CAMELCASE = new Map(
 /**
  * All known SVG elements (lowercase), including both camelCase and lowercase-only elements
  */
-export const SVG_KNOWN_ELEMENTS = new Set([
-  ...Array.from(SVG_CAMEL_CASE_ELEMENTS).map(element => element.toLowerCase()),
-  "a", "animate", "circle", "defs", "desc", "ellipse", "g", "image", "line",
-  "marker", "mask", "metadata", "path", "pattern", "polygon", "polyline",
-  "rect", "stop", "switch", "symbol", "text", "title", "tspan", "use",
-  "filter", "set", "style",
-])
+export const SVG_KNOWN_ELEMENTS = new Set(SVG_ELEMENTS.map(element => element.name.toLowerCase()))
 
 export function isKnownSVGElement(tagName: string): boolean {
   return SVG_KNOWN_ELEMENTS.has(tagName.toLowerCase())
@@ -655,15 +617,7 @@ export function isKnownSVGElement(tagName: string): boolean {
 /**
  * All known MathML elements
  */
-export const MATHML_KNOWN_ELEMENTS = new Set([
-  "annotation", "annotation-xml",
-  "maction", "math", "menclose", "merror", "mfenced", "mfrac",
-  "mglyph", "mi", "mlabeledtr", "mmultiscripts", "mn", "mo",
-  "mover", "mpadded", "mphantom", "mprescripts", "mroot", "mrow",
-  "ms", "mspace", "msqrt", "mstyle", "msub", "msubsup", "msup",
-  "mtable", "mtd", "mtext", "mtr", "munder", "munderover",
-  "none", "semantics",
-])
+export const MATHML_KNOWN_ELEMENTS = new Set(MATHML_ELEMENTS.map(element => element.name))
 
 export function isKnownMathMLElement(tagName: string): boolean {
   return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())

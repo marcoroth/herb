@@ -35,9 +35,12 @@ module Herb
     # decided at render time rather than compiled in, adding a producer never means recompiling a
     # template, and Herb never has to ship a class per thing worth watching.
     #
-    # A tag that opens a block, or that assigns to a local, is framed from the outside rather than
-    # wrapped, because wrapping either one would change what the template means: a block would lose
-    # its body, and an assignment would bind inside the wrapper instead of the template.
+    # A tag that opens a block, that assigns to a local, that reads `it` or `_1`, or that uses
+    # `break`, `next`, `redo` or `retry` is framed from the outside rather than wrapped, because
+    # wrapping any of them would change what the template means: a block would lose its body, an
+    # assignment would bind inside the wrapper instead of the template, `it` would be the parameter
+    # of the wrapper, and `break` would leave the wrapper instead of the loop. What a framed tag
+    # rendered is not recorded, even when `capture_output` matches it.
     #
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
@@ -56,8 +59,24 @@ module Herb
         :LocalVariableOperatorWriteNode,
         :LocalVariableOrWriteNode,
         :LocalVariableAndWriteNode,
+        :LocalVariableTargetNode,
         :MultiWriteNode
       ].freeze
+
+      SCOPE_NODES = [:BlockNode, :LambdaNode, :DefNode, :ClassNode, :ModuleNode, :SingletonClassNode].freeze
+
+      LOOP_EXIT_NODES = [:BreakNode, :NextNode, :RedoNode].freeze
+
+      EXIT_NODES = [*LOOP_EXIT_NODES, :RetryNode].freeze
+
+      EXIT_TARGETS = {
+        WhileNode: LOOP_EXIT_NODES,
+        UntilNode: LOOP_EXIT_NODES,
+        ForNode: LOOP_EXIT_NODES,
+        RescueNode: [:RetryNode],
+      }.freeze
+
+      IMPLICIT_PARAMETERS = [:it, *(1..9).map { |number| :"_#{number}" }].freeze
 
       #: () -> bool
       def self.rewrites_erb_source?
@@ -167,22 +186,37 @@ module Herb
       end
 
       def framed?(node)
-        return true if node.is_a?(Herb::AST::ERBRenderNode)
-
-        block?(node) || (erb_outputs?(node) && assignment?(node))
+        block?(node) || (erb_outputs?(node) && scoped?(node))
       end
 
-      def assignment?(node)
-        return false unless node.respond_to?(:parsed_prism_node)
-        return false unless defined?(::Prism)
+      def scoped?(node)
+        return true unless Herb::Engine::Helpers.prism_available?
 
-        parsed = node.parsed_prism_node
-
-        return false unless parsed
-
-        ASSIGNMENT_NODES.any? { |name| ::Prism.const_defined?(name) && parsed.is_a?(::Prism.const_get(name)) }
+        uses_scope?(::Prism.parse(code(node)).value)
       rescue StandardError
-        false
+        true
+      end
+
+      def uses_scope?(parsed, exits = EXIT_NODES)
+        return true if prism_node?(parsed, ASSIGNMENT_NODES) || prism_node?(parsed, exits) || implicit_parameter?(parsed)
+        return false if prism_node?(parsed, SCOPE_NODES)
+
+        inner_exits = exits - exits_ending_at(parsed)
+        collection = parsed.collection if prism_node?(parsed, [:ForNode]) # evaluated before the loop starts
+
+        parsed.compact_child_nodes.any? { |child| uses_scope?(child, child.equal?(collection) ? exits : inner_exits) }
+      end
+
+      def exits_ending_at(parsed)
+        EXIT_TARGETS.find { |name, _exits| prism_node?(parsed, [name]) }&.last || []
+      end
+
+      def implicit_parameter?(parsed)
+        parsed.is_a?(::Prism::CallNode) && parsed.variable_call? && IMPLICIT_PARAMETERS.include?(parsed.name)
+      end
+
+      def prism_node?(parsed, names)
+        names.any? { |name| ::Prism.const_defined?(name) && parsed.is_a?(::Prism.const_get(name)) }
       end
 
       def block?(node)
@@ -202,12 +236,10 @@ module Herb
       end
 
       def wrapped_output(node)
-        body = code(node)
+        body, separator = body_of(node)
         call = captured?(node) ? "output" : "at"
 
-        return rewrapped(node, "#{SESSION}.#{call}(#{position(node)}) {\n#{body}\n}") if spans_lines?(body)
-
-        rewrapped(node, "#{SESSION}.#{call}(#{position(node)}) { #{body} }")
+        rewrapped(node, "#{SESSION}.#{call}(#{position(node)}) { #{body}#{separator || " "}}")
       end
 
       def captured?(node)
@@ -226,26 +258,34 @@ module Herb
       end
 
       def wrapped_statement(node)
-        body = code(node)
+        body, separator = body_of(node)
 
-        if spans_lines?(body)
-          return rewrapped(node, "#{SESSION}.enter(#{position(node)}); begin\n#{body}\nensure; #{SESSION}.leave; end")
-        end
+        rewrapped(node, "#{SESSION}.enter(#{position(node)}); begin; #{body}#{separator || "; "}ensure; #{SESSION}.leave; end")
+      end
 
-        rewrapped(node, "#{SESSION}.enter(#{position(node)}); begin; #{body}; ensure; #{SESSION}.leave; end")
+      def body_of(node)
+        source = node.content&.value.to_s
+        leading = source[/\A\s*/].to_s.count("\n")
+        body = Herb::Engine::Helpers.strip_trailing_comment(code(node))
+        breaks = source.count("\n") - leading - body.count("\n")
+        breaks = 1 if breaks.zero? && needs_line_break?(body)
+
+        ["#{"\n" * leading}#{body}", breaks.positive? ? "\n" * breaks : nil]
       end
 
       #: (String) -> bool
-      def spans_lines?(code)
-        code.include?("\n") || Herb::Engine::Helpers.heredoc?(code) || Herb::Engine::Helpers.comment?(code)
+      def needs_line_break?(code)
+        return true if code.lines.last.to_s.start_with?("=begin", "=end")
+
+        Herb::Engine::Helpers.comment?(code) || Herb::Engine::Helpers.ends_on_heredoc_terminator?(code)
       end
 
       def enter_node(node)
-        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)})")
+        erb_node(node, "<%", "#{SESSION}.enter(#{position(node)}); begin")
       end
 
       def leave_node(node)
-        erb_node(node, "<%", "#{SESSION}.leave")
+        erb_node(node, "<%", "ensure; #{SESSION}.leave; end")
       end
 
       def enter_render_node(node, file)
@@ -285,17 +325,23 @@ module Herb
       end
 
       def rewrapped(node, code)
-        erb_node(node, node.tag_opening.value, code, closing: node.tag_closing&.value || "%>")
+        tag = tag_tokens(node.tag_opening.value, code, node.tag_closing&.value || "%>")
+
+        return Herb::AST::ERBRenderNode.build(**tag, keywords: node.keywords, location: node.location) if node.is_a?(Herb::AST::ERBRenderNode)
+
+        Herb::AST::ERBContentNode.build(**tag, valid: true, location: node.location)
       end
 
-      def erb_node(node, opening, code, closing: "%>")
-        Herb::AST::ERBContentNode.build(
+      def erb_node(node, opening, code)
+        Herb::AST::ERBContentNode.build(**tag_tokens(opening, code, "%>"), valid: true, location: node.location)
+      end
+
+      def tag_tokens(opening, code, closing)
+        {
           tag_opening: Herb::Token.from("TOKEN_ERB_START", opening),
           content: Herb::Token.from("TOKEN_ERB_CONTENT", " #{code} "),
           tag_closing: Herb::Token.from("TOKEN_ERB_END", closing),
-          valid: true,
-          location: node.location
-        )
+        }
       end
     end
   end

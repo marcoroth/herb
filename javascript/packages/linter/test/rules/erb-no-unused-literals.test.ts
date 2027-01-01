@@ -967,4 +967,306 @@ describe("ERBNoUnusedLiteralsRule", () => {
       `)
     })
   })
+
+  describe("control flow values", () => {
+    const literalError = (literal: string) => `Avoid using silent ERB tags for literals. \`${literal}\` is evaluated but never used or output.`
+
+    test("passes for the branches of an assigned conditional", () => {
+      expectNoOffenses(dedent`
+        <% title = if first? %>
+          <% "Option A" %>
+        <% elsif second? %>
+          <% "Option B" %>
+        <% else %>
+          <% "Option C" %>
+        <% end %>
+        <% @label ||= unless hidden? %>
+          <% "Visible" %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the branches of an assigned case", () => {
+      expectNoOffenses(dedent`
+        <% data_attrs = case kind %>
+        <% when "primary" %>
+          <% {action: "click->controller#primary"} %>
+        <% when "secondary" %>
+          <% {action: "click->controller#secondary"} %>
+        <% else %>
+          <% {} %>
+        <% end %>
+        <% size = case item %>
+        <% in Integer %>
+          <% :number %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the branches of an assigned begin", () => {
+      expectNoOffenses(dedent`
+        <% value = begin %>
+          <% "loaded" %>
+        <% rescue KeyError %>
+          <% "missing" %>
+        <% rescue %>
+          <% "failed" %>
+        <% ensure %>
+          <% cleanup! %>
+        <% end %>
+      `)
+    })
+
+    test("passes for a conditional that is an argument", () => {
+      expectNoOffenses(dedent`
+        <% options.merge!(if admin? %>
+          <% {role: "admin"} %>
+        <% end) %>
+        <% titles << if admin? %>
+          <% "Admin" %>
+        <% end %>
+      `)
+    })
+
+    test("passes for conditionals nested in an assigned conditional", () => {
+      expectNoOffenses(dedent`
+        <% title = if first? %>
+          <% case kind %>
+          <% when 1 %>
+            <% "Option A" %>
+          <% else %>
+            <% "Option B" %>
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the branches of a conditional at the end of a block", () => {
+      expectNoOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% if item.name %>
+            <% {name: item.name} %>
+          <% else %>
+            <% {} %>
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("fails for the branches of a conditional that isn't assigned", () => {
+      expectError(literalError('"Option A"'))
+      expectError(literalError('"Option B"'))
+      expectError(literalError('"Option C"'))
+
+      assertOffenses(dedent`
+        <% if first? %>
+          <% "Option A" %>
+        <% else %>
+          <% "Option B" %>
+        <% end %>
+        <% case kind %>
+        <% when 1 %>
+          <% "Option C" %>
+        <% end %>
+      `)
+    })
+
+    test("fails for a literal that isn't last in its branch", () => {
+      expectError(literalError('"dead"'))
+
+      assertOffenses(dedent`
+        <% title = if first? %>
+          <% "dead" %>
+          <% "Option A" %>
+        <% end %>
+      `)
+    })
+
+    test("fails when text follows the literal in its branch", () => {
+      expectError(literalError('"Option A"'))
+
+      assertOffenses(dedent`
+        <% title = if first? %>
+          <% "Option A" %>
+          <b>First</b>
+        <% else %>
+          <% "Option B" %>
+        <% end %>
+      `)
+    })
+
+    test("fails when text follows a conditional nested in the branch", () => {
+      expectError(literalError('"Option A"'))
+
+      assertOffenses(dedent`
+        <% title = if first? %>
+          <% if second? %>
+            <% "Option A" %>
+          <% end %>
+          Text
+        <% end %>
+      `)
+    })
+
+    test("fails for conditionals in an iteration that ignores the block's value", () => {
+      expectError(literalError('"Option A"'))
+
+      assertOffenses(dedent`
+        <% rows = items.each do |item| %>
+          <% if first? %>
+            <% "Option A" %>
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("fails for the body of an assigned begin with an else clause and for its ensure clause", () => {
+      expectError(literalError('"body"'))
+      expectError(literalError('"ensure"'))
+
+      assertOffenses(dedent`
+        <% value = begin %>
+          <% "body" %>
+        <% rescue %>
+          <% "rescue" %>
+        <% else %>
+          <% "else" %>
+        <% ensure %>
+          <% "ensure" %>
+        <% end %>
+      `)
+    })
+
+    test("fails for literals in an assigned loop", () => {
+      expectError(literalError('"dead"'))
+
+      assertOffenses(dedent`
+        <% result = while running? %>
+          <% "dead" %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the return value of a method", () => {
+      expectNoOffenses(dedent`
+        <%
+          def row
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("passes for the return value of a method in a block", () => {
+      expectNoOffenses(dedent`
+        <% helpers.module_eval do def row %>
+          <% "a" %>
+        <% end end %>
+      `)
+    })
+
+    test("fails for a literal in a method when text is rendered after it", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <% helpers.module_eval do def row %>
+          <% "a" %>
+          <hr>
+        <% end end %>
+      `)
+    })
+
+    test("fails for a literal in a string interpolation when text is rendered after it", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <% label = "#{ %>
+          <% "a" %>
+          <hr>
+        <% }" %>
+      `)
+    })
+
+    test("fails for the last literal in a class", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <%
+          class Foo
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("fails for the last literal in a module", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <%
+          module Foo
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("fails for the last literal in a singleton class", () => {
+      expectError(literalError('"a"'))
+
+      assertOffenses(dedent`
+        <%
+          class << self
+            "a"
+          end
+        %>
+      `)
+    })
+
+    test("passes for the last literal in an assigned class", () => {
+      expectNoOffenses(dedent`
+        <%
+          value = class Foo
+            "class"
+          end
+        %>
+      `)
+    })
+  })
+
+  test("passes for default values of method parameters", () => {
+    expectNoOffenses(dedent`
+      <%
+        def nav_link(text, prefix = "", options = {}, active: false, method: :get)
+          link_to(text, prefix, options)
+        end
+      %>
+    `)
+  })
+
+  test("passes for default values of block and lambda parameters", () => {
+    expectNoOffenses(dedent`
+      <% items.each do |item, options = {}, active: false| %>
+        <%= item %>
+      <% end %>
+    `)
+
+    expectNoOffenses(dedent`
+      <% register ->(item, options = {}, active: false) { item.call(options) } %>
+      <% items.each { |item, options = {}, active: false| item.call(options) } %>
+    `)
+  })
+
+  test("fails for a literal in a method with default parameter values", () => {
+    expectError("Avoid using silent ERB tags for literals. `\"dead\"` is evaluated but never used or output.")
+
+    assertOffenses(dedent`
+      <%
+        def nav_link(options = {})
+          "dead"
+          options
+        end
+      %>
+    `)
+  })
 })

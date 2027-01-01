@@ -217,6 +217,34 @@ describe("Minifier", () => {
           </pre></div>
       `)
     })
+
+    test("preserves whitespace beside a conditional <pre> tag", () => {
+      const template = `<% if x %><pre>  <% end %>a  b<% if x %>  </pre><% end %>`
+      const result = minifier.minifyString(template)
+
+      expect(result).toBe(`<%if x%><pre>  <%end%>a  b<%if x%>  </pre><%end%>`)
+    })
+
+    test("preserves whitespace between <pre> and an element sharing its conditionals", () => {
+      const template = `<% if x %><pre>  <code>  <% end %>a  b<% if x %>  </code>  </pre><% end %>`
+      const result = minifier.minifyString(template)
+
+      expect(result).toBe(`<%if x%><pre>  <code>  <%end%>a  b<%if x%>  </code>  </pre><%end%>`)
+    })
+
+    test("preserves whitespace in <pre> when only the opening conditional is shared", () => {
+      const template = `<% if x %><pre>  <code>  <% end %>a  b<% if x %>  </code>  <% end %>  c  <% if x %>  </pre><% end %>`
+      const result = minifier.minifyString(template)
+
+      expect(result).toBe(`<%if x%><pre>  <code>  <%end%>a  b<%if x%>  </code>  <%end%>  c  <%if x%>  </pre><%end%>`)
+    })
+
+    test("collapses whitespace around <pre> in a shared conditional", () => {
+      const template = `<% if x %>  <div>  <pre>  <% end %>a  b<% if x %>  </pre>  </div>  <% end %>  <p>  c  d  </p>`
+      const result = minifier.minifyString(template)
+
+      expect(result).toBe(`<%if x%><div><pre>  <%end%>a  b<%if x%>  </pre></div><%end%><p>c d</p>`)
+    })
   })
 
   describe("attributes", () => {
