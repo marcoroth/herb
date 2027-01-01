@@ -32,7 +32,8 @@ module Herb
     # A tag that opens a block, that assigns to a local, or that reads `it` or `_1` is framed from
     # the outside rather than wrapped, because wrapping any of them would change what the template
     # means: a block would lose its body, an assignment would bind inside the wrapper instead of the
-    # template, and `it` would be the parameter of the wrapper.
+    # template, and `it` would be the parameter of the wrapper. What a framed tag rendered is not
+    # recorded, even when `capture_output` matches it.
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
 
@@ -81,15 +82,10 @@ module Herb
 
       def framed?: (untyped node) -> untyped
 
-      # Whether the code means something else inside a block of its own.
       def scoped?: (untyped node) -> untyped
 
-      # Whether the code assigns to a local of the template, as in `render "card", id: (id = 1)`, or
-      # reads the implicit parameter of a block around the tag. Those of a block inside the code are
-      # not the template's.
       def uses_scope?: (untyped parsed) -> untyped
 
-      # The code is parsed without the block around it, so `it` and `_1` look like calls.
       def implicit_parameter?: (untyped parsed) -> untyped
 
       def prism_node?: (untyped parsed, untyped names) -> untyped
@@ -104,10 +100,6 @@ module Herb
 
       def wrapped_statement: (untyped node) -> untyped
 
-      # The code to wrap, and the line breaks to put after it, if any.
-      #
-      # A tag has to keep its code on the lines it was written on, and take up as many lines wrapped
-      # as it did before, so that it and whatever comes after it raise on the right line.
       def body_of: (untyped node) -> untyped
 
       # : (String) -> bool
@@ -129,8 +121,6 @@ module Herb
 
       def code: (untyped node) -> untyped
 
-      # A render stays a render once it is wrapped, so a visitor or compiler that comes later and
-      # looks for one still finds it.
       def rewrapped: (untyped node, untyped code) -> untyped
 
       def erb_node: (untyped node, untyped opening, untyped code) -> untyped

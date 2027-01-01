@@ -38,7 +38,8 @@ module Herb
     # A tag that opens a block, that assigns to a local, or that reads `it` or `_1` is framed from
     # the outside rather than wrapped, because wrapping any of them would change what the template
     # means: a block would lose its body, an assignment would bind inside the wrapper instead of the
-    # template, and `it` would be the parameter of the wrapper.
+    # template, and `it` would be the parameter of the wrapper. What a framed tag rendered is not
+    # recorded, even when `capture_output` matches it.
     #
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
@@ -176,20 +177,16 @@ module Herb
         block?(node) || (erb_outputs?(node) && scoped?(node))
       end
 
-      # Whether the code means something else inside a block of its own.
       def scoped?(node)
         return false unless Herb::Engine::Helpers.prism_available?
 
-        parsed = ::Prism.parse(code(node))
+        parsed = ::Prism.parse(code(node), partial_script: true)
 
         parsed.success? && uses_scope?(parsed.value)
       rescue StandardError
         false
       end
 
-      # Whether the code assigns to a local of the template, as in `render "card", id: (id = 1)`, or
-      # reads the implicit parameter of a block around the tag. Those of a block inside the code are
-      # not the template's.
       def uses_scope?(parsed)
         return true if prism_node?(parsed, ASSIGNMENT_NODES) || implicit_parameter?(parsed)
         return false if prism_node?(parsed, SCOPE_NODES)
@@ -197,7 +194,6 @@ module Herb
         parsed.compact_child_nodes.any? { |child| uses_scope?(child) }
       end
 
-      # The code is parsed without the block around it, so `it` and `_1` look like calls.
       def implicit_parameter?(parsed)
         parsed.is_a?(::Prism::CallNode) && parsed.variable_call? && IMPLICIT_PARAMETERS.include?(parsed.name)
       end
@@ -250,10 +246,6 @@ module Herb
         rewrapped(node, "#{SESSION}.enter(#{position(node)}); begin; #{body}#{separator || "; "}ensure; #{SESSION}.leave; end")
       end
 
-      # The code to wrap, and the line breaks to put after it, if any.
-      #
-      # A tag has to keep its code on the lines it was written on, and take up as many lines wrapped
-      # as it did before, so that it and whatever comes after it raise on the right line.
       def body_of(node)
         source = node.content&.value.to_s
         leading = source[/\A\s*/].to_s.count("\n")
@@ -315,8 +307,6 @@ module Herb
         node.content&.value.to_s.strip
       end
 
-      # A render stays a render once it is wrapped, so a visitor or compiler that comes later and
-      # looks for one still finds it.
       def rewrapped(node, code)
         tag = tag_tokens(node.tag_opening.value, code, node.tag_closing&.value || "%>")
 

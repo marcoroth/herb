@@ -297,6 +297,10 @@ module Engine
         "a local assigned in a call" => %(<%= String(id = 7) %><%= id %>),
         "a render that reads a numbered parameter" => %(<% [1, 2].each do %><%= render "card", id: _1 %><% end %>),
         "an output that reads a numbered parameter" => %(<% [1, 2].each do %><%= _1 %><% end %>),
+        "a render that skips a numbered parameter with next" => %(<% [1, 2].each do %><%= render "card", id: (_1 == 1 ? next : _1) %><% end %>),
+        "an output that skips a numbered parameter with next" => %(<% [1, 2].each do %><%= _1 == 1 ? next : _1 %><% end %>),
+        "a render that stops at a numbered parameter with break" => %(<% [1, 2].each do %><%= render "card", id: (_1 == 2 ? break : _1) %><% end %>),
+        "a local assigned in a render that can skip with next" => %(<% [1, 2].each do |item| %><%= render "card", id: (id = item; next if item == 1; id) %><%= id %><% end %>),
         "a render with a block that has a numbered parameter" => %(<%= render "card", id: [1, 2].map { _1 + 1 } %>),
       }.each do |name, source|
         test "renders #{name} the same as an uninstrumented template" do
