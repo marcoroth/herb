@@ -178,6 +178,7 @@ import { HTMLNoUnknownTagRule } from "./rules/html-no-unknown-tag.js"
 import { HTMLRequireClosingTagsRule } from "./rules/html-require-closing-tags.js"
 import { HTMLRequireScriptNonceRule } from "./rules/html-require-script-nonce.js"
 import { HTMLTagNameLowercaseRule } from "./rules/html-tag-name-lowercase.js"
+import { HTMLValidContentModelRule } from "./rules/html-valid-content-model.js"
 
 import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 
@@ -373,6 +374,7 @@ export const rules: RuleClass[] = [
   HTMLRequireClosingTagsRule,
   HTMLRequireScriptNonceRule,
   HTMLTagNameLowercaseRule,
+  HTMLValidContentModelRule,
 
   ParserNoErrorsRule,
 

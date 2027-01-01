@@ -20,6 +20,7 @@ import { HTMLBodyOnlyElementsRule } from "../src/rules/html-body-only-elements.j
 import { HTMLHeadOnlyElementsRule } from "../src/rules/html-head-only-elements.js"
 import { HTMLNoNestedFormsRule } from "../src/rules/html-no-nested-forms.js"
 import { HTMLNoNestedLinksRule } from "../src/rules/html-no-nested-links.js"
+import { HTMLValidContentModelRule } from "../src/rules/html-valid-content-model.js"
 
 import type { RuleClass } from "../src/types.js"
 
@@ -293,6 +294,182 @@ describe("a11y-nested-interactive-elements across files", () => {
     }, A11yNestedInteractiveElementsRule, "app/views/posts/_badge.html.erb", { enabled: true })
 
     expect(offenses).toEqual(["Found `<a>` nested inside of `<button>`. Every call site renders this file inside a `<button>`. Nesting interactive elements produces invalid HTML, and assistive technologies, such as screen readers, might ignore or respond unexpectedly to such nested controls."])
+  })
+})
+
+describe("html-valid-content-model across files", () => {
+  const partial = "app/views/shared/_button.html.erb"
+  const button = `<div><button>Save</button></div>`
+
+  const forbidden = "Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth."
+
+  const callers = (offense: { renderedFrom?: { frames: { file: string }[] } }) => offense.renderedFrom?.frames.map(frame => frame.file)
+
+  test("reports forbidden content when every call site nests the partial", async () => {
+    const offenses = await offensesInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render "shared/button" %></a>`,
+      "app/views/posts/show.html.erb": `<section><a href="#"><%= render "shared/button" %></a></section>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses.map(offense => offense.message)).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+    expect(offenses.map(callers)).toEqual([["app/views/posts/index.html.erb"]])
+  })
+
+  test("points at the call site at fault when only some of them nest the partial", async () => {
+    const offenses = await offensesInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<section><%= render "shared/button" %></section>`,
+      "app/views/posts/show.html.erb": `<a href="#"><%= render "shared/button" %></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses.map(offense => offense.message)).toEqual([`${forbidden} At least one call site renders this file inside \`<a>\`.`])
+    expect(offenses.map(callers)).toEqual([["app/views/posts/show.html.erb"]])
+  })
+
+  test.each([
+    ["an if", `<% if focusable %><button>Save</button><% end %>`],
+    ["an else", `<% if inside_link %><b>Save</b><% else %><button>Save</button><% end %>`],
+    ["an unless", `<% unless inside_link %><div><button>Save</button></div><% end %>`],
+    ["a case", `<% case kind %><% when :button %><button>Save</button><% end %>`],
+    ["a pattern match", `<% case kind %><% in :button %><button>Save</button><% end %>`],
+    ["a conditional element", `<% if focusable %><button><% end %>Save<% if focusable %></button><% end %>`],
+  ])("only reports content inside %s when every call site forbids it", async (_name, conditional) => {
+    const linkCaller = { "app/views/posts/show.html.erb": `<a href="#"><%= render "shared/button" %></a>` }
+    const sectionCaller = { "app/views/posts/index.html.erb": `<section><%= render "shared/button" %></section>` }
+
+    expect(await lintInProject({ [partial]: conditional, ...linkCaller, ...sectionCaller }, HTMLValidContentModelRule, partial)).toEqual([])
+    expect(await lintInProject({ [partial]: conditional, ...linkCaller }, HTMLValidContentModelRule, partial)).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+  })
+
+  test("reports content after a conditional when only some call sites forbid it", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<% if title %><b>Title</b><% end %><button>Save</button>`,
+      "app/views/posts/index.html.erb": `<section><%= render "shared/button" %></section>`,
+      "app/views/posts/show.html.erb": `<a href="#"><%= render "shared/button" %></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} At least one call site renders this file inside \`<a>\`.`])
+  })
+
+  test("doesn't claim that every call site has the same element when they differ", async () => {
+    const offenses = await lintInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render "shared/button" %></a>`,
+      "app/views/posts/show.html.erb": `<button><%= render "shared/button" %></button>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} At least one call site renders this file inside \`<a>\`.`])
+  })
+
+  test("follows the call sites through other partials", async () => {
+    const offenses = await offensesInProject({
+      [partial]: button,
+      "app/views/shared/_toolbar.html.erb": `<div><%= render "shared/button" %></div>`,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render "shared/toolbar" %></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses.map(offense => offense.message)).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+    expect(offenses.map(callers)).toEqual([["app/views/posts/index.html.erb", "app/views/shared/_toolbar.html.erb"]])
+  })
+
+  test("follows the yield of a layout", async () => {
+    const template = "app/views/posts/index.html.erb"
+
+    const offenses = await offensesInProject({
+      "app/views/layouts/application.html.erb": `<html><body><footer><%= yield %></footer></body></html>`,
+      [template]: `<section><header>Posts</header></section>`,
+    }, HTMLValidContentModelRule, template)
+
+    expect(offenses.map(offense => offense.message)).toEqual([
+      "Element `<header>` cannot be placed inside element `<footer>`. `<footer>` cannot contain `<header>` elements at any depth. Every call site renders this file inside `<footer>`.",
+    ])
+    expect(offenses.map(callers)).toEqual([["app/views/layouts/application.html.erb"]])
+  })
+
+  test("follows call sites inside Action View helpers", async () => {
+    const offenses = await lintInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<%= link_to "#" do %><%= render "shared/button" %><% end %>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+  })
+
+  test("only follows the call sites that resolve to the partial", async () => {
+    const files = {
+      "app/views/posts/_button.html.erb": button,
+      "app/views/comments/_button.html.erb": button,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render "button" %></a>`,
+      "app/views/comments/index.html.erb": `<section><%= render "button" %></section>`,
+    }
+
+    expect(await lintInProject(files, HTMLValidContentModelRule, "app/views/posts/_button.html.erb")).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+    expect(await lintInProject(files, HTMLValidContentModelRule, "app/views/comments/_button.html.erb")).toEqual([])
+  })
+
+  test("resolves the same answer from an absolute file name", async () => {
+    const offenses = await lintInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render "shared/button" %></a>`,
+    }, HTMLValidContentModelRule, partial, { absoluteFileName: true })
+
+    expect(offenses).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+  })
+
+  test("stays quiet when no call site is known", async () => {
+    const offenses = await lintInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render partial_name %></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([])
+  })
+
+  test("stays quiet about the direct parent at a call site", async () => {
+    const offenses = await lintInProject({
+      "app/views/posts/_post.html.erb": `<div>Post</div>`,
+      "app/views/posts/index.html.erb": `<ul><%= render ListItemComponent.new do %><%= render "posts/post" %><% end %></ul>`,
+    }, HTMLValidContentModelRule, "app/views/posts/_post.html.erb")
+
+    expect(offenses).toEqual([])
+  })
+
+  test("stays quiet when the partial is rendered into a template element", async () => {
+    const offenses = await lintInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<a href="#"><template><%= render "shared/button" %></template></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([])
+  })
+
+  test("stays quiet for content of the partial that renders somewhere else", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<% content_for :modal do %><button>Close</button><% end %><template><button>Open</button></template>`,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render "shared/button" %></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([])
+  })
+
+  test("leaves nested links and forms to their own rules", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<a href="#">Link</a><form></form>`,
+      "app/views/posts/index.html.erb": `<form><a href="#"><%= render "shared/button" %></a></form>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([])
+  })
+
+  test("reports content that the partial itself misplaces without a call chain", async () => {
+    const offenses = await offensesInProject({
+      [partial]: `<a href="#"><button>Save</button></a>`,
+      "app/views/posts/index.html.erb": `<label><%= render "shared/button" %></label>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses.map(offense => offense.message)).toEqual([forbidden])
+    expect(offenses.map(callers)).toEqual([undefined])
   })
 })
 

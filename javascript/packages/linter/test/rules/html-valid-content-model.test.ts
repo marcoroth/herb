@@ -1,0 +1,748 @@
+import dedent from "dedent"
+
+import { describe, test } from "vitest"
+import { HTMLValidContentModelRule } from "../../src/rules/html-valid-content-model.js"
+import { createLinterTest } from "../helpers/linter-test-helper.js"
+
+const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(
+  HTMLValidContentModelRule,
+)
+
+describe("html-valid-content-model", () => {
+  test("passes for phrasing elements containing other phrasing elements", () => {
+    expectNoOffenses(`<span>Hello <strong>World</strong></span>`)
+  })
+
+  test("passes for flow elements containing flow elements", () => {
+    expectNoOffenses(`<div><p>Paragraph inside div (valid)</p></div>`)
+  })
+
+  test("fails for div inside span", () => {
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    assertOffenses(`<span><div>Invalid flow content inside span</div></span>`)
+  })
+
+  test("fails for paragraph inside span", () => {
+    expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    assertOffenses(`<span><p>Paragraph inside span (invalid)</p></span>`)
+  })
+
+  test("fails for multiple flow elements inside phrasing", () => {
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    assertOffenses(`<span><div>First</div><p>Second</p></span>`)
+  })
+
+  test("fails for flow inside anchor tag with span parent", () => {
+    expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content.")
+    assertOffenses(`<span><a href="#"><div>Link with div</div></a></span>`)
+  })
+
+  test("passes for flow inside anchor tag with div parent", () => {
+    expectNoOffenses(`<div><a href="#"><div>Link with div</div></a></div>`)
+  })
+
+  test("passes for flow inside anchor tag with no parent", () => {
+    expectNoOffenses(`<a href="#"><div>Link with div</div></a>`)
+  })
+
+  test("fails for heading inside strong", () => {
+    expectError("Element `<h1>` cannot be placed inside element `<strong>`. `<strong>` only allows phrasing content.")
+    assertOffenses(`<strong><h1>Heading in strong</h1></strong>`)
+  })
+
+  test("fails for section inside em", () => {
+    expectError("Element `<section>` cannot be placed inside element `<em>`. `<em>` only allows phrasing content.")
+    assertOffenses(`<em><section>Section in em</section></em>`)
+  })
+
+  test("passes for nested phrasing elements", () => {
+    expectNoOffenses(
+      `<span><a href="#"><em><strong>Valid nesting</strong></em></a></span>`,
+    )
+  })
+
+  test("fails for deeply nested flow in inline", () => {
+    expectError("Element `<div>` cannot be placed inside element `<strong>`. `<strong>` only allows phrasing content.")
+    assertOffenses(
+      `<span><em><strong><div>Deeply nested div</div></strong></em></span>`,
+    )
+  })
+
+  test("passes for phrasing elements with text and phrasing children", () => {
+    expectNoOffenses(`<span>Text before <code>code</code> text after</span>`)
+  })
+
+  test("passes for list inside flow element", () => {
+    expectNoOffenses(`<div><ul><li>Item</li></ul></div>`)
+  })
+
+  test("fails for list inside phrasing element", () => {
+    expectError("Element `<ul>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    assertOffenses(`<span><ul><li>Item</li></ul></span>`)
+  })
+
+  test("handles ERB templates correctly", () => {
+    expectNoOffenses(`<span><%= render partial: "some/partial" %></span>`)
+  })
+
+  test("fails for form inside button", () => {
+    expectError("Element `<form>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content.")
+    assertOffenses(`<button><form action="/submit">Submit</form></button>`)
+  })
+
+  test("fails for table inside label", () => {
+    expectError("Element `<table>` cannot be placed inside element `<label>`. `<label>` only allows phrasing content.")
+    assertOffenses(`<label><table><tr><td>Cell</td></tr></table></label>`)
+  })
+
+  test("passes for custom elements inside phrasing elements", () => {
+    expectNoOffenses(`<span><my-component>Custom content</my-component></span>`)
+  })
+
+  test("passes for flow elements inside custom elements", () => {
+    expectNoOffenses(
+      `<my-inline-component><div>Flow inside custom</div></my-inline-component>`,
+    )
+  })
+
+  test("passes for custom elements with various naming patterns inside phrasing", () => {
+    expectNoOffenses(`
+      <span>
+        <x-button>Click me</x-button>
+        <app-icon></app-icon>
+        <my-very-long-component-name>Content</my-very-long-component-name>
+      </span>
+    `)
+  })
+
+  test("still fails for standard flow elements after custom elements", () => {
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    assertOffenses(
+      `<span><my-component>Custom</my-component><div>Flow div</div></span>`,
+    )
+  })
+
+  test("passes for nested custom elements inside phrasing", () => {
+    expectNoOffenses(
+      `<span><outer-component><inner-component><div>Content</div></inner-component></outer-component></span>`,
+    )
+  })
+
+  test("passes for single-word custom elements inside phrasing", () => {
+    expectNoOffenses(
+      `<span><customtag><div>Flow inside unknown element</div></customtag></span>`,
+    )
+  })
+
+  test("passes for unknown elements inside phrasing but allows content inside unknown elements", () => {
+    expectNoOffenses(
+      `<span><unknownelement><randomtag><div>Flow content</div></randomtag></unknownelement></span>`,
+    )
+  })
+
+  test("passes for custom elements at top level", () => {
+    expectNoOffenses(
+      `<my-component><div>Flow inside custom</div></my-component>`,
+    )
+  })
+
+  test("fails for phrasing element containg erb node containing flow node", () => {
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    assertOffenses(`<span><% if true %><div>Not allowed</div><% end %></span>`)
+  })
+
+  test("passes for dt and dd elements inside div with dl parent", () => {
+    expectNoOffenses(`<dl><div><dt>dt</dt><dd>dd</dd></div></dl>`)
+  })
+
+  test("fails for p element inside div with dl parent", () => {
+    expectError("Element `<p>` cannot be placed inside element `<div>`. Inside `<dl>`, `<div>` only allows `<dt>`, `<dd>` and script-supporting content.")
+    assertOffenses(`<dl><div><p>invalid</p></div></dl>`)
+  })
+
+  test("passes for span element inside div with option ancestor", () => {
+    expectNoOffenses(
+      `<select><option><div><span>valid</span></div></option></select>`,
+    )
+  })
+
+  test("fails for p element inside div with option ancestor", () => {
+    expectError("Element `<p>` cannot be placed inside element `<div>`. Here, `<div>` allows the same content as `<option>`, which only allows `<div>` and phrasing content.")
+    assertOffenses(`<select><option><div><p>valid</p></div></option></select>`)
+  })
+
+  test("passes for div element inside div with optgroup ancestor", () => {
+    expectNoOffenses(
+      `<select><optgroup><div><div><option>invalid</option></div></div></optgroup></select>`,
+    )
+  })
+
+  test("fails for span element inside div with optgroup ancestor", () => {
+    expectError("Element `<span>` cannot be placed inside element `<div>`. Here, `<div>` allows the same content as `<optgroup>`, which only allows `<legend>`, `<option>`, `<noscript>`, `<div>` and script-supporting content.")
+    assertOffenses(
+      `<select><optgroup><div><span>invalid</span></div></optgroup></select>`,
+    )
+  })
+
+  test("passes for div element inside div with select ancestor", () => {
+    expectNoOffenses(
+      `<select><div><div><option>invalid</option></div></div></select>`,
+    )
+  })
+
+  test("fails for span element inside div with select ancestor", () => {
+    expectError("Element `<span>` cannot be placed inside element `<div>`. Here, `<div>` allows the same content as `<select>`, which only allows `<button>`, `<option>`, `<optgroup>`, `<hr>`, `<noscript>`, `<div>` and script-supporting content.")
+    assertOffenses(`<select><div><span>invalid</span></div></select>`)
+  })
+
+  test("passes for span element inside button (#186)", () => {
+    expectNoOffenses(
+      `<button><span>Button Text</span></button>`,
+    )
+  })
+
+  test("fails for h1 element inside button (#186)", () => {
+    expectError("Element `<h1>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content.")
+    assertOffenses(`<button><h1>Some Text</h1></button>`)
+  })
+
+  test("passes for custom element inside button (#260)", () => {
+    expectNoOffenses(
+      `<button><my-icon-component name="herb"></my-icon-component></button>`,
+    )
+  })
+
+  test("passes for svg element inside button (#291)", () => {
+    expectNoOffenses(`
+      <div class="absolute left-full top-0 flex w-16 justify-center pt-5">
+        <button type="button" class="-m-2.5 p-2.5">
+          <span class="sr-only">Close sidebar</span>
+          <svg class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    `)
+  })
+
+  test("passes for div element inside tag.div block", () => {
+    expectNoOffenses(`<%= tag.div do %><div>inside tag.p</div><% end %>`)
+  })
+
+  test("fails for div element inside tag.p block", () => {
+    expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+    assertOffenses(`<%= tag.p do %><div>inside tag.p</div><% end %>`)
+  })
+
+  test("fails for div element inside nesting tag blocks and elements", () => {
+    expectError("Element `<header>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+    expectError("Element `<footer>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+    assertOffenses(`
+      <%= tag.section do %>
+        <div>
+          <%= tag.p do %>
+            <header>inside tag.p</header>
+            <%= tag.footer %>
+          <% end %>
+        </div>
+      <% end %>
+    `)
+  })
+
+  test("reports the tag name of the misplaced element", () => {
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [2, 3])
+
+    assertOffenses(dedent`
+      <SPAN>
+        <DIV>Invalid</DIV>
+      </SPAN>
+    `)
+  })
+
+  describe("elements that only allow certain children", () => {
+    test("passes for the children they allow", () => {
+      expectNoOffenses(dedent`
+        <ul>
+          <% @items.each do |item| %>
+            <li><%= item %></li>
+          <% end %>
+          <template></template>
+        </ul>
+      `)
+
+      expectNoOffenses(dedent`
+        <table>
+          <caption>Totals</caption>
+          <colgroup><col></colgroup>
+          <thead><tr><th>Name</th></tr></thead>
+          <tbody><tr><td><div>Value</div></td></tr></tbody>
+        </table>
+      `)
+    })
+
+    test("fails for other children", () => {
+      expectError("Element `<div>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      assertOffenses(`<ul><div>Item</div></ul>`)
+
+      expectError("Element `<th>` cannot be placed inside element `<thead>`. `<thead>` only allows `<tr>` and script-supporting content.")
+      assertOffenses(`<table><thead><th>Name</th></thead></table>`)
+
+      expectError("Element `<span>` cannot be placed inside element `<rp>`. `<rp>` only allows text.")
+      assertOffenses(`<ruby>漢<rp><span>(</span></rp><rt>kan</rt></ruby>`)
+    })
+
+    test("passes for select, optgroup and option elements (#248, #255, #272)", () => {
+      expectNoOffenses(dedent`
+        <select>
+          <option value="">Select a snippet</option>
+          <optgroup label="Debug">
+            <% @snippets.each do |snippet| %>
+              <option value="<%= snippet.code %>"><%= snippet.name %></option>
+            <% end %>
+          </optgroup>
+        </select>
+      `)
+    })
+  })
+
+  describe("transparent content", () => {
+    test("fails for content that an ancestor behind several transparent elements doesn't allow", () => {
+      expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content.")
+      assertOffenses(`<span><ins><a href="#"><div>Invalid</div></a></ins></span>`)
+    })
+
+    test("passes inside an unknown element", () => {
+      expectNoOffenses(`<span><customtag><a href="#"><div>Content</div></a></customtag></span>`)
+    })
+
+    test("passes for the children of a media element and its fallback content", () => {
+      expectNoOffenses(dedent`
+        <div>
+          <video>
+            <source src="movie.webm">
+            <track src="captions.vtt">
+            <p>Your browser doesn't support videos. <a href="/movie.mp4">Download it</a></p>
+          </video>
+        </div>
+      `)
+    })
+
+    test("fails for fallback content that the parent of a media element doesn't allow", () => {
+      expectError("Element `<p>` cannot be placed inside element `<video>`. Here, `<video>` allows the same content as `<span>`, which only allows phrasing content.")
+      assertOffenses(`<span><video><p>Fallback</p></video></span>`)
+    })
+
+    test("reports a misplaced transparent element without its content", () => {
+      expectError("Element `<a>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      assertOffenses(`<ul><a href="#"><i></i> <span>Download</span></a></ul>`)
+    })
+  })
+
+  describe("content that depends on the surrounding elements", () => {
+    test("passes for a heading inside a legend in a fieldset", () => {
+      expectNoOffenses(`<fieldset><legend><h2>Address</h2></legend></fieldset>`)
+    })
+
+    test("fails for a heading inside a legend in an optgroup", () => {
+      expectError("Element `<h2>` cannot be placed inside element `<legend>`. Inside `<optgroup>`, `<legend>` only allows phrasing content.")
+      assertOffenses(`<select><optgroup><legend><h2>Address</h2></legend></optgroup></select>`)
+    })
+
+    test("names the ancestor that the content depends on", () => {
+      expectError("Element `<b>` cannot be placed inside element `<option>`. Inside `<datalist>`, `<option>` only allows text.")
+      assertOffenses(`<datalist><x-group><option><b>Name</b></option></x-group></datalist>`)
+    })
+  })
+
+  describe("unknown parents", () => {
+    test("passes for elements without a parent", () => {
+      expectNoOffenses(`<li>Item</li>`, { fileName: "app/views/items/_item.html.erb" })
+      expectNoOffenses(`<tr><td>Cell</td></tr>`, { fileName: "app/views/items/_row.html.erb" })
+      expectNoOffenses(`<a href="#"><li>Item</li></a>`, { fileName: "app/views/items/_link.html.erb" })
+    })
+
+    test("passes for content that the element allows in some places", () => {
+      expectNoOffenses(`<div><dt>Name</dt><dd>Value</dd></div>`, { fileName: "app/views/items/_entry.html.erb" })
+      expectNoOffenses(`<div><option>Name</option></div>`, { fileName: "app/views/items/_options.html.erb" })
+      expectNoOffenses(`<section><x-list><div><dt>Name</dt></div></x-list></section>`)
+    })
+
+    test("fails for content that the element doesn't allow anywhere", () => {
+      expectError("Element `<li>` cannot be placed inside element `<div>`. `<div>` only allows flow content.")
+      assertOffenses(`<div><li>Item</li></div>`, { fileName: "app/views/items/_item.html.erb" })
+    })
+
+    test("fails for content that isn't allowed in a complete document", () => {
+      expectError("Element `<dt>` cannot be placed inside element `<div>`. `<div>` only allows flow content.")
+      expectError("Element `<option>` cannot be placed inside element `<div>`. `<div>` only allows flow content.")
+
+      assertOffenses(dedent`
+        <html>
+          <body>
+            <div>
+              <dt>Name</dt>
+              <option>Name</option>
+            </div>
+          </body>
+        </html>
+      `)
+    })
+  })
+
+  describe("content that is forbidden at any depth", () => {
+    test("fails for interactive content inside buttons and links", () => {
+      expectError("Element `<select>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><span><select></select></span></button>`)
+
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="#"><div><button>Open</button></div></a>`)
+    })
+
+    test("fails for elements that are forbidden by name or category", () => {
+      expectError("Element `<label>` cannot be placed inside element `<label>`. `<label>` cannot contain `<label>` elements at any depth.")
+      assertOffenses(`<label><span><label>Name</label></span></label>`)
+
+      expectError("Element `<header>` cannot be placed inside element `<footer>`. `<footer>` cannot contain `<header>` elements at any depth.")
+      assertOffenses(`<footer><section><header>Help</header></section></footer>`)
+
+      expectError("Element `<h2>` cannot be placed inside element `<th>`. `<th>` cannot contain heading content at any depth.")
+      assertOffenses(`<table><tr><th><div><h2>Name</h2></div></th></tr></table>`)
+    })
+
+    test("names the element when its category depends on attributes", () => {
+      expectError("Element `<object>` cannot be placed inside element `<option>`. `<option>` cannot contain `<object>` elements at any depth.")
+      assertOffenses(`<html><body><select><option><object data="movie.swf"></object></option></select></body></html>`)
+    })
+
+    test("passes for elements that are only interactive with certain attributes", () => {
+      expectNoOffenses(`<button><input type="hidden" name="id"></button>`)
+      expectNoOffenses(`<button><a>Placeholder</a></button>`)
+      expectNoOffenses(`<a href="#"><img src="photo.jpg" alt="Photo"></a>`)
+      expectNoOffenses(`<a href="#"><video src="movie.mp4"></video></a>`)
+    })
+
+    test("checks the content of custom elements", () => {
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="#"><x-card><button>Open</button></x-card></a>`)
+    })
+  })
+
+  describe("elements that aren't restricted", () => {
+    test("passes for the content of a template", () => {
+      expectNoOffenses(`<ul><template><div>Item</div></template></ul>`)
+      expectNoOffenses(`<button><template><button>Close</button></template></button>`)
+      expectNoOffenses(`<span><template><tr><td>Cell</td></tr></template></span>`)
+    })
+
+    test("passes for obsolete elements and their content", () => {
+      expectNoOffenses(`<span><center><div>Centered</div></center></span>`)
+      expectNoOffenses(`<ul><dir><li>Item</li></dir></ul>`)
+    })
+
+    test("passes for an unknown element with the name of an object property", () => {
+      expectNoOffenses(`<span><constructor><div>Content</div></constructor></span>`)
+    })
+  })
+
+  describe("SVG and MathML", () => {
+    test("passes for SVG elements that share a name with an HTML element", () => {
+      expectNoOffenses(`<h1><svg><title>Logo</title><a href="#"><text>Home</text></a><style></style></svg></h1>`)
+      expectNoOffenses(`<a href="#"><svg><a href="#"><path d="M0 0"></path></a></svg></a>`)
+      expectNoOffenses(`<svg><a href="#"><foreignObject><button>Open</button></foreignObject></a></svg>`)
+    })
+
+    test("passes for HTML inside an integration point", () => {
+      expectNoOffenses(`<button><svg><foreignObject><div>Label</div></foreignObject></svg></button>`)
+      expectNoOffenses(`<span><math><mtext><div>Label</div></mtext></math></span>`)
+      expectNoOffenses(`<span><math><semantics><annotation-xml encoding="text/html"><div>Label</div></annotation-xml></semantics></math></span>`)
+    })
+
+    test("checks the HTML inside an integration point", () => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      assertOffenses(`<svg><foreignObject><span><div>Label</div></span></foreignObject></svg>`)
+
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      assertOffenses(`<math><mtext><span><div>Label</div></span></mtext></math>`)
+
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      assertOffenses(`<math><semantics><annotation-xml encoding="application/xhtml+xml"><span><div>Label</div></span></annotation-xml></semantics></math>`)
+
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="#"><svg><foreignObject><button>Open</button></foreignObject></svg></a>`)
+    })
+
+    test("fails for an SVG that the parent doesn't allow", () => {
+      expectError("Element `<svg>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      assertOffenses(`<ul><svg><path d="M0 0"></path></svg></ul>`)
+    })
+  })
+
+  describe("ERB", () => {
+    test("checks every branch of a conditional", () => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [2, 5])
+      expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [4, 5])
+      expectError("Element `<section>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [6, 5])
+
+      assertOffenses(dedent`
+        <span><% if admin? %>
+            <div>Admin</div>
+          <% elsif user? %>
+            <p>User</p>
+          <% else %>
+            <section>Guest</section>
+          <% end %>
+        </span>
+      `)
+    })
+
+    test("checks the content of a loop", () => {
+      expectError("Element `<div>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+
+      assertOffenses(dedent`
+        <ul>
+          <% @items.each do |item| %>
+            <div><%= item %></div>
+          <% end %>
+        </ul>
+      `)
+    })
+
+    test("checks an element with a conditional open tag", () => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+
+      assertOffenses(dedent`
+        <% if active? %>
+          <span class="active">
+        <% else %>
+          <span>
+        <% end %>
+          <div>Invalid</div>
+        </span>
+      `)
+    })
+
+    test("checks a conditional element and its content", () => {
+      expectError("Element `<span>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+
+      assertOffenses(dedent`
+        <ul>
+          <% if active? %><span><% end %>
+            <div>Invalid</div>
+          <% if active? %></span><% end %>
+        </ul>
+      `)
+    })
+
+    test("passes for the content of a block that could render a wrapper", () => {
+      expectNoOffenses(`<ul><%= render ListComponent.new do %><div>Item</div><% end %></ul>`)
+      expectNoOffenses(`<ul><% component.with_item do %><div>Item</div><% end %></ul>`)
+      expectNoOffenses(`<div><%= wrap_in_list do %><div><dt>Name</dt></div><% end %></div>`)
+      expectNoOffenses(`<html><body><%= styled_select do %><div><option>Name</option></div><% end %></body></html>`)
+    })
+
+    test("passes for content that renders somewhere else", () => {
+      expectNoOffenses(`<button><% content_for :modal do %><button>Close</button><% end %></button>`)
+    })
+
+    test("fails for forbidden content inside an output block", () => {
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="#"><%= render CardComponent.new do %><button>Open</button><% end %></a>`)
+    })
+
+    test("passes for helpers that don't render a child element", () => {
+      expectNoOffenses(`<span title="<%= tag.div %>">Text</span>`)
+      expectNoOffenses(`<span><!-- <%= tag.div %> --></span>`)
+      expectNoOffenses(`<span><%= "tag.div" %></span>`)
+      expectNoOffenses(`<script><%= tag.div %></script>`)
+    })
+  })
+
+  describe("Action View helpers", () => {
+    test("fails for elements from helpers", () => {
+      expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+      assertOffenses(`<p><%= content_tag :div, "Invalid" %></p>`)
+
+      expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content.")
+      assertOffenses(`<span><%= link_to "/" do %><div>Invalid</div><% end %></span>`)
+
+      expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+      assertOffenses(`<p><%= tag.div if active? %></p>`)
+    })
+
+    test("passes for the content of a helper with a dynamic tag name", () => {
+      expectNoOffenses(`<ul><%= content_tag wrapper do %><div>Item</div><% end %></ul>`)
+    })
+  })
+
+  describe("offenses that other rules report", () => {
+    test("leaves nested links to html-no-nested-links", () => {
+      expectNoOffenses(`<a href="#"><div><a href="#">Nested</a></div></a>`)
+    })
+
+    test("leaves nested forms to html-no-nested-forms", () => {
+      expectNoOffenses(`<form><div><form></form></div></form>`)
+    })
+
+    test("leaves the placement in the head and the body to html-head-only-elements and html-body-only-elements", () => {
+      expectNoOffenses(dedent`
+        <html>
+          <head>
+            <div>Content</div>
+          </head>
+          <body>
+            <span><style></style></span>
+            <ul><title>Title</title></ul>
+          </body>
+        </html>
+      `)
+    })
+  })
+
+  describe("reported cases", () => {
+    test("passes for the valid examples (#164)", () => {
+      expectNoOffenses(`<span>Hello <strong>World</strong></span>`)
+      expectNoOffenses(`<div><p>Paragraph inside div (valid)</p></div>`)
+    })
+
+    test("fails for blocks inside a span (#164)", () => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      assertOffenses(dedent`
+        <span>
+          <div>Invalid block inside span</div>
+        </span>
+
+        <span>
+          <p>Paragraph inside span (invalid)</p>
+        </span>
+      `)
+    })
+
+    test("passes for an option inside a select (#248)", () => {
+      expectNoOffenses(dedent`
+        <select>
+          <option>Option 1</option>
+        </select>
+      `)
+    })
+
+    test("passes for a button with ERB output and an icon (#248)", () => {
+      expectNoOffenses(dedent`
+        <button
+          data-menu-button
+          class="flex items-center w-full"
+          aria-label="<%= t('active_admin.toggle_section') %>"
+        >
+          <%= item.label(self) %>
+          <svg class="ms-auto h-5 w-5 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10z" clip-rule="evenodd" />
+          </svg>
+        </button>
+      `)
+    })
+
+    test("passes for options next to and inside an optgroup (#255)", () => {
+      expectNoOffenses(dedent`
+        <select data-action="editor#insertSnippet">
+          <option value="">Select a snippet…</option>
+          <optgroup label="Debug">
+            <option value="console.log('');">Console Log</option>
+            <option value="console.error('');">Console Error</option>
+            <option value="debugger;">Debugger</option>
+          </optgroup>
+        </select>
+      `)
+    })
+
+    test("passes for links around whole sections (#267)", () => {
+      expectNoOffenses(dedent`
+        <aside class="advertising">
+          <h1>Advertising</h1>
+          <a href="http://ad.example.com/?adid=1929&amp;pubid=1422">
+            <section>
+              <h1>Mellblomatic 9000!</h1>
+              <p>Turn all your widgets into mellbloms!</p>
+              <p>Only $9.99 plus shipping and handling.</p>
+            </section>
+          </a>
+          <a href="http://ad.example.com/?adid=375&amp;pubid=1422">
+            <section>
+              <h1>The Mellblom Browser</h1>
+              <p>Web browsing at the speed of light.</p>
+              <p>No other browser goes faster!</p>
+            </section>
+          </a>
+        </aside>
+      `)
+    })
+
+    test.each(["button", "span", "label", "a"])("passes for an SVG inside <%s> (#267, #291)", (tagName) => {
+      expectNoOffenses(`<div><${tagName}><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M0 0h16v16H0z"></path></svg></${tagName}></div>`)
+    })
+
+    test("passes for options inside a loop with other statements (#272)", () => {
+      expectNoOffenses(dedent`
+        <select id="my_property_combobox_<%=pc.id%>" name="property_combobox-<%=pc.id%>[]">
+          <% pc.property_combobox_options.each do |pco| %>
+            <% selected = pc.property_list_values.where(user_property_group:).first&.values&.include?(pco.id) %>
+            <option value="<%= pco.id %>">
+              <%= pco.label %>
+            </option>
+          <% end %>
+        </select>
+      `)
+    })
+
+    test("passes for the valid examples (#2779)", () => {
+      expectNoOffenses(dedent`
+        <h1>
+          <button type="button">Giving Statements</button>
+        </h1>
+
+        <button type="button">
+          <span>Search</span>
+          <svg aria-hidden="true">…</svg>
+        </button>
+
+        <a href="/x"><div>Valid: &lt;a&gt; is transparent inside a flow parent</div></a>
+      `)
+    })
+
+    test("fails for the invalid examples (#2779)", () => {
+      expectError("Element `<h1>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content.")
+      expectError("Element `<h1>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      assertOffenses(dedent`
+        <button type="button">
+          <h1 class="text-4xl"><%= title %></h1>
+          <svg>…</svg>
+        </button>
+
+        <button><div>Block content in a button</div></button>
+
+        <span><h1>Heading inside a span</h1></span>
+      `)
+    })
+  })
+
+  describe("edge cases", () => {
+    test("passes for a transparent element inside an unknown element", () => {
+      expectNoOffenses(`<span><customtag><a><div>content</div></a></customtag></span>`)
+    })
+
+    test("passes for a string that looks like a helper", () => {
+      expectNoOffenses(`<span><%= "tag.div" %></span>`)
+    })
+
+    test("passes for a helper inside an attribute value", () => {
+      expectNoOffenses(`<span title="<%= tag.div %>">text</span>`)
+    })
+
+    test("fails for an element inside an element that only allows text", () => {
+      expectError("Element `<span>` cannot be placed inside element `<rp>`. `<rp>` only allows text.")
+      assertOffenses(`<ruby>漢<rp><span>(</span></rp><rt>kan</rt><rp>)</rp></ruby>`)
+    })
+  })
+})
