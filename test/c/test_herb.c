@@ -575,6 +575,37 @@ TEST(test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_reports_a_missing_operand_after_a_deeply_nested_ruby_expression)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  hb_buffer_T source;
+  hb_buffer_init(&source, 1024, &allocator);
+  hb_buffer_append(&source, "<%= value");
+
+  for (size_t index = 0; index < 200000; index++) {
+    hb_buffer_append(&source, ".call");
+  }
+
+  hb_buffer_append(&source, " + %>");
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(hb_buffer_value(&source), &options, &allocator);
+
+  ck_assert_int_eq(hb_array_size(document->children), 1);
+
+  AST_NODE_T* erb_node = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(hb_array_size(erb_node->errors), 1);
+
+  ERROR_T* error = hb_array_pointer_get(erb_node->errors, 0);
+
+  ck_assert_int_eq(error->type, RUBY_PARSE_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
 TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
   hb_allocator_T allocator = hb_allocator_with_malloc();
@@ -677,6 +708,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_supports_sources_up_to_uint32_max_bytes);
   tcase_add_test(herb, test_herb_lexes_an_oversized_source_to_an_error_token);
   tcase_add_test(herb, test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error);
+  tcase_add_test(herb, test_herb_reports_a_missing_operand_after_a_deeply_nested_ruby_expression);
   tcase_add_test(herb, test_herb_analyzes_a_deeply_nested_ruby_expression);
   tcase_add_test(herb, test_herb_splits_an_image_tag_size);
   tcase_add_test(herb, test_herb_splits_an_image_tag_size_with_long_dimensions);
