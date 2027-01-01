@@ -3,6 +3,7 @@ import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { isERBOutputNode, isPrismNodeType } from "@herb-tools/core"
 import { isActionViewHelperCall } from "../utils/action-view-utils.js"
+import { UsedValues } from "../utils/used-values-utils.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig, BaseAutofixContext, Mutable } from "../types.js"
 import type { ParseResult, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
@@ -11,11 +12,12 @@ interface ActionViewNoSilentHelperAutofixContext extends BaseAutofixContext {
   node: Mutable<ERBContentNode>
 }
 
-function collectDiscardedHelperCalls(prismNode: PrismNode): { helperName: string }[] {
+function collectDiscardedHelperCalls(prismNode: PrismNode, usedValues: UsedValues): { helperName: string }[] {
   const matches: { helperName: string }[] = []
 
   const collect = (node: PrismNode | null | undefined): void => {
     if (!node) return
+    if (usedValues.isUsed(node)) return
 
     const match = isActionViewHelperCall(node)
 
@@ -68,6 +70,10 @@ function collectDiscardedHelperCalls(prismNode: PrismNode): { helperName: string
 }
 
 class ActionViewNoSilentHelperVisitor extends BaseRuleVisitor<ActionViewNoSilentHelperAutofixContext> {
+  constructor(ruleName: string, private readonly usedValues: UsedValues, context?: Partial<LintContext>) {
+    super(ruleName, context)
+  }
+
   visitERBContentNode(node: ERBContentNode): void {
     this.checkSilentHelper(node)
     super.visitERBContentNode(node)
@@ -83,7 +89,7 @@ class ActionViewNoSilentHelperVisitor extends BaseRuleVisitor<ActionViewNoSilent
     const prismNode = node.prismNode
     if (!prismNode) return
 
-    for (const match of collectDiscardedHelperCalls(prismNode)) {
+    for (const match of collectDiscardedHelperCalls(prismNode, this.usedValues)) {
       this.addOffense(
         `Avoid using \`${tagOpening} %>\` with \`${match.helperName}\`. Use \`<%= %>\` to ensure the helper's output is rendered.`,
         node.tag_opening!.location,
@@ -112,11 +118,12 @@ export class ActionViewNoSilentHelperRule extends ParserRule<ActionViewNoSilentH
     return {
       action_view_helpers: true,
       prism_nodes: true,
+      prism_program: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense<ActionViewNoSilentHelperAutofixContext>[] {
-    const visitor = new ActionViewNoSilentHelperVisitor(this.ruleName, context)
+    const visitor = new ActionViewNoSilentHelperVisitor(this.ruleName, UsedValues.collect(result.value), context)
 
     visitor.visit(result.value)
 

@@ -374,4 +374,67 @@ describe("ActionViewNoSilentHelperRule", () => {
       <% show_link || link_to("Home", root_path) %>
     `)
   })
+
+  describe("used values", () => {
+    const helperError = (helper: string) => `Avoid using \`<% %>\` with \`${helper}\`. Use \`<%= %>\` to ensure the helper's output is rendered.`
+
+    test("silent tag with a helper as the return value of a block with a used result is allowed", () => {
+      expectNoOffenses(dedent`
+        <% items_html = @records.map do |record| %>
+          <% render ItemComponent.new(record) %>
+        <% end.join %>
+        <% links = pages.map do |page| %>
+          <% link_to page.title, page_path(page) if page.visible? %>
+        <% end %>
+        <%= turbo_stream.append(:list, items_html) %>
+      `)
+    })
+
+    test("silent tag with a helper in the branches of an assigned conditional is allowed", () => {
+      expectNoOffenses(dedent`
+        <% link = if admin? %>
+          <% link_to "Admin", admin_path %>
+        <% else %>
+          <% tag.span "Home" %>
+        <% end %>
+        <%= link %>
+      `)
+    })
+
+    test("silent tag with a helper in a block with an unused result is not allowed", () => {
+      expectError(helperError("link_to"))
+      expectError(helperError("link_to"))
+
+      assertOffenses(dedent`
+        <%= card_component do %>
+          <% link_to "Home", root_path %>
+        <% end %>
+        <% links = pages.each do |page| %>
+          <% link_to page.title, page_path(page) %>
+        <% end %>
+      `)
+    })
+
+    test("silent tag with a helper that isn't last in its block is not allowed", () => {
+      expectError(helperError("link_to"))
+
+      assertOffenses(dedent`
+        <% links = pages.map do |page| %>
+          <% link_to page.title, page_path(page) %>
+          <% tag.span page.title %>
+        <% end %>
+      `)
+    })
+
+    test("silent tag with a helper followed by text in an assigned capture is not allowed", () => {
+      expectError(helperError("link_to"))
+
+      assertOffenses(dedent`
+        <% actions = capture do %>
+          <% link_to "Home", root_path %>
+          <hr>
+        <% end %>
+      `)
+    })
+  })
 })
