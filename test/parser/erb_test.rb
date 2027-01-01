@@ -525,5 +525,13 @@ module Parser
         <% end %>
       HTML
     end
+
+    test "then keyword after non-ASCII characters" do
+      assert_parsed_snapshot(%(<% if "éééé" then %>x<% end %>))
+    end
+
+    test "syntax error after non-ASCII characters" do
+      assert_parsed_snapshot(%[<%= "éééé" + ) %>])
+    end
   end
 end
