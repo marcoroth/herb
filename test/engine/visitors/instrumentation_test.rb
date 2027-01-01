@@ -307,6 +307,7 @@ module Engine
         "a render that skips an item with next" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
         "a render that skips a pass of a while loop" => %(<% item = 0 %><% while item < 3 %><% item += 1 %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
         "a render that stops a loop after a loop of its own" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (while true do break end; break if item == 2; item) %>tail<% end %>),
+        "a render that stops a loop with break in the collection of a for loop" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (for @x in (item == 2 ? break : []); end; item) %>tail<% end %>),
         "a render that repeats an item with redo" => %(<% seen = [] %><% [1, 2].each do |item| %>head<%= render "card", id: (seen << item; redo if seen.size == 2; item) %>tail<% end %>),
         "a render that retries a rescued block" => %(<% count = 0 %><% begin %><% count += 1 %><% raise "x" if count < 3 %>done<% rescue %><%= render "card", id: (retry if count < 3; count) %><% end %>),
         "an output that retries a rescued block" => %(<% count = 0 %><% begin %><% count += 1 %><% raise "x" if count < 3 %>done<% rescue %><%= count < 3 ? retry : count %><% end %>),
@@ -481,6 +482,7 @@ module Engine
       {
         "a block that uses break" => %(<%= render "card", id: [1, 2].each { |id| break id } %>),
         "a loop that uses break" => %(<%= render "card", id: (while true do break 1 end) %>),
+        "a for loop that uses break" => %(<%= render "card", id: (for @x in [1, 2] do break 1 end) %>),
         "a rescue that uses retry" => %(<%= render "card", id: (begin; @count = @count.to_i + 1; raise if @count < 3; 1; rescue; retry; end) %>),
       }.each do |name, source|
         test "records a render with #{name} of its own" do

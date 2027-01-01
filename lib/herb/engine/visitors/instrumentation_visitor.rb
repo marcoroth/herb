@@ -202,8 +202,9 @@ module Herb
         return false if prism_node?(parsed, SCOPE_NODES)
 
         inner_exits = exits - exits_ending_at(parsed)
+        collection = parsed.collection if prism_node?(parsed, [:ForNode]) # evaluated before the loop starts
 
-        parsed.compact_child_nodes.any? { |child| uses_scope?(child, inner_exits) }
+        parsed.compact_child_nodes.any? { |child| uses_scope?(child, child.equal?(collection) ? exits : inner_exits) }
       end
 
       def exits_ending_at(parsed)
