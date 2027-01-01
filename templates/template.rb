@@ -813,6 +813,25 @@ module Herb
       def inline? = @inline
     end
 
+    class ForeignElement < HTMLElement
+      INTEGRATION_POINTS = ["html", "mathml_text"].freeze
+
+      attr_reader :integration_point, :integration_point_encodings
+
+      def initialize(config)
+        super
+
+        @integration_point = config["integration_point"]
+        @integration_point_encodings = config.fetch("integration_point_encodings", [])
+        @mathml_in_text = config.fetch("mathml_in_text", false)
+
+        raise "Unknown integration point #{@integration_point.inspect} for #{name}" unless [nil, *INTEGRATION_POINTS].include?(@integration_point)
+        raise "The encodings of #{name} need the integration point \"html\"" if @integration_point_encodings.any? && @integration_point != "html"
+      end
+
+      def mathml_in_text? = @mathml_in_text
+    end
+
     class HTMLAttribute
       TYPES = ["string", "boolean", "number", "enum"].freeze
 
@@ -862,11 +881,19 @@ module Herb
           raise "Value type #{name.inspect} is already defined for HTML"
         end
 
-        @elements = config.fetch("elements").map { |element| HTMLElement.new(element) }
+        @elements = config.fetch("elements").map { |element| ForeignElement.new(element) }
         @global_attributes = config.fetch("global_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
         @element_attributes = config.fetch("element_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
 
         validate!
+      end
+
+      def integration_points(kind)
+        elements.select { |element| element.integration_point == kind && element.integration_point_encodings.empty? }.map { |element| element.name.downcase }
+      end
+
+      def encoded_integration_points
+        elements.select { |element| element.integration_point_encodings.any? }
       end
 
       private

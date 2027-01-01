@@ -163,6 +163,7 @@ export * from "./html-no-empty-css-rule.js"
 export * from "./html-no-empty-headings.js"
 export * from "./html-no-erb-tags.js"
 export * from "./html-no-event-handler-attributes.js"
+export * from "./html-no-experimental-attributes.js"
 export * from "./html-no-inline-script-elements.js"
 export * from "./html-no-literal-nbsp.js"
 export * from "./html-no-nested-forms.js"
@@ -180,6 +181,8 @@ export * from "./html-no-unknown-tag.js"
 export * from "./html-require-closing-tags.js"
 export * from "./html-require-script-nonce.js"
 export * from "./html-tag-name-lowercase.js"
+
+export * from "./mathml-no-deprecated-tags.js"
 
 export * from "./parser-no-errors.js"
 

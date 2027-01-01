@@ -1,4 +1,6 @@
+import { Position as HerbPosition, SourceOffsets } from "@herb-tools/core"
 import { Position, Range } from "vscode-languageserver-types"
+
 import type { TextDocument } from "vscode-languageserver-textdocument"
 import type { SerializedPosition, SerializedLocation, Node, Token, ERBNode, HTMLOpenTagNode } from "@herb-tools/core"
 
@@ -18,36 +20,66 @@ export function lspRangeFromLocation(herbLocation: SerializedLocation): Range {
   return Range.create(lspPosition(herbLocation.start), lspPosition(herbLocation.end))
 }
 
-export function erbTagToRange(node: ERBNode): Range | null {
+/**
+ * Herb counts columns in characters, while the language server protocol counts UTF-16 code units.
+ * The two differ after characters like emoji, so the conversion needs the document.
+ */
+export function documentPosition(document: TextDocument, herbPosition: SerializedPosition): Position {
+  const index = SourceOffsets.for(document.getText()).stringIndexFromCharacterPosition(HerbPosition.from(herbPosition))
+
+  return index === null ? lspPosition(herbPosition) : document.positionAt(index)
+}
+
+export function documentRange(document: TextDocument, { start, end }: SerializedLocation): Range {
+  return Range.create(documentPosition(document, start), documentPosition(document, end))
+}
+
+/**
+ * The range of a piece of text inside of a token or node, with `offset` and `length` as string indexes.
+ */
+export function documentRangeWithin(document: TextDocument, start: SerializedPosition, offset: number, length: number): Range {
+  const from = document.offsetAt(documentPosition(document, start)) + offset
+
+  return Range.create(document.positionAt(from), document.positionAt(from + length))
+}
+
+/**
+ * Converts the column of a Herb position into a string index into the text of its line.
+ */
+export function lineIndexFromColumn(lineText: string, column: number): number {
+  return SourceOffsets.for(lineText).stringIndexFromCharacterPosition(new HerbPosition(1, column)) ?? column
+}
+
+export function erbTagToRange(document: TextDocument, node: ERBNode): Range | null {
   if (!node.tag_opening || !node.tag_closing) return null
 
   return Range.create(
-    lspPosition(node.tag_opening.location.start),
-    lspPosition(node.tag_closing.location.end),
+    documentPosition(document, node.tag_opening.location.start),
+    documentPosition(document, node.tag_closing.location.end),
   )
 }
 
-export function tokenToRange(token: Token | null): Range | null {
+export function tokenToRange(document: TextDocument, token: Token | null): Range | null {
   if (!token) return null
 
-  return lspRangeFromLocation(token.location)
+  return documentRange(document, token.location)
 }
 
-export function nodeToRange(node: Node): Range {
-  return lspRangeFromLocation(node.location)
+export function nodeToRange(document: TextDocument, node: Node): Range {
+  return documentRange(document, node.location)
 }
 
-export function openTagRanges(tag: HTMLOpenTagNode): (Range | null)[] {
+export function openTagRanges(document: TextDocument, tag: HTMLOpenTagNode): (Range | null)[] {
   const ranges: (Range | null)[] = []
 
   if (tag.tag_opening && tag.tag_name) {
     ranges.push(Range.create(
-      lspPosition(tag.tag_opening.location.start),
-      lspPosition(tag.tag_name.location.end),
+      documentPosition(document, tag.tag_opening.location.start),
+      documentPosition(document, tag.tag_name.location.end),
     ))
   }
 
-  ranges.push(tokenToRange(tag.tag_closing))
+  ranges.push(tokenToRange(document, tag.tag_closing))
 
   return ranges
 }

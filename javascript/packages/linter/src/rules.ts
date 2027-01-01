@@ -162,6 +162,7 @@ import { HTMLNoEmptyCSSRuleRule } from "./rules/html-no-empty-css-rule.js"
 import { HTMLNoEmptyHeadingsRule } from "./rules/html-no-empty-headings.js"
 import { HTMLNoERBTagsRule } from "./rules/html-no-erb-tags.js"
 import { HTMLNoEventHandlerAttributesRule } from "./rules/html-no-event-handler-attributes.js"
+import { HTMLNoExperimentalAttributesRule } from "./rules/html-no-experimental-attributes.js"
 import { HTMLNoInlineScriptElementsRule } from "./rules/html-no-inline-script-elements.js"
 import { HTMLNoLiteralNBSPRule } from "./rules/html-no-literal-nbsp.js"
 import { HTMLNoNestedFormsRule } from "./rules/html-no-nested-forms.js"
@@ -179,6 +180,8 @@ import { HTMLNoUnknownTagRule } from "./rules/html-no-unknown-tag.js"
 import { HTMLRequireClosingTagsRule } from "./rules/html-require-closing-tags.js"
 import { HTMLRequireScriptNonceRule } from "./rules/html-require-script-nonce.js"
 import { HTMLTagNameLowercaseRule } from "./rules/html-tag-name-lowercase.js"
+
+import { MathMLNoDeprecatedTagsRule } from "./rules/mathml-no-deprecated-tags.js"
 
 import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 
@@ -358,6 +361,7 @@ export const rules: RuleClass[] = [
   HTMLNoEmptyHeadingsRule,
   HTMLNoERBTagsRule,
   HTMLNoEventHandlerAttributesRule,
+  HTMLNoExperimentalAttributesRule,
   HTMLNoInlineScriptElementsRule,
   HTMLNoLiteralNBSPRule,
   HTMLNoNestedFormsRule,
@@ -375,6 +379,8 @@ export const rules: RuleClass[] = [
   HTMLRequireClosingTagsRule,
   HTMLRequireScriptNonceRule,
   HTMLTagNameLowercaseRule,
+
+  MathMLNoDeprecatedTagsRule,
 
   ParserNoErrorsRule,
 

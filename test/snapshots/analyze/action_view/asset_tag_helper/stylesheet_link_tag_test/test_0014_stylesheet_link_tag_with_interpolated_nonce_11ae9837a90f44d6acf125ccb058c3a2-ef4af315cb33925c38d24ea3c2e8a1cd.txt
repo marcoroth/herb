@@ -58,24 +58,24 @@ options: {action_view_helpers: true}
     │   │           │
     │   │           └── @ HTMLAttributeNode (location: (1:39)-(1:65))
     │   │               ├── name:
-    │   │               │   └── @ HTMLAttributeNameNode (location: (1:39)-(1:65))
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:39)-(1:44))
     │   │               │       └── children: (1 item)
-    │   │               │           └── @ LiteralNode (location: (1:39)-(1:65))
+    │   │               │           └── @ LiteralNode (location: (1:39)-(1:44))
     │   │               │               └── content: "nonce"
     │   │               │
     │   │               │
     │   │               ├── equals: ": " (location: (1:44)-(1:46))
     │   │               └── value:
-    │   │                   └── @ HTMLAttributeValueNode (location: (1:39)-(1:65))
-    │   │                       ├── open_quote: """ (location: (1:39)-(1:39))
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:46)-(1:65))
+    │   │                       ├── open_quote: """ (location: (1:46)-(1:47))
     │   │                       ├── children: (2 items)
-    │   │                       │   ├── @ LiteralNode (location: (1:39)-(1:65))
+    │   │                       │   ├── @ LiteralNode (location: (1:47)-(1:64))
     │   │                       │   │   └── content: "static-"
     │   │                       │   │
-    │   │                       │   └── @ RubyLiteralNode (location: (1:39)-(1:65))
+    │   │                       │   └── @ RubyLiteralNode (location: (1:47)-(1:64))
     │   │                       │       └── content: "dynamic"
     │   │                       │
-    │   │                       ├── close_quote: """ (location: (1:65)-(1:65))
+    │   │                       ├── close_quote: """ (location: (1:64)-(1:65))
     │   │                       └── quoted: true
     │   │
     │   │

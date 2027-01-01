@@ -4,8 +4,8 @@ import { TextDocument } from "vscode-languageserver-textdocument"
 import { ParserService } from "./parser_service"
 import { LineContextCollector } from "./line_context_collector"
 
-import { lspLine } from "./range_utils"
-import { determineStrategy, commentLineContent, uncommentLineContent, carriesCommentedTagPrefix } from "./comment_ast_utils"
+import { lineIndexFromColumn, lspLine } from "./range_utils"
+import { determineStrategy, commentLineContent, uncommentLineContent, uncommentERBText, carriesCommentedTagPrefix, spansMultipleLines } from "./comment_ast_utils"
 
 import { isERBCommentNode, isInlineRubyCommentNode } from "@herb-tools/core"
 
@@ -140,12 +140,12 @@ export class CommentProvider {
 
     if (strategy === "single-erb") {
       const node = erbNodes[0]
-      const insertColumn = node.tag_opening!.location.start.column + 2
+      const insertColumn = lineIndexFromColumn(lineText, node.tag_opening!.location.start.column) + 2
 
       return TextEdit.insert(Position.create(info.line, insertColumn), "#")
     }
 
-    const result = commentLineContent(content, erbNodes, strategy, this.parserService, uri)
+    const result = commentLineContent(lineText, erbNodes, strategy, this.parserService, uri)
 
     return TextEdit.replace(lineRange, indent + result)
   }
@@ -245,6 +245,15 @@ export class CommentProvider {
       }
 
       const erbNodes = collector.erbNodesPerLine.get(info.line) || []
+      const continued = erbNodes.find(spansMultipleLines)
+
+      if (continued?.tag_opening?.value === "<%#") {
+        const tagStart = lineIndexFromColumn(lineText, continued.tag_opening.location.start.column)
+        const before = uncommentLineContent(lineText.substring(indent.length, tagStart), this.parserService, uri)
+        const tag = uncommentERBText(lineText.substring(tagStart), continued, this.parserService.commentedERBTagPrefixes(undefined, uri))
+
+        return TextEdit.replace(lineRange, indent + before + tag)
+      }
 
       if (erbNodes.length > 1) {
         const content = lineText.trimStart()
@@ -253,7 +262,7 @@ export class CommentProvider {
         return TextEdit.replace(lineRange, indent + result)
       }
 
-      const hashColumn = node.tag_opening.location.start.column + 2
+      const hashColumn = lineIndexFromColumn(lineText, node.tag_opening.location.start.column) + 2
 
       if (carriesCommentedTagPrefix(contentValue ?? "", this.parserService.commentedERBTagPrefixes(undefined, uri))) {
         return TextEdit.del(Range.create(info.line, hashColumn, info.line, hashColumn + 2))
@@ -266,8 +275,8 @@ export class CommentProvider {
       const commentNode = info.node as HTMLCommentNode | null
 
       if (commentNode?.comment_start && commentNode?.comment_end) {
-        const contentStart = commentNode.comment_start.location.end.column
-        const contentEnd = commentNode.comment_end.location.start.column
+        const contentStart = lineIndexFromColumn(lineText, commentNode.comment_start.location.end.column)
+        const contentEnd = lineIndexFromColumn(lineText, commentNode.comment_end.location.start.column)
         const innerContent = lineText.substring(contentStart, contentEnd).trim()
 
         const result = uncommentLineContent(innerContent, this.parserService, uri)
@@ -292,9 +301,10 @@ export class CommentProvider {
 
   private htmlCommentSpansLine(node: HTMLCommentNode, lineText: string): boolean {
     if (!node.comment_start || !node.comment_end) return false
+    if (node.comment_start.location.start.line !== node.comment_end.location.end.line) return false
 
-    const commentStart = node.comment_start.location.start.column
-    const commentEnd = node.comment_end.location.end.column
+    const commentStart = lineIndexFromColumn(lineText, node.comment_start.location.start.column)
+    const commentEnd = lineIndexFromColumn(lineText, node.comment_end.location.end.column)
     const contentBefore = lineText.substring(0, commentStart).trim()
     const contentAfter = lineText.substring(commentEnd).trim()
 

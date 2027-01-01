@@ -13,6 +13,9 @@
 # else on other elements has several entries. Presentation attributes are global. They also accept
 # keywords like `inherit` that work for any CSS property, so their keywords are only suggestions.
 #
+# The content of an element with the `integration_point` "html" is parsed as HTML.
+# https://html.spec.whatwg.org/multipage/parsing.html#html-integration-point
+#
 # The ARIA attributes in html_attributes.yml apply to SVG too. Event handlers aren't listed.
 
 value_types:
@@ -144,6 +147,7 @@ elements:
   - name: "desc"
     description: "Accessible description"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/desc"
+    integration_point: "html"
 
   - name: "ellipse"
     description: "Ellipse"
@@ -280,6 +284,7 @@ elements:
   - name: "foreignObject"
     description: "Content from another namespace like HTML"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/foreignObject"
+    integration_point: "html"
 
   - name: "g"
     description: "Group of elements"
@@ -392,6 +397,7 @@ elements:
   - name: "title"
     description: "Accessible name"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Element/title"
+    integration_point: "html"
 
   - name: "tref"
     description: "Text of another element"

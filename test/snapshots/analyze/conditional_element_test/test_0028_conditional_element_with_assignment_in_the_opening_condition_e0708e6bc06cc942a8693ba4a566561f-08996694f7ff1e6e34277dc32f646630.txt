@@ -1,0 +1,79 @@
+---
+source: "Analyze::ConditionalElementTest#test_0028_conditional element with assignment in the opening condition"
+input: |2-
+<% if (collapsible = count > 10) %><details><% end %>
+  Content
+<% if collapsible %></details><% end %>
+options: {strict: true}
+---
+@ DocumentNode (location: (1:0)-(4:0))
+└── children: (2 items)
+    ├── @ HTMLConditionalElementNode (location: (1:0)-(3:39))
+    │   ├── condition: "(collapsible = count > 10)"
+    │   ├── open_conditional:
+    │   │   └── @ ERBIfNode (location: (1:0)-(1:53))
+    │   │       ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   │       ├── content: " if (collapsible = count > 10) " (location: (1:2)-(1:33))
+    │   │       ├── tag_closing: "%>" (location: (1:33)-(1:35))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (1 item)
+    │   │       │   └── @ HTMLOpenTagNode (location: (1:35)-(1:44))
+    │   │       │       ├── tag_opening: "<" (location: (1:35)-(1:36))
+    │   │       │       ├── tag_name: "details" (location: (1:36)-(1:43))
+    │   │       │       ├── tag_closing: ">" (location: (1:43)-(1:44))
+    │   │       │       ├── children: []
+    │   │       │       └── is_void: false
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (1:44)-(1:53))
+    │   │               ├── tag_opening: "<%" (location: (1:44)-(1:46))
+    │   │               ├── content: " end " (location: (1:46)-(1:51))
+    │   │               └── tag_closing: "%>" (location: (1:51)-(1:53))
+    │   │
+    │   │
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:35)-(1:44))
+    │   │       ├── tag_opening: "<" (location: (1:35)-(1:36))
+    │   │       ├── tag_name: "details" (location: (1:36)-(1:43))
+    │   │       ├── tag_closing: ">" (location: (1:43)-(1:44))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:53)-(3:0))
+    │   │       └── content: "\n  Content\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (3:20)-(3:30))
+    │   │       ├── tag_opening: "</" (location: (3:20)-(3:22))
+    │   │       ├── tag_name: "details" (location: (3:22)-(3:29))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (3:29)-(3:30))
+    │   │
+    │   ├── close_conditional:
+    │   │   └── @ ERBIfNode (location: (3:0)-(3:39))
+    │   │       ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   │       ├── content: " if collapsible " (location: (3:2)-(3:18))
+    │   │       ├── tag_closing: "%>" (location: (3:18)-(3:20))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (1 item)
+    │   │       │   └── @ HTMLCloseTagNode (location: (3:20)-(3:30))
+    │   │       │       ├── tag_opening: "</" (location: (3:20)-(3:22))
+    │   │       │       ├── tag_name: "details" (location: (3:22)-(3:29))
+    │   │       │       ├── children: []
+    │   │       │       └── tag_closing: ">" (location: (3:29)-(3:30))
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (3:30)-(3:39))
+    │   │               ├── tag_opening: "<%" (location: (3:30)-(3:32))
+    │   │               ├── content: " end " (location: (3:32)-(3:37))
+    │   │               └── tag_closing: "%>" (location: (3:37)-(3:39))
+    │   │
+    │   │
+    │   ├── tag_name: "details" (location: (1:36)-(1:43))
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (3:39)-(4:0))
+        └── content: "\n"

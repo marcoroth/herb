@@ -40,9 +40,12 @@ module Herb
 
       result.each_value(&:freeze).freeze
     end
-    <%- [["SVG", svg], ["MathML", mathml]].each do |name, vocabulary| -%>
+    <%- [["SVG", svg, "HTML", "html"], ["MathML", mathml, "TEXT", "mathml_text"]].each do |name, vocabulary, prefix, integration_point| -%>
 
     module <%= name %>
+      # The lowercase names of the elements that hold HTML.
+      <%= prefix %>_INTEGRATION_POINTS = [<%= vocabulary.integration_points(integration_point).map(&:inspect).join(", ") %>].freeze #: Array[String]
+
       ELEMENTS = {
         <%- vocabulary.elements.each do |element| -%>
         <%= element.name.inspect %> => ForeignElement.new(<%= element.name.inspect %>, <%= element.description.inspect %>, <%= element.docs.inspect %>, <%= element.deprecated? %>),

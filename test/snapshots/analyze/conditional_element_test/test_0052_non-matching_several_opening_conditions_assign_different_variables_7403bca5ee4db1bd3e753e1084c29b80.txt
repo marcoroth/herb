@@ -1,0 +1,214 @@
+---
+source: "Analyze::ConditionalElementTest#test_0052_non-matching: several opening conditions assign different variables"
+input: |2-
+<% if (first = count > 10) %><div><% end %>
+<% if (second = count > 20) %><div><% end %>
+<% if (third = count > 30) %><div><% end %>
+  Content
+<% if fourth %></div><% end %>
+<% if fifth %></div><% end %>
+<% if sixth %></div><% end %>
+---
+@ DocumentNode (location: (1:0)-(8:0))
+├── errors: (3 errors)
+│   ├── @ ConditionalElementConditionMismatchError (location: (3:0)-(5:30))
+│   │   ├── message: "Conditional element `<div>` has mismatched conditions: opening uses `(third = count > 30)` at (3:0) but closing uses `fourth` at (5:0). Both conditions must be identical."
+│   │   ├── tag_name: "div"
+│   │   ├── open_condition: "(third = count > 30)"
+│   │   ├── open_line: 3
+│   │   ├── open_column: 0
+│   │   ├── close_condition: "fourth"
+│   │   ├── close_line: 5
+│   │   └── close_column: 0
+│   │
+│   ├── @ ConditionalElementConditionMismatchError (location: (3:0)-(6:29))
+│   │   ├── message: "Conditional element `<div>` has mismatched conditions: opening uses `(third = count > 30)` at (3:0) but closing uses `fifth` at (6:0). Both conditions must be identical."
+│   │   ├── tag_name: "div"
+│   │   ├── open_condition: "(third = count > 30)"
+│   │   ├── open_line: 3
+│   │   ├── open_column: 0
+│   │   ├── close_condition: "fifth"
+│   │   ├── close_line: 6
+│   │   └── close_column: 0
+│   │
+│   └── @ ConditionalElementConditionMismatchError (location: (3:0)-(7:29))
+│       ├── message: "Conditional element `<div>` has mismatched conditions: opening uses `(third = count > 30)` at (3:0) but closing uses `sixth` at (7:0). Both conditions must be identical."
+│       ├── tag_name: "div"
+│       ├── open_condition: "(third = count > 30)"
+│       ├── open_line: 3
+│       ├── open_column: 0
+│       ├── close_condition: "sixth"
+│       ├── close_line: 7
+│       └── close_column: 0
+│
+└── children: (12 items)
+    ├── @ ERBIfNode (location: (1:0)-(1:43))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " if (first = count > 10) " (location: (1:2)-(1:27))
+    │   ├── tag_closing: "%>" (location: (1:27)-(1:29))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLOpenTagNode (location: (1:29)-(1:34))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingClosingTagError (location: (1:29)-(1:34))
+    │   │       │       ├── message: "Opening tag `<div>` at (1:30) doesn't have a matching closing tag `</div>` in the same scope."
+    │   │       │       └── opening_tag: "div" (location: (1:30)-(1:33))
+    │   │       │
+    │   │       ├── tag_opening: "<" (location: (1:29)-(1:30))
+    │   │       ├── tag_name: "div" (location: (1:30)-(1:33))
+    │   │       ├── tag_closing: ">" (location: (1:33)-(1:34))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:34)-(1:43))
+    │           ├── tag_opening: "<%" (location: (1:34)-(1:36))
+    │           ├── content: " end " (location: (1:36)-(1:41))
+    │           └── tag_closing: "%>" (location: (1:41)-(1:43))
+    │
+    │
+    ├── @ HTMLTextNode (location: (1:43)-(2:0))
+    │   └── content: "\n"
+    │
+    ├── @ ERBIfNode (location: (2:0)-(2:44))
+    │   ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   ├── content: " if (second = count > 20) " (location: (2:2)-(2:28))
+    │   ├── tag_closing: "%>" (location: (2:28)-(2:30))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLOpenTagNode (location: (2:30)-(2:35))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingClosingTagError (location: (2:30)-(2:35))
+    │   │       │       ├── message: "Opening tag `<div>` at (2:31) doesn't have a matching closing tag `</div>` in the same scope."
+    │   │       │       └── opening_tag: "div" (location: (2:31)-(2:34))
+    │   │       │
+    │   │       ├── tag_opening: "<" (location: (2:30)-(2:31))
+    │   │       ├── tag_name: "div" (location: (2:31)-(2:34))
+    │   │       ├── tag_closing: ">" (location: (2:34)-(2:35))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (2:35)-(2:44))
+    │           ├── tag_opening: "<%" (location: (2:35)-(2:37))
+    │           ├── content: " end " (location: (2:37)-(2:42))
+    │           └── tag_closing: "%>" (location: (2:42)-(2:44))
+    │
+    │
+    ├── @ HTMLTextNode (location: (2:44)-(3:0))
+    │   └── content: "\n"
+    │
+    ├── @ ERBIfNode (location: (3:0)-(3:43))
+    │   ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   ├── content: " if (third = count > 30) " (location: (3:2)-(3:27))
+    │   ├── tag_closing: "%>" (location: (3:27)-(3:29))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLOpenTagNode (location: (3:29)-(3:34))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingClosingTagError (location: (3:29)-(3:34))
+    │   │       │       ├── message: "Opening tag `<div>` at (3:30) doesn't have a matching closing tag `</div>` in the same scope."
+    │   │       │       └── opening_tag: "div" (location: (3:30)-(3:33))
+    │   │       │
+    │   │       ├── tag_opening: "<" (location: (3:29)-(3:30))
+    │   │       ├── tag_name: "div" (location: (3:30)-(3:33))
+    │   │       ├── tag_closing: ">" (location: (3:33)-(3:34))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (3:34)-(3:43))
+    │           ├── tag_opening: "<%" (location: (3:34)-(3:36))
+    │           ├── content: " end " (location: (3:36)-(3:41))
+    │           └── tag_closing: "%>" (location: (3:41)-(3:43))
+    │
+    │
+    ├── @ HTMLTextNode (location: (3:43)-(5:0))
+    │   └── content: "\n  Content\n"
+    │
+    ├── @ ERBIfNode (location: (5:0)-(5:30))
+    │   ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   ├── content: " if fourth " (location: (5:2)-(5:13))
+    │   ├── tag_closing: "%>" (location: (5:13)-(5:15))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLCloseTagNode (location: (5:15)-(5:21))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingOpeningTagError (location: (5:15)-(5:21))
+    │   │       │       ├── message: "Found closing tag `</div>` at (5:17) without a matching opening tag in the same scope."
+    │   │       │       └── closing_tag: "div" (location: (5:17)-(5:20))
+    │   │       │
+    │   │       ├── tag_opening: "</" (location: (5:15)-(5:17))
+    │   │       ├── tag_name: "div" (location: (5:17)-(5:20))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (5:20)-(5:21))
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (5:21)-(5:30))
+    │           ├── tag_opening: "<%" (location: (5:21)-(5:23))
+    │           ├── content: " end " (location: (5:23)-(5:28))
+    │           └── tag_closing: "%>" (location: (5:28)-(5:30))
+    │
+    │
+    ├── @ HTMLTextNode (location: (5:30)-(6:0))
+    │   └── content: "\n"
+    │
+    ├── @ ERBIfNode (location: (6:0)-(6:29))
+    │   ├── tag_opening: "<%" (location: (6:0)-(6:2))
+    │   ├── content: " if fifth " (location: (6:2)-(6:12))
+    │   ├── tag_closing: "%>" (location: (6:12)-(6:14))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLCloseTagNode (location: (6:14)-(6:20))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingOpeningTagError (location: (6:14)-(6:20))
+    │   │       │       ├── message: "Found closing tag `</div>` at (6:16) without a matching opening tag in the same scope."
+    │   │       │       └── closing_tag: "div" (location: (6:16)-(6:19))
+    │   │       │
+    │   │       ├── tag_opening: "</" (location: (6:14)-(6:16))
+    │   │       ├── tag_name: "div" (location: (6:16)-(6:19))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (6:19)-(6:20))
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (6:20)-(6:29))
+    │           ├── tag_opening: "<%" (location: (6:20)-(6:22))
+    │           ├── content: " end " (location: (6:22)-(6:27))
+    │           └── tag_closing: "%>" (location: (6:27)-(6:29))
+    │
+    │
+    ├── @ HTMLTextNode (location: (6:29)-(7:0))
+    │   └── content: "\n"
+    │
+    ├── @ ERBIfNode (location: (7:0)-(7:29))
+    │   ├── tag_opening: "<%" (location: (7:0)-(7:2))
+    │   ├── content: " if sixth " (location: (7:2)-(7:12))
+    │   ├── tag_closing: "%>" (location: (7:12)-(7:14))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLCloseTagNode (location: (7:14)-(7:20))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingOpeningTagError (location: (7:14)-(7:20))
+    │   │       │       ├── message: "Found closing tag `</div>` at (7:16) without a matching opening tag in the same scope."
+    │   │       │       └── closing_tag: "div" (location: (7:16)-(7:19))
+    │   │       │
+    │   │       ├── tag_opening: "</" (location: (7:14)-(7:16))
+    │   │       ├── tag_name: "div" (location: (7:16)-(7:19))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (7:19)-(7:20))
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (7:20)-(7:29))
+    │           ├── tag_opening: "<%" (location: (7:20)-(7:22))
+    │           ├── content: " end " (location: (7:22)-(7:27))
+    │           └── tag_closing: "%>" (location: (7:27)-(7:29))
+    │
+    │
+    └── @ HTMLTextNode (location: (7:29)-(8:0))
+        └── content: "\n"

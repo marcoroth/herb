@@ -697,8 +697,15 @@ describe("HoverProvider", () => {
   })
 
   describe("non-ActionView elements", () => {
-    it("returns null for plain HTML elements", () => {
-      expect(getHover("<div>hello</div>", 0, 2)).toBeNull()
+    it("links plain HTML elements to MDN", () => {
+      expect(getHover("<div>hello</div>", 0, 2)?.contents).toEqual({
+        kind: "markdown",
+        value: "**`<div>`** element\n\nGeneric container\n\n[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/div)",
+      })
+    })
+
+    it("returns null for the content of plain HTML elements", () => {
+      expect(getHover("<div>hello</div>", 0, 7)).toBeNull()
     })
 
     it("returns null for plain text", () => {
@@ -1024,6 +1031,8 @@ describe("scoped style hover", () => {
     return contents && typeof contents === "object" && "value" in contents ? contents.value : ""
   }
 
+  const STYLE_ELEMENT = "**`<style>`** element\n\nStyle information\n\n[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/style)"
+
   const TEMPLATE = dedent`
     <style scoped>
       .card { color: red; }
@@ -1041,11 +1050,11 @@ describe("scoped style hover", () => {
     expect(value).toContain("https://herb-tools.dev/projects/engine#scopedstyle-visitor")
   })
 
-  it("does not hover on the style tag name", () => {
-    expect(hover(TEMPLATE, 0, 3)).toBe("")
+  it("documents the element on the style tag name", () => {
+    expect(hover(TEMPLATE, 0, 3)).toBe(STYLE_ELEMENT)
   })
 
-  it("does not hover on a plain style block", () => {
-    expect(hover("<style>\n  .card {}\n</style>", 0, 3)).toBe("")
+  it("documents the element on a plain style block", () => {
+    expect(hover("<style>\n  .card {}\n</style>", 0, 3)).toBe(STYLE_ELEMENT)
   })
 })

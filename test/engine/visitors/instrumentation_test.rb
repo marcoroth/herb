@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 require_relative "../../test_helper"
+require "minitest/mock"
+require "prism"
 require "herb/engine/visitors/instrumentation_visitor"
+require "herb/engine/validators/render_validator"
 
 module Engine
   class InstrumentationTest < Minitest::Spec
@@ -212,6 +215,148 @@ module Engine
       end
     end
 
+    describe "what stays open once a tag is done" do
+      def view
+        Object.new.tap do |object|
+          object.define_singleton_method(:stack) { Herb::Engine::Runtime::Session.stack.map { |frame| frame.drop(1) }.inspect }
+          object.define_singleton_method(:boom) { |*, &_block| raise "boom" }
+          object.define_singleton_method(:render) { |*, &_block| raise "boom" }
+        end
+      end
+
+      {
+        "a render" => %(<%= render "boom" %>),
+        "a render without output" => %(<% render "boom" %>),
+        "a render that takes a block" => %(<%= render "boom" do %>inner<% end %>),
+        "a helper that takes a block" => %(<%= boom do %>inner<% end %>),
+        "a loop" => %(<% [1].each do %><%= boom %><% end %>),
+        "a conditional" => %(<% if true %><%= boom %><% end %>),
+      }.each do |name, source|
+        test "closes #{name} that raised" do
+          compiled = compile("<% begin %>#{source}<% rescue %><% end %>\n<%= stack %>")
+          open = nil
+
+          Herb::Engine::Runtime::Session.capture do
+            assert_equal "[[2, 0]]", view.instance_eval(compiled).strip
+            open = Herb::Engine::Runtime::Session.stack
+          end
+
+          assert_empty open
+        end
+      end
+
+      test "closes a conditional that was left with next" do
+        compiled = compile("<% [1, 2].each do %><% if true %><% next %><% end %><% end %>\n<%= stack %>")
+
+        Herb::Engine::Runtime::Session.capture do
+          assert_equal "[[2, 0]]", view.instance_eval(compiled).strip
+        end
+      end
+    end
+
+    describe "what line it leaves the rest of the template on" do
+      {
+        "a render" => %(<%= render "card", {\n  a: 1\n} %>),
+        "a render with a comment" => %(<%= render "card" # note %>),
+        "a render with a comment before the closing" => %(<%= render "card" # note\n%>),
+        "a render with a heredoc" => %(<%= render "card", <<~TEXT\n  hello\nTEXT\n%>),
+        "an output" => %(<%= [\n  1\n].first %>),
+        "a statement" => %(<p><% total = [\n  1\n] %></p>),
+      }.each do |name, source|
+        test "keeps the lines of #{name}" do
+          object = Object.new
+          object.define_singleton_method(:render) { |*| "" }
+
+          compiled = compile("#{source}\n<%= __LINE__ %>")
+
+          assert_equal source.lines.size + 1, object.instance_eval(compiled).lines.last.to_i
+        end
+      end
+
+      {
+        "an output" => %(<%=\n[__LINE__,\n__LINE__]\n%>),
+        "a statement" => %(<%\n\nline = __LINE__\n%><%= line %>),
+        "a render" => %(<%=\n\nrender "card", line: __LINE__\n%>),
+      }.each do |name, source|
+        test "keeps the lines inside #{name} that starts with a line break" do
+          object = Object.new
+          object.define_singleton_method(:render) { |*, line:| line }
+
+          assert_equal object.instance_eval(compile(source, instrument: false)), object.instance_eval(compile(source))
+        end
+      end
+    end
+
+    describe "what it leaves the template able to do" do
+      {
+        "a block comment" => %(<%\n=begin\nnote\n=end\n%>\n<p>x</p>),
+        "a block comment closed by the tag" => %(<%\n=begin\nnote\n=end %>\n<p>x</p>),
+        "a block comment around code" => %(<%\nx = 1\n=begin\nnote\n=end\ny = 2\n%><%= x + y %>),
+        "a block comment split across tags" => %(<%\n=begin %>\nhidden\n<%\n=end %>\n<p>x</p>),
+        "a local assigned in a render" => %(<%= render "card", id: (id = 7) %><%= id %>),
+        "a local assigned in a render with a condition" => %(<%= render "card", id: (id ||= 7) %><%= id %>),
+        "locals assigned at once in a render" => %(<%= render "card", id: ((_, id = 6, 7)) %><%= id %>),
+        "a local assigned in a call" => %(<%= String(id = 7) %><%= id %>),
+        "a render that reads a numbered parameter" => %(<% [1, 2].each do %><%= render "card", id: _1 %><% end %>),
+        "an output that reads a numbered parameter" => %(<% [1, 2].each do %><%= _1 %><% end %>),
+        "a render that skips a numbered parameter with next" => %(<% [1, 2].each do %><%= render "card", id: (_1 == 1 ? next : _1) %><% end %>),
+        "an output that skips a numbered parameter with next" => %(<% [1, 2].each do %><%= _1 == 1 ? next : _1 %><% end %>),
+        "a render that stops at a numbered parameter with break" => %(<% [1, 2].each do %><%= render "card", id: (_1 == 2 ? break : _1) %><% end %>),
+        "a local assigned in a render that can skip with next" => %(<% [1, 2].each do |item| %><%= render "card", id: (id = item; next if item == 1; id) %><%= id %><% end %>),
+        "a render that stops a loop with break" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (break if item == 2; item) %>tail<% end %>),
+        "a render that skips an item with next" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
+        "a render that skips a pass of a while loop" => %(<% item = 0 %><% while item < 3 %><% item += 1 %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
+        "a render that stops a loop after a loop of its own" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (while true do break end; break if item == 2; item) %>tail<% end %>),
+        "a render that stops a loop with break in the collection of a for loop" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (for @x in (item == 2 ? break : []); end; item) %>tail<% end %>),
+        "a render that repeats an item with redo" => %(<% seen = [] %><% [1, 2].each do |item| %>head<%= render "card", id: (seen << item; redo if seen.size == 2; item) %>tail<% end %>),
+        "a render that retries a rescued block" => %(<% count = 0 %><% begin %><% count += 1 %><% raise "x" if count < 3 %>done<% rescue %><%= render "card", id: (retry if count < 3; count) %><% end %>),
+        "an output that retries a rescued block" => %(<% count = 0 %><% begin %><% count += 1 %><% raise "x" if count < 3 %>done<% rescue %><%= count < 3 ? retry : count %><% end %>),
+        "an output that stops a loop with break" => %(<% [1, 2, 3].each do |item| %><%= item == 2 ? break : item %>tail<% end %>),
+        "an output that skips an item with next" => %(<% [1, 2, 3].each do |item| %><%= (item if item != 2) || next %>tail<% end %>),
+        "a render with a block that has a numbered parameter" => %(<%= render "card", id: [1, 2].map { _1 + 1 } %>),
+      }.each do |name, source|
+        test "renders #{name} the same as an uninstrumented template" do
+          object = Object.new
+          object.define_singleton_method(:render) { |*, id:| "card #{id}" }
+
+          assert_equal object.instance_eval(compile(source, instrument: false)), object.instance_eval(compile(source))
+        end
+      end
+    end
+
+    describe "what it does with the prism that comes with Ruby 3.3" do
+      def with_bundled_prism(&)
+        parse = ::Prism.method(:parse)
+
+        ::Prism.stub(:parse, ->(code) { parse.call(code) }, &)
+      end
+
+      {
+        "a render that assigns a local" => %(<%= render "card", id: (id = 7) %><%= id %>),
+        "a render that skips an item with next" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
+      }.each do |name, source|
+        test "frames #{name}" do
+          expected = compile(source)
+
+          with_bundled_prism { assert_equal(expected, compile(source)) }
+        end
+      end
+
+      test "frames an output tag it cannot analyze" do
+        source = %(<%= render "card", id: (id = 7) %>)
+        expected = compile(source)
+
+        ::Prism.stub(:parse, ->(*, **) { raise "cannot analyze" }) { assert_equal(expected, compile(source)) }
+      end
+
+      test "frames an output tag when prism is not available" do
+        source = %(<% [1, 2, 3].each do |item| %><%= render "card", id: (break if item == 2; item) %><% end %>)
+        expected = compile(source)
+
+        Herb::Engine::Helpers.stub(:prism_available?, false) { assert_equal(expected, compile(source)) }
+      end
+    end
+
     describe "what it attributes a render to" do
       test "frames the whole template as one render" do
         compiled = compile("<div><%= 1 + 1 %></div>")
@@ -260,6 +405,14 @@ module Engine
       test "keeps the body of a render that takes a block" do
         assert_snapshot_matches(compile(%(<%= render layout: "box" do %>inner<% end %>)), "instrumentation_test-2")
       end
+
+      test "leaves a render for a later visitor to find" do
+        validator = Herb::Engine::Validators::RenderValidator.new
+
+        Herb::Engine.new(%(<%= render @post %>), filename: FILENAME, visitors: [Herb::Engine::InstrumentationVisitor.new, validator])
+
+        assert_equal(["RenderDynamic"], validator.diagnostics.map(&:code))
+      end
     end
 
     describe "capturing what a tag rendered" do
@@ -306,6 +459,40 @@ module Engine
         session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
 
         assert_equal([["Upcoming events"]], session.entries.map { |entry| entry[:output] })
+      end
+
+      test "records what a render tag rendered" do
+        compiled = captured(%(<%= render "card" %>), capture_output: true)
+        context = Class.new { def render(name) = "<#{name}>" }.new
+
+        session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
+
+        assert_equal([["<card>"]], session.entries.map { |entry| entry[:output] })
+      end
+
+      test "records a render whose block assigns a local of its own" do
+        compiled = captured(%(<%= render "card", ids: [1].map { |id| other = id } %>), capture_output: true)
+        context = Class.new { def render(name, ids:) = "<#{name} #{ids.first}>" }.new
+
+        session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
+
+        assert_equal([["<card 1>"]], session.entries.map { |entry| entry[:output] })
+      end
+
+      {
+        "a block that uses break" => %(<%= render "card", id: [1, 2].each { |id| break id } %>),
+        "a loop that uses break" => %(<%= render "card", id: (while true do break 1 end) %>),
+        "a for loop that uses break" => %(<%= render "card", id: (for @x in [1, 2] do break 1 end) %>),
+        "a rescue that uses retry" => %(<%= render "card", id: (begin; @count = @count.to_i + 1; raise if @count < 3; 1; rescue; retry; end) %>),
+      }.each do |name, source|
+        test "records a render with #{name} of its own" do
+          compiled = captured(source, capture_output: true)
+          context = Class.new { def render(name, id:) = "<#{name} #{id}>" }.new
+
+          session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
+
+          assert_equal([["<card 1>"]], session.entries.map { |entry| entry[:output] })
+        end
       end
 
       test "records one value per render of a tag inside a collection" do
