@@ -190,13 +190,11 @@ module Herb
       end
 
       def scoped?(node)
-        return false unless Herb::Engine::Helpers.prism_available?
+        return true unless Herb::Engine::Helpers.prism_available?
 
-        parsed = ::Prism.parse(code(node), partial_script: true)
-
-        parsed.errors.all? { |error| error.type == :invalid_retry_without_rescue } && uses_scope?(parsed.value)
+        uses_scope?(::Prism.parse(code(node)).value)
       rescue StandardError
-        false
+        true
       end
 
       def uses_scope?(parsed, exits = EXIT_NODES)

@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require_relative "../../test_helper"
+require "minitest/mock"
+require "prism"
 require "herb/engine/visitors/instrumentation_visitor"
 require "herb/engine/validators/render_validator"
 
@@ -318,6 +320,32 @@ module Engine
 
           assert_equal object.instance_eval(compile(source, instrument: false)), object.instance_eval(compile(source))
         end
+      end
+    end
+
+    describe "what it does with the prism that comes with Ruby 3.3" do
+      def with_bundled_prism(&)
+        parse = ::Prism.method(:parse)
+
+        ::Prism.stub(:parse, ->(code) { parse.call(code) }, &)
+      end
+
+      {
+        "a render that assigns a local" => %(<%= render "card", id: (id = 7) %><%= id %>),
+        "a render that skips an item with next" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
+      }.each do |name, source|
+        test "frames #{name}" do
+          expected = compile(source)
+
+          with_bundled_prism { assert_equal(expected, compile(source)) }
+        end
+      end
+
+      test "frames an output tag it cannot analyze" do
+        source = %(<%= render "card", id: (id = 7) %>)
+        expected = compile(source)
+
+        ::Prism.stub(:parse, ->(*, **) { raise "cannot analyze" }) { assert_equal(expected, compile(source)) }
       end
     end
 
