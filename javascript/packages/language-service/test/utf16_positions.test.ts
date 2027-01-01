@@ -142,4 +142,8 @@ describe("positions after characters outside of the Basic Multilingual Plane", (
   test("uncomments an HTML comment", () => {
     expect(toggleLineComment("<!-- 😀 <b>one</b> -->")).toBe("😀 <b>one</b>")
   })
+
+  test("keeps the first line of an HTML comment that spans several lines", () => {
+    expect(toggleLineComment("<!--😀\nx -->")).toBe("<% if false %><!--😀<% end %>\nx -->")
+  })
 })

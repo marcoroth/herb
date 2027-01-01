@@ -145,7 +145,7 @@ export class CommentProvider {
       return TextEdit.insert(Position.create(info.line, insertColumn), "#")
     }
 
-    const result = commentLineContent(content, erbNodes, strategy, this.parserService, uri)
+    const result = commentLineContent(lineText, erbNodes, strategy, this.parserService, uri)
 
     return TextEdit.replace(lineRange, indent + result)
   }
@@ -292,6 +292,7 @@ export class CommentProvider {
 
   private htmlCommentSpansLine(node: HTMLCommentNode, lineText: string): boolean {
     if (!node.comment_start || !node.comment_end) return false
+    if (node.comment_start.location.start.line !== node.comment_end.location.end.line) return false
 
     const commentStart = lineIndexFromColumn(lineText, node.comment_start.location.start.column)
     const commentEnd = lineIndexFromColumn(lineText, node.comment_end.location.end.column)

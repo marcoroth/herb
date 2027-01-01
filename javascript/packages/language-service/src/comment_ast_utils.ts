@@ -58,6 +58,10 @@ export function uncommentERBNode(node: ERBContentNode, prefixes: string[]): void
   }
 }
 
+function spansMultipleLines(node: ERBContentNode): boolean {
+  return node.tag_closing!.location.end.line > node.tag_opening!.location.start.line
+}
+
 export function determineStrategy(erbNodes: ERBContentNode[], lineText: string): CommentStrategy {
   if (erbNodes.length === 0) {
     return "html-only"
@@ -68,9 +72,8 @@ export function determineStrategy(erbNodes: ERBContentNode[], lineText: string):
     if (!node.tag_opening || !node.tag_closing) return "html-only"
 
     const nodeStart = lineIndexFromColumn(lineText, node.tag_opening.location.start.column)
-    const spansMultipleLines = node.tag_closing.location.end.line > node.tag_opening.location.start.line
 
-    if (spansMultipleLines) {
+    if (spansMultipleLines(node)) {
       return lineText.substring(0, nodeStart).trim() === "" ? "single-erb" : "whole-line"
     }
 
@@ -104,11 +107,11 @@ function getLineSegments(lineText: string, erbNodes: ERBContentNode[]): LineSegm
   const segments: LineSegment[] = []
   const sorted = [...erbNodes].sort((a, b) => a.tag_opening!.location.start.column - b.tag_opening!.location.start.column)
 
-  let position = 0
+  let position = lineText.length - lineText.trimStart().length
 
   for (const node of sorted) {
     const nodeStart = lineIndexFromColumn(lineText, node.tag_opening!.location.start.column)
-    const nodeEnd = lineIndexFromColumn(lineText, node.tag_closing!.location.end.column)
+    const nodeEnd = spansMultipleLines(node) ? lineText.length : lineIndexFromColumn(lineText, node.tag_closing!.location.end.column)
 
     if (nodeStart > position) {
       segments.push({ text: lineText.substring(position, nodeStart), isERB: false })
@@ -128,13 +131,14 @@ function getLineSegments(lineText: string, erbNodes: ERBContentNode[]): LineSegm
 /**
  * Comment a line using AST mutation for strategies where the parser produces flat children,
  * and text-segment manipulation for per-segment (where the parser nests nodes).
+ * The result doesn't include the indentation of the line.
  */
-export function commentLineContent(content: string, erbNodes: ERBContentNode[], strategy: CommentStrategy, parserService: ParserService, uri?: string): string {
+export function commentLineContent(lineText: string, erbNodes: ERBContentNode[], strategy: CommentStrategy, parserService: ParserService, uri?: string): string {
   if (strategy === "per-segment") {
-    return commentPerSegment(content, erbNodes)
+    return commentPerSegment(lineText, erbNodes)
   }
 
-  const parseResult = parserService.parseContent(content, { track_whitespace: true }, uri)
+  const parseResult = parserService.parseContent(lineText.trimStart(), { track_whitespace: true }, uri)
   const document = cloneNode(parseResult.value)
   const lineCollector = new LineContextCollector()
 
@@ -186,8 +190,8 @@ export function commentLineContent(content: string, erbNodes: ERBContentNode[], 
  * Per-segment commenting uses text segments because the parser creates nested
  * structures (e.g., ERBIfNode) that don't allow flat child iteration.
  */
-function commentPerSegment(content: string, erbNodes: ERBContentNode[]): string {
-  const segments = getLineSegments(content, erbNodes)
+function commentPerSegment(lineText: string, erbNodes: ERBContentNode[]): string {
+  const segments = getLineSegments(lineText, erbNodes)
 
   return segments.map(segment => {
     if (segment.isERB) {
