@@ -582,7 +582,7 @@ TEST(test_diff_deeply_nested_elements_on_a_small_stack)
 
   pthread_attr_t attributes;
   pthread_attr_init(&attributes);
-  pthread_attr_setstacksize(&attributes, 512 * 1024);
+  pthread_attr_setstacksize(&attributes, TEST_SMALL_STACK_SIZE);
 
   pthread_t thread;
   ck_assert_int_eq(pthread_create(&thread, &attributes, diff_nested_sources, &diff), 0);

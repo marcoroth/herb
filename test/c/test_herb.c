@@ -816,7 +816,7 @@ TEST(test_herb_transforms_deeply_nested_cases_on_a_small_stack)
 
   pthread_attr_t attributes;
   pthread_attr_init(&attributes);
-  pthread_attr_setstacksize(&attributes, 512 * 1024);
+  pthread_attr_setstacksize(&attributes, TEST_SMALL_STACK_SIZE);
 
   pthread_t thread;
   void* reported = NULL;
