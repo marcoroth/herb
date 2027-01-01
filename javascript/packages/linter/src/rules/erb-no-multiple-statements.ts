@@ -1,4 +1,4 @@
-import { PrismVisitor, SourceOffsets, isPrismNodeType, HTML_WHITESPACE_PRESERVING_ELEMENTS } from "@herb-tools/core"
+import { Position, PrismVisitor, SourceOffsets, isPrismNodeType, HTML_WHITESPACE_PRESERVING_ELEMENTS } from "@herb-tools/core"
 
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 import { ElementStackVisitor } from "../utils/rule-utils.js"
@@ -107,7 +107,6 @@ class NoMultipleStatementsVisitor extends ElementStackVisitor<MultipleStatements
   private readonly scopes: StatementsScope[]
   private readonly clauses: Clause[]
   private readonly offsets: SourceOffsets
-  private lines: string[] | null = null
 
   constructor(ruleName: string, context: Partial<LintContext> | undefined, scopes: StatementsScope[], clauses: Clause[], offsets: SourceOffsets) {
     super(ruleName, context)
@@ -276,26 +275,19 @@ class NoMultipleStatementsVisitor extends ElementStackVisitor<MultipleStatements
     const start = node.tag_opening?.location.start ?? node.location.start
     const end = node.tag_closing?.location.end ?? node.location.end
 
-    const lines = this.sourceLines()
-    const startLine = lines[start.line - 1]
-    const endLine = lines[end.line - 1]
+    const startIndex = this.offsets.stringIndexFromCharacterPosition(start)
+    const endIndex = this.offsets.stringIndexFromCharacterPosition(end)
+    const lineStart = this.offsets.stringIndexFromCharacterPosition(new Position(start.line, 0))
+    const nextLineStart = this.offsets.stringIndexFromCharacterPosition(new Position(end.line + 1, 0))
 
-    if (startLine === undefined || endLine === undefined) return null
+    if (startIndex === null || endIndex === null || lineStart === null) return null
 
-    const before = Array.from(startLine).slice(0, start.column).join("")
-    const after = Array.from(endLine).slice(end.column).join("")
+    const before = this.offsets.source.slice(lineStart, startIndex)
+    const after = this.offsets.source.slice(endIndex, nextLineStart ?? undefined)
 
     if (!WHITESPACE_ONLY.test(before) || !WHITESPACE_ONLY.test(after)) return null
 
     return before
-  }
-
-  private sourceLines(): string[] {
-    if (this.lines === null) {
-      this.lines = this.offsets.source.split("\n")
-    }
-
-    return this.lines
   }
 
   private stringIndex(byteOffset: number): number {
