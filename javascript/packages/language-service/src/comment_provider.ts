@@ -5,7 +5,7 @@ import { ParserService } from "./parser_service"
 import { LineContextCollector } from "./line_context_collector"
 
 import { lineIndexFromColumn, lspLine } from "./range_utils"
-import { determineStrategy, commentLineContent, uncommentLineContent, carriesCommentedTagPrefix } from "./comment_ast_utils"
+import { determineStrategy, commentLineContent, uncommentLineContent, uncommentERBText, carriesCommentedTagPrefix, spansMultipleLines } from "./comment_ast_utils"
 
 import { isERBCommentNode, isInlineRubyCommentNode } from "@herb-tools/core"
 
@@ -245,6 +245,15 @@ export class CommentProvider {
       }
 
       const erbNodes = collector.erbNodesPerLine.get(info.line) || []
+      const continued = erbNodes.find(spansMultipleLines)
+
+      if (continued?.tag_opening?.value === "<%#") {
+        const tagStart = lineIndexFromColumn(lineText, continued.tag_opening.location.start.column)
+        const before = uncommentLineContent(lineText.substring(indent.length, tagStart), this.parserService, uri)
+        const tag = uncommentERBText(lineText.substring(tagStart), continued, this.parserService.commentedERBTagPrefixes(undefined, uri))
+
+        return TextEdit.replace(lineRange, indent + before + tag)
+      }
 
       if (erbNodes.length > 1) {
         const content = lineText.trimStart()

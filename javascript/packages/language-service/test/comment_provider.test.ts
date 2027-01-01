@@ -289,6 +289,20 @@ describe("CommentProvider", () => {
         expect(applyEdits(original, edits)).toBe(`<%# if a %><!-- x --><%# foo(\n  1) %><% end %>`)
       })
 
+      it("toggles every tag of a line when the last one continues on the next line", () => {
+        const toggle = (original: string) => applyEdits(original, service.toggleLineComment(createDocument(original), lineRange(0)))
+
+        const commented = [
+          [`<% a %><% foo(\n  1) %>`, `<%# a %><%# foo(\n  1) %>`],
+          [`  <%= a %> x <%= foo(\n  1) %>`, `  <%#= a %><!--  x  --><%#= foo(\n  1) %>`],
+          [`<p>😀</p> <%= foo(\n  1) %>`, `<!-- <p>😀</p>  --><%#= foo(\n  1) %>`],
+        ]
+
+        expect(commented.map(([original]) => toggle(original))).toEqual(commented.map(([, result]) => result))
+        expect(commented.map(([, result]) => toggle(result))).toEqual(commented.map(([original]) => original))
+        expect(toggle(`<%# a %><%# = foo(\n  1) %>`)).toBe(`<% a %><%= foo(\n  1) %>`)
+      })
+
       it("keeps the text of a line inside of a multiline HTML comment", () => {
         const original = `<!-- a\nb\nc -->`
         const document = createDocument(original)

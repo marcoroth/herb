@@ -14,7 +14,7 @@ import type { Node, ERBContentNode } from "@herb-tools/core"
  * Commenting strategy for a line:
  * - "single-erb": sole ERB tag on the line → insert # at column offset
  * - "all-erb": multiple ERB tags with no significant HTML → # into each
- * - "per-segment": control-flow ERB wrapping HTML → # each ERB, <!-- --> each HTML segment
+ * - "per-segment": control-flow ERB wrapping HTML, or an ERB tag that continues on the next line → # each ERB, <!-- --> each HTML segment
  * - "whole-line": output ERB mixed with HTML → wrap entire line in <!-- --> with ERB #
  * - "html-only": pure HTML content → wrap in <!-- -->
  */
@@ -43,6 +43,15 @@ export function carriesCommentedTagPrefix(contentValue: string, prefixes: string
   return prefixes.some(prefix => contentValue.startsWith(` ${prefix} `))
 }
 
+/**
+ * Uncomments the opening of an ERB comment in the text that starts with it.
+ */
+export function uncommentERBText(text: string, node: ERBContentNode, prefixes: string[]): string {
+  const removed = carriesCommentedTagPrefix(node.content?.value ?? "", prefixes) ? 2 : 1
+
+  return text.substring(0, 2) + text.substring(2 + removed)
+}
+
 export function uncommentERBNode(node: ERBContentNode, prefixes: string[]): void {
   const mutable = asMutable(node)
 
@@ -58,7 +67,7 @@ export function uncommentERBNode(node: ERBContentNode, prefixes: string[]): void
   }
 }
 
-function spansMultipleLines(node: ERBContentNode): boolean {
+export function spansMultipleLines(node: ERBContentNode): boolean {
   return node.tag_closing!.location.end.line > node.tag_opening!.location.start.line
 }
 
@@ -74,7 +83,7 @@ export function determineStrategy(erbNodes: ERBContentNode[], lineText: string):
     const nodeStart = lineIndexFromColumn(lineText, node.tag_opening.location.start.column)
 
     if (spansMultipleLines(node)) {
-      return lineText.substring(0, nodeStart).trim() === "" ? "single-erb" : "whole-line"
+      return lineText.substring(0, nodeStart).trim() === "" ? "single-erb" : "per-segment"
     }
 
     const nodeEnd = lineIndexFromColumn(lineText, node.tag_closing.location.end.column)
@@ -96,7 +105,7 @@ export function determineStrategy(erbNodes: ERBContentNode[], lineText: string):
 
   const allControlTags = erbNodes.every(node => node.tag_opening?.value === "<%")
 
-  if (allControlTags) {
+  if (allControlTags || erbNodes.some(spansMultipleLines)) {
     return "per-segment"
   }
 
@@ -130,11 +139,12 @@ function getLineSegments(lineText: string, erbNodes: ERBContentNode[]): LineSegm
 
 /**
  * Comment a line using AST mutation for strategies where the parser produces flat children,
- * and text-segment manipulation for per-segment (where the parser nests nodes).
+ * and text-segment manipulation for per-segment and all-erb (where the parser nests nodes,
+ * and where a tag can continue on the next line).
  * The result doesn't include the indentation of the line.
  */
 export function commentLineContent(lineText: string, erbNodes: ERBContentNode[], strategy: CommentStrategy, parserService: ParserService, uri?: string): string {
-  if (strategy === "per-segment") {
+  if (strategy === "per-segment" || strategy === "all-erb") {
     return commentPerSegment(lineText, erbNodes)
   }
 
@@ -148,12 +158,6 @@ export function commentLineContent(lineText: string, erbNodes: ERBContentNode[],
   const children = asMutable(document).children
 
   switch (strategy) {
-    case "all-erb":
-      for (const node of lineERBNodes) {
-        commentERBNode(node)
-      }
-      break
-
     case "whole-line": {
       for (const node of lineERBNodes) {
         commentERBNode(node)
