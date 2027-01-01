@@ -388,5 +388,102 @@ module Parser
         </table>
       HTML
     end
+
+    {
+      "p" => ["center", "dd", "dialog", "dir", "dt", "hr", "li", "listing", "plaintext", "search", "summary", "xmp"],
+      "rb" => ["rb", "rp", "rt", "rtc"],
+      "rt" => ["rb", "rtc"],
+      "rp" => ["rb", "rtc"],
+      "rtc" => ["rb", "rtc"],
+      "optgroup" => ["hr"],
+      "option" => ["hr"],
+      "caption" => ["caption", "col", "colgroup", "tbody", "td", "tfoot", "th", "thead", "tr"],
+      "thead" => ["caption", "col", "colgroup", "thead"],
+      "tbody" => ["caption", "col", "colgroup", "thead"],
+      "tfoot" => ["caption", "col", "colgroup", "tbody", "tfoot", "thead"],
+      "tr" => ["caption", "col", "colgroup", "tbody", "tfoot", "thead"],
+      "td" => ["caption", "col", "colgroup", "tbody", "tfoot", "thead", "tr"],
+      "th" => ["caption", "col", "colgroup", "tbody", "tfoot", "thead", "tr"],
+    }.each do |name, closers|
+      closers.each do |closer|
+        test "#{name} ends before #{closer}" do
+          assert_ends_after_text(name, "<#{name}>text<#{closer}>")
+        end
+      end
+    end
+
+    {
+      "li" => ["dir"],
+      "p" => ["address", "caption", "center", "dialog", "dir", "dl", "dt", "h1", "h2", "h3", "h4", "h5", "h6", "hgroup", "listing", "menu", "ol", "pre", "search", "summary", "ul"],
+      "rb" => ["ruby"],
+      "rt" => ["rtc"],
+      "rp" => ["rtc"],
+      "rtc" => ["ruby"],
+      "option" => ["optgroup"],
+      "caption" => ["table"],
+      "td" => ["table", "tbody", "tfoot", "thead"],
+      "th" => ["table", "tbody", "tfoot", "thead"],
+    }.each do |name, parents|
+      parents.each do |parent|
+        test "#{name} ends at the end of #{parent}" do
+          assert_ends_after_text(name, "<#{name}>text</#{parent}>")
+        end
+      end
+    end
+
+    test "colgroup keeps a template" do
+      assert_parsed_snapshot(%(<table><colgroup><col><template></template><tr><td>Cell</table>))
+    end
+
+    test "p element with an explicit closing tag keeps a dialog" do
+      assert_parsed_snapshot(%(<p>Text<dialog>Dialog</dialog></p>))
+    end
+
+    test "p elements implicitly closed by dialog and search and summary" do
+      assert_parsed_snapshot(<<~HTML)
+        <p>Before dialog
+        <dialog>Dialog</dialog>
+        <p>Before search
+        <search>Search</search>
+        <p>Before summary
+        <summary>Summary</summary>
+      HTML
+    end
+
+    test "option and optgroup elements implicitly closed by hr" do
+      assert_parsed_snapshot(<<~HTML)
+        <select>
+          <optgroup label="Group">
+            <option>Option 1
+          <hr>
+          <option>Option 2
+          <hr>
+          <option>Option 3
+        </select>
+      HTML
+    end
+
+    test "table with an omitted tbody start tag and implicit caption and row closing" do
+      assert_parsed_snapshot(<<~HTML)
+        <table>
+          <caption>Caption
+          <tr>
+            <td>Cell 1
+          <tbody>
+            <tr>
+              <td>Cell 2
+        </table>
+      HTML
+    end
+
+    private
+
+    def assert_ends_after_text(name, source)
+      element = Herb.parse(source, strict: false).value.children.first
+
+      assert_equal name, element.tag_name.value
+      assert_equal ["AST_HTML_TEXT_NODE"], element.body.map(&:type)
+      assert_equal "AST_HTML_OMITTED_CLOSE_TAG_NODE", element.close_tag.type
+    end
   end
 end

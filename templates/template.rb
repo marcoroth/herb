@@ -778,8 +778,29 @@ module Herb
       end
     end
 
+    class HTMLOptionalEndTag
+      attr_reader :before, :not_before, :at_end_of, :invalid_before, :invalid_at_end_of
+
+      def initialize(config)
+        @before = config.fetch("before", [])
+        @not_before = config.fetch("not_before", [])
+        @at_end_of = config.fetch("at_end_of", [])
+        @invalid_before = config.fetch("invalid_before", [])
+        @invalid_at_end_of = config.fetch("invalid_at_end_of", [])
+
+        contradictions = (@before & @invalid_before) + (@at_end_of & @invalid_at_end_of)
+
+        raise "An optional end tag can't be both valid and invalid for #{contradictions.inspect}" if contradictions.any?
+        raise "An optional end tag needs either `before` or `not_before`" if @not_before.any? && (@before + @invalid_before).any?
+      end
+
+      def element_names
+        before + not_before + at_end_of + invalid_before + invalid_at_end_of
+      end
+    end
+
     class HTMLElement
-      attr_reader :name, :description, :docs, :categories, :conditional_categories, :content, :content_conditions
+      attr_reader :name, :description, :docs, :categories, :conditional_categories, :content, :content_conditions, :optional_end_tag
 
       def initialize(config)
         @name = config.fetch("name")
@@ -796,6 +817,8 @@ module Herb
 
         @content = content && HTMLContentModel.new(content)
         @content_conditions = content ? content.fetch("when", []).map { |condition| HTMLContentModel.new(condition) } : []
+
+        @optional_end_tag = config["optional_end_tag"] && HTMLOptionalEndTag.new(config["optional_end_tag"])
 
         unknown = (@categories - HTMLContentModel::CATEGORIES) + (@conditional_categories - @categories)
 
@@ -1621,9 +1644,10 @@ module Herb
 
     def self.html_elements
       elements = YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new(element) }
-      unknown = elements.flat_map(&:content_models).flat_map(&:element_names).uniq - elements.map(&:name)
+      references = elements.flat_map(&:content_models) + elements.filter_map(&:optional_end_tag)
+      unknown = references.flat_map(&:element_names).uniq - elements.map(&:name)
 
-      raise "Unknown names in the content of HTML elements: #{unknown.inspect}" if unknown.any?
+      raise "Unknown names in the content or the optional end tags of HTML elements: #{unknown.inspect}" if unknown.any?
 
       elements
     end

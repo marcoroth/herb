@@ -10,6 +10,7 @@
 #include "include/lib/hb_string.h"
 #include "include/parser/dot_notation.h"
 #include "include/parser/parser_helpers.h"
+#include "include/util/html_element_info.h"
 #include "include/util/html_util.h"
 #include "include/util/util.h"
 #include "include/visitor.h"
@@ -1837,7 +1838,10 @@ static size_t find_matching_close_tag(
 }
 
 static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, size_t end_index, hb_string_T tag_name) {
-  if (!has_optional_end_tag(tag_name)) { return (size_t) -1; }
+  const html_element_info_T* element_info = html_element_info_find(tag_name);
+  if (element_info == NULL || element_info->optional_end_tag == NULL) { return (size_t) -1; }
+
+  const html_optional_end_tag_T* optional_end_tag = element_info->optional_end_tag;
 
   for (size_t index = start_index + 1; index < end_index; index++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
@@ -1847,12 +1851,18 @@ static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, s
       AST_HTML_OPEN_TAG_NODE_T* open = (AST_HTML_OPEN_TAG_NODE_T*) node;
       hb_string_T next_tag_name = open->tag_name->value;
 
-      if (should_implicitly_close(tag_name, next_tag_name)) { return index; }
+      if (should_implicitly_close(optional_end_tag, next_tag_name)) { return index; }
+    } else if (node->type == AST_HTML_ELEMENT_NODE) {
+      AST_HTML_ELEMENT_NODE_T* element = (AST_HTML_ELEMENT_NODE_T*) node;
+
+      if (element->tag_name != NULL && should_implicitly_close(optional_end_tag, element->tag_name->value)) {
+        return index;
+      }
     } else if (node->type == AST_HTML_CLOSE_TAG_NODE) {
       AST_HTML_CLOSE_TAG_NODE_T* close = (AST_HTML_CLOSE_TAG_NODE_T*) node;
       hb_string_T close_tag_name = close->tag_name->value;
 
-      if (parent_closes_element(tag_name, close_tag_name)) { return index; }
+      if (parent_closes_element(optional_end_tag, close_tag_name)) { return index; }
     }
   }
 

@@ -1,0 +1,204 @@
+---
+source: "Parser::OptionalClosingTagsTest#test_0144_option and optgroup elements implicitly closed by hr"
+input: |2-
+<select>
+  <optgroup label="Group">
+    <option>Option 1
+  <hr>
+  <option>Option 2
+  <hr>
+  <option>Option 3
+</select>
+---
+@ DocumentNode (location: (1:0)-(9:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(8:9))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:8))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "select" (location: (1:1)-(1:7))
+    │   │       ├── tag_closing: ">" (location: (1:7)-(1:8))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "select" (location: (1:1)-(1:7))
+    │   ├── body: (8 items)
+    │   │   ├── @ HTMLTextNode (location: (1:8)-(2:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (2:2)-(4:2))
+    │   │   │   ├── errors: (1 error)
+    │   │   │   │   └── @ OmittedClosingTagError (location: (2:2)-(2:26))
+    │   │   │   │       ├── message: "Element `<optgroup>` at (2:3) has its closing tag omitted. While valid HTML, consider adding an explicit `</optgroup>` closing tag at (4:2) for clarity, or set `strict: false` to allow this."
+    │   │   │   │       ├── opening_tag: "optgroup" (location: (2:3)-(2:11))
+    │   │   │   │       └── insertion_point: (4:2)
+    │   │   │   │
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (2:2)-(2:26))
+    │   │   │   │       ├── tag_opening: "<" (location: (2:2)-(2:3))
+    │   │   │   │       ├── tag_name: "optgroup" (location: (2:3)-(2:11))
+    │   │   │   │       ├── tag_closing: ">" (location: (2:25)-(2:26))
+    │   │   │   │       ├── children: (1 item)
+    │   │   │   │       │   └── @ HTMLAttributeNode (location: (2:12)-(2:25))
+    │   │   │   │       │       ├── name:
+    │   │   │   │       │       │   └── @ HTMLAttributeNameNode (location: (2:12)-(2:17))
+    │   │   │   │       │       │       └── children: (1 item)
+    │   │   │   │       │       │           └── @ LiteralNode (location: (2:12)-(2:17))
+    │   │   │   │       │       │               └── content: "label"
+    │   │   │   │       │       │
+    │   │   │   │       │       │
+    │   │   │   │       │       ├── equals: "=" (location: (2:17)-(2:18))
+    │   │   │   │       │       └── value:
+    │   │   │   │       │           └── @ HTMLAttributeValueNode (location: (2:18)-(2:25))
+    │   │   │   │       │               ├── open_quote: """ (location: (2:18)-(2:19))
+    │   │   │   │       │               ├── children: (1 item)
+    │   │   │   │       │               │   └── @ LiteralNode (location: (2:19)-(2:24))
+    │   │   │   │       │               │       └── content: "Group"
+    │   │   │   │       │               │
+    │   │   │   │       │               ├── close_quote: """ (location: (2:24)-(2:25))
+    │   │   │   │       │               └── quoted: true
+    │   │   │   │       │
+    │   │   │   │       │
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "optgroup" (location: (2:3)-(2:11))
+    │   │   │   ├── body: (2 items)
+    │   │   │   │   ├── @ HTMLTextNode (location: (2:26)-(3:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   └── @ HTMLElementNode (location: (3:4)-(4:2))
+    │   │   │   │       ├── errors: (1 error)
+    │   │   │   │       │   └── @ OmittedClosingTagError (location: (3:4)-(3:12))
+    │   │   │   │       │       ├── message: "Element `<option>` at (3:5) has its closing tag omitted. While valid HTML, consider adding an explicit `</option>` closing tag at (4:2) for clarity, or set `strict: false` to allow this."
+    │   │   │   │       │       ├── opening_tag: "option" (location: (3:5)-(3:11))
+    │   │   │   │       │       └── insertion_point: (4:2)
+    │   │   │   │       │
+    │   │   │   │       ├── open_tag:
+    │   │   │   │       │   └── @ HTMLOpenTagNode (location: (3:4)-(3:12))
+    │   │   │   │       │       ├── tag_opening: "<" (location: (3:4)-(3:5))
+    │   │   │   │       │       ├── tag_name: "option" (location: (3:5)-(3:11))
+    │   │   │   │       │       ├── tag_closing: ">" (location: (3:11)-(3:12))
+    │   │   │   │       │       ├── children: []
+    │   │   │   │       │       └── is_void: false
+    │   │   │   │       │
+    │   │   │   │       ├── tag_name: "option" (location: (3:5)-(3:11))
+    │   │   │   │       ├── body: (1 item)
+    │   │   │   │       │   └── @ HTMLTextNode (location: (3:12)-(4:2))
+    │   │   │   │       │       └── content: "Option 1\n  "
+    │   │   │   │       │
+    │   │   │   │       ├── close_tag:
+    │   │   │   │       │   └── @ HTMLOmittedCloseTagNode (location: (4:2)-(4:2))
+    │   │   │   │       │       └── tag_name: "option" (location: (3:5)-(3:11))
+    │   │   │   │       │
+    │   │   │   │       ├── is_void: false
+    │   │   │   │       └── element_source: "HTML"
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLOmittedCloseTagNode (location: (4:2)-(4:2))
+    │   │   │   │       └── tag_name: "optgroup" (location: (2:3)-(2:11))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (4:2)-(4:6))
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (4:2)-(4:6))
+    │   │   │   │       ├── tag_opening: "<" (location: (4:2)-(4:3))
+    │   │   │   │       ├── tag_name: "hr" (location: (4:3)-(4:5))
+    │   │   │   │       ├── tag_closing: ">" (location: (4:5)-(4:6))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "hr" (location: (4:3)-(4:5))
+    │   │   │   ├── body: []
+    │   │   │   ├── close_tag: ∅
+    │   │   │   ├── is_void: true
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (4:6)-(5:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (5:2)-(6:2))
+    │   │   │   ├── errors: (1 error)
+    │   │   │   │   └── @ OmittedClosingTagError (location: (5:2)-(5:10))
+    │   │   │   │       ├── message: "Element `<option>` at (5:3) has its closing tag omitted. While valid HTML, consider adding an explicit `</option>` closing tag at (6:2) for clarity, or set `strict: false` to allow this."
+    │   │   │   │       ├── opening_tag: "option" (location: (5:3)-(5:9))
+    │   │   │   │       └── insertion_point: (6:2)
+    │   │   │   │
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (5:2)-(5:10))
+    │   │   │   │       ├── tag_opening: "<" (location: (5:2)-(5:3))
+    │   │   │   │       ├── tag_name: "option" (location: (5:3)-(5:9))
+    │   │   │   │       ├── tag_closing: ">" (location: (5:9)-(5:10))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "option" (location: (5:3)-(5:9))
+    │   │   │   ├── body: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (5:10)-(6:2))
+    │   │   │   │       └── content: "Option 2\n  "
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLOmittedCloseTagNode (location: (6:2)-(6:2))
+    │   │   │   │       └── tag_name: "option" (location: (5:3)-(5:9))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (6:2)-(6:6))
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (6:2)-(6:6))
+    │   │   │   │       ├── tag_opening: "<" (location: (6:2)-(6:3))
+    │   │   │   │       ├── tag_name: "hr" (location: (6:3)-(6:5))
+    │   │   │   │       ├── tag_closing: ">" (location: (6:5)-(6:6))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "hr" (location: (6:3)-(6:5))
+    │   │   │   ├── body: []
+    │   │   │   ├── close_tag: ∅
+    │   │   │   ├── is_void: true
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (6:6)-(7:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   └── @ HTMLElementNode (location: (7:2)-(8:0))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ OmittedClosingTagError (location: (7:2)-(7:10))
+    │   │       │       ├── message: "Element `<option>` at (7:3) has its closing tag omitted. While valid HTML, consider adding an explicit `</option>` closing tag at (8:0) for clarity, or set `strict: false` to allow this."
+    │   │       │       ├── opening_tag: "option" (location: (7:3)-(7:9))
+    │   │       │       └── insertion_point: (8:0)
+    │   │       │
+    │   │       ├── open_tag:
+    │   │       │   └── @ HTMLOpenTagNode (location: (7:2)-(7:10))
+    │   │       │       ├── tag_opening: "<" (location: (7:2)-(7:3))
+    │   │       │       ├── tag_name: "option" (location: (7:3)-(7:9))
+    │   │       │       ├── tag_closing: ">" (location: (7:9)-(7:10))
+    │   │       │       ├── children: []
+    │   │       │       └── is_void: false
+    │   │       │
+    │   │       ├── tag_name: "option" (location: (7:3)-(7:9))
+    │   │       ├── body: (1 item)
+    │   │       │   └── @ HTMLTextNode (location: (7:10)-(8:0))
+    │   │       │       └── content: "Option 3\n"
+    │   │       │
+    │   │       ├── close_tag:
+    │   │       │   └── @ HTMLOmittedCloseTagNode (location: (8:0)-(8:0))
+    │   │       │       └── tag_name: "option" (location: (7:3)-(7:9))
+    │   │       │
+    │   │       ├── is_void: false
+    │   │       └── element_source: "HTML"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (8:0)-(8:9))
+    │   │       ├── tag_opening: "</" (location: (8:0)-(8:2))
+    │   │       ├── tag_name: "select" (location: (8:2)-(8:8))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (8:8)-(8:9))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (8:9)-(9:0))
+        └── content: "\n"

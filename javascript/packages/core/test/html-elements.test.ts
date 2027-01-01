@@ -14,6 +14,7 @@ describe("getHTMLElement", () => {
       conditionalCategories: [],
       content: { categories: ["phrasing"], elements: [], text: true, transparent: false, forbiddenCategories: ["interactive"], forbiddenElements: [] },
       contentConditions: [],
+      optionalEndTag: null,
     })
   })
 
@@ -27,6 +28,26 @@ describe("getHTMLElement", () => {
   test("returns no content for elements that HTML doesn't restrict", () => {
     expect(getHTMLElement("svg")?.content).toBeNull()
     expect(getHTMLElement("template")?.content).toBeNull()
+  })
+
+  test("returns where the end tag can be omitted", () => {
+    expect(getHTMLElement("option")?.optionalEndTag).toEqual({
+      before: ["hr", "optgroup", "option"],
+      notBefore: [],
+      atEndOf: ["datalist", "optgroup", "select"],
+      invalidBefore: [],
+      invalidAtEndOf: [],
+    })
+
+    expect(getHTMLElement("colgroup")?.optionalEndTag?.notBefore).toEqual(["col", "template"])
+    expect(getHTMLElement("dt")?.optionalEndTag?.invalidAtEndOf).toEqual(["dl"])
+  })
+
+  test("tells apart what HTML allows before an omitted end tag and what only browsers do", () => {
+    const optionalEndTag = getHTMLElement("p")?.optionalEndTag
+
+    expect(optionalEndTag?.before).toEqual(expect.arrayContaining(["dialog", "search"]))
+    expect(optionalEndTag?.invalidBefore).toEqual(["center", "dd", "dir", "dt", "li", "listing", "plaintext", "summary", "xmp"])
   })
 
   test("returns no docs for elements without an MDN page", () => {

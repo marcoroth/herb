@@ -125,6 +125,31 @@ TEST(html_util_html_element_info_find)
   ck_assert(html_element_info_find(hb_string("")) == NULL);
 END
 
+TEST(html_util_optional_end_tag)
+  const html_optional_end_tag_T* paragraph = html_element_info_find(hb_string("P"))->optional_end_tag;
+
+  ck_assert(should_implicitly_close(paragraph, hb_string("DIALOG")));
+  ck_assert(should_implicitly_close(paragraph, hb_string("search")));
+  ck_assert(should_implicitly_close(paragraph, hb_string("summary")));
+  ck_assert(!should_implicitly_close(paragraph, hb_string("span")));
+  ck_assert(!should_implicitly_close(paragraph, hb_string("")));
+  ck_assert(parent_closes_element(paragraph, hb_string("DIV")));
+  ck_assert(!parent_closes_element(paragraph, hb_string("a")));
+
+  const html_optional_end_tag_T* term = html_element_info_find(hb_string("dt"))->optional_end_tag;
+
+  ck_assert_int_eq(term->at_end_of.count, 0);
+  ck_assert(parent_closes_element(term, hb_string("dl")));
+
+  const html_optional_end_tag_T* column_group = html_element_info_find(hb_string("colgroup"))->optional_end_tag;
+
+  ck_assert(!should_implicitly_close(column_group, hb_string("col")));
+  ck_assert(!should_implicitly_close(column_group, hb_string("template")));
+  ck_assert(should_implicitly_close(column_group, hb_string("tr")));
+
+  ck_assert(html_element_info_find(hb_string("div"))->optional_end_tag == NULL);
+END
+
 TEST(html_util_svg_and_mathml_element_find)
   ck_assert(hb_string_equals(svg_element_find(hb_string("LINEARGRADIENT"))->name, hb_string("linearGradient")));
   ck_assert(!svg_element_find(hb_string("path"))->deprecated);
@@ -166,6 +191,7 @@ TCase* html_util_tests(void) {
   tcase_add_test(html_util, html_util_html_attribute_find);
   tcase_add_test(html_util, html_util_is_action_view_boolean_attribute);
   tcase_add_test(html_util, html_util_html_element_info_find);
+  tcase_add_test(html_util, html_util_optional_end_tag);
   tcase_add_test(html_util, html_util_svg_and_mathml_element_find);
   tcase_add_test(html_util, html_util_svg_and_mathml_attribute_find);
 
