@@ -109,6 +109,12 @@ module Herb
 
       def visit_erb_content_node: (untyped node) -> untyped
 
+      # : (untyped) -> bool
+      def opens_item?: (untyped) -> bool
+
+      # : () -> void
+      def defer_body_text!: () -> void
+
       def visit_erb_comment_node: (untyped node) -> untyped
 
       def visit_herb_directive_node: (untyped node) -> untyped

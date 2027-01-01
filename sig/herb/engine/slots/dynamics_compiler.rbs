@@ -223,11 +223,14 @@ module Herb
           # : (untyped) { (Integer?) -> void } -> void
           def collection: (untyped) { (Integer?) -> void } -> void
 
-          # : (Integer?) { () -> void } -> void
-          def item: (Integer?) { () -> void } -> void
+          # : (untyped, Integer?) { () -> void } -> void
+          def item: (untyped, Integer?) { () -> void } -> void
 
           # : (Integer) -> String?
           def item_key: (Integer) -> String?
+
+          # : (untyped, Array[untyped]?) -> Array[untyped]
+          def item_body: (untyped, Array[untyped]?) -> Array[untyped]
 
           # : (untyped, Symbol) -> void
           def iteration: (untyped, Symbol) -> void
