@@ -46,6 +46,8 @@ typedef struct LEXER_STRUCT {
   erb_openers_T erb_openers;
   bool in_erb_comment;
   uint8_t malformed_erb_close_length;
+  uint32_t erb_close_search_start;
+  uint32_t erb_close_position;
   uint32_t stall_counter;
   uint32_t last_position;
   bool stalled;
