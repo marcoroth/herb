@@ -133,17 +133,33 @@ typedef struct {
   const char* source;
 } test_case_T;
 
-static bool no_untracked_deallocations(const char* phase, const char* name, hb_allocator_tracking_stats_T* stats) {
-  if (stats->untracked_deallocation_count == 0) { return true; }
+static bool allocations_are_balanced(const char* phase, const char* name, hb_allocator_tracking_stats_T* stats) {
+  bool ok = true;
 
-  printf(
-    "  %-5s %-9s  FAILED: %zu deallocation(s) of untracked pointers\n",
-    phase,
-    name,
-    stats->untracked_deallocation_count
-  );
+  if (stats->untracked_deallocation_count != 0) {
+    printf(
+      "  %-5s %-9s  FAILED: %zu deallocation(s) of untracked pointers\n",
+      phase,
+      name,
+      stats->untracked_deallocation_count
+    );
 
-  return false;
+    ok = false;
+  }
+
+  if (stats->allocation_count != stats->deallocation_count) {
+    printf(
+      "  %-5s %-9s  FAILED: %zu allocation(s), but %zu deallocation(s)\n",
+      phase,
+      name,
+      stats->allocation_count,
+      stats->deallocation_count
+    );
+
+    ok = false;
+  }
+
+  return ok;
 }
 
 static bool run_lex_benchmark(const char* name, const char* source) {
@@ -158,7 +174,7 @@ static bool run_lex_benchmark(const char* name, const char* source) {
 
   herb_free_tokens(&tokens, &allocator);
 
-  bool ok = no_untracked_deallocations("lex", name, stats);
+  bool ok = allocations_are_balanced("lex", name, stats);
 
   hb_allocator_destroy(&allocator);
 
@@ -177,7 +193,7 @@ static bool run_parse_benchmark(const char* name, const char* source) {
 
   ast_node_free((AST_NODE_T*) root, &allocator);
 
-  bool ok = no_untracked_deallocations("parse", name, stats);
+  bool ok = allocations_are_balanced("parse", name, stats);
 
   hb_allocator_destroy(&allocator);
 
@@ -201,7 +217,7 @@ static bool run_source_check(
   printf("  %-44s  %-10s  allocs: %-6zu  deallocs: %-6zu  bytes_alloc: %-8zu\n",
     path, label, stats->allocation_count, stats->deallocation_count, stats->bytes_allocated);
 
-  bool ok = no_untracked_deallocations(label, path, stats);
+  bool ok = allocations_are_balanced(label, path, stats);
 
   hb_allocator_destroy(&allocator);
 
