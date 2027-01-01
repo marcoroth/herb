@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0091_link_to with a splat carrying href"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", locals: {attrs: {href: \"/other\"}}, options: {action_view_helpers: true}}"
+---
+<a href="/other">Home</a>

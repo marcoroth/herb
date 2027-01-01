@@ -1,0 +1,132 @@
+---
+source: "Parser::Prism::PrismNodesTest#test_0070_transformed ternary"
+input: "<%= x ? \"a\" : (link_to \"D\", x_path, remote: true) %>"
+options: {transform_conditionals: true, prism_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(1:52))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(1:52))
+        ├── tag_opening: "<%" (location: (1:0)-(1:0))
+        ├── content: " if x " (location: (1:0)-(1:52))
+        ├── tag_closing: "%>" (location: (1:52)-(1:52))
+        ├── then_keyword: ∅
+        ├── prism_node:
+        │   └── @ IfNode (location: (1:4)-(1:49))
+        │       ├── if_keyword_loc: ∅
+        │       ├── predicate:
+        │       │   └── @ CallNode (location: (1:4)-(1:5))
+        │       │       ├── receiver: ∅
+        │       │       ├── call_operator_loc: ∅
+        │       │       ├── name: :x
+        │       │       ├── message_loc: (1:4)-(1:5)
+        │       │       ├── opening_loc: ∅
+        │       │       ├── arguments: ∅
+        │       │       ├── closing_loc: ∅
+        │       │       ├── equal_loc: ∅
+        │       │       ├── block: ∅
+        │       │       ├── call_operator: ∅
+        │       │       ├── message: "x"
+        │       │       ├── opening: ∅
+        │       │       ├── closing: ∅
+        │       │       └── equal: ∅
+        │       ├── then_keyword_loc: (1:6)-(1:7)
+        │       ├── statements: ∅
+        │       ├── subsequent:
+        │       │   └── @ ElseNode (location: (1:12)-(1:49))
+        │       │       ├── else_keyword_loc: (1:12)-(1:13)
+        │       │       ├── statements: ∅
+        │       │       ├── end_keyword_loc: ∅
+        │       │       ├── else_keyword: ":"
+        │       │       └── end_keyword: ∅
+        │       ├── end_keyword_loc: ∅
+        │       ├── if_keyword: ∅
+        │       ├── then_keyword: "?"
+        │       └── end_keyword: ∅
+        ├── statements: (1 item)
+        │   └── @ HTMLTextNode (location: (1:8)-(1:11))
+        │       └── content: "a"
+        │
+        ├── subsequent:
+        │   └── @ ERBElseNode (location: (1:52)-(1:52))
+        │       ├── tag_opening: "<%" (location: (1:52)-(1:52))
+        │       ├── content: " else " (location: (1:52)-(1:52))
+        │       ├── tag_closing: "%>" (location: (1:52)-(1:52))
+        │       └── statements: (1 item)
+        │           └── @ ERBContentNode (location: (1:0)-(1:52))
+        │               ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+        │               ├── content: " (link_to "D", x_path, remote: true) " (location: (1:13)-(1:50))
+        │               ├── tag_closing: "%>" (location: (1:50)-(1:52))
+        │               ├── parsed: false
+        │               ├── valid: true
+        │               └── prism_node:
+        │                   └── @ ParenthesesNode (location: (1:14)-(1:49))
+        │                       ├── body:
+        │                       │   └── @ StatementsNode (location: (1:15)-(1:48))
+        │                       │       └── body: (1 item)
+        │                       │           └── @ CallNode (location: (1:15)-(1:48))
+        │                       │               ├── receiver: ∅
+        │                       │               ├── call_operator_loc: ∅
+        │                       │               ├── name: :link_to
+        │                       │               ├── message_loc: (1:15)-(1:22)
+        │                       │               ├── opening_loc: ∅
+        │                       │               ├── arguments:
+        │                       │               │   └── @ ArgumentsNode (location: (1:23)-(1:48))
+        │                       │               │       └── arguments: (3 items)
+        │                       │               │           ├── @ StringNode (location: (1:23)-(1:26))
+        │                       │               │           │   ├── opening_loc: (1:23)-(1:24)
+        │                       │               │           │   ├── content_loc: (1:24)-(1:25)
+        │                       │               │           │   ├── closing_loc: (1:25)-(1:26)
+        │                       │               │           │   ├── unescaped: "D"
+        │                       │               │           │   ├── opening: "\""
+        │                       │               │           │   ├── content: "D"
+        │                       │               │           │   └── closing: "\""
+        │                       │               │           ├── @ CallNode (location: (1:28)-(1:34))
+        │                       │               │           │   ├── receiver: ∅
+        │                       │               │           │   ├── call_operator_loc: ∅
+        │                       │               │           │   ├── name: :x_path
+        │                       │               │           │   ├── message_loc: (1:28)-(1:34)
+        │                       │               │           │   ├── opening_loc: ∅
+        │                       │               │           │   ├── arguments: ∅
+        │                       │               │           │   ├── closing_loc: ∅
+        │                       │               │           │   ├── equal_loc: ∅
+        │                       │               │           │   ├── block: ∅
+        │                       │               │           │   ├── call_operator: ∅
+        │                       │               │           │   ├── message: "x_path"
+        │                       │               │           │   ├── opening: ∅
+        │                       │               │           │   ├── closing: ∅
+        │                       │               │           │   └── equal: ∅
+        │                       │               │           └── @ KeywordHashNode (location: (1:36)-(1:48))
+        │                       │               │               └── elements: (1 item)
+        │                       │               │                   └── @ AssocNode (location: (1:36)-(1:48))
+        │                       │               │                       ├── key:
+        │                       │               │                       │   └── @ SymbolNode (location: (1:36)-(1:43))
+        │                       │               │                       │       ├── opening_loc: ∅
+        │                       │               │                       │       ├── content_loc: (1:36)-(1:42)
+        │                       │               │                       │       ├── closing_loc: (1:42)-(1:43)
+        │                       │               │                       │       ├── unescaped: "remote"
+        │                       │               │                       │       ├── opening: ∅
+        │                       │               │                       │       ├── content: "remote"
+        │                       │               │                       │       └── closing: ":"
+        │                       │               │                       ├── value:
+        │                       │               │                       │   └── @ TrueNode (location: (1:44)-(1:48))
+        │                       │               │                       ├── operator_loc: ∅
+        │                       │               │                       └── operator: ∅
+        │                       │               ├── closing_loc: ∅
+        │                       │               ├── equal_loc: ∅
+        │                       │               ├── block: ∅
+        │                       │               ├── call_operator: ∅
+        │                       │               ├── message: "link_to"
+        │                       │               ├── opening: ∅
+        │                       │               ├── closing: ∅
+        │                       │               └── equal: ∅
+        │                       ├── opening_loc: (1:14)-(1:15)
+        │                       ├── closing_loc: (1:48)-(1:49)
+        │                       ├── opening: "("
+        │                       └── closing: ")"
+        │
+        │
+        └── end_node:
+            └── @ ERBEndNode (location: (1:52)-(1:52))
+                ├── tag_opening: "<%" (location: (1:52)-(1:52))
+                ├── content: " end " (location: (1:52)-(1:52))
+                └── tag_closing: "%>" (location: (1:52)-(1:52))

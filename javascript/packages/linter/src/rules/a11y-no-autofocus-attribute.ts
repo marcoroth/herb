@@ -1,17 +1,16 @@
-import { hasAttribute, PrismVisitor } from "@herb-tools/core"
+import { PrismVisitor, getHelpersByModule, getAttribute } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, locationFromPrismLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 
-import type { HTMLOpenTagNode, ParseResult, ERBContentNode, ParserOptions, PrismNode } from "@herb-tools/core"
+import type { HTMLOpenTagNode, ParseResult, ERBContentNode, ParserOptions, PrismLocation, PrismNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
-// TODO: migrate to `action_view_helpers: true` once we support them all
-const FORM_TAG_HELPERS = new Set([
-  "text_area_tag",
-  "text_field_tag",
-  "textarea_tag",
-])
+const FORM_TAG_HELPERS = new Set(
+  getHelpersByModule("FormTagHelper")
+    .filter(h => h.tagName === "input" || h.tagName === "textarea" || h.tagName === "select")
+    .flatMap(h => [h.name, ...h.aliases])
+)
 
 const FORM_BUILDER_METHODS = new Set([
   "text_area",
@@ -20,7 +19,7 @@ const FORM_BUILDER_METHODS = new Set([
 ])
 
 class AutofocusKeywordDetector extends PrismVisitor {
-  public hasAutofocus = false
+  public autofocusKey: PrismLocation | null = null
   private isInsideFormHelper = false
 
   visitCallNode(node: PrismNode): void {
@@ -40,7 +39,7 @@ class AutofocusKeywordDetector extends PrismVisitor {
     if (!this.isInsideFormHelper) return
     if (node.key?.constructor?.name !== "SymbolNode") return
 
-    this.hasAutofocus = node.key.unescaped?.value === "autofocus"
+    this.autofocusKey = node.key.unescaped?.value === "autofocus" ? (node.key.contentLoc ?? node.key.location) : null
   }
 }
 
@@ -58,32 +57,34 @@ class NoAutofocusAttributeVisitor extends BaseRuleVisitor {
   }
 
   private checkAutofocusAttribute(node: HTMLOpenTagNode): void {
-    if (!hasAttribute(node, "autofocus")) return
+    const attribute = getAttribute(node, "autofocus")
+    if (!attribute) return
 
     this.addOffense(
       "Avoid using the `autofocus` attribute. It reduces accessibility by moving users to an element without warning and context.",
-      node.tag_name!.location,
+      attributeNameLocation(attribute),
     )
   }
 
   private checkERBHelper(node: ERBContentNode): void {
     const prismNode = node.prismNode
-    if (!prismNode) return
+    const source = node.source
+    if (!prismNode || !source) return
 
     const detector = new AutofocusKeywordDetector()
     detector.visit(prismNode)
-    if (!detector.hasAutofocus) return;
+    if (!detector.autofocusKey) return
 
     this.addOffense(
       "Avoid using the `autofocus` option in form helpers. It reduces accessibility by moving users to an element without warning and context.",
-      node.location,
+      locationFromPrismLocation(source, detector.autofocusKey),
     )
   }
 }
 
 export class A11yNoAutofocusAttributeRule extends ParserRule {
   static ruleName = "a11y-no-autofocus-attribute"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.9.3")
 
   get defaultConfig(): FullRuleConfig {
     return {

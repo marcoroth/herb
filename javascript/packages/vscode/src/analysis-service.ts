@@ -8,6 +8,8 @@ import type { AnalysisResult, FileStatus } from './types'
 
 const execFileAsync = promisify(execFile)
 
+const WORKER_TIMEOUT_MS = 30_000
+
 export class AnalysisService {
   private workerPath: string
   private onVersionUpdate?: (version: string) => void
@@ -22,6 +24,7 @@ export class AnalysisService {
       let linterEnabled = true
       let formatterEnabled = false
       let formatterIndentWidth = 2
+      let formatterIndentStyle = 'space'
       let formatterMaxLineLength = 80
       let linterRules = {}
       const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath || process.cwd()
@@ -32,6 +35,7 @@ export class AnalysisService {
           linterEnabled = projectConfig.linter?.enabled ?? true
           formatterEnabled = projectConfig.formatter?.enabled ?? false
           formatterIndentWidth = projectConfig.formatter?.indentWidth ?? 2
+          formatterIndentStyle = projectConfig.formatter?.indentStyle ?? 'space'
           formatterMaxLineLength = projectConfig.formatter?.maxLineLength ?? 80
           linterRules = projectConfig.linter?.rules ?? {}
         }
@@ -40,6 +44,7 @@ export class AnalysisService {
         linterEnabled = vscodeConfig.get('linter.enabled', true)
         formatterEnabled = vscodeConfig.get('formatter.enabled', false)
         formatterIndentWidth = vscodeConfig.get('formatter.indentWidth', 2)
+        formatterIndentStyle = vscodeConfig.get('formatter.indentStyle', 'space')
         formatterMaxLineLength = vscodeConfig.get('formatter.maxLineLength', 80)
       }
 
@@ -51,8 +56,9 @@ export class AnalysisService {
         formatterIndentWidth.toString(),
         formatterMaxLineLength.toString(),
         JSON.stringify(linterRules),
-        workspaceRoot
-      ], { timeout: 1000 })
+        workspaceRoot,
+        formatterIndentStyle
+      ], { timeout: WORKER_TIMEOUT_MS })
 
       const result = JSON.parse(stdout.trim())
       const failed = result.errors > 0 || result.lintErrors > 0
@@ -62,14 +68,15 @@ export class AnalysisService {
       }
 
       return {
-        status: failed ? 'failed' : 'ok',
+        status: result.timedOut ? 'timeout' : failed ? 'failed' : 'ok',
         errors: result.errors as number,
         lintWarnings: result.lintWarnings as number || 0,
         lintErrors: result.lintErrors as number || 0,
         lintOffenses: result.lintOffenses as LintOffense[] || [],
         linterDisabled: result.linterDisabled as boolean || false,
         formatterIssues: result.formatterIssues as boolean || false,
-        formatterDisabled: result.formatterDisabled as boolean || false
+        formatterDisabled: result.formatterDisabled as boolean || false,
+        formatterSkipped: result.formatterSkipped as boolean || false
       }
     } catch (error: any) {
       if (error.killed) {
@@ -93,7 +100,8 @@ export class AnalysisService {
             lintOffenses: result.lintOffenses as LintOffense[] || [],
             linterDisabled: result.linterDisabled as boolean || false,
             formatterIssues: result.formatterIssues as boolean || false,
-            formatterDisabled: result.formatterDisabled as boolean || false
+            formatterDisabled: result.formatterDisabled as boolean || false,
+            formatterSkipped: result.formatterSkipped as boolean || false
           }
         } catch {
           return { status: 'failed', errors: 1, lintWarnings: 0, lintErrors: 0, lintOffenses: [], linterDisabled: false, formatterIssues: false, formatterDisabled: false }

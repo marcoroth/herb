@@ -1,0 +1,154 @@
+# Generated from lib/herb/dev/pipeline.rb with RBS::Inline
+
+module Herb
+  module Dev
+    # Turns one watcher event into the messages the browsers need.
+    #
+    # The pipeline holds what it learned about every file so far. The version a file last
+    # compiled to says whether an edit changed the template's shape, the slot entries feed
+    # the remap, and the error state decides when a clean compile has to say so out loud.
+    # Parse errors and compile diagnostics live in the same state machine, so a template
+    # that stops compiling behaves exactly like one that stops parsing.
+    #
+    # The compiler is looked up per event. A host that registers one after the pipeline
+    # started is picked up on the next change.
+    class Pipeline
+      STATES: Array[Symbol]
+
+      DEBUG_DISABLE_TAG: Regexp
+
+      DEBUG_DISABLE_COMMENT: Regexp
+
+      DEBUG_DISABLE: Regexp
+
+      class Failure < Struct[untyped]
+        attr_accessor mode(): untyped
+
+        attr_accessor manifest(): untyped
+
+        attr_accessor version(): untyped
+
+        attr_accessor slot_entries(): untyped
+
+        attr_accessor statics(): untyped
+
+        attr_accessor static_markup(): untyped
+
+        attr_accessor diagnostics(): untyped
+
+        def self.new: (?untyped mode, ?untyped manifest, ?untyped version, ?untyped slot_entries, ?untyped statics, ?untyped static_markup, ?untyped diagnostics) -> instance
+                    | (?mode: untyped, ?manifest: untyped, ?version: untyped, ?slot_entries: untyped, ?statics: untyped, ?static_markup: untyped, ?diagnostics: untyped) -> instance
+      end
+
+      # : (server: untyped, ?configuration: Herb::Configuration?, ?compiler: ^() -> Herb::Dev::_Compiler?) -> void
+      def initialize: (server: untyped, ?configuration: Herb::Configuration?, ?compiler: ^() -> Herb::Dev::_Compiler?) -> void
+
+      # : () { (untyped, Classifier::Classification?) -> void } -> void
+      def on_classified: () { (untyped, Classifier::Classification?) -> void } -> void
+
+      # Returns the templates that don't parse.
+      #
+      # : (Hash[String, String]) -> Array[String]
+      def remember_broken: (Hash[String, String]) -> Array[String]
+
+      # Checks every template again with another configuration. The browsers hear about the
+      # templates that are no longer covered, the ones that parse now, and the ones with other
+      # parse errors than before.
+      #
+      # : (Herb::Configuration, Hash[String, String]) -> void
+      def reconfigure: (Herb::Configuration, Hash[String, String]) -> void
+
+      # : () -> Array[String]
+      def broken_files: () -> Array[String]
+
+      # : () -> Array[Hash[Symbol, untyped]]
+      def broken_entries: () -> Array[Hash[Symbol, untyped]]
+
+      # : () -> bool
+      def compiles?: () -> bool
+
+      # : (Watcher::Event) -> void
+      def handle_event: (Watcher::Event) -> void
+
+      private
+
+      # : () -> Hash[String, Hash[Symbol, untyped]]
+      def parse_errors: () -> Hash[String, Hash[Symbol, untyped]]
+
+      # : (Hash[String, Hash[Symbol, untyped]]) -> void
+      def broadcast_changed_errors: (Hash[String, Hash[Symbol, untyped]]) -> void
+
+      # : (Array[String]) -> void
+      def forget_all_except: (Array[String]) -> void
+
+      # Nothing says how the template changed since it last compiled, so the slots it had then
+      # are dropped and can't be mapped to the new ones.
+      #
+      # : (String, String) -> void
+      def recover: (String, String) -> void
+
+      # : (String) -> void
+      def forget: (String) -> void
+
+      # : (Watcher::Event) -> void
+      def handle_removed: (Watcher::Event) -> void
+
+      # : (Watcher::Event) -> void
+      def handle_added: (Watcher::Event) -> void
+
+      # : (Watcher::Event) -> void
+      def handle_changed: (Watcher::Event) -> void
+
+      # : (Watcher::Event, Classifier::Classification) -> void
+      def handle_parse_error: (Watcher::Event, Classifier::Classification) -> void
+
+      # : (Watcher::Event, Classifier::Classification) -> void
+      def handle_content_change: (Watcher::Event, Classifier::Classification) -> void
+
+      # : (Herb::Dev::_Compiler, Watcher::Event) -> untyped
+      def compile: (Herb::Dev::_Compiler, Watcher::Event) -> untyped
+
+      # : (StandardError) -> untyped
+      def failure: (StandardError) -> untyped
+
+      # : (String, Watcher::Event, untyped, Classifier::Classification) -> Hash[Symbol, untyped]
+      def schema_for: (String, Watcher::Event, untyped, Classifier::Classification) -> Hash[Symbol, untyped]
+
+      # : (Watcher::Event, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
+      def invalidate_for: (Watcher::Event, Classifier::Classification, untyped) -> Hash[Symbol, untyped]
+
+      # : (Watcher::Event) -> bool
+      def debug_disabled?: (Watcher::Event) -> bool
+
+      # : (String, Classifier::Classification, untyped) -> Symbol
+      def scope_for: (String, Classifier::Classification, untyped) -> Symbol
+
+      # : (untyped) -> untyped
+      def states_of: (untyped) -> untyped
+
+      # : (String, untyped, Classifier::Classification) -> Hash[String, untyped]?
+      def remap_for: (String, untyped, Classifier::Classification) -> Hash[String, untyped]?
+
+      # : (String, untyped) -> Array[String]?
+      def changed_statics_for: (String, untyped) -> Array[String]?
+
+      # : (String, untyped) -> void
+      def remember: (String, untyped) -> void
+
+      # : (String, Array[Hash[Symbol, untyped]]) -> void
+      def record_diagnostics: (String, Array[Hash[Symbol, untyped]]) -> void
+
+      # : (untyped) -> Array[Hash[Symbol, untyped]]
+      def diagnostics_of: (untyped) -> Array[Hash[Symbol, untyped]]
+
+      # : (Watcher::Event, Classifier::Classification) -> void
+      def handle_without_compiler: (Watcher::Event, Classifier::Classification) -> void
+
+      # : (Hash[Symbol, untyped]) -> void
+      def broadcast: (Hash[Symbol, untyped]) -> void
+
+      # : (Watcher::Event, Classifier::Classification?) -> void
+      def notify: (Watcher::Event, Classifier::Classification?) -> void
+    end
+  end
+end

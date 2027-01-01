@@ -19,6 +19,18 @@ module Herb
     # : (Integer, Integer, Integer, Integer) -> Location
     def self.[]: (Integer, Integer, Integer, Integer) -> Location
 
+    # : () -> Location
+    def self.zero: () -> Location
+
+    # : (Position) -> bool
+    def contains?: (Position) -> bool
+
+    # : (Location) -> bool
+    def covers?: (Location) -> bool
+
+    # : () -> bool
+    def empty?: () -> bool
+
     # : () -> serialized_location
     def to_hash: () -> serialized_location
 

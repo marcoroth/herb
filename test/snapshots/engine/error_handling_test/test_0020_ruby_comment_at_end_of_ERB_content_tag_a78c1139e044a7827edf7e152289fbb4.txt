@@ -1,0 +1,5 @@
+---
+source: "Engine::ErrorHandlingTest#test_0020_ruby comment at end of ERB content tag"
+input: "{source: \"<% if true # some comment %> true <% else %> false <% end %>\\n\", locals: {}, options: {validators: false}}"
+---
+ true 

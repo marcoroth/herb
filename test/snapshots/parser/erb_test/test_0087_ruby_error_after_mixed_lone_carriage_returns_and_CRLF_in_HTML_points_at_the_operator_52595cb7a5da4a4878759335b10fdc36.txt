@@ -1,0 +1,48 @@
+---
+source: "Parser::ERBTest#test_0087_ruby error after mixed lone carriage returns and CRLF in HTML points at the operator"
+input: |2-
+<p></p>
+<%= 1 + %>
+---
+@ DocumentNode (location: (1:0)-(4:10))
+└── children: (3 items)
+    ├── @ HTMLElementNode (location: (1:0)-(2:4))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:3))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "p" (location: (1:1)-(1:2))
+    │   │       ├── tag_closing: ">" (location: (1:2)-(1:3))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "p" (location: (1:1)-(1:2))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:3)-(2:0))
+    │   │       └── content: "\r"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (2:0)-(2:4))
+    │   │       ├── tag_opening: "</" (location: (2:0)-(2:2))
+    │   │       ├── tag_name: "p" (location: (2:2)-(2:3))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (2:3)-(2:4))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    ├── @ HTMLTextNode (location: (2:4)-(4:0))
+    │   └── content: "\r\n\r"
+    │
+    └── @ ERBContentNode (location: (4:0)-(4:10))
+        ├── errors: (1 error)
+        │   └── @ RubyParseError (location: (4:6)-(4:7))
+        │       ├── message: "expect_expression_after_operator: unexpected end-of-input; expected an expression after the operator"
+        │       ├── error_message: "unexpected end-of-input; expected an expression after the operator"
+        │       ├── diagnostic_id: "expect_expression_after_operator"
+        │       └── level: "syntax"
+        │
+        ├── tag_opening: "<%=" (location: (4:0)-(4:3))
+        ├── content: " 1 + " (location: (4:3)-(4:8))
+        ├── tag_closing: "%>" (location: (4:8)-(4:10))
+        ├── parsed: true
+        └── valid: false

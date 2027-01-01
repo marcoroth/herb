@@ -1,20 +1,26 @@
-import { isNode, getTagName, isPureWhitespaceNode } from "@herb-tools/core"
-import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
+import { isNode, getTagName } from "@herb-tools/core"
+import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
-import type { ContentUnitWithNode } from "./format-helpers.js"
 
 import {
   ASCII_WHITESPACE,
   buildLineWithWord,
   countAdjacentInlineElements,
+  isAsciiWhitespaceNode,
   isClosingPunctuation,
   isInlineElement,
   isLineBreakingElement,
+  isOwnLineERBTag,
+  isERBTagNode,
   needsSpaceBetween,
+  trimAsciiWhitespace,
+  trimTrailingAsciiWhitespace,
 } from "./format-helpers.js"
 
 import {
   collectTextFlowRun as collectTextFlowRunHelper,
+  isAdjacentRunGluedToText,
+  isControlFlowGluedToOutput,
   isInTextFlowContext as isInTextFlowContextHelper,
   isTextFlowNode as isTextFlowNodeHelper,
   tryMergePunctuationText as tryMergePunctuationTextHelper,
@@ -33,8 +39,11 @@ export interface TextFlowDelegate extends TextFlowAnalyzerDelegate {
 
   push(line: string): void
   pushWithIndent(line: string): void
-  renderInlineElementAsString(element: HTMLElementNode): string
+  renderInlineElementAsString(element: HTMLElementNode): string | null
   visit(node: Node): void
+  markOutputEnd(target: Node | Token): void
+  collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] }
+  deferMarks(targets: (Node | Token)[]): void
 }
 
 /**
@@ -51,9 +60,15 @@ export class TextFlowEngine {
   }
 
   visitTextFlowChildren(children: Node[]): void {
+    // The adjacent-inline shortcut does not include control-flow nodes.
+    if (children.some((_, index) => isControlFlowGluedToOutput(children, index))) {
+      this.buildAndWrapTextFlow(children)
+      return
+    }
+
     const adjacentInlineCount = countAdjacentInlineElements(children)
 
-    if (adjacentInlineCount >= 2) {
+    if (adjacentInlineCount >= 2 && !isAdjacentRunGluedToText(children, 0, adjacentInlineCount)) {
       const { processedIndices } = this.renderAdjacentInlineElements(children, adjacentInlineCount)
       this.visitRemainingChildrenAsTextFlow(children, processedIndices)
 
@@ -77,14 +92,22 @@ export class TextFlowEngine {
 
   private renderAdjacentInlineElements(children: Node[], count: number, startIndex = 0, alreadyProcessed?: Set<number>): { processedIndices: Set<number>; lastIndex: number } {
     let inlineContent = ""
+    let inlineNodes: Node[] = []
     let processedCount = 0
     let lastProcessedIndex = -1
     const processedIndices = new Set<number>()
 
+    const pushInlineContent = () => {
+      this.delegate.pushWithIndent(inlineContent)
+      inlineNodes.forEach(node => this.delegate.markOutputEnd(node))
+      inlineContent = ""
+      inlineNodes = []
+    }
+
     for (let index = startIndex; index < children.length && processedCount < count; index++) {
       const child = children[index]
 
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+      if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
         continue
       }
 
@@ -93,71 +116,60 @@ export class TextFlowEngine {
       }
 
       if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
-        inlineContent += this.delegate.renderInlineElementAsString(child)
+        const rendered = this.delegate.renderInlineElementAsString(child)
+
+        if (rendered === null) {
+          if (inlineContent) pushInlineContent()
+
+          this.delegate.visit(child)
+          processedIndices.add(index)
+
+          return { processedIndices, lastIndex: index }
+        }
+
+        if (!rendered) break
+
+        inlineContent += rendered
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
 
         if (inlineContent && isLineBreakingElement(child)) {
-          this.delegate.pushWithIndent(inlineContent)
-          inlineContent = ""
+          pushInlineContent()
+
+          break
         }
-      } else if (isNode(child, ERBContentNode)) {
+      } else if (isOwnLineERBTag(child)) {
+        processedCount++
+      } else if (isERBTagNode(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
+        inlineNodes.push(child)
         processedCount++
         lastProcessedIndex = index
         processedIndices.add(index)
       }
     }
 
-    if (inlineContent && lastProcessedIndex >= 0) {
-      for (let index = lastProcessedIndex + 1; index < children.length; index++) {
-        const child = children[index]
+    const next = children[lastProcessedIndex + 1]
 
-        if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
-          continue
-        }
+    if (inlineContent && isNode(next, HTMLTextNode) && /^[.!?:;%]/.test(next.content)) {
+      const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
+      const result = tryMergePunctuationTextHelper(inlineContent, trimAsciiWhitespace(next.content), wrapWidth, this.delegate.indent)
 
-        if (alreadyProcessed?.has(index)) {
-          break
-        }
+      lastProcessedIndex++
+      inlineContent = result.mergedContent
+      inlineNodes.push(next)
+      processedIndices.add(lastProcessedIndex)
+      pushInlineContent()
 
-        if (isNode(child, ERBContentNode)) {
-          inlineContent += this.delegate.renderERBAsString(child)
-          processedIndices.add(index)
-          lastProcessedIndex = index
-          continue
-        }
+      result.wrappedLines.forEach(line => this.delegate.push(line))
 
-        if (isNode(child, HTMLTextNode)) {
-          const trimmed = child.content.trim()
-
-          if (trimmed && /^[.!?:;%]/.test(trimmed)) {
-            const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
-            const result = tryMergePunctuationTextHelper(inlineContent, trimmed, wrapWidth, this.delegate.indent)
-
-            inlineContent = result.mergedContent
-            processedIndices.add(index)
-            lastProcessedIndex = index
-
-            if (result.shouldStop) {
-              if (inlineContent) {
-                this.delegate.pushWithIndent(inlineContent)
-              }
-
-              result.wrappedLines.forEach(line => this.delegate.push(line))
-
-              return { processedIndices, lastIndex: lastProcessedIndex }
-            }
-          }
-        }
-
-        break
-      }
+      if (result.wrappedLines.length > 0) this.delegate.markOutputEnd(next)
     }
 
     if (inlineContent) {
-      this.delegate.pushWithIndent(inlineContent)
+      pushInlineContent()
     }
 
     return {
@@ -169,6 +181,7 @@ export class TextFlowEngine {
   private visitRemainingChildrenAsTextFlow(children: Node[], processedIndices: Set<number>): void {
     let index = 0
     let textFlowBuffer: Node[] = []
+    let remainingAdjacentCount = 0
 
     const flushTextFlow = () => {
       if (textFlowBuffer.length > 0) {
@@ -185,127 +198,184 @@ export class TextFlowEngine {
         continue
       }
 
-      if (isPureWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
-        textFlowBuffer.push(child)
+      if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
+        if (textFlowBuffer.length > 0) textFlowBuffer.push(child)
+
         index++
         continue
       }
 
-      const adjacentCount = countAdjacentInlineElements(children, index, processedIndices)
+      const adjacentCount = remainingAdjacentCount || countAdjacentInlineElements(children, index, processedIndices)
+      remainingAdjacentCount = 0
 
-      if (adjacentCount >= 2) {
+      if (adjacentCount >= 2 && !isAdjacentRunGluedToText(children, index, adjacentCount)) {
         flushTextFlow()
 
         const { processedIndices: newProcessedIndices, lastIndex } =
           this.renderAdjacentInlineElements(children, adjacentCount, index, processedIndices)
 
-        newProcessedIndices.forEach(i => processedIndices.add(i))
-        index = lastIndex + 1
-      } else {
-        textFlowBuffer.push(child)
-        index++
+        if (newProcessedIndices.size > 0) {
+          newProcessedIndices.forEach(i => processedIndices.add(i))
+          let passedCount = 0
+
+          for (; index <= lastIndex; index++) {
+            const passed = children[index]
+
+            if (isERBTagNode(passed) || isNode(passed, HTMLElementNode)) passedCount++
+
+            if (!processedIndices.has(index)) textFlowBuffer.push(passed)
+          }
+
+          remainingAdjacentCount = Math.max(0, adjacentCount - passedCount)
+          continue
+        }
       }
+
+      textFlowBuffer.push(child)
+      index++
     }
 
     flushTextFlow()
   }
 
   private buildAndWrapTextFlow(children: Node[]): void {
-    const unitsWithNodes: ContentUnitWithNode[] = this.analyzer.buildContentUnits(children)
-    const words: Array<{ word: string, isHerbDisable: boolean }> = []
+    const { result: unitsWithNodes, targets } = this.delegate.collectMarks(() => this.analyzer.buildContentUnits(children))
+    const unclaimed = new Set(targets)
+    const words: string[] = []
+    const endingNodes = new Map<number, (Node | Token)[]>()
 
-    for (const { unit, node } of unitsWithNodes) {
+    for (const { unit, node, mergedNodes } of unitsWithNodes) {
       if (unit.breaksFlow) {
-        this.flushWords(words)
+        this.flushWords(words, endingNodes)
 
         if (node) {
-          this.delegate.visit(node)
+          if (isNode(node, HTMLElementNode) && isLineBreakingElement(node)) {
+            const rendered = this.delegate.renderInlineElementAsString(node)
+
+            if (rendered === null) {
+              this.delegate.visit(node)
+            } else {
+              this.delegate.pushWithIndent(rendered)
+              this.delegate.markOutputEnd(node)
+            }
+          } else {
+            this.delegate.visit(node)
+          }
         }
       } else if (unit.isAtomic) {
-        words.push({ word: unit.content, isHerbDisable: unit.isHerbDisable || false })
+        words.push(unit.content)
       } else {
         const text = unit.content.replace(ASCII_WHITESPACE, ' ')
         const hasLeadingSpace = text.startsWith(' ')
         const hasTrailingSpace = text.endsWith(' ')
-        const trimmedText = text.trim()
+        const trimmedText = trimAsciiWhitespace(text)
 
         if (trimmedText) {
           if (hasLeadingSpace && words.length > 0) {
-            const lastWord = words[words.length - 1]
+            const lastIndex = words.length - 1
 
-            if (!lastWord.word.endsWith(' ')) {
-              lastWord.word += ' '
+            if (!words[lastIndex].endsWith(' ')) {
+              words[lastIndex] += ' '
             }
           }
 
-          const textWords = trimmedText.split(' ').map(w => ({ word: w, isHerbDisable: false }))
-          words.push(...textWords)
+          const parts = trimmedText.split(' ')
+
+          for (let part = 1; part < parts.length; part++) {
+            if (isClosingPunctuation(parts[part]) && !parts[part - 1].endsWith(' ')) {
+              parts[part - 1] += ' '
+            }
+          }
+
+          words.push(...parts)
 
           if (hasTrailingSpace && words.length > 0) {
-            const lastWord = words[words.length - 1]
+            const lastIndex = words.length - 1
 
-            if (!isClosingPunctuation(lastWord.word)) {
-              lastWord.word += ' '
+            if (!isClosingPunctuation(words[lastIndex])) {
+              words[lastIndex] += ' '
             }
           }
         } else if (text === ' ' && words.length > 0) {
-          const lastWord = words[words.length - 1]
+          const lastIndex = words.length - 1
 
-          if (!lastWord.word.endsWith(' ')) {
-            lastWord.word += ' '
+          if (!words[lastIndex].endsWith(' ')) {
+            words[lastIndex] += ' '
           }
         }
       }
+
+      const unitNodes = [node, ...(mergedNodes ?? [])].filter(unitNode => unitNode !== null)
+
+      if (!unit.breaksFlow && unitNodes.length > 0 && words.length > 0) {
+        const lastIndex = words.length - 1
+        const rendered = [...unclaimed].filter(target => unitNodes.some(unitNode => unitNode.location.covers(target.location)))
+
+        rendered.forEach(target => unclaimed.delete(target))
+        endingNodes.set(lastIndex, [...(endingNodes.get(lastIndex) ?? []), ...unitNodes, ...rendered])
+      }
     }
 
-    // Trim trailing space from last word before final flush - trailing spaces are
-    // informational for spacing with subsequent words but shouldn't inflate
-    // effective length when it's the final word (it gets trimmed from output anyway)
+    this.delegate.deferMarks([...unclaimed])
+
+    // Trim trailing space from last word before final flush
     if (words.length > 0) {
-      words[words.length - 1].word = words[words.length - 1].word.trimEnd()
+      words[words.length - 1] = trimTrailingAsciiWhitespace(words[words.length - 1])
     }
 
-    this.flushWords(words)
+    this.flushWords(words, endingNodes)
   }
 
-  private flushWords(words: Array<{ word: string, isHerbDisable: boolean }>): void {
+  private flushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     if (words.length > 0) {
-      this.wrapAndPushWords(words)
+      this.wrapAndPushWords(words, endingNodes)
       words.length = 0
+      endingNodes.clear()
     }
   }
 
-  private wrapAndPushWords(words: Array<{ word: string, isHerbDisable: boolean }>): void {
+  private wrapAndPushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
     const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
     const lines: string[] = []
+    const nodesEndingOnLine: (Node | Token)[][] = []
     let currentLine = ""
     let effectiveLength = 0
 
-    for (const { word, isHerbDisable } of words) {
+    for (const [wordIndex, word] of words.entries()) {
       const nextLine = buildLineWithWord(currentLine, word)
-
-      let nextEffectiveLength = effectiveLength
-
-      if (!isHerbDisable) {
-        const spaceBefore = currentLine && needsSpaceBetween(currentLine, word) ? 1 : 0
-        nextEffectiveLength = effectiveLength + spaceBefore + word.length
-      }
+      const spaceBefore = currentLine && needsSpaceBetween(currentLine, word) ? 1 : 0
+      const nextEffectiveLength = effectiveLength + spaceBefore + word.length
 
       if (currentLine && !isClosingPunctuation(word) && nextEffectiveLength > wrapWidth) {
-        lines.push(this.delegate.indent + currentLine.trim())
+        const trimmedLine = trimAsciiWhitespace(currentLine)
+
+        if (trimmedLine) {
+          lines.push(this.delegate.indent + trimmedLine)
+        } else {
+          lines.push("")
+        }
 
         currentLine = word
-        effectiveLength = isHerbDisable ? 0 : word.length
+        effectiveLength = word.length
       } else {
         currentLine = nextLine
         effectiveLength = nextEffectiveLength
       }
+
+      nodesEndingOnLine[lines.length] = [...(nodesEndingOnLine[lines.length] ?? []), ...(endingNodes.get(wordIndex) ?? [])]
     }
 
     if (currentLine) {
-      lines.push(this.delegate.indent + currentLine.trim())
+      const trimmedLine = trimAsciiWhitespace(currentLine)
+
+      if (trimmedLine) {
+        lines.push(this.delegate.indent + trimmedLine)
+      }
     }
 
-    lines.forEach(line => this.delegate.push(line))
+    lines.forEach((line, index) => {
+      this.delegate.push(line)
+      nodesEndingOnLine[index]?.forEach(node => this.delegate.markOutputEnd(node))
+    })
   }
 }

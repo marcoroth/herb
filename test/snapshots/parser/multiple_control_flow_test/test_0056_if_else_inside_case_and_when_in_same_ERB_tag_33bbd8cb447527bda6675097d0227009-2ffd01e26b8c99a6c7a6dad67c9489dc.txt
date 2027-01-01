@@ -1,0 +1,81 @@
+---
+source: "Parser::MultipleControlFlowTest#test_0056_if/else inside case and when in same ERB tag"
+input: |2-
+<% case variable when "a" %>
+  <% if condition %>
+    A
+  <% else %>
+    B
+  <% end %>
+<% when "c" %>
+  C
+<% end %>
+options: {strict: false}
+---
+@ DocumentNode (location: (1:0)-(10:0))
+└── children: (2 items)
+    ├── @ ERBCaseNode (location: (1:0)-(9:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case variable " (location: (1:2)-(1:17))
+    │   ├── tag_closing: ∅
+    │   ├── children: []
+    │   ├── conditions: (2 items)
+    │   │   ├── @ ERBWhenNode (location: (1:17)-(7:0))
+    │   │   │   ├── tag_opening: ∅
+    │   │   │   ├── content: "when "a" " (location: (1:17)-(1:26))
+    │   │   │   ├── tag_closing: "%>" (location: (1:26)-(1:28))
+    │   │   │   ├── then_keyword: ∅
+    │   │   │   └── statements: (3 items)
+    │   │   │       ├── @ HTMLTextNode (location: (1:28)-(2:2))
+    │   │   │       │   └── content: "\n  "
+    │   │   │       │
+    │   │   │       ├── @ ERBIfNode (location: (2:2)-(6:11))
+    │   │   │       │   ├── tag_opening: "<%" (location: (2:2)-(2:4))
+    │   │   │       │   ├── content: " if condition " (location: (2:4)-(2:18))
+    │   │   │       │   ├── tag_closing: "%>" (location: (2:18)-(2:20))
+    │   │   │       │   ├── then_keyword: ∅
+    │   │   │       │   ├── statements: (1 item)
+    │   │   │       │   │   └── @ HTMLTextNode (location: (2:20)-(4:2))
+    │   │   │       │   │       └── content: "\n    A\n  "
+    │   │   │       │   │
+    │   │   │       │   ├── subsequent:
+    │   │   │       │   │   └── @ ERBElseNode (location: (4:2)-(6:2))
+    │   │   │       │   │       ├── tag_opening: "<%" (location: (4:2)-(4:4))
+    │   │   │       │   │       ├── content: " else " (location: (4:4)-(4:10))
+    │   │   │       │   │       ├── tag_closing: "%>" (location: (4:10)-(4:12))
+    │   │   │       │   │       └── statements: (1 item)
+    │   │   │       │   │           └── @ HTMLTextNode (location: (4:12)-(6:2))
+    │   │   │       │   │               └── content: "\n    B\n  "
+    │   │   │       │   │
+    │   │   │       │   │
+    │   │   │       │   └── end_node:
+    │   │   │       │       └── @ ERBEndNode (location: (6:2)-(6:11))
+    │   │   │       │           ├── tag_opening: "<%" (location: (6:2)-(6:4))
+    │   │   │       │           ├── content: " end " (location: (6:4)-(6:9))
+    │   │   │       │           └── tag_closing: "%>" (location: (6:9)-(6:11))
+    │   │   │       │
+    │   │   │       │
+    │   │   │       └── @ HTMLTextNode (location: (6:11)-(7:0))
+    │   │   │           └── content: "\n"
+    │   │   │
+    │   │   │
+    │   │   └── @ ERBWhenNode (location: (7:0)-(7:14))
+    │   │       ├── tag_opening: "<%" (location: (7:0)-(7:2))
+    │   │       ├── content: " when "c" " (location: (7:2)-(7:12))
+    │   │       ├── tag_closing: "%>" (location: (7:12)-(7:14))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (1 item)
+    │   │           └── @ HTMLTextNode (location: (7:14)-(9:0))
+    │   │               └── content: "\n  C\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (9:0)-(9:9))
+    │           ├── tag_opening: "<%" (location: (9:0)-(9:2))
+    │           ├── content: " end " (location: (9:2)-(9:7))
+    │           └── tag_closing: "%>" (location: (9:7)-(9:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (9:9)-(10:0))
+        └── content: "\n"

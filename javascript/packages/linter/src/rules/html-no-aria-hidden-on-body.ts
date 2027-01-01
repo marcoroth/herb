@@ -1,9 +1,9 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
-import { hasAttribute, getAttributeValue, findAttributeByName, getAttributes, getTagLocalName } from "@herb-tools/core"
+import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { getAttributeValue, getTagLocalName, getAttribute } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
+import type { HTMLAttributeNode, HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
 
 class NoAriaHiddenBodyVisitor extends BaseRuleVisitor {
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
@@ -16,23 +16,18 @@ class NoAriaHiddenBodyVisitor extends BaseRuleVisitor {
 
     if (tagName !== "body") return
 
-    if (this.hasAriaHidden(node)) {
+    const attribute = getAttribute(node, "aria-hidden")
+
+    if (attribute && this.hidesContent(attribute)) {
       this.addOffense(
         "The `aria-hidden` attribute should never be present on the `<body>` element, as it hides the entire document from assistive technology users.",
-        node.tag_name!.location,
+        attributeNameLocation(attribute),
       )
     }
   }
 
-  private hasAriaHidden(node: HTMLOpenTagNode): boolean {
-    if (!hasAttribute(node, "aria-hidden")) return false
-
-    const attributes = getAttributes(node)
-    const ariaHiddenAttr = findAttributeByName(attributes, "aria-hidden")
-
-    if (!ariaHiddenAttr) return false
-
-    const value = getAttributeValue(ariaHiddenAttr)
+  private hidesContent(attribute: HTMLAttributeNode): boolean {
+    const value = getAttributeValue(attribute)
 
     return value === null || value === "" || value === "true"
   }
@@ -41,6 +36,7 @@ class NoAriaHiddenBodyVisitor extends BaseRuleVisitor {
 export class HTMLNoAriaHiddenOnBodyRule extends ParserRule {
   static ruleName = "html-no-aria-hidden-on-body"
   static introducedIn = this.version("0.9.0")
+  static defaultEnabledIn = this.version("0.9.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

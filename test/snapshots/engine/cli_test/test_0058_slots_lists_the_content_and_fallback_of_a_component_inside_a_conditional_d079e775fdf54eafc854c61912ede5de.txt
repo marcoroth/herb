@@ -1,0 +1,19 @@
+---
+source: "Engine::CLITest#test_0058_slots lists the content and fallback of a component inside a conditional"
+input: "test_0058_slots lists the content and fallback of a component inside a conditional"
+---
+TEMPLATE
+
+  Line 3  component content and fallback, every visitor receives both
+
+    <Fragment>
+      <h2>Revenue</h2>
+      <p></p>
+    <Fallback>
+      <p>Loading revenue</p>
+
+  Line 8  fallback, every visitor receives it
+
+    <Async>
+    <Fallback>
+      <p>Loading payouts</p>

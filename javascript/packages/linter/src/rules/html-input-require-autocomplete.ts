@@ -1,5 +1,5 @@
-import { getTagLocalName, getStaticAttributeValue, getAttribute, getAttributeValue } from "@herb-tools/core"
-import { BaseRuleVisitor } from "./rule-utils.js"
+import { getTagLocalName, getStaticAttributeValue, getAttribute, getAttributeValue, hasAttribute } from "@herb-tools/core"
+import { BaseRuleVisitor, tagNameLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -30,6 +30,8 @@ class HTMLInputRequireAutocompleteVisitor extends BaseRuleVisitor {
   private checkInputTag(node: HTMLOpenTagNode): void {
     if (!this.isInputTag(node) || this.hasAutocomplete(node)) return
 
+    if (hasAttribute(node, "disabled")) return
+
     const typeValue = getStaticAttributeValue(node, "type")
     if (!typeValue) return
 
@@ -37,7 +39,7 @@ class HTMLInputRequireAutocompleteVisitor extends BaseRuleVisitor {
 
     this.addOffense(
       "Add an `autocomplete` attribute to improve form accessibility. Use a specific value (e.g., `autocomplete=\"email\"`), `autocomplete=\"on\"` for defaults, or `autocomplete=\"off\"` to disable.",
-      node.location
+      tagNameLocation(node),
     )
   }
 
@@ -65,6 +67,7 @@ class HTMLInputRequireAutocompleteVisitor extends BaseRuleVisitor {
 export class HTMLInputRequireAutocompleteRule extends ParserRule {
   static ruleName = "html-input-require-autocomplete"
   static introducedIn = this.version("0.8.0")
+  static defaultEnabledIn = this.version("0.8.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

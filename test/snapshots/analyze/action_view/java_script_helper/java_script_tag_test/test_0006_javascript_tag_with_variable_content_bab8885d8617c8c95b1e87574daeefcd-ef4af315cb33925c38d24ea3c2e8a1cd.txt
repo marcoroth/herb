@@ -13,12 +13,23 @@ options: {action_view_helpers: true}
     │   │       ├── content: " javascript_tag js_content " (location: (1:3)-(1:30))
     │   │       ├── tag_closing: "%>" (location: (1:30)-(1:32))
     │   │       ├── tag_name: "script" (location: (1:4)-(1:18))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: []
     │   │
     │   ├── tag_name: "script" (location: (1:4)-(1:18))
     │   ├── body: (1 item)
-    │   │   └── @ RubyLiteralNode (location: (1:0)-(1:32))
-    │   │       └── content: "js_content"
+    │   │   └── @ CDATANode (location: (1:0)-(1:32))
+    │   │       ├── tag_opening: "
+    │   │       //<![CDATA[
+    │   │       " (location: (1:0)-(1:32))
+    │   │       ├── children: (1 item)
+    │   │       │   └── @ RubyLiteralNode (location: (1:0)-(1:32))
+    │   │       │       └── content: "js_content"
+    │   │       │
+    │   │       └── tag_closing: "
+    │   │       //]]>
+    │   │       " (location: (1:0)-(1:32))
     │   │
     │   ├── close_tag:
     │   │   └── @ HTMLVirtualCloseTagNode (location: (1:32)-(1:32))

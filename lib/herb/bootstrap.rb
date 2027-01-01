@@ -9,6 +9,7 @@ module Herb
     PRISM_VENDOR_DIR = File.join(ROOT_PATH, "vendor", "prism")
 
     PRISM_ENTRIES = [
+      "LICENSE.md",
       "config.yml",
       "Rakefile",
       "src/",
@@ -18,7 +19,6 @@ module Herb
 
     def self.generate_templates
       require "pathname"
-      require "set"
       require_relative "../../templates/template"
 
       Dir.chdir(ROOT_PATH) do
@@ -71,17 +71,17 @@ module Herb
       bundler_gems_dir = File.expand_path("..", ROOT_PATH)
       candidates = Dir.glob(File.join(bundler_gems_dir, "prism-*"))
 
-      candidates.find { |path| File.directory?(File.join(path, "src")) }
+      candidates.find { |path| prism_source?(path) }
+    end
+
+    def self.prism_source?(path)
+      File.exist?(File.join(path, "include", "prism.h")) && File.exist?(File.join(path, "config.yml"))
     end
 
     def self.find_prism_from_gem_spec
-      path = Gem::Specification.find_by_name("prism").full_gem_path
-
-      return path if File.directory?(File.join(path, "src"))
-
-      nil
-    rescue Gem::MissingSpecError
-      nil
+      Gem::Specification.find_all_by_name("prism")
+                        .map(&:full_gem_path)
+                        .find { |path| prism_source?(path) }
     end
   end
 end

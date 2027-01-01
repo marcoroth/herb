@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0107_tag.input with a literal false boolean attribute between two splats"
+input: "{source: \"<%= tag.input(**first, disabled: false, **second) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {first: {disabled: true}, second: {disabled: true}}}}"
+---
+_buf = ::String.new; _buf << '<input'.freeze; _herb_attributes_1 = {**(first || {})}; _herb_attributes_2 = {**(second || {})}; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [["disabled", false]], [[_herb_attributes_2, nil]], keys: nil)))).to_s; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_2, nil, [], [], keys: nil)))).to_s; _buf << '>'.freeze;
+_buf.to_s

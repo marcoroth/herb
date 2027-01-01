@@ -1,0 +1,36 @@
+---
+source: "Engine::Slots::ComponentsTest#test_0025_a skipped occurrence after a rendered one parks no fallback of its own"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (peek: "basel") %>
+<input value="<%= peek %>">
+<% if @admin %>
+  <Fragment>
+    <p id="card">located <%= peek.upcase %></p>
+    <Fallback>
+      <p id="card" class="pulse">Looking up <%= @report %></p>
+    </Fallback>
+  </Fragment>
+<% end %>
+options: {admins: [true, false]}
+---
+<!--herb-region:app/views/test.html.erb:c80e7072:0-->
+<input value="basel" data-herb-slot="0:attribute:value">
+<!--herb-slot:1:conditional--><!--herb-branch:1:0-->
+  <!--herb-slot:2:conditional--><!--herb-branch:2:0-->
+    <p id="card">located <!--herb-slot:3-->BASEL<!--/herb-slot:3--></p>
+    
+  <!--/herb-slot:2-->
+<!--/herb-slot:1-->
+<!--/herb-region:app/views/test.html.erb--><template data-herb-region="app/views/test.html.erb:c80e7072"><!--herb-branch:1:0-->
+  <!--herb-slot:2:conditional--><!--/herb-slot:2-->
+<!--herb-branch:2:0-->
+    <p id="card">located <!--herb-slot:3--><!--/herb-slot:3--></p>
+    
+  <!--herb-branch:2:1-->
+      <p id="card" class="pulse">Looking up private report</p>
+    </template>
+<!--herb-region:app/views/test.html.erb:c80e7072:1-->
+<input value="basel" data-herb-slot="0:attribute:value">
+<!--herb-slot:1:conditional--><!--/herb-slot:1-->
+<!--/herb-region:app/views/test.html.erb-->

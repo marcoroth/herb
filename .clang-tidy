@@ -50,6 +50,9 @@ bugprone-unused-raii,
 bugprone-unused-return-value,
 bugprone-use-after-move,
 bugprone-virtual-near-miss,
+clang-analyzer-*,
+-clang-analyzer-optin.performance.Padding,
+-clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
 cert-dcl21-cpp,
 cert-dcl58-cpp,
 cert-err34-c,
@@ -106,7 +109,6 @@ modernize-use-uncaught-exceptions,
 mpi-buffer-deref,
 mpi-type-mismatch,
 openmp-use-default-none,
-performance-faster-string-find,
 performance-for-range-copy,
 performance-implicit-conversion-in-loop,
 performance-inefficient-algorithm,
@@ -116,6 +118,7 @@ performance-move-const-arg,
 performance-move-constructor-init,
 performance-no-automatic-move,
 performance-noexcept-move-constructor,
+performance-prefer-single-char-overloads,
 performance-trivially-destructible,
 performance-type-promotion-in-math-fn,
 performance-unnecessary-copy-initialization,
@@ -144,3 +147,10 @@ readability-static-definition-in-anonymous-namespace,
 readability-string-compare,
 readability-uniqueptr-delete-release,
 readability-use-anyofallof'
+
+WarningsAsErrors: 'clang-analyzer-*'
+
+ExcludeHeaderFilterRegex: '/prism[^/]*/include/'
+
+CheckOptions:
+  bugprone-reserved-identifier.AllowedIdentifiers: '_POSIX_C_SOURCE'

@@ -1,0 +1,189 @@
+---
+source: "Analyze::ConditionalElementTest#test_0040_elements sharing conditionals that overlap"
+input: |2-
+<% if wrapped %><section><div><% end %>
+  Title
+<% if wrapped %><span><% end %>
+  Content
+<% if wrapped %></span></div><% end %>
+  Footer
+<% if wrapped %></section><% end %>
+options: {strict: true}
+---
+@ DocumentNode (location: (1:0)-(8:0))
+└── children: (2 items)
+    ├── @ HTMLConditionalElementNode (location: (1:0)-(7:35))
+    │   ├── condition: "wrapped"
+    │   ├── open_conditional:
+    │   │   └── @ ERBIfNode (location: (1:0)-(1:39))
+    │   │       ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   │       ├── content: " if wrapped " (location: (1:2)-(1:14))
+    │   │       ├── tag_closing: "%>" (location: (1:14)-(1:16))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (2 items)
+    │   │       │   ├── @ HTMLOpenTagNode (location: (1:16)-(1:25))
+    │   │       │   │   ├── tag_opening: "<" (location: (1:16)-(1:17))
+    │   │       │   │   ├── tag_name: "section" (location: (1:17)-(1:24))
+    │   │       │   │   ├── tag_closing: ">" (location: (1:24)-(1:25))
+    │   │       │   │   ├── children: []
+    │   │       │   │   └── is_void: false
+    │   │       │   │
+    │   │       │   └── @ HTMLOpenTagNode (location: (1:25)-(1:30))
+    │   │       │       ├── tag_opening: "<" (location: (1:25)-(1:26))
+    │   │       │       ├── tag_name: "div" (location: (1:26)-(1:29))
+    │   │       │       ├── tag_closing: ">" (location: (1:29)-(1:30))
+    │   │       │       ├── children: []
+    │   │       │       └── is_void: false
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (1:30)-(1:39))
+    │   │               ├── tag_opening: "<%" (location: (1:30)-(1:32))
+    │   │               ├── content: " end " (location: (1:32)-(1:37))
+    │   │               └── tag_closing: "%>" (location: (1:37)-(1:39))
+    │   │
+    │   │
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:16)-(1:25))
+    │   │       ├── tag_opening: "<" (location: (1:16)-(1:17))
+    │   │       ├── tag_name: "section" (location: (1:17)-(1:24))
+    │   │       ├── tag_closing: ">" (location: (1:24)-(1:25))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── body: (2 items)
+    │   │   ├── @ HTMLConditionalElementNode (location: (1:25)-(5:38))
+    │   │   │   ├── condition: "wrapped"
+    │   │   │   ├── open_conditional: ∅
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (1:25)-(1:30))
+    │   │   │   │       ├── tag_opening: "<" (location: (1:25)-(1:26))
+    │   │   │   │       ├── tag_name: "div" (location: (1:26)-(1:29))
+    │   │   │   │       ├── tag_closing: ">" (location: (1:29)-(1:30))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── body: (2 items)
+    │   │   │   │   ├── @ HTMLTextNode (location: (1:39)-(3:0))
+    │   │   │   │   │   └── content: "\n  Title\n"
+    │   │   │   │   │
+    │   │   │   │   └── @ HTMLConditionalElementNode (location: (3:0)-(5:23))
+    │   │   │   │       ├── condition: "wrapped"
+    │   │   │   │       ├── open_conditional:
+    │   │   │   │       │   └── @ ERBIfNode (location: (3:0)-(3:31))
+    │   │   │   │       │       ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   │   │   │       │       ├── content: " if wrapped " (location: (3:2)-(3:14))
+    │   │   │   │       │       ├── tag_closing: "%>" (location: (3:14)-(3:16))
+    │   │   │   │       │       ├── then_keyword: ∅
+    │   │   │   │       │       ├── statements: (1 item)
+    │   │   │   │       │       │   └── @ HTMLOpenTagNode (location: (3:16)-(3:22))
+    │   │   │   │       │       │       ├── tag_opening: "<" (location: (3:16)-(3:17))
+    │   │   │   │       │       │       ├── tag_name: "span" (location: (3:17)-(3:21))
+    │   │   │   │       │       │       ├── tag_closing: ">" (location: (3:21)-(3:22))
+    │   │   │   │       │       │       ├── children: []
+    │   │   │   │       │       │       └── is_void: false
+    │   │   │   │       │       │
+    │   │   │   │       │       ├── subsequent: ∅
+    │   │   │   │       │       └── end_node:
+    │   │   │   │       │           └── @ ERBEndNode (location: (3:22)-(3:31))
+    │   │   │   │       │               ├── tag_opening: "<%" (location: (3:22)-(3:24))
+    │   │   │   │       │               ├── content: " end " (location: (3:24)-(3:29))
+    │   │   │   │       │               └── tag_closing: "%>" (location: (3:29)-(3:31))
+    │   │   │   │       │
+    │   │   │   │       │
+    │   │   │   │       ├── open_tag:
+    │   │   │   │       │   └── @ HTMLOpenTagNode (location: (3:16)-(3:22))
+    │   │   │   │       │       ├── tag_opening: "<" (location: (3:16)-(3:17))
+    │   │   │   │       │       ├── tag_name: "span" (location: (3:17)-(3:21))
+    │   │   │   │       │       ├── tag_closing: ">" (location: (3:21)-(3:22))
+    │   │   │   │       │       ├── children: []
+    │   │   │   │       │       └── is_void: false
+    │   │   │   │       │
+    │   │   │   │       ├── body: (1 item)
+    │   │   │   │       │   └── @ HTMLTextNode (location: (3:31)-(5:0))
+    │   │   │   │       │       └── content: "\n  Content\n"
+    │   │   │   │       │
+    │   │   │   │       ├── close_tag:
+    │   │   │   │       │   └── @ HTMLCloseTagNode (location: (5:16)-(5:23))
+    │   │   │   │       │       ├── tag_opening: "</" (location: (5:16)-(5:18))
+    │   │   │   │       │       ├── tag_name: "span" (location: (5:18)-(5:22))
+    │   │   │   │       │       ├── children: []
+    │   │   │   │       │       └── tag_closing: ">" (location: (5:22)-(5:23))
+    │   │   │   │       │
+    │   │   │   │       ├── close_conditional: ∅
+    │   │   │   │       ├── tag_name: "span" (location: (3:17)-(3:21))
+    │   │   │   │       └── element_source: "HTML"
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLCloseTagNode (location: (5:23)-(5:29))
+    │   │   │   │       ├── tag_opening: "</" (location: (5:23)-(5:25))
+    │   │   │   │       ├── tag_name: "div" (location: (5:25)-(5:28))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── tag_closing: ">" (location: (5:28)-(5:29))
+    │   │   │   │
+    │   │   │   ├── close_conditional:
+    │   │   │   │   └── @ ERBIfNode (location: (5:0)-(5:38))
+    │   │   │   │       ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   │   │   │       ├── content: " if wrapped " (location: (5:2)-(5:14))
+    │   │   │   │       ├── tag_closing: "%>" (location: (5:14)-(5:16))
+    │   │   │   │       ├── then_keyword: ∅
+    │   │   │   │       ├── statements: (2 items)
+    │   │   │   │       │   ├── @ HTMLCloseTagNode (location: (5:16)-(5:23))
+    │   │   │   │       │   │   ├── tag_opening: "</" (location: (5:16)-(5:18))
+    │   │   │   │       │   │   ├── tag_name: "span" (location: (5:18)-(5:22))
+    │   │   │   │       │   │   ├── children: []
+    │   │   │   │       │   │   └── tag_closing: ">" (location: (5:22)-(5:23))
+    │   │   │   │       │   │
+    │   │   │   │       │   └── @ HTMLCloseTagNode (location: (5:23)-(5:29))
+    │   │   │   │       │       ├── tag_opening: "</" (location: (5:23)-(5:25))
+    │   │   │   │       │       ├── tag_name: "div" (location: (5:25)-(5:28))
+    │   │   │   │       │       ├── children: []
+    │   │   │   │       │       └── tag_closing: ">" (location: (5:28)-(5:29))
+    │   │   │   │       │
+    │   │   │   │       ├── subsequent: ∅
+    │   │   │   │       └── end_node:
+    │   │   │   │           └── @ ERBEndNode (location: (5:29)-(5:38))
+    │   │   │   │               ├── tag_opening: "<%" (location: (5:29)-(5:31))
+    │   │   │   │               ├── content: " end " (location: (5:31)-(5:36))
+    │   │   │   │               └── tag_closing: "%>" (location: (5:36)-(5:38))
+    │   │   │   │
+    │   │   │   │
+    │   │   │   ├── tag_name: "div" (location: (1:26)-(1:29))
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (5:38)-(7:0))
+    │   │       └── content: "\n  Footer\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (7:16)-(7:26))
+    │   │       ├── tag_opening: "</" (location: (7:16)-(7:18))
+    │   │       ├── tag_name: "section" (location: (7:18)-(7:25))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (7:25)-(7:26))
+    │   │
+    │   ├── close_conditional:
+    │   │   └── @ ERBIfNode (location: (7:0)-(7:35))
+    │   │       ├── tag_opening: "<%" (location: (7:0)-(7:2))
+    │   │       ├── content: " if wrapped " (location: (7:2)-(7:14))
+    │   │       ├── tag_closing: "%>" (location: (7:14)-(7:16))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (1 item)
+    │   │       │   └── @ HTMLCloseTagNode (location: (7:16)-(7:26))
+    │   │       │       ├── tag_opening: "</" (location: (7:16)-(7:18))
+    │   │       │       ├── tag_name: "section" (location: (7:18)-(7:25))
+    │   │       │       ├── children: []
+    │   │       │       └── tag_closing: ">" (location: (7:25)-(7:26))
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (7:26)-(7:35))
+    │   │               ├── tag_opening: "<%" (location: (7:26)-(7:28))
+    │   │               ├── content: " end " (location: (7:28)-(7:33))
+    │   │               └── tag_closing: "%>" (location: (7:33)-(7:35))
+    │   │
+    │   │
+    │   ├── tag_name: "section" (location: (1:17)-(1:24))
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (7:35)-(8:0))
+        └── content: "\n"

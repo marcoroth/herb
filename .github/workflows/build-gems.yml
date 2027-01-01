@@ -15,6 +15,10 @@ on:
       - "Gemfile.lock"
       - "Makefile"
       - "Rakefile"
+      - "herb.gemspec"
+      - "bin/verify_gems"
+      - "Aptfile"
+      - ".github/actions/install-apt-packages/**"
       - ".ruby-version"
       - "config.yml"
 
@@ -27,6 +31,10 @@ on:
       - "Gemfile.lock"
       - "Makefile"
       - "Rakefile"
+      - "herb.gemspec"
+      - "bin/verify_gems"
+      - "Aptfile"
+      - ".github/actions/install-apt-packages/**"
       - ".ruby-version"
       - "config.yml"
 
@@ -56,20 +64,15 @@ jobs:
           - x86-linux-gnu
           - x86-linux-musl
 
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
 
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Add LLVM apt Repo
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
-          sudo apt update
+      - uses: actions/checkout@v7
 
       - name: Install APT dependencies
-        run: xargs sudo apt-get install -y --no-install-recommends < Aptfile
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
@@ -83,7 +86,7 @@ jobs:
         run: bundle exec rake templates
 
       - name: Compile Herb
-        run: bundle exec rake make
+        run: make native
 
       - name: Build gem
         run: |
@@ -93,9 +96,16 @@ jobs:
             bundle exec rake gem:${{ matrix.target }}
           fi
 
+      - name: Verify gem contents
+        run: bundle exec bin/verify_gems pkg/*.gem
+
+      - name: Install and load gem
+        if: matrix.target == 'default' || matrix.target == 'x86_64-linux-gnu'
+        run: bundle exec bin/verify_gems --install pkg/*.gem
+
       - name: Upload gem artifacts
         if: github.event_name == 'release'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: gem-${{ matrix.target }}
           path: pkg/*.gem
@@ -107,18 +117,18 @@ jobs:
     if: github.event_name == 'release' && github.repository_owner == 'marcoroth'
     needs: build
     timeout-minutes: 30
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       # Vendor the attestation patch from rubygems/release-gem
       - name: Vendor release-gem patch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: rubygems/release-gem
           ref: 1c162a739e8b4cb21a676e97b087e8268d8fc40b # v1.1.2
@@ -130,7 +140,7 @@ jobs:
           bundler-cache: true
 
       - name: Download gem artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: gem-*
           path: pkg/

@@ -257,7 +257,13 @@ module Engine
         engine.send(:ensure_valid_ruby!, "def foo(")
       end
 
-      assert_match(/Compiled template produced invalid Ruby/, error.message)
+      assert_equal <<~MESSAGE.chomp, error.message
+        Compiled template produced invalid Ruby:
+          - unexpected end-of-input; expected a `)` to close the parameters (line 1)
+          - unexpected end-of-input, assuming it is closing the parent top level context (line 1)
+          - expected an `end` to close the `def` statement (line 1)
+      MESSAGE
+
       assert error.compiled_source
     end
 
@@ -266,6 +272,102 @@ module Engine
       engine.instance_variable_set(:@src, "def foo; end")
 
       engine.send(:ensure_valid_ruby!, "def foo; end")
+    end
+
+    test "CDATA section compiles correctly" do
+      assert_compiled_snapshot("<![CDATA[ content ]]>", enforce_erubi_equality: true)
+      assert_evaluated_snapshot("<![CDATA[ content ]]>")
+    end
+
+    test "CDATA section inside script compiles correctly" do
+      assert_compiled_snapshot("<script><![CDATA[ alert(1) ]]></script>", enforce_erubi_equality: true)
+      assert_evaluated_snapshot("<script><![CDATA[ alert(1) ]]></script>")
+    end
+
+    test "compilation with optimize for tag helper" do
+      assert_compiled_snapshot('<%= tag.div class: "container" do %>Content<% end %>', visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "compilation with optimize for void element" do
+      assert_compiled_snapshot("<%= tag.br %>", visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "compilation with optimize for tag with data attributes" do
+      assert_compiled_snapshot('<%= tag.div data: { controller: "content", count: 42 } %>', visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "compilation with optimize for nested tag helpers" do
+      assert_compiled_snapshot(<<~ERB, visitors: [Herb::Engine::OptimizeVisitor.new])
+        <%= tag.div class: "outer" do %>
+          <%= tag.span "Inner" %>
+        <% end %>
+      ERB
+    end
+
+    test "compilation with optimize for link_to" do
+      assert_compiled_snapshot('<%= link_to "Home", "/" %>', visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "compilation with optimize for image_tag" do
+      assert_compiled_snapshot('<%= image_tag "photo.jpg", alt: "Photo" %>', visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "compilation with optimize for content_tag" do
+      assert_compiled_snapshot('<%= content_tag :div, "Content", class: "box" %>', visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "compilation with optimize preserves non-helper ERB" do
+      assert_compiled_snapshot(<<~ERB, visitors: [Herb::Engine::OptimizeVisitor.new])
+        <h1><%= title %></h1>
+        <%= tag.div class: "content" do %>
+          <p><%= body %></p>
+        <% end %>
+      ERB
+    end
+
+    test "compilation with optimize for tag with dynamic attribute" do
+      assert_compiled_snapshot("<%= tag.div class: css_class %>", visitors: [Herb::Engine::OptimizeVisitor.new])
+    end
+
+    test "compilation without optimize leaves tag helpers as Ruby calls" do
+      template = '<%= tag.div class: "container" do %>Content<% end %>'
+
+      without_optimize = Herb::Engine.new(template).src
+      with_optimize = Herb::Engine.new(template, visitors: [Herb::Engine::OptimizeVisitor.new]).src
+
+      refute_equal without_optimize, with_optimize
+
+      assert_snapshot_matches(without_optimize, "engine_test-0")
+
+      assert_snapshot_matches(with_optimize, "engine_test-1")
+    end
+
+    test "compilation with parser_options strict false" do
+      assert_compiled_snapshot("<div>Hello</div>", parser_options: { strict: false })
+    end
+
+    test "heredoc closed before the end of an output tag keeps the following line" do
+      template = "<%= part(\n  y: [<<-D]\n    text\n  D\n) %>\n<%= z %>\n"
+
+      assert_compiled_snapshot(template)
+    end
+
+    test "heredoc ending an output tag keeps the following line" do
+      template = "<p><%= <<~TEXT\n  hello\nTEXT\n%></p>\n<%= z %>\n"
+
+      assert_compiled_snapshot(template)
+    end
+
+    test "a shovel operator spanning two lines in an output tag keeps the following line" do
+      template = "<p><%= a <<\nb %></p>\n<%= z %>\n"
+
+      assert_compiled_snapshot(template)
+    end
+
+    test "a shovel operator in a control tag keeps the line the next tag is on" do
+      template = "<% list << item %><%= z %>\n"
+
+      assert_compiled_snapshot(template)
     end
   end
 end

@@ -5,9 +5,16 @@ import { resolve } from "node:path"
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
 
-import { Diagnostic } from "@herb-tools/core"
 import { Linter } from "../linter.js"
-import { loadCustomRules } from "../loader.js"
+import { loadCustomRules, customRuleDirectories, exitOnDeprecatedCustomRule } from "../loader.js"
+import { fixabilityFor } from "../fixability.js"
+import { partialIndexFrom, refreshPartialAfterFix } from "@herb-tools/analysis/node"
+import { renderGraphFrom } from "@herb-tools/analysis/node"
+
+import type { SerializedDiagnostic } from "@herb-tools/core"
+import type { Fixability } from "../fixability.js"
+import type { LintOffense } from "../types.js"
+import type { AncestorChain, SerializedRenderGraph, SerializedPartialIndex } from "@herb-tools/analysis"
 
 export interface WorkerInput {
   files: string[]
@@ -16,14 +23,20 @@ export interface WorkerInput {
   fix: boolean
   fixUnsafe: boolean
   ignoreDisableComments: boolean
+  crossFile?: boolean
   loadCustomRules: boolean
+  only?: string[]
+  allRules: boolean
+  partials?: SerializedPartialIndex
+  partialCallers?: SerializedRenderGraph
 }
 
 export interface WorkerOffense {
   filename: string
-  offense: Diagnostic
-  content: string
+  offense: SerializedDiagnostic
+  renderedFrom?: AncestorChain
   autocorrectable: boolean
+  unsafeAutocorrectable: boolean
 }
 
 export interface WorkerResult {
@@ -33,6 +46,7 @@ export interface WorkerResult {
   totalHints: number
   totalIgnored: number
   totalWouldBeIgnored: number
+  totalCounterSuppressed: number
   filesWithOffenses: number
   filesFixed: number
   ruleCount: number
@@ -57,14 +71,16 @@ async function run() {
 
   if (data.loadCustomRules) {
     try {
-      const result = await loadCustomRules({ baseDir: data.projectPath, silent: true })
+      const result = await loadCustomRules({ baseDir: customRuleDirectories(data.projectPath, data.configPath), silent: true })
       customRules = result.rules
-    } catch {
-      // Silently ignore custom rule loading failures in workers
+    } catch (error) {
+      exitOnDeprecatedCustomRule(error)
     }
   }
 
-  const linter = Linter.from(Herb, config, customRules)
+  const linter = Linter.from(Herb, config, customRules, { only: data.only, all: data.allRules })
+  const partials = partialIndexFrom(data.partials)
+  const partialCallers = renderGraphFrom(data.partialCallers)
 
   let totalErrors = 0
   let totalWarnings = 0
@@ -72,6 +88,7 @@ async function run() {
   let totalHints = 0
   let totalIgnored = 0
   let totalWouldBeIgnored = 0
+  let totalCounterSuppressed = 0
   let filesWithOffenses = 0
   let filesFixed = 0
 
@@ -80,46 +97,44 @@ async function run() {
   const ruleOffenses = new Map<string, { count: number, files: Set<string> }>()
   const fixMessages: string[] = []
 
-  const isRuleAutocorrectable = (ruleName: string): boolean => {
+  const fixabilityOf = (offense: LintOffense): Fixability => {
     const ruleClass = linter.rules.find(
-      (rule) => rule.ruleName === ruleName
+      (rule) => rule.ruleName === offense.rule
     )
 
-    if (!ruleClass) return false
-
-    // TODO: fix types
-    return (ruleClass as any).autocorrectable === true
+    return fixabilityFor(offense, ruleClass)
   }
 
   for (const filename of data.files) {
     const filePath = data.projectPath ? resolve(data.projectPath, filename) : resolve(filename)
-    let content = readFileSync(filePath, "utf-8")
+    const content = readFileSync(filePath, "utf-8")
 
-    const lintResult = linter.lint(content, {
+    const lintContext = {
       fileName: filename,
-      ignoreDisableComments: data.ignoreDisableComments
-    })
+      ignoreDisableComments: data.ignoreDisableComments,
+      crossFile: data.crossFile,
+      partials,
+      partialCallers,
+      projectPath: data.projectPath
+    }
+    const lintResult = linter.lint(content, lintContext)
 
     if (data.fix && lintResult.offenses.length > 0) {
-      const autofixResult = linter.autofix(content, {
-        fileName: filename,
-        ignoreDisableComments: data.ignoreDisableComments
-      }, undefined, { includeUnsafe: data.fixUnsafe })
+      const autofixResult = linter.autofix(content, lintContext, lintResult.offenses, { includeUnsafe: data.fixUnsafe })
 
       if (autofixResult.fixed.length > 0) {
         writeFileSync(filePath, autofixResult.source, "utf-8")
+        refreshPartialAfterFix(Herb, partials, filename, content, autofixResult.source)
         filesFixed++
         fixMessages.push(`${filename}\t${autofixResult.fixed.length}`)
       }
-
-      content = autofixResult.source
 
       for (const offense of autofixResult.unfixed) {
         allOffenses.push({
           filename,
           offense,
-          content,
-          autocorrectable: isRuleAutocorrectable(offense.rule)
+          renderedFrom: offense.renderedFrom,
+          ...fixabilityOf(offense)
         })
 
         const ruleData = ruleOffenses.get(offense.rule) || { count: 0, files: new Set() }
@@ -140,8 +155,8 @@ async function run() {
         allOffenses.push({
           filename,
           offense,
-          content,
-          autocorrectable: isRuleAutocorrectable(offense.rule)
+          renderedFrom: offense.renderedFrom,
+          ...fixabilityOf(offense)
         })
 
         const ruleData = ruleOffenses.get(offense.rule) || { count: 0, files: new Set() }
@@ -158,6 +173,10 @@ async function run() {
     }
 
     totalIgnored += lintResult.ignored
+
+    if (lintResult.counterSuppressed) {
+      totalCounterSuppressed += lintResult.counterSuppressed
+    }
 
     if (lintResult.wouldBeIgnored) {
       totalWouldBeIgnored += lintResult.wouldBeIgnored
@@ -176,6 +195,7 @@ async function run() {
     totalHints,
     totalIgnored,
     totalWouldBeIgnored,
+    totalCounterSuppressed,
     filesWithOffenses,
     filesFixed,
     ruleCount,
@@ -195,6 +215,7 @@ run().catch(error => {
     totalHints: 0,
     totalIgnored: 0,
     totalWouldBeIgnored: 0,
+    totalCounterSuppressed: 0,
     filesWithOffenses: 0,
     filesFixed: 0,
     ruleCount: 0,

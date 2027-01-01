@@ -1,0 +1,226 @@
+import { isERBStrictLocalsNode, isRubyParameterNode } from "@herb-tools/core"
+import { partialNameForRoots, resolvePartial, rootIndexFor, templateRank } from "./partial-resolution"
+
+import type { DocumentNode } from "@herb-tools/core"
+import type { PartialPaths } from "./partial-resolution"
+import type { CallSiteLocation } from "./render-graph-utils"
+
+const KEYWORD_KIND = "keyword"
+const KEYWORD_REST_KIND = "keyword_rest"
+
+export interface StrictLocal {
+  name: string
+  required: boolean
+  defaultSource?: string
+}
+
+export interface PartialDeclaration {
+  file: string
+  hasDeclaration: boolean
+  hasKeywordRest: boolean
+  locals: StrictLocal[]
+  location?: CallSiteLocation
+}
+
+export interface SerializedPartialIndex {
+  viewRoots: string[]
+  partials: Record<string, PartialDeclaration>
+  files?: Record<string, string[]>
+  candidates?: Record<string, PartialDeclaration>
+}
+
+export function outranksTemplate(candidate: string, incumbent: string): boolean {
+  const candidateRank = templateRank(candidate)
+  const incumbentRank = templateRank(incumbent)
+
+  if (candidateRank !== incumbentRank) return candidateRank < incumbentRank
+
+  return candidate < incumbent
+}
+
+export const STRICT_LOCALS_MARKER = "locals"
+
+function locationOf(node: { location?: { start?: { line: number, column: number } } }): CallSiteLocation | undefined {
+  const start = node.location?.start
+
+  return start ? { line: start.line, column: start.column } : undefined
+}
+
+export function declarationWithoutStrictLocals(file: string): PartialDeclaration {
+  return { file, hasDeclaration: false, hasKeywordRest: false, locals: [] }
+}
+
+export function declarationFromDocument(document: DocumentNode, file: string): PartialDeclaration {
+  const declaration = declarationWithoutStrictLocals(file)
+
+  for (const child of document.children) {
+    if (!isERBStrictLocalsNode(child)) continue
+
+    declaration.hasDeclaration = true
+    declaration.location = declaration.location ?? locationOf(child)
+
+    for (const local of child.locals) {
+      if (!isRubyParameterNode(local)) continue
+
+      if (local.kind === KEYWORD_REST_KIND) {
+        declaration.hasKeywordRest = true
+        continue
+      }
+
+      if (local.kind !== KEYWORD_KIND) continue
+
+      const name = local.name?.value
+
+      if (!name) continue
+
+      const defaultSource = local.default_value?.content
+
+      declaration.locals.push(defaultSource === undefined || defaultSource === null ? { name, required: local.required } : { name, required: local.required, defaultSource })
+    }
+  }
+
+  return declaration
+}
+
+export class PartialIndex {
+  readonly viewRoots: string[]
+
+  private readonly declarations: Map<string, PartialDeclaration>
+  private readonly files: PartialPaths
+  private readonly byFile: Map<string, PartialDeclaration>
+
+  static from(data: SerializedPartialIndex): PartialIndex {
+    const filesByName = new Map(Object.entries(data.files ?? {}))
+    const candidates = new Map(Object.entries(data.candidates ?? {}))
+
+    return new PartialIndex(data.viewRoots, new Map(Object.entries(data.partials)), filesByName, candidates)
+  }
+
+  constructor(viewRoots: string[], declarations: Map<string, PartialDeclaration>, filesByName?: Map<string, string[]>, declarationsByFile?: Map<string, PartialDeclaration>) {
+    this.viewRoots = viewRoots
+    this.declarations = declarations
+    this.files = new Map()
+    this.byFile = new Map(declarationsByFile ?? [])
+
+    for (const [name, declaration] of declarations) {
+      const candidates = filesByName?.get(name)
+
+      this.files.set(name, candidates === undefined ? declaration.file : this.ordered(candidates))
+      this.byFile.set(declaration.file, declaration)
+    }
+  }
+
+  private candidatesFor(name: string): string[] {
+    const current = this.files.get(name)
+
+    if (current === undefined) return []
+
+    return Array.isArray(current) ? current : [current]
+  }
+
+  private addCandidate(name: string, file: string): void {
+    const candidates = this.candidatesFor(name)
+
+    if (candidates.includes(file)) return
+
+    this.files.set(name, this.ordered([...candidates, file]))
+  }
+
+  private ordered(candidates: string[]): string[] {
+    return [...candidates].sort((left, right) => {
+      if (left === right) return 0
+
+      return this.outranks(left, right) ? -1 : 1
+    })
+  }
+
+  private removeCandidate(name: string, file: string): void {
+    const remaining = this.candidatesFor(name).filter(candidate => candidate !== file)
+
+    if (remaining.length === 0) {
+      this.files.delete(name)
+    } else {
+      this.files.set(name, remaining)
+    }
+  }
+
+  private outranks(candidate: string, incumbent: string): boolean {
+    const candidateRoot = rootIndexFor(candidate, this.viewRoots)
+    const incumbentRoot = rootIndexFor(incumbent, this.viewRoots)
+
+    if (candidateRoot !== incumbentRoot) return candidateRoot < incumbentRoot
+
+    return outranksTemplate(candidate, incumbent)
+  }
+
+  entries(): [string, PartialDeclaration][] {
+    return [...this.declarations]
+  }
+
+  lookup(partialName: string, sourceFile: string | undefined): PartialDeclaration | null {
+    const file = resolvePartial(partialName, sourceFile ?? "", this.files, this.viewRoots)
+
+    if (file === null) return null
+
+    return this.byFile.get(file) ?? null
+  }
+
+  update(declaration: PartialDeclaration): string | null {
+    const name = partialNameForRoots(declaration.file, this.viewRoots)
+    if (name === null) return null
+
+    const existing = this.declarations.get(name)
+
+    this.byFile.set(declaration.file, declaration)
+    this.addCandidate(name, declaration.file)
+
+    if (!existing || existing.file === declaration.file || this.outranks(declaration.file, existing.file)) {
+      this.declarations.set(name, declaration)
+    }
+
+    return name
+  }
+
+  remove(file: string): string | null {
+    const name = partialNameForRoots(file, this.viewRoots)
+    if (name === null) return null
+
+    const existing = this.declarations.get(name)
+    const known = this.candidatesFor(name).includes(file)
+
+    this.removeCandidate(name, file)
+    this.byFile.delete(file)
+
+    if (existing && existing.file === file) {
+      const promoted = this.candidatesFor(name)
+        .map(candidate => this.byFile.get(candidate))
+        .find((candidate): candidate is PartialDeclaration => candidate !== undefined)
+
+      if (promoted) {
+        this.declarations.set(name, promoted)
+      } else {
+        this.declarations.delete(name)
+      }
+    }
+
+    if (!known) return null
+
+    return name
+  }
+
+  get size(): number {
+    return this.declarations.size
+  }
+
+  toJSON(): SerializedPartialIndex {
+    const files = [...this.declarations.keys()].map((name): [string, string[]] => [name, this.candidatesFor(name)])
+
+    return {
+      viewRoots: this.viewRoots,
+      partials: Object.fromEntries(this.declarations),
+      files: Object.fromEntries(files),
+      candidates: Object.fromEntries(this.byFile),
+    }
+  }
+
+}

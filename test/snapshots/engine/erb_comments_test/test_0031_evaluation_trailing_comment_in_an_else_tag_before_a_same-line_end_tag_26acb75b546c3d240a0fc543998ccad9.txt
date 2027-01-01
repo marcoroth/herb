@@ -1,0 +1,5 @@
+---
+source: "Engine::ERBCommentsTest#test_0031_evaluation: trailing comment in an else tag before a same-line end tag"
+input: "{source: \"<% if false %>a<% else # comment %>b<% end %>\", locals: {}, options: {}}"
+---
+b

@@ -7,18 +7,9 @@ require "rake/testtask"
 Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.libs << "lib"
-  t.test_files = FileList["test/**/*_test.rb"].exclude("test/engine/**/*_test.rb", "test/integration/**/*_test.rb")
+  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
 end
-
-task :test_tip do
-  puts "TIP: This only runs core tests. Other test tasks available:"
-  puts "  rake test:all"
-  puts "  rake test:engine"
-  puts "  rake test:integration"
-  puts
-end
-
-Rake::Task[:test].enhance([:test_tip])
 
 Rake::TestTask.new("test:engine") do |t|
   t.libs << "test"
@@ -35,7 +26,8 @@ end
 Rake::TestTask.new("test:all") do |t|
   t.libs << "test"
   t.libs << "lib"
-  t.test_files = FileList["test/**/*_test.rb"]
+  # TODO: Drop the `test/rubocop` exclusion once https://github.com/rubocop/rubocop-ast/pull/420 is released and RuboCop is back in the main `Gemfile`.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/rubocop/**/*")
 end
 
 task "make" do
@@ -63,6 +55,8 @@ begin
     "x86-linux-musl"
   ].freeze
 
+  RCD_NATIVE_RUBY = "4.1.0"
+
   exttask = Rake::ExtensionTask.new do |ext|
     ext.name = "herb"
     ext.source_pattern = "*.{c,h}"
@@ -71,6 +65,10 @@ begin
     ext.gem_spec = Gem::Specification.load("herb.gemspec")
     ext.cross_compile = true
     ext.cross_platform = PLATFORMS
+
+    ext.cross_compiling do |spec|
+      spec.files = spec.files.reject { |file| file.start_with?("ext/", "src/", "vendor/prism/include/", "vendor/prism/src/") }
+    end
   end
 
   Rake::Task[:compile].enhance do
@@ -90,7 +88,7 @@ begin
     sh "bundle config set cache_all true"
 
     PLATFORMS.each do |platform|
-      RakeCompilerDock.sh "bundle --local && rake native:#{platform} gem", platform: platform
+      RakeCompilerDock.sh "rake native:#{platform} gem", platform: platform, ruby: RCD_NATIVE_RUBY
     end
 
     RakeCompilerDock.sh "bundle --local && rake java gem", rubyvm: :jruby
@@ -123,8 +121,9 @@ begin
       desc "Build the native gem for #{platform}"
       task platform => "prepare" do
         RakeCompilerDock.sh(
-          "bundle --local && rake native:#{platform} gem RUBY_CC_VERSION='#{ENV.fetch("RUBY_CC_VERSION", nil)}'",
-          platform: platform
+          "rake native:#{platform} gem RUBY_CC_VERSION='#{ENV.fetch("RUBY_CC_VERSION", nil)}'",
+          platform: platform,
+          ruby: RCD_NATIVE_RUBY
         )
       end
     end
@@ -236,6 +235,7 @@ namespace :parse do
   desc "Parse ERB files in a project directory"
   task :project, [:path, :output_file] do |_t, args|
     require_relative "lib/herb"
+    require_relative "lib/herb/project"
 
     Herb::Project.new(args[:path], output_file: args[:output_file]).parse!
   end

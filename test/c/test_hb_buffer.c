@@ -22,6 +22,28 @@ TEST(test_hb_buffer_init)
   hb_buffer_free(&buffer);
 END
 
+static void* failing_alloc(hb_allocator_T* self, size_t size) {
+  return NULL;
+}
+
+// Test that a buffer stays usable when its first allocation fails
+TEST(test_hb_buffer_init_failure_leaves_empty_buffer)
+  hb_buffer_T buffer;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+  allocator.alloc = failing_alloc;
+
+  ck_assert(!hb_buffer_init(&buffer, 1024, &allocator));
+  ck_assert_int_eq(buffer.capacity, 0);
+  ck_assert_int_eq(buffer.length, 0);
+  ck_assert_ptr_null(buffer.value);
+
+  hb_buffer_append(&buffer, "Hello");
+  ck_assert_str_eq(buffer.value, "Hello");
+  ck_assert_int_eq(buffer.length, 5);
+
+  hb_buffer_free(&buffer);
+END
+
 // Test appending text to buffer
 TEST(test_hb_buffer_append)
   setup();
@@ -195,6 +217,7 @@ TCase *hb_buffer_tests(void) {
   TCase *buffer = tcase_create("Herb Buffer");
 
   tcase_add_test(buffer, test_hb_buffer_init);
+  tcase_add_test(buffer, test_hb_buffer_init_failure_leaves_empty_buffer);
   tcase_add_test(buffer, test_hb_buffer_append);
   tcase_add_test(buffer, test_hb_buffer_prepend);
   tcase_add_test(buffer, test_hb_buffer_concat);

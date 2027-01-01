@@ -3,7 +3,7 @@ import { HTMLAttributeNode, HTMLAttributeValueNode, HTMLTextNode, LiteralNode, E
 
 import { getCombinedAttributeName, getCombinedStringFromNodes, isNode, TOKEN_LIST_ATTRIBUTES } from "@herb-tools/core"
 
-import { ASCII_WHITESPACE, FORMATTABLE_ATTRIBUTES } from "./format-helpers.js"
+import { ASCII_WHITESPACE, ERB_TAG, FORMATTABLE_ATTRIBUTES, isERBTagNode, LEADING_ASCII_WHITESPACE, LINE_BREAK } from "./format-helpers.js"
 
 import type { Node, ERBNode } from "@herb-tools/core"
 
@@ -13,6 +13,7 @@ import type { Node, ERBNode } from "@herb-tools/core"
  */
 export interface AttributeRendererDelegate {
   reconstructERBNode(node: ERBNode, withFormatting: boolean): string
+  dependsOnLineBreaks(node: Node): boolean
 }
 
 /**
@@ -88,19 +89,15 @@ export class AttributeRenderer {
       }
     }
 
-    if (totalAttributeCount > 3 || inlineLength + indentLength > maxLineLength) {
-      return false
-    }
-
-    return true
+    return inlineLength + indentLength <= maxLineLength
   }
 
   wouldClassAttributeBeMultiline(content: string, indentLength: number): boolean {
     const normalizedContent = content.replace(ASCII_WHITESPACE, ' ').trim()
-    const hasActualNewlines = /\r?\n/.test(content)
+    const hasActualNewlines = LINE_BREAK.test(content)
 
     if (hasActualNewlines && normalizedContent.length > 80) {
-      const lines = content.split(/\r?\n/).map(line => line.trim()).filter(line => line)
+      const lines = content.split(LINE_BREAK).map(line => line.trim()).filter(line => line)
 
       if (lines.length > 1) {
         return true
@@ -111,7 +108,7 @@ export class AttributeRenderer {
     const currentIndent = indentLength
 
     if (currentIndent + attributeLine.length > this.maxLineLength && normalizedContent.length > 60) {
-      if (/<%[^%]*%>/.test(normalizedContent)) {
+      if (ERB_TAG.test(normalizedContent)) {
         return false
       }
 
@@ -142,7 +139,7 @@ export class AttributeRenderer {
       if (isNode(attribute.value, HTMLAttributeValueNode)) {
         const content = getCombinedStringFromNodes(attribute.value.children)
 
-        if (/\r?\n/.test(content)) {
+        if (LINE_BREAK.test(content)) {
           const name = attribute.name ? getCombinedAttributeName(attribute.name) : ""
 
           if (name === "class") {
@@ -151,10 +148,10 @@ export class AttributeRenderer {
             return normalizedContent.length > 80
           }
 
-          const lines = content.split(/\r?\n/)
+          const lines = content.split(LINE_BREAK)
 
           if (lines.length > 1) {
-            return lines.slice(1).some(line => /^[ \t\n\r]+/.test(line))
+            return lines.slice(1).some(line => LEADING_ASCII_WHITESPACE.test(line))
           }
         }
       }
@@ -165,10 +162,10 @@ export class AttributeRenderer {
 
   formatClassAttribute(content: string, name: string, equals: string, open_quote: string, close_quote: string): string {
     const normalizedContent = content.replace(ASCII_WHITESPACE, ' ').trim()
-    const hasActualNewlines = /\r?\n/.test(content)
+    const hasActualNewlines = LINE_BREAK.test(content)
 
     if (hasActualNewlines && normalizedContent.length > 80) {
-      const lines = content.split(/\r?\n/).map(line => line.trim()).filter(line => line)
+      const lines = content.split(LINE_BREAK).map(line => line.trim()).filter(line => line)
 
       if (lines.length > 1) {
         return open_quote + this.formatMultilineAttributeValue(lines) + close_quote
@@ -179,7 +176,7 @@ export class AttributeRenderer {
     const attributeLine = `${name}${equals}${open_quote}${normalizedContent}${close_quote}`
 
     if (currentIndent + attributeLine.length > this.maxLineLength && normalizedContent.length > 60) {
-      if (/<%[^%]*%>/.test(normalizedContent)) {
+      if (ERB_TAG.test(normalizedContent)) {
         return open_quote + normalizedContent + close_quote
       }
 
@@ -270,7 +267,7 @@ export class AttributeRenderer {
           htmlTextContent += child.content
 
           return child.content
-        } else if (isNode(child, ERBContentNode)) {
+        } else if (isERBTagNode(child)) {
           return this.delegate.reconstructERBNode(child, true)
         } else {
           const printed = IdentityPrinter.print(child)
@@ -291,7 +288,9 @@ export class AttributeRenderer {
         close_quote = '"'
       }
 
-      if (this.isFormattableAttribute(name, tagName)) {
+      const canJoinLines = !attributeValue.children.some(child => this.delegate.dependsOnLineBreaks(child))
+
+      if (canJoinLines && this.isFormattableAttribute(name, tagName)) {
         if (name === 'class') {
           value = this.formatClassAttribute(content, name, equals, open_quote, close_quote)
         } else {

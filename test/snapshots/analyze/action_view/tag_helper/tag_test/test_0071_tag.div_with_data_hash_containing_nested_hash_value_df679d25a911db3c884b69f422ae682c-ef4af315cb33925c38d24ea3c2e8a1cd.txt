@@ -13,6 +13,8 @@ options: {action_view_helpers: true}
     │   │       ├── content: " tag.div data: { config: { nested: "hash" } } " (location: (1:3)-(1:49))
     │   │       ├── tag_closing: "%>" (location: (1:49)-(1:51))
     │   │       ├── tag_name: "div" (location: (1:8)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:20)-(1:46))
     │   │               ├── name:
@@ -28,10 +30,10 @@ options: {action_view_helpers: true}
     │   │                       ├── open_quote: ∅
     │   │                       ├── children: (1 item)
     │   │                       │   └── @ RubyLiteralNode (location: (1:28)-(1:46))
-    │   │                       │       └── content: "{ nested: \"hash\" }.to_json"
+    │   │                       │       └── content: "::Herb::Engine.nested_attribute_value({ nested: \"hash\" })"
     │   │                       │
     │   │                       ├── close_quote: ∅
-    │   │                       └── quoted: false
+    │   │                       └── quoted: true
     │   │
     │   │
     │   │

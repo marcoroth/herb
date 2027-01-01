@@ -1,0 +1,18 @@
+---
+source: "Parser::ERBTest#test_0073_trailing comment in an opening control flow tag before a same-line end tag"
+input: "<% if a # comment %><% end %>"
+---
+@ DocumentNode (location: (1:0)-(1:29))
+└── children: (1 item)
+    └── @ ERBIfNode (location: (1:0)-(1:29))
+        ├── tag_opening: "<%" (location: (1:0)-(1:2))
+        ├── content: " if a # comment " (location: (1:2)-(1:18))
+        ├── tag_closing: "%>" (location: (1:18)-(1:20))
+        ├── then_keyword: ∅
+        ├── statements: []
+        ├── subsequent: ∅
+        └── end_node:
+            └── @ ERBEndNode (location: (1:20)-(1:29))
+                ├── tag_opening: "<%" (location: (1:20)-(1:22))
+                ├── content: " end " (location: (1:22)-(1:27))
+                └── tag_closing: "%>" (location: (1:27)-(1:29))

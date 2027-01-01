@@ -1,14 +1,18 @@
 import { Diagnostic, LexResult, ParseResult, Location } from "@herb-tools/core"
 
-import type { DiagnosticTag, HerbError } from "@herb-tools/core"
 import type { rules } from "./rules.js"
-import type { Node, ParserOptions } from "@herb-tools/core"
-import type { RuleConfig } from "@herb-tools/config"
+import type { DiagnosticTag, HerbError, SourcePath } from "@herb-tools/core"
+import type { HerbBackend, Node, ParserOptions } from "@herb-tools/core"
+import type { AncestorChain, RenderGraph, PartialIndex } from "@herb-tools/analysis"
+import type { DOMNodeLike } from "./browser/dom-to-ast.js"
+import type { Framework, Environment, RuleConfig, TemplateEngine } from "@herb-tools/config"
 import type { Mutable } from "@herb-tools/rewriter"
-import type { RuleVersion } from "./semver.js"
+import type { RuleVersion } from "@herb-tools/core"
 
 export type { Mutable } from "@herb-tools/rewriter"
-export type { RuleVersion } from "./semver.js"
+export type { RuleVersion } from "@herb-tools/core"
+export type { Framework, SeverityConfig, LinterMode } from "@herb-tools/config"
+export { FRAMEWORKS, FRAMEWORK_NAMES } from "@herb-tools/config/schema"
 
 export type LintSeverity = "error" | "warning" | "info" | "hint"
 
@@ -36,6 +40,8 @@ export interface BaseAutofixContext {
   node: Mutable<Node>
   /** If true, this fix requires --fix-unsafely to be applied */
   unsafe?: boolean
+  /** Node type to match when re-finding the node in the re-parsed tree. Defaults to the type of `node` */
+  nodeType?: string
 }
 
 /**
@@ -48,6 +54,12 @@ export interface UnboundLintOffense<TAutofixContext extends BaseAutofixContext =
   autofixContext?: TAutofixContext
   /** If set, overrides rule-level severity for this specific offense */
   severity?: LintSeverity
+  /** The call chain that justified the offense */
+  renderedFrom?: AncestorChain
+  /** The template the offense was written in */
+  file?: SourcePath
+  /** The element the offense is about, when what was linted is a live DOM */
+  element?: DOMNodeLike
 }
 
 /**
@@ -66,6 +78,7 @@ export interface LintResult<TAutofixContext extends BaseAutofixContext = BaseAut
   hints: number
   ignored: number
   wouldBeIgnored?: number
+  counterSuppressed?: number
 }
 
 /**
@@ -91,6 +104,15 @@ export const DEFAULT_RULE_CONFIG: FullRuleConfig = {
 }
 
 /**
+ * Where a rule runs when neither the rule nor config says.
+ *
+ * The linter decides this, because it is the thing that runs rules. The config package only
+ * records what a user asked for.
+ * Config only has to know which names are valid.
+ */
+export const DEFAULT_ENVIRONMENT: Environment = "cli"
+
+/**
  * Base class for parser rules.
  */
 export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
@@ -98,6 +120,8 @@ export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = Ba
   static ruleName: string
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
   static introducedIn: RuleVersion
+  /** The version in which this rule started being enabled by default. Falls back to `introducedIn`. */
+  static defaultEnabledIn?: RuleVersion
 
   static version(version: RuleVersion): RuleVersion { return version }
   /** Indicates whether this rule supports autofix. Defaults to false. */
@@ -106,8 +130,16 @@ export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = Ba
   static unsafeAutocorrectable = false
   /** Indicates whether the source should be re-indented after autofix. Defaults to false. */
   static reindentAfterAutofix = false
+  /** Indicates that `autofix` can only fix offenses that carry an `autofixContext`. Offenses without one are reported as not correctable. Defaults to false. */
+  static autofixRequiresContext = false
   /** Indicates whether this rule consumes parser errors (like parser-no-errors). Rules with this flag are not skipped when parse results contain errors. */
   static consumesParserErrors = false
+  /** Indicates that the rule reports about the project rather than the file, so a CLI run collapses its offenses down to the first one. Defaults to false. */
+  static reportsOncePerRun = false
+  /** Indicates that the rule reads `context.partials`, the project's partial index. The CLI only builds the index when an enabled rule sets this or `needsPartialCallerIndex`. Defaults to false. */
+  static needsPartialIndex = false
+  /** Indicates that the rule reads `context.partialCallers`, the render graph of which templates render this one. Building it requires the partial index too. Defaults to false. */
+  static needsPartialCallerIndex = false
 
   get ruleName(): string {
     return (this.constructor as typeof ParserRule).ruleName
@@ -175,6 +207,8 @@ export abstract class LexerRule<TAutofixContext extends BaseAutofixContext = Bas
   static ruleName: string
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
   static introducedIn: RuleVersion
+  /** The version in which this rule started being enabled by default. Falls back to `introducedIn`. */
+  static defaultEnabledIn?: RuleVersion
 
   static version(version: RuleVersion): RuleVersion { return version }
 
@@ -182,6 +216,12 @@ export abstract class LexerRule<TAutofixContext extends BaseAutofixContext = Bas
   static autocorrectable = false
   /** Indicates whether this rule supports unsafe autofix (requires --fix-unsafely). Defaults to false. */
   static unsafeAutocorrectable = false
+  /** Indicates that `autofix` can only fix offenses that carry an `autofixContext`. Offenses without one are reported as not correctable. Defaults to false. */
+  static autofixRequiresContext = false
+  /** Indicates that the rule reads `context.partials`, the project's partial index. The CLI only builds the index when an enabled rule sets this or `needsPartialCallerIndex`. Defaults to false. */
+  static needsPartialIndex = false
+  /** Indicates that the rule reads `context.partialCallers`, the render graph of which templates render this one. Building it requires the partial index too. Defaults to false. */
+  static needsPartialCallerIndex = false
 
   get ruleName(): string {
     return (this.constructor as typeof LexerRule).ruleName
@@ -231,6 +271,57 @@ export interface LexerRuleConstructor {
   new (): LexerRule
   ruleName: string
   introducedIn: RuleVersion
+  defaultEnabledIn?: RuleVersion
+  autocorrectable?: boolean
+  unsafeAutocorrectable?: boolean
+  autofixRequiresContext?: boolean
+  reportsOncePerRun?: boolean
+  needsPartialIndex?: boolean
+  needsPartialCallerIndex?: boolean
+}
+
+/**
+ * A single file-scoped `<%# herb:disable rule N|all %>` entry observed in the
+ * source, indexed by rule name and reported to the meta-rules via LintContext.
+ */
+export interface HerbCounterCacheEntry {
+  ruleName: string
+  /** Suppression count. `"all"` means suppress every offense of this rule. */
+  count: number | "all"
+  line: number
+  column: number
+  raw: string
+  countOffset: number
+  countLength: number
+}
+
+/**
+ * Per-rule reconciliation between a file-scoped `<%# herb:disable rule N %>`
+ * entry (E) and the actual offense count for the file (N), placed on
+ * LintContext so the out-of-date meta-rule can read it after the main rule
+ * loop has run.
+ *
+ * `"all"` entries never trigger drift and are omitted from this map.
+ */
+export interface HerbCounterDrift {
+  ruleName: string
+  /** Declared expected count (E). Always a number; `"all"` entries are not tracked here. */
+  expected: number
+  /** Actual offense count (N) after herb:disable line-scope filtering */
+  actual: number
+  /** Location metadata of the enclosing herb:disable comment */
+  line: number
+  column: number
+  raw: string
+  /** Zero-based offset of the count token within `raw`, for autofix. */
+  countOffset: number
+  /** Length of the count token as it appears in `raw`. */
+  countLength: number
+  /**
+   * Whether the rule ran for this file. A rule that is not enabled produces no
+   * offenses to count, so its entry is reported but never autofixed.
+   */
+  measurable: boolean
 }
 
 /**
@@ -242,7 +333,26 @@ export interface LintContext {
   validRuleNames: string[] | undefined
   ignoredOffensesByLine: Map<number, Set<string>> | undefined
   ignoreDisableComments: boolean | undefined
+  ignoreCounterComments: boolean | undefined
+  counterDriftByRule: Map<string, HerbCounterDrift> | undefined  
+  /** Rules whose offenses this run sees only in part, because they need an index that `crossFile: false` leaves out. Suppressions for them are honored but not checked. */
+  incompleteRuleNames: ReadonlySet<string> | undefined
   indentWidth: number | undefined
+  indentStyle: "space" | "tab" | undefined
+  framework: Framework | undefined
+  templateEngine: TemplateEngine | undefined
+  environment: Environment | undefined
+  /** Explicitly false when linting without cross-file analysis. */
+  crossFile?: boolean
+  partials: PartialIndex | undefined
+  partialCallers: RenderGraph | undefined
+  projectPath: string | undefined
+  herb: HerbBackend | undefined
+  parkedRoots: (() => ArrayLike<ParkedRoot>) | undefined
+}
+
+export interface ParkedRoot {
+  querySelectorAll(selectors: string): ArrayLike<unknown>
 }
 
 /**
@@ -253,7 +363,20 @@ export const DEFAULT_LINT_CONTEXT: LintContext = {
   validRuleNames: undefined,
   ignoredOffensesByLine: undefined,
   ignoreDisableComments: undefined,
-  indentWidth: undefined
+  counterDriftByRule: undefined,
+  incompleteRuleNames: undefined,
+  ignoreCounterComments: undefined,
+  indentWidth: undefined,
+  indentStyle: undefined,
+  framework: undefined,
+  templateEngine: undefined,
+  environment: undefined,
+  crossFile: undefined,
+  partials: undefined,
+  partialCallers: undefined,
+  projectPath: undefined,
+  herb: undefined,
+  parkedRoots: undefined
 } as const
 
 export abstract class SourceRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
@@ -261,6 +384,8 @@ export abstract class SourceRule<TAutofixContext extends BaseAutofixContext = Ba
   static ruleName: string
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
   static introducedIn: RuleVersion
+  /** The version in which this rule started being enabled by default. Falls back to `introducedIn`. */
+  static defaultEnabledIn?: RuleVersion
 
   static version(version: RuleVersion): RuleVersion { return version }
 
@@ -268,6 +393,12 @@ export abstract class SourceRule<TAutofixContext extends BaseAutofixContext = Ba
   static autocorrectable = false
   /** Indicates whether this rule supports unsafe autofix (requires --fix-unsafely). Defaults to false. */
   static unsafeAutocorrectable = false
+  /** Indicates that `autofix` can only fix offenses that carry an `autofixContext`. Offenses without one are reported as not correctable. Defaults to false. */
+  static autofixRequiresContext = false
+  /** Indicates that the rule reads `context.partials`, the project's partial index. The CLI only builds the index when an enabled rule sets this or `needsPartialCallerIndex`. Defaults to false. */
+  static needsPartialIndex = false
+  /** Indicates that the rule reads `context.partialCallers`, the render graph of which templates render this one. Building it requires the partial index too. Defaults to false. */
+  static needsPartialCallerIndex = false
 
   get ruleName(): string {
     return (this.constructor as typeof SourceRule).ruleName
@@ -317,6 +448,13 @@ export interface SourceRuleConstructor {
   new (): SourceRule
   ruleName: string
   introducedIn: RuleVersion
+  defaultEnabledIn?: RuleVersion
+  autocorrectable?: boolean
+  unsafeAutocorrectable?: boolean
+  autofixRequiresContext?: boolean
+  reportsOncePerRun?: boolean
+  needsPartialIndex?: boolean
+  needsPartialCallerIndex?: boolean
 }
 
 /**
@@ -328,8 +466,15 @@ export type ParserRuleClass = (new () => ParserRule) & {
   type?: "parser"
   ruleName: string
   introducedIn: RuleVersion
+  defaultEnabledIn?: RuleVersion
+  autocorrectable?: boolean
+  unsafeAutocorrectable?: boolean
+  autofixRequiresContext?: boolean
   reindentAfterAutofix?: boolean
   consumesParserErrors?: boolean
+  reportsOncePerRun?: boolean
+  needsPartialIndex?: boolean
+  needsPartialCallerIndex?: boolean
 }
 
 export type LexerRuleClass = LexerRuleConstructor

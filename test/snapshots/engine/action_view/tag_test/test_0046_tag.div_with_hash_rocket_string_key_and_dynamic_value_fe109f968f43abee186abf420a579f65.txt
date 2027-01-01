@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0046_tag.div with hash rocket string key and dynamic value"
+input: "{source: \"<%= tag.div \\\"Content\\\", \\\"data-turbo-frame\\\" => frame_id %>\", locals: {frame_id: \"modal\"}, options: {action_view_helpers: true}}"
+---
+<div data-turbo-frame="modal">Content</div>

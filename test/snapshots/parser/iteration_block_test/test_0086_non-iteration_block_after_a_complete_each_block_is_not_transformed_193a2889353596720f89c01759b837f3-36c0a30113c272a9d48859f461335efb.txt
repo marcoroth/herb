@@ -1,0 +1,49 @@
+---
+source: "Parser::IterationBlockTest#test_0086_non-iteration block after a complete each block is not transformed"
+input: |2-
+<% groups.each { |group| group }
+   form_with(model: post) do |form| %>
+  <%= form.submit %>
+<% end %>
+options: {iteration_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBBlockNode (location: (1:0)-(4:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " groups.each { |group| group }
+    │      form_with(model: post) do |form| " (location: (1:2)-(2:36))
+    │   ├── tag_closing: "%>" (location: (2:36)-(2:38))
+    │   ├── body: (3 items)
+    │   │   ├── @ HTMLTextNode (location: (2:38)-(3:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ ERBContentNode (location: (3:2)-(3:20))
+    │   │   │   ├── tag_opening: "<%=" (location: (3:2)-(3:5))
+    │   │   │   ├── content: " form.submit " (location: (3:5)-(3:18))
+    │   │   │   ├── tag_closing: "%>" (location: (3:18)-(3:20))
+    │   │   │   ├── parsed: true
+    │   │   │   └── valid: true
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (3:20)-(4:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── block_arguments: (1 item)
+    │   │   └── @ RubyParameterNode (location: (2:30)-(2:34))
+    │   │       ├── name: "form" (location: (2:30)-(2:34))
+    │   │       ├── default_value: ∅
+    │   │       ├── kind: "positional"
+    │   │       └── required: true
+    │   │
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:0)-(4:9))
+    │           ├── tag_opening: "<%" (location: (4:0)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:7))
+    │           └── tag_closing: "%>" (location: (4:7)-(4:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

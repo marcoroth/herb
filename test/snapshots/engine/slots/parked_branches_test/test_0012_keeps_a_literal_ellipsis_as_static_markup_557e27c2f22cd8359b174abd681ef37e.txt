@@ -1,0 +1,22 @@
+---
+source: "Engine::Slots::ParkedBranchesTest#test_0012_keeps a literal ellipsis as static markup"
+input: |2-
+<%# herb:slots client %>
+<% if flag %>…<% end %>
+---
+[
+  {
+    "slot": 0,
+    "type": "conditional",
+    "branch": 0,
+    "line": 2,
+    "tag": "<% if flag %>",
+    "head_line": 2,
+    "head": "<% if flag %>",
+    "picked_by": "server",
+    "markup": "…",
+    "picked_on_server": true,
+    "static": true,
+    "display": "…"
+  }
+]

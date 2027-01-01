@@ -1,12 +1,10 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "./rule-utils.js"
-import { isERBOutputNode, getTagLocalName, isHTMLOpenTagNode } from "@herb-tools/core"
+import { ElementStackVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
+import { isStoredBlockCall, openedBlockCall } from "../utils/prism-rule-utils.js"
+import { PrismVisitor, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ERBContentNode, HTMLElementNode } from "@herb-tools/core"
-
-const RAW_PATTERN = /\braw[\s(]/
-const HTML_SAFE_PATTERN = /\.html_safe\b/
+import type { ParseResult, ParserOptions, ERBBlockNode, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
 
 const RAW_TEXT_ELEMENTS = new Set([
   "title",
@@ -21,58 +19,119 @@ const RAW_TEXT_ELEMENTS = new Set([
   "plaintext",
 ])
 
-class ERBNoUnsafeRawVisitor extends BaseRuleVisitor {
-  private insideRawTextElement = false
+function isHTMLSafeOnStringLiteral(node: PrismNode): boolean {
+  return isPrismNodeType(node.receiver, "StringNode")
+}
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (!isHTMLOpenTagNode(node.open_tag)) {
-      super.visitHTMLElementNode(node)
-      return
+class UnsafeRawCallCollector extends PrismVisitor {
+  public readonly rawCalls: PrismNode[] = []
+  public readonly htmlSafeCalls: PrismNode[] = []
+
+  override visit(node: PrismNode): void {
+    if (!node) return
+
+    super.visit(node)
+  }
+
+  visitCallNode(node: PrismNode): void {
+    if (node.name === "raw" && !node.receiver) {
+      this.rawCalls.push(node)
     }
 
-    const tagName = getTagLocalName(node.open_tag)
-
-    if (tagName && RAW_TEXT_ELEMENTS.has(tagName)) {
-      const wasInside = this.insideRawTextElement
-      this.insideRawTextElement = true
-      super.visitHTMLElementNode(node)
-      this.insideRawTextElement = wasInside
-      return
+    if (node.name === "html_safe" && !isHTMLSafeOnStringLiteral(node)) {
+      this.htmlSafeCalls.push(node)
     }
 
-    super.visitHTMLElementNode(node)
+    this.visitChildNodes(node)
+  }
+}
+
+class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
+  private isInsideJavaScriptTag = false
+
+  visitERBBlockNode(node: ERBBlockNode): void {
+    const wasInsideJavaScriptTag = this.isInsideJavaScriptTag
+
+    if (isJavaScriptTagBlock(node)) {
+      this.isInsideJavaScriptTag = true
+    } else if (this.isInsideJavaScriptTag && isStoredBlockCall(openedBlockCall(node), isERBOutputNode(node))) {
+      this.isInsideJavaScriptTag = false
+    }
+
+    super.visitERBBlockNode(node)
+
+    this.isInsideJavaScriptTag = wasInsideJavaScriptTag
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    if (this.insideRawTextElement) return
+    if (this.isInsideJavaScriptTag) return
+    if (this.isInsideElementAcrossCallers(...RAW_TEXT_ELEMENTS) === "always") return
     if (!isERBOutputNode(node)) return
 
-    const content = node.content?.value || ""
+    const prismNode = node.prismNode
+    const source = node.source
+    if (!prismNode || !source) return
 
-    if (RAW_PATTERN.test(content)) {
+    const collector = new UnsafeRawCallCollector()
+    collector.visit(prismNode)
+
+    for (const call of collector.rawCalls) {
       this.addOffense(
         "Avoid `raw()` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities.",
-        node.location,
+        this.callLocation(source, call, node.location),
       )
     }
 
-    if (HTML_SAFE_PATTERN.test(content)) {
+    for (const call of collector.htmlSafeCalls) {
       this.addOffense(
         "Avoid `.html_safe` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities.",
-        node.location,
+        this.htmlSafeLocation(source, call, node.location),
       )
     }
+  }
+
+  private callLocation(source: string, node: PrismNode, fallback: Location): Location {
+    const location = node.location
+    if (!location) return fallback
+
+    return locationFromByteOffset(source, location.startOffset, location.length)
+  }
+
+  private htmlSafeLocation(source: string, node: PrismNode, fallback: Location): Location {
+    const operatorLocation = node.callOperatorLoc
+    const messageLocation = node.messageLoc
+
+    if (operatorLocation && messageLocation) {
+      const startOffset = operatorLocation.startOffset
+      const length = messageLocation.startOffset + messageLocation.length - startOffset
+
+      return locationFromByteOffset(source, startOffset, length)
+    }
+
+    if (messageLocation) {
+      return locationFromByteOffset(source, messageLocation.startOffset, messageLocation.length)
+    }
+
+    return this.callLocation(source, node, fallback)
   }
 }
 
 export class ERBNoUnsafeRawRule extends ParserRule {
   static ruleName = "erb-no-unsafe-raw"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("0.9.0")
+  static defaultEnabledIn = this.version("0.9.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
       enabled: true,
       severity: "error"
+    }
+  }
+
+  get parserOptions(): Partial<ParserOptions> {
+    return {
+      prism_nodes: true,
     }
   }
 

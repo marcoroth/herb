@@ -1,0 +1,53 @@
+---
+source: "Parser::AttributesTest#test_0178_ERB output tag as attribute name prefix followed by an at sign"
+input: "<div <%= name %>@suffix=\"a\"></div>"
+---
+@ DocumentNode (location: (1:0)-(1:34))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:34))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:28))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "div" (location: (1:1)-(1:4))
+        │       ├── tag_closing: ">" (location: (1:27)-(1:28))
+        │       ├── children: (1 item)
+        │       │   └── @ HTMLAttributeNode (location: (1:5)-(1:27))
+        │       │       ├── name:
+        │       │       │   └── @ HTMLAttributeNameNode (location: (1:5)-(1:23))
+        │       │       │       └── children: (2 items)
+        │       │       │           ├── @ ERBContentNode (location: (1:5)-(1:16))
+        │       │       │           │   ├── tag_opening: "<%=" (location: (1:5)-(1:8))
+        │       │       │           │   ├── content: " name " (location: (1:8)-(1:14))
+        │       │       │           │   ├── tag_closing: "%>" (location: (1:14)-(1:16))
+        │       │       │           │   ├── parsed: true
+        │       │       │           │   └── valid: true
+        │       │       │           │
+        │       │       │           └── @ LiteralNode (location: (1:16)-(1:23))
+        │       │       │               └── content: "@suffix"
+        │       │       │
+        │       │       │
+        │       │       ├── equals: "=" (location: (1:23)-(1:24))
+        │       │       └── value:
+        │       │           └── @ HTMLAttributeValueNode (location: (1:24)-(1:27))
+        │       │               ├── open_quote: """ (location: (1:24)-(1:25))
+        │       │               ├── children: (1 item)
+        │       │               │   └── @ LiteralNode (location: (1:25)-(1:26))
+        │       │               │       └── content: "a"
+        │       │               │
+        │       │               ├── close_quote: """ (location: (1:26)-(1:27))
+        │       │               └── quoted: true
+        │       │
+        │       │
+        │       └── is_void: false
+        │
+        ├── tag_name: "div" (location: (1:1)-(1:4))
+        ├── body: []
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:28)-(1:34))
+        │       ├── tag_opening: "</" (location: (1:28)-(1:30))
+        │       ├── tag_name: "div" (location: (1:30)-(1:33))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:33)-(1:34))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

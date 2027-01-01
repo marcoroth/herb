@@ -1,4 +1,4 @@
-import { isNode, getTagName } from "@herb-tools/core"
+import { isNode, getTagName, isERBNode, isERBOutputNode, isERBControlFlowNode } from "@herb-tools/core"
 import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 import type { ContentUnitWithNode } from "./format-helpers.js"
@@ -6,18 +6,29 @@ import type { ContentUnitWithNode } from "./format-helpers.js"
 import {
   endsWithWhitespace,
   hasWhitespaceBetween,
+  isAsciiWhitespaceOnly,
   isInlineElement,
+  isOwnLineERBTag,
+  isERBTagNode,
   normalizeAndSplitWords,
+  startsWithWhitespace,
+  trimAsciiWhitespace,
 } from "./format-helpers.js"
 
-
 /**
- * Check if a node participates in text flow
+ * Check if a node participates in text flow.
+ *
+ * When `children`/`index` are supplied, an ERB control-flow node also
+ * participates if it is glued to visible content, see
+ * {@link isGluedControlFlowNode}. Without that context it does not, which
+ * keeps the existing block layout for free-standing control flow.
  */
-export function isTextFlowNode(node: Node): boolean {
-  if (isNode(node, ERBContentNode)) return true
-  if (isNode(node, HTMLTextNode) && node.content.trim() !== "") return true
+export function isTextFlowNode(node: Node, children?: Node[], index?: number): boolean {
+  if (isERBTagNode(node)) return !isOwnLineERBTag(node)
+  if (isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content)) return true
   if (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) return true
+
+  if (children && index !== undefined && isGluedControlFlowNode(children, index)) return true
 
   return false
 }
@@ -27,7 +38,7 @@ export function isTextFlowNode(node: Node): boolean {
  */
 export function isTextFlowWhitespace(node: Node): boolean {
   if (isNode(node, WhitespaceNode)) return true
-  if (isNode(node, HTMLTextNode) && node.content.trim() === "" && !node.content.includes('\n\n')) return true
+  if (isNode(node, HTMLTextNode) && isAsciiWhitespaceOnly(node.content) && !node.content.includes('\n\n')) return true
 
   return false
 }
@@ -35,7 +46,7 @@ export function isTextFlowWhitespace(node: Node): boolean {
 /**
  * Collect a run of text flow nodes starting at the given index.
  * Returns the nodes in the run and the index after the last node.
- * Returns null if the run doesn't qualify (needs 2+ text flow nodes with both text and atomic content).
+ * A run needs text mixed with atomic content, or a control-flow node glued to ERB output.
  */
 export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: Node[], endIndex: number } | null {
   const nodes: Node[] = []
@@ -45,7 +56,7 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
   while (index < body.length) {
     const child = body[index]
 
-    if (isTextFlowNode(child)) {
+    if (isTextFlowNode(child, body, index)) {
       nodes.push(child)
       textFlowCount++
       index++
@@ -53,7 +64,7 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
       let hasMoreTextFlow = false
 
       for (let lookaheadIndex = index + 1; lookaheadIndex < body.length; lookaheadIndex++) {
-        if (isTextFlowNode(body[lookaheadIndex])) {
+        if (isTextFlowNode(body[lookaheadIndex], body, lookaheadIndex)) {
           hasMoreTextFlow = true
           break
         }
@@ -77,10 +88,14 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
   }
 
   if (textFlowCount >= 2) {
-    const hasText = nodes.some(node => isNode(node, HTMLTextNode) && node.content.trim() !== "")
-    const hasAtomicContent = nodes.some(node => isNode(node, ERBContentNode) || (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))))
+    const hasText = nodes.some(node => isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content))
+    const hasAtomicContent = nodes.some((node, nodeIndex) =>
+      isERBTagNode(node) ||
+      (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) ||
+      isGluedControlFlowNode(nodes, nodeIndex)
+    )
 
-    if (hasText && hasAtomicContent) {
+    if ((hasText && hasAtomicContent) || nodes.some((_, index) => isControlFlowGluedToOutput(nodes, index))) {
       return { nodes, endIndex: index }
     }
   }
@@ -93,25 +108,174 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
  * (has text content mixed with inline elements or ERB)
  */
 export function isInTextFlowContext(children: Node[]): boolean {
-  const hasTextContent = children.some(child => isNode(child, HTMLTextNode) && child.content.trim() !== "")
+  const hasTextContent = children.some(child => isNode(child, HTMLTextNode) && !isAsciiWhitespaceOnly(child.content))
   const nonTextChildren = children.filter(child => !isNode(child, HTMLTextNode))
 
   if (!hasTextContent) return false
   if (nonTextChildren.length === 0) return false
 
   const allInline = nonTextChildren.every(child => {
-    if (isNode(child, ERBContentNode)) return true
+    if (isERBTagNode(child)) return true
 
     if (isNode(child, HTMLElementNode)) {
       return isInlineElement(getTagName(child))
     }
 
-    return false
+    return isGluedControlFlowNode(children, children.indexOf(child))
   })
 
   if (!allInline) return false
 
   return true
+}
+
+/**
+ * How a node participates in the rendered character stream.
+ *
+ * - `visible`, emits characters: non-empty text, an ERB *output* tag
+ *   (`<%= %>` / `<%== %>`), or an inline element.
+ * - `transparent`, emits nothing *itself*, but does not separate its
+ *   neighbours either. A non-output ERB tag (`<% if %>`, `<% end %>`,
+ *   `<% i += 1 %>`) is zero-width, so the content on either side of it is
+ *   adjacent in the rendered output and a line break placed next to it is
+ *   still a rendered space.
+ * - `separator`, whitespace, or a block-level node that already forces a
+ *   break; there is nothing to glue across.
+ */
+type FlowRole = 'visible' | 'transparent' | 'separator'
+
+export function isControlFlowGluedToOutput(children: Node[], index: number): boolean {
+  const node = children[index]
+
+  if (!isERBControlFlowNode(node) || node.location.start.line !== node.location.end.line) return false
+
+  const previous = children[index - 1]
+  const next = children[index + 1]
+
+  return (previous !== undefined && isERBOutputNode(previous)) ||
+    (next !== undefined && isERBOutputNode(next))
+}
+
+function flowRole(node: Node): FlowRole {
+  if (isNode(node, HTMLTextNode)) {
+    return isAsciiWhitespaceOnly(node.content) ? 'separator' : 'visible'
+  }
+
+  if (isNode(node, WhitespaceNode)) return 'separator'
+  if (isERBOutputNode(node)) return 'visible'
+  if (isERBNode(node)) return 'transparent'
+
+  if (isNode(node, HTMLElementNode)) {
+    return isInlineElement(getTagName(node)) ? 'visible' : 'separator'
+  }
+
+  return 'separator'
+}
+
+/**
+ * Check whether a control-flow ERB node touches visible content on either side
+ * with no whitespace in between, e.g. `Hello<% if owner %>` or
+ * `<% end %>!`.
+ *
+ * The `<% … %>` tags emit no characters, but that is precisely why they cannot
+ * keep their neighbours apart: in `dog<% end %>!` the `dog` and the `!` are
+ * adjacent in the rendered output, so putting a newline before the `<% end %>`
+ * still injects a space (#1729).
+ *
+ * When this holds, the control-flow node has to participate in text flow as an
+ * atomic unit rather than being laid out as a block.
+ */
+export function isGluedControlFlowNode(children: Node[], index: number): boolean {
+  const node = children[index]
+
+  if (!isERBNode(node) || isERBOutputNode(node)) return false
+
+  const previous = children[index - 1]
+  const next = children[index + 1]
+
+  const gluedBefore =
+    previous !== undefined &&
+    flowRole(previous) === 'visible' &&
+    !(isNode(previous, HTMLTextNode) && endsWithWhitespace(previous.content))
+
+  const gluedAfter =
+    next !== undefined &&
+    flowRole(next) === 'visible' &&
+    !(isNode(next, HTMLTextNode) && startsWithWhitespace(next.content))
+
+  return gluedBefore || gluedAfter
+}
+
+function endsInlineFlow(node: Node): boolean {
+  return isNode(node, HTMLElementNode) && !isInlineElement(getTagName(node))
+}
+
+export function hasFlowContentBefore(siblings: Node[], index: number): boolean {
+  for (let i = index - 1; i >= 0; i--) {
+    const sibling = siblings[i]
+
+    if (endsInlineFlow(sibling)) return false
+
+    const role = flowRole(sibling)
+
+    if (role === 'separator') return false
+
+    if (role === 'visible') {
+      return !(isNode(sibling, HTMLTextNode) && endsWithWhitespace(sibling.content))
+    }
+  }
+
+  return false
+}
+export function hasFlowContentAfter(siblings: Node[], index: number): boolean {
+  for (let i = index + 1; i < siblings.length; i++) {
+    const sibling = siblings[i]
+
+    if (endsInlineFlow(sibling)) return false
+
+    const role = flowRole(sibling)
+
+    if (role === 'separator') return false
+
+    if (role === 'visible') {
+      return !(isNode(sibling, HTMLTextNode) && startsWithWhitespace(sibling.content))
+    }
+  }
+
+  return false
+}
+
+/**
+ * Check whether a node touches the content before it, so that a line break between the two adds a rendered space
+ */
+export function isGluedToPreviousSibling(siblings: Node[], index: number): boolean {
+  const previous = siblings[index - 1]
+
+  return (previous !== undefined && isERBControlFlowNode(previous)) || hasFlowContentBefore(siblings, index)
+}
+
+/**
+ * Check whether a node touches the content after it, so that a line break between the two adds a rendered space
+ */
+export function isGluedToNextSibling(siblings: Node[], index: number): boolean {
+  const next = siblings[index + 1]
+
+  return (next !== undefined && isERBControlFlowNode(next)) || hasFlowContentAfter(siblings, index)
+}
+
+/**
+ * Check whether a run of adjacent inline nodes starting at the given index touches the text before or after it.
+ * A run with an ERB tag that takes its own line is split at that tag, so it does not count as glued.
+ */
+export function isAdjacentRunGluedToText(children: Node[], startIndex: number, count: number): boolean {
+  const firstIndex = children.findIndex((child, index) => index >= startIndex && !isTextFlowWhitespace(child))
+  const previous = children[firstIndex - 1]
+  const next = children[firstIndex + count]
+
+  if (children.slice(firstIndex, firstIndex + count).some(isOwnLineERBTag)) return false
+
+  return (isNode(previous, HTMLTextNode) && !endsWithWhitespace(previous.content)) ||
+    (isNode(next, HTMLTextNode) && !startsWithWhitespace(next.content))
 }
 
 /**
@@ -139,9 +303,10 @@ export function tryMergeTextAfterAtomic(result: ContentUnitWithNode[], textNode:
   }
 
   lastUnit.unit.content += firstWord
+  addMergedNode(lastUnit, textNode)
 
   if (words.length > 1) {
-    let remainingText = words.slice(1).join(' ')
+    let remainingText = ' ' + words.slice(1).join(' ')
 
     if (endsWithWhitespace(textNode.content)) {
       remainingText += ' '
@@ -179,7 +344,8 @@ export function tryMergeAtomicAfterText(result: ContentUnitWithNode[], children:
   result.pop()
 
   if (words.length > 1) {
-    const remainingText = words.slice(0, -1).join(' ')
+    const leading = startsWithWhitespace(lastUnit.unit.content) ? ' ' : ''
+    const remainingText = leading + words.slice(0, -1).join(' ') + ' '
 
     result.push({
       unit: { content: remainingText, type: 'text', isAtomic: false, breaksFlow: false },
@@ -189,8 +355,35 @@ export function tryMergeAtomicAfterText(result: ContentUnitWithNode[], children:
 
   result.push({
     unit: { content: lastWord + atomicContent, type: atomicType, isAtomic: true, breaksFlow: false },
-    node: atomicNode
+    node: atomicNode,
+    mergedNodes: [lastUnit.node, ...(lastUnit.mergedNodes ?? [])].filter(node => node !== null)
   })
+
+  return true
+}
+
+/**
+ * Fuse an atomic unit (ERB / inline element) onto a preceding atomic unit when
+ * the two touch with no whitespace between them, e.g. `<%= greeting %>,<br>`.
+ *
+ * `tryMergeAtomicAfterText` only handles an atomic following *text*. When the
+ * predecessor is itself atomic the two stay separate tokens, and the wrapper's
+ * `needsSpaceBetween` then puts a space between them, injecting whitespace
+ * that was not in the source (#469).
+ *
+ * Returns true if the fuse was performed.
+ */
+export function tryFuseAdjacentAtomic(result: ContentUnitWithNode[], content: string, node: Node): boolean {
+  if (result.length === 0) return false
+
+  const lastUnit = result[result.length - 1]
+
+  if (!lastUnit.unit.isAtomic) return false
+  if (lastUnit.unit.type !== 'erb' && lastUnit.unit.type !== 'inline') return false
+  if (endsWithWhitespace(lastUnit.unit.content)) return false
+
+  lastUnit.unit.content += content
+  addMergedNode(lastUnit, node)
 
   return true
 }
@@ -203,7 +396,7 @@ export function hasWhitespaceBeforeNode(children: Node[], lastProcessedIndex: nu
     return true
   }
 
-  if (isNode(currentNode, HTMLTextNode) && /^[ \t\n\r]/.test(currentNode.content)) {
+  if (isNode(currentNode, HTMLTextNode) && startsWithWhitespace(currentNode.content)) {
     return true
   }
 
@@ -249,15 +442,14 @@ export function wrapRemainingWords(words: string[], wrapWidth: number, indent: s
 
 /**
  * Try to merge text starting with punctuation to inline content.
- * Returns object with merged content and whether processing should stop.
+ * Returns the merged content and the lines of the text that did not fit next to it.
  */
-export function tryMergePunctuationText(inlineContent: string, trimmedText: string, wrapWidth: number, indent: string): { mergedContent: string, shouldStop: boolean, wrappedLines: string[] } {
+export function tryMergePunctuationText(inlineContent: string, trimmedText: string, wrapWidth: number, indent: string): { mergedContent: string, wrappedLines: string[] } {
   const combined = inlineContent + trimmedText
 
   if (combined.length <= wrapWidth) {
     return {
       mergedContent: inlineContent + trimmedText,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -267,18 +459,16 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (!match) {
     return {
       mergedContent: inlineContent,
-      shouldStop: false,
       wrappedLines: []
     }
   }
 
   const punctuation = match[0]
-  const restText = trimmedText.substring(punctuation.length).trim()
+  const restText = trimAsciiWhitespace(trimmedText.substring(punctuation.length))
 
   if (!restText) {
     return {
       mergedContent: inlineContent + punctuation,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -303,7 +493,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (mergedWordCount >= words.length) {
     return {
       mergedContent,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -313,7 +502,14 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
 
   return {
     mergedContent,
-    shouldStop: true,
     wrappedLines
+  }
+}
+
+function addMergedNode(unit: ContentUnitWithNode, node: Node): void {
+  if (unit.mergedNodes) {
+    unit.mergedNodes.push(node)
+  } else {
+    unit.mergedNodes = [node]
   }
 }

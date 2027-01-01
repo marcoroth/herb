@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, isKnownHTMLElement, isCustomElement } from "./rule-utils.js"
+import { BaseRuleVisitor, isKnownHTMLElement, isKnownSVGElement, isKnownMathMLElement, isCustomElement } from "../utils/rule-utils.js"
 import { getTagLocalName, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -7,7 +7,7 @@ import type { HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/co
 
 const FOREIGN_CONTENT_TAGS = new Set(["svg", "math"])
 
-function isComponentElement(node: HTMLElementNode): boolean {
+function isComponentTag(node: HTMLElementNode): boolean {
   if (!isHTMLOpenTagNode(node.open_tag)) return false
 
   const rawTagName = node.open_tag.tag_name?.value
@@ -29,12 +29,12 @@ class NoUnknownTagVisitor extends BaseRuleVisitor {
       return
     }
 
-    if (isComponentElement(node)) {
+    if (isComponentTag(node)) {
       super.visitHTMLElementNode(node)
       return
     }
 
-    if (!isCustomElement(tagName) && !isKnownHTMLElement(tagName) && node.open_tag?.tag_name) {
+    if (!isCustomElement(tagName) && !isKnownHTMLElement(tagName) && !isKnownSVGElement(tagName) && !isKnownMathMLElement(tagName) && node.open_tag?.tag_name) {
       let message = `Unknown HTML tag \`<${tagName}>\`. This is not a standard HTML element.`
 
       if (tagName.includes("_")) {
@@ -54,7 +54,8 @@ class NoUnknownTagVisitor extends BaseRuleVisitor {
 
 export class HTMLNoUnknownTagRule extends ParserRule {
   static ruleName = "html-no-unknown-tag"
-  static introducedIn = this.version("unreleased")
+  static introducedIn = this.version("0.9.3")
+  static defaultEnabledIn = this.version("0.9.3")
 
   get defaultConfig(): FullRuleConfig {
     return {

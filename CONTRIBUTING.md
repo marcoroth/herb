@@ -9,10 +9,10 @@ If you encounter any issues when following along with this file please don't hes
 ### Requirements
 
 - [**Check**](https://libcheck.github.io/check/): For unit testing.
-- [**Clang 21**](https://clang.llvm.org): The compiler used to build this project.
-- [**Clang Format 21**](https://clang.llvm.org/docs/ClangFormat.html): For formatting the project.
-- [**Clang Tidy 21**](https://clang.llvm.org/extra/clang-tidy/): For linting the project.
-- [**Prism Ruby Parser v1.9.0**](https://github.com/ruby/prism/releases/tag/v1.9.0): We use Prism for Parsing the Ruby Source Code in the HTML+ERB files.
+- [**Clang 23**](https://clang.llvm.org): The compiler used to build this project.
+- [**Clang Format 23**](https://clang.llvm.org/docs/ClangFormat.html): For formatting the project.
+- [**Clang Tidy 23**](https://clang.llvm.org/extra/clang-tidy/): For linting the project.
+- [**Prism Ruby Parser v2.3.0**](https://github.com/ruby/prism/releases/tag/v2.3.0): We use Prism for Parsing the Ruby Source Code in the HTML+ERB files.
 - [**Ruby**](https://www.ruby-lang.org/en/): We need Ruby as a dependency for `bundler`.
 - [**Bundler**](https://bundler.io): We are using `bundler` to build [`prism`](https://github.com/ruby/prism) from source so we can build `herb` against it.
 - [**Emscripten 5**](https://emscripten.org): For the WebAssembly build of `libherb` so it can be used in the browser using the [`@herb-tools/browser`](https://github.com/marcoroth/herb/blob/main/javascript/packages/browser) package.
@@ -21,11 +21,11 @@ If you encounter any issues when following along with this file please don't hes
 
 ##### For Linux
 
-Before installing the dependencies, you need to add the LLVM repository and GPG key to get Clang 21:
+Before installing the dependencies, you need to add the LLVM repository and GPG key to get Clang 23:
 
 ```bash
 wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
+sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
 sudo apt update
 ```
 
@@ -37,7 +37,7 @@ xargs sudo apt-get install < Aptfile
 or:
 
 ```bash
-sudo apt-get install check clang-21 clang-tidy-21 clang-format-21 emscripten doxygen
+sudo apt-get install check clang-23 clang-tidy-23 clang-format-23 emscripten doxygen
 ```
 
 ##### For macOS (using Homebrew)
@@ -48,7 +48,7 @@ brew bundle
 or:
 
 ```bash
-brew install check llvm@21 emscripten doxygen
+brew install check llvm@23 emscripten doxygen
 ```
 
 ### Building
@@ -80,7 +80,7 @@ The `herb` executable exposes a few commands for interacting with `.html.erb` fi
 ❯ ./herb
 ./herb [command] [options]
 
-Herb 🌿 Powerful and seamless HTML-aware ERB toolchain.
+Herb 🌿 A modern templating language for the HTML+ERB you already have.
 
 ./herb lex [file]      -  Lex a file
 ./herb parse [file]    -  Parse a file

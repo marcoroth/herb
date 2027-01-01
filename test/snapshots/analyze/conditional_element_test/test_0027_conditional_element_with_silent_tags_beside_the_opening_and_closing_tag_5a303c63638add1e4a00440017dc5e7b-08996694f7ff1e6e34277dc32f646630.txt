@@ -1,0 +1,126 @@
+---
+source: "Analyze::ConditionalElementTest#test_0027_conditional element with silent tags beside the opening and closing tag"
+input: |2-
+<% if wrapped %>
+  <%# Wrapper %>
+  <%- count += 1 -%>
+  <div>
+<% end %>
+  Content
+<% if wrapped %>
+  </div>
+  <% count -= 1 %>
+<% end %>
+options: {strict: true}
+---
+@ DocumentNode (location: (1:0)-(11:0))
+└── children: (2 items)
+    ├── @ HTMLConditionalElementNode (location: (1:0)-(10:9))
+    │   ├── condition: "wrapped"
+    │   ├── open_conditional:
+    │   │   └── @ ERBIfNode (location: (1:0)-(5:9))
+    │   │       ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   │       ├── content: " if wrapped " (location: (1:2)-(1:14))
+    │   │       ├── tag_closing: "%>" (location: (1:14)-(1:16))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (7 items)
+    │   │       │   ├── @ HTMLTextNode (location: (1:16)-(2:2))
+    │   │       │   │   └── content: "\n  "
+    │   │       │   │
+    │   │       │   ├── @ ERBCommentNode (location: (2:2)-(2:16))
+    │   │       │   │   ├── tag_opening: "<%#" (location: (2:2)-(2:5))
+    │   │       │   │   ├── content: " Wrapper " (location: (2:5)-(2:14))
+    │   │       │   │   └── tag_closing: "%>" (location: (2:14)-(2:16))
+    │   │       │   │
+    │   │       │   ├── @ HTMLTextNode (location: (2:16)-(3:2))
+    │   │       │   │   └── content: "\n  "
+    │   │       │   │
+    │   │       │   ├── @ ERBContentNode (location: (3:2)-(3:20))
+    │   │       │   │   ├── tag_opening: "<%-" (location: (3:2)-(3:5))
+    │   │       │   │   ├── content: " count += 1 " (location: (3:5)-(3:17))
+    │   │       │   │   ├── tag_closing: "-%>" (location: (3:17)-(3:20))
+    │   │       │   │   ├── parsed: true
+    │   │       │   │   └── valid: true
+    │   │       │   │
+    │   │       │   ├── @ HTMLTextNode (location: (3:20)-(4:2))
+    │   │       │   │   └── content: "\n  "
+    │   │       │   │
+    │   │       │   ├── @ HTMLOpenTagNode (location: (4:2)-(4:7))
+    │   │       │   │   ├── tag_opening: "<" (location: (4:2)-(4:3))
+    │   │       │   │   ├── tag_name: "div" (location: (4:3)-(4:6))
+    │   │       │   │   ├── tag_closing: ">" (location: (4:6)-(4:7))
+    │   │       │   │   ├── children: []
+    │   │       │   │   └── is_void: false
+    │   │       │   │
+    │   │       │   └── @ HTMLTextNode (location: (4:7)-(5:0))
+    │   │       │       └── content: "\n"
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (5:0)-(5:9))
+    │   │               ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   │               ├── content: " end " (location: (5:2)-(5:7))
+    │   │               └── tag_closing: "%>" (location: (5:7)-(5:9))
+    │   │
+    │   │
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (4:2)-(4:7))
+    │   │       ├── tag_opening: "<" (location: (4:2)-(4:3))
+    │   │       ├── tag_name: "div" (location: (4:3)-(4:6))
+    │   │       ├── tag_closing: ">" (location: (4:6)-(4:7))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (5:9)-(7:0))
+    │   │       └── content: "\n  Content\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (8:2)-(8:8))
+    │   │       ├── tag_opening: "</" (location: (8:2)-(8:4))
+    │   │       ├── tag_name: "div" (location: (8:4)-(8:7))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (8:7)-(8:8))
+    │   │
+    │   ├── close_conditional:
+    │   │   └── @ ERBIfNode (location: (7:0)-(10:9))
+    │   │       ├── tag_opening: "<%" (location: (7:0)-(7:2))
+    │   │       ├── content: " if wrapped " (location: (7:2)-(7:14))
+    │   │       ├── tag_closing: "%>" (location: (7:14)-(7:16))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (5 items)
+    │   │       │   ├── @ HTMLTextNode (location: (7:16)-(8:2))
+    │   │       │   │   └── content: "\n  "
+    │   │       │   │
+    │   │       │   ├── @ HTMLCloseTagNode (location: (8:2)-(8:8))
+    │   │       │   │   ├── tag_opening: "</" (location: (8:2)-(8:4))
+    │   │       │   │   ├── tag_name: "div" (location: (8:4)-(8:7))
+    │   │       │   │   ├── children: []
+    │   │       │   │   └── tag_closing: ">" (location: (8:7)-(8:8))
+    │   │       │   │
+    │   │       │   ├── @ HTMLTextNode (location: (8:8)-(9:2))
+    │   │       │   │   └── content: "\n  "
+    │   │       │   │
+    │   │       │   ├── @ ERBContentNode (location: (9:2)-(9:18))
+    │   │       │   │   ├── tag_opening: "<%" (location: (9:2)-(9:4))
+    │   │       │   │   ├── content: " count -= 1 " (location: (9:4)-(9:16))
+    │   │       │   │   ├── tag_closing: "%>" (location: (9:16)-(9:18))
+    │   │       │   │   ├── parsed: true
+    │   │       │   │   └── valid: true
+    │   │       │   │
+    │   │       │   └── @ HTMLTextNode (location: (9:18)-(10:0))
+    │   │       │       └── content: "\n"
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (10:0)-(10:9))
+    │   │               ├── tag_opening: "<%" (location: (10:0)-(10:2))
+    │   │               ├── content: " end " (location: (10:2)-(10:7))
+    │   │               └── tag_closing: "%>" (location: (10:7)-(10:9))
+    │   │
+    │   │
+    │   ├── tag_name: "div" (location: (4:3)-(4:6))
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (10:9)-(11:0))
+        └── content: "\n"

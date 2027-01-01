@@ -80,13 +80,7 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
-        Avoid opening and closing \`<h1>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
-
-        <% content = capture do %>
-          ... your content here ...
-        <% end %>
-
-        <%= @with_icon ? content_tag(:h1, content) : content %>
+        Avoid opening and closing \`<h1>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
     })
@@ -107,13 +101,7 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
-        Avoid opening and closing \`<dialog>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
-
-        <% content = capture do %>
-          ... your content here ...
-        <% end %>
-
-        <%= wrap_in_dialog? ? content_tag(:dialog, content) : content %>
+        Avoid opening and closing \`<dialog>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
     })
@@ -132,13 +120,7 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
-        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
-
-        <% content = capture do %>
-          ... your content here ...
-        <% end %>
-
-        <%= @with_icon ? content_tag(:div, content) : content %>
+        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
     })
@@ -157,13 +139,7 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
-        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
-
-        <% content = capture do %>
-          ... your content here ...
-        <% end %>
-
-        <%= wrap_in_div ? content_tag(:div, content) : content %>
+        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
     })
@@ -182,14 +158,28 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
-        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
-
-        <% content = capture do %>
-          ... your content here ...
-        <% end %>
-
-        <%= @show_wrapper ? content_tag(:div, content) : content %>
+        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
+      assertOffenses(html)
+    })
+  })
+
+  describe("elements sharing a conditional", () => {
+    it("should report every element sharing an opening conditional", () => {
+      const html = dedent`
+        <% if collapsible %><details><summary><% end %>
+        <h3>Title</h3>
+        <% if collapsible %></summary><% end %>
+        <p>Content</p>
+        <% if collapsible %></details><% end %>
+      `
+
+      expectError(dedent`
+        Avoid opening and closing \`<details>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
+      `, { line: 1, column: 0, endLine: 1, endColumn: 20 })
+      expectError(dedent`
+        Avoid opening and closing \`<summary>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
+      `, { line: 1, column: 29, endLine: 1, endColumn: 38 })
       assertOffenses(html)
     })
   })
@@ -207,13 +197,7 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
-        Avoid opening and closing \`<section>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
-
-        <% content = capture do %>
-          ... your content here ...
-        <% end %>
-
-        <%= hide_wrapper? ? content_tag(:section, content) : content %>
+        Avoid opening and closing \`<section>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
     })
@@ -238,14 +222,115 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
+        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
+      `)
+      expectError(dedent`
+        Avoid opening and closing \`<span>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
+      `)
+      assertOffenses(html)
+    })
+  })
+
+  describe("framework", () => {
+    const html = dedent`
+      <% if a %>
+        <optgroup>
+      <% end %>
+
+      <% if a %>
+        </optgroup>
+      <% end %>
+    `
+
+    it("offers the `capture` block on Action View", () => {
+      expectError(dedent`
+        Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= a ? content_tag(:optgroup, content) : content %>
+      `)
+      assertOffenses(html, { framework: "actionview" })
+    })
+
+    it("wraps the content in the other branch for `unless` on Action View", () => {
+      const html = dedent`
+        <% unless a %>
+          <div>
+        <% end %>
+
+        <% unless a %>
+          </div>
+        <% end %>
+      `
+
+      expectError(dedent`
         Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
 
         <% content = capture do %>
           ... your content here ...
         <% end %>
 
-        <%= @outer ? content_tag(:div, content) : content %>
+        <%= a ? content : content_tag(:div, content) %>
       `)
+      assertOffenses(html, { framework: "actionview" })
+    })
+
+    it("wraps every element sharing an `if` on Action View", () => {
+      const html = dedent`
+        <% if a %><section><div><% end %>
+        Content
+        <% if a %></div></section><% end %>
+      `
+
+      expectError(dedent`
+        Avoid opening and closing \`<section>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= a ? content_tag(:section, content) : content %>
+      `, [1, 0])
+      expectError(dedent`
+        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= a ? content_tag(:div, content) : content %>
+      `, [1, 19])
+      assertOffenses(html, { framework: "actionview" })
+    })
+
+    it("wraps every element sharing an `unless` in the other branch on Action View", () => {
+      const html = dedent`
+        <% unless a %><section><div><span><% end %>
+        Content
+        <% unless a %></span></div></section><% end %>
+      `
+
+      expectError(dedent`
+        Avoid opening and closing \`<section>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= a ? content : content_tag(:section, content) %>
+      `, [1, 0])
+      expectError(dedent`
+        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= a ? content : content_tag(:div, content) %>
+      `, [1, 23])
       expectError(dedent`
         Avoid opening and closing \`<span>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
 
@@ -253,7 +338,72 @@ describe("erb-no-conditional-html-element", () => {
           ... your content here ...
         <% end %>
 
-        <%= @inner ? content_tag(:span, content) : content %>
+        <%= a ? content : content_tag(:span, content) %>
+      `, [1, 28])
+      assertOffenses(html, { framework: "actionview" })
+    })
+
+    it("uses each element's own conditional when `if` and `unless` are nested on Action View", () => {
+      const html = dedent`
+        <% unless a %><section><div><% end %>
+        <% if b %><span><% end %>
+        Content
+        <% if b %></span><% end %>
+        <% unless a %></div></section><% end %>
+        <% if c %><p><% end %>
+        Content
+        <% if c %></p><% end %>
+      `
+
+      expectError(dedent`
+        Avoid opening and closing \`<section>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= a ? content : content_tag(:section, content) %>
+      `, [1, 0])
+      expectError(dedent`
+        Avoid opening and closing \`<div>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= a ? content : content_tag(:div, content) %>
+      `, [1, 23])
+      expectError(dedent`
+        Avoid opening and closing \`<span>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= b ? content_tag(:span, content) : content %>
+      `, [2, 0])
+      expectError(dedent`
+        Avoid opening and closing \`<p>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
+
+        <% content = capture do %>
+          ... your content here ...
+        <% end %>
+
+        <%= c ? content_tag(:p, content) : content %>
+      `, [6, 0])
+      assertOffenses(html, { framework: "actionview" })
+    })
+
+    it("offers the shapes that work anywhere on every other framework", () => {
+      expectError(dedent`
+        Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
+      `)
+      assertOffenses(html, { framework: "sinatra" })
+    })
+
+    it("assumes plain Ruby when no framework is set", () => {
+      expectError(dedent`
+        Avoid opening and closing \`<optgroup>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
     })
@@ -274,13 +424,7 @@ describe("erb-no-conditional-html-element", () => {
       `
 
       expectError(dedent`
-        Avoid opening and closing \`<main>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Consider using a \`capture\` block instead:
-
-        <% content = capture do %>
-          ... your content here ...
-        <% end %>
-
-        <%= @use_wrapper ? content_tag(:main, content) : content %>
+        Avoid opening and closing \`<main>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
       `)
       assertOffenses(html)
     })

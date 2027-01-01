@@ -13,6 +13,7 @@ expression: result.inspect()
         │       ├── begin_keyword_loc: (0,3)-(0,8) = "begin"
         │       ├── statements:
         │       │   @ StatementsNode (location: (0,15)-(0,29))
+        │       │   ├── StatementsFlags: leading_semicolon
         │       │   ├── body: (length: 1)
         │       │       └── @ CallNode (location: (0,15)-(0,29))
         │       │           ├── CallNodeFlags: variable_call, ignore_visibility
@@ -39,6 +40,7 @@ expression: result.inspect()
         │       │   ├── then_keyword_loc: nil
         │       │   ├── statements:
         │       │   │   @ StatementsNode (location: (0,67)-(0,76))
+        │       │   │   ├── StatementsFlags: nil
         │       │   │   ├── body: (length: 1)
         │       │   │       ├── @ CallNode (location: (0,67)-(0,76))
         │       │   │           ├── CallNodeFlags: nil
@@ -61,6 +63,7 @@ expression: result.inspect()
         │       │   ├── ensure_keyword_loc: (0,82)-(0,88) = "ensure"
         │       │   ├── statements:
         │       │   │   @ StatementsNode (location: (0,95)-(0,102))
+        │       │   │   ├── StatementsFlags: leading_semicolon
         │       │   │   └── body: (length: 1)
         │       │   │       └── @ CallNode (location: (0,95)-(0,102))
         │       │   │           ├── CallNodeFlags: variable_call, ignore_visibility
@@ -99,6 +102,37 @@ expression: result.inspect()
         │       ├── tag_opening: "<%" (location: (1:32)-(1:34))
         │       ├── content: " rescue StandardError => e " (location: (1:34)-(1:61))
         │       ├── tag_closing: "%>" (location: (1:61)-(1:63))
+        │       ├── prism_node: 
+        │       │   └── @ RescueNode (location: (0,35)-(0,76))
+        │       │       ├── keyword_loc: (0,35)-(0,41) = "rescue"
+        │       │       ├── exceptions: (length: 1)
+        │       │       │   ├── @ ConstantReadNode (location: (0,42)-(0,55))
+        │       │       │       ├── name: :StandardError
+        │       │       ├── operator_loc: (0,56)-(0,58) = "=>"
+        │       │       ├── reference:
+        │       │       │   @ LocalVariableTargetNode (location: (0,59)-(0,60))
+        │       │       │   ├── name: :e
+        │       │       │   ├── depth: 0
+        │       │       ├── then_keyword_loc: nil
+        │       │       ├── statements:
+        │       │       │   @ StatementsNode (location: (0,67)-(0,76))
+        │       │       │   ├── StatementsFlags: nil
+        │       │       │   └── body: (length: 1)
+        │       │       │       └── @ CallNode (location: (0,67)-(0,76))
+        │       │       │           ├── CallNodeFlags: nil
+        │       │       │           ├── receiver:
+        │       │       │           │   @ LocalVariableReadNode (location: (0,67)-(0,68))
+        │       │       │           │   ├── name: :e
+        │       │       │           │   └── depth: 0
+        │       │       │           ├── call_operator_loc: (0,68)-(0,69) = "."
+        │       │       │           ├── name: :message
+        │       │       │           ├── message_loc: (0,69)-(0,76) = "message"
+        │       │       │           ├── opening_loc: nil
+        │       │       │           ├── arguments: nil
+        │       │       │           ├── closing_loc: nil
+        │       │       │           ├── equal_loc: nil
+        │       │       │           └── block: nil
+        │       │       └── subsequent: nil
         │       ├── statements: (1 item)
         │       │   └── @ ERBContentNode (location: (1:63)-(1:79))
         │       │       ├── tag_opening: "<%=" (location: (1:63)-(1:66))

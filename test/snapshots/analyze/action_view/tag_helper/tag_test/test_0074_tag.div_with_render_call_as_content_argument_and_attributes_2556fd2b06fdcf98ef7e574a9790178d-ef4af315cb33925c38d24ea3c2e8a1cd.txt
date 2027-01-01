@@ -16,9 +16,11 @@ options: {action_view_helpers: true}
     │   │       ├── open_tag:
     │   │       │   └── @ ERBOpenTagNode (location: (1:0)-(1:77))
     │   │       │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
-    │   │       │       ├── content: " tag.div(render("icons/#{icon}"), class: icon_classes) if icon.present? " (location: (1:3)-(1:75))
+    │   │       │       ├── content: " tag.div(render("icons/#{icon}"), class: icon_classes) " (location: (1:3)-(1:58))
     │   │       │       ├── tag_closing: "%>" (location: (1:75)-(1:77))
     │   │       │       ├── tag_name: "div" (location: (1:8)-(1:11))
+    │   │       │       ├── escape_disabled: false
+    │   │       │       ├── escape_dynamic: false
     │   │       │       └── children: (1 item)
     │   │       │           └── @ HTMLAttributeNode (location: (1:37)-(1:56))
     │   │       │               ├── name:
@@ -37,7 +39,7 @@ options: {action_view_helpers: true}
     │   │       │                       │       └── content: "icon_classes"
     │   │       │                       │
     │   │       │                       ├── close_quote: ∅
-    │   │       │                       └── quoted: false
+    │   │       │                       └── quoted: true
     │   │       │
     │   │       │
     │   │       │

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0099_tag.div with a later empty data group replacing a splat data group"
+input: "{source: \"<%= tag.div(**attrs, data: { **extra }) %>\", locals: {attrs: {data: {controller: \"old\"}}, extra: {}}, options: {action_view_helpers: true}}"
+---
+<div></div>

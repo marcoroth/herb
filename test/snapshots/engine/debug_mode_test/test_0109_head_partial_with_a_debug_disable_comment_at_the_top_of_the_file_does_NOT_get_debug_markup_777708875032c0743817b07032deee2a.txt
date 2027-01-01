@@ -1,0 +1,9 @@
+---
+source: "Engine::DebugModeTest#test_0109_head partial with a debug disable comment at the top of the file does NOT get debug markup"
+input: "{source: \"<%# herb:debug disable %>\\n<title><%= @page_title %></title>\\n<%= vite_stylesheet_tag \\\"application\\\", \\\"data-turbo-track\\\": \\\"reload\\\" %>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>], filename: \"app/views/layouts/_head.html.erb\"}}"
+---
+_buf = ::String.new;
+ _buf << '<title>'.freeze; _buf << (@page_title).to_s; _buf << '</title>
+'.freeze; _buf << (vite_stylesheet_tag "application", "data-turbo-track": "reload").to_s; _buf << '
+'.freeze;
+_buf.to_s

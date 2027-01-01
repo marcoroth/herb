@@ -1,0 +1,19 @@
+# Generated from lib/herb/configuration/store.rb with RBS::Inline
+
+module Herb
+  class Configuration
+    # Reads and replaces a config file. A write that fails leaves the previous file as it was.
+    class Store
+      attr_reader path: String
+
+      # : (String) -> void
+      def initialize: (String) -> void
+
+      # : () -> String
+      def read: () -> String
+
+      # : (String) -> void
+      def write: (String) -> void
+    end
+  end
+end

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0108_stylesheet_link_tag with a splat carrying href"
+input: "{source: \"<%= stylesheet_link_tag \\\"/app.css\\\", **attrs %>\", locals: {attrs: {href: \"/other.css\"}}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/other.css" />

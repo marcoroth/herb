@@ -9,7 +9,7 @@ module Herb
   module Template
     def self.underscore(name)
       name
-        .gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2')
+        .gsub(/([A-Z])(?=[A-Z][a-z])/, '\1_')
         .gsub(/([a-z\d])([A-Z])/, '\1_\2')
     end
 
@@ -17,12 +17,48 @@ module Herb
     CONDITIONALLY_INVISIBLE_FIELD_CLASSES = ["PrismSerializedField", "PrismNodeField"].freeze
     ALL_INVISIBLE_FIELD_CLASSES = (ALWAYS_INVISIBLE_FIELD_CLASSES + CONDITIONALLY_INVISIBLE_FIELD_CLASSES).freeze
 
+    NON_NILABLE_RUBY_TYPES = [
+      "Array[Herb::AST::Node]",
+      "Array[Herb::AST::ERBWhenNode]",
+      "Array[Herb::AST::ERBInNode]",
+      "bool",
+      "nil"
+    ].freeze
+
+    PrismConfigField = Data.define(:name, :type)
+
+    PrismConfigNode = Data.define(:name, :type_id, :fields, :flags) do
+      def entries
+        flags ? [PrismConfigField.new(flags, "__flags")] + fields : fields
+      end
+    end
+
     class Field
       attr_reader :name, :options
 
       def initialize(name:, **options)
         @name = name
         @options = options
+      end
+
+      def nilable?
+        !NON_NILABLE_RUBY_TYPES.include?(ruby_type)
+      end
+
+      def nilable_ruby_type
+        nilable? ? "#{ruby_type}?" : ruby_type
+      end
+
+      def default_ruby_value
+        case ruby_type
+        when "bool" then "false"
+        when /\AArray\[/ then "[]"
+        else "nil"
+        end
+      end
+
+      def writable?
+        options.fetch(:writable, false)
       end
 
       def always_invisible?
@@ -66,9 +102,9 @@ module Herb
     end
 
     class ArrayField < Field
-      def initialize(kind:, **options)
+      def initialize(kind:, **)
         @kind = kind
-        super(**options)
+        super(**)
       end
 
       def ruby_type
@@ -107,9 +143,9 @@ module Herb
     end
 
     class NodeField < Field
-      def initialize(kind:, **options)
+      def initialize(kind:, **)
         @kind = kind
-        super(**options)
+        super(**)
       end
 
       def c_type
@@ -367,12 +403,14 @@ module Herb
     class ErrorType
       include ConfigType
 
-      attr_reader :name, :type, :struct_type, :struct_name, :human, :fields, :message_template, :message_arguments
+      attr_reader :name, :type, :struct_type, :struct_name, :human, :fields, :message_template, :message_arguments, :suggestion_template, :suggestion_arguments
 
       def initialize(config)
         @name = config.fetch("name")
         @message_template = config.dig("message", "template")
         @message_arguments = config.dig("message", "arguments")
+        @suggestion_template = config.dig("suggestion", "template")
+        @suggestion_arguments = config.dig("suggestion", "arguments") || []
 
         camelized = Template.underscore(@name)
         @type = camelized.upcase
@@ -389,6 +427,14 @@ module Herb
         end
       end
 
+      def ruby_suggestion_arguments
+        suggestion_arguments.map { |argument| argument.gsub("->", ".") }
+      end
+
+      def ruby_suggestion_guards
+        suggestion_arguments.map { |argument| argument.split("->").first }.uniq
+      end
+
       def c_type
         @struct_type
       end
@@ -396,6 +442,8 @@ module Herb
 
     class NodeType
       include ConfigType
+
+      ERB_TAG_FIELDS = ["tag_opening", "content", "tag_closing"].freeze
 
       attr_reader :name, :type, :struct_type, :struct_name, :human, :fields
 
@@ -412,8 +460,26 @@ module Herb
           type = field_type_for(field.fetch("type"))
           kind = normalize_kind(field.fetch("kind", nil), type, @name, field_name)
 
-          type.new(name: field_name, kind: kind)
+          type.new(name: field_name, kind: kind, writable: field.fetch("writable", false))
         end
+      end
+
+      def child_fields
+        fields.grep_v(BorrowedNodeField)
+      end
+
+      def borrowed_fields
+        fields.grep(BorrowedNodeField)
+      end
+
+      def erb_tag?
+        names = fields.map(&:name)
+
+        ERB_TAG_FIELDS.all? { |field| names.include?(field) }
+      end
+
+      def html?
+        name.start_with?("HTML")
       end
 
       def c_type
@@ -446,6 +512,699 @@ module Herb
 
       def field_visibility(index)
         field_visibilities[index]
+      end
+    end
+
+    def self.escape_string(string)
+      string.to_s.gsub(/["\\]/) do |char|
+        case char
+        when "\\" then "\\\\"
+        when '"'  then '\\"'
+        else char
+        end
+      end
+    end
+
+    class HelperArgument
+      attr_reader :name, :position, :type, :optional, :default, :splat, :description
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @position = config.fetch("position")
+        @type = Array(config.fetch("type"))
+        @optional = config.fetch("optional", false)
+        @default = config.fetch("default", nil)
+        @splat = config.fetch("splat", false)
+        @description = config.fetch("description", "")
+      end
+
+      def type_display
+        @type.join(" | ")
+      end
+
+      def escaped_description
+        Template.escape_string(@description)
+      end
+
+      def escaped_default
+        @default ? Template.escape_string(@default) : nil
+      end
+    end
+
+    class HelperBlockArgument
+      attr_reader :name, :position, :type, :optional, :description
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @position = config.fetch("position")
+        @type = Array(config.fetch("type"))
+        @optional = config.fetch("optional", false)
+        @description = config.fetch("description", "")
+      end
+
+      def type_display
+        @type.join(" | ")
+      end
+
+      def escaped_description
+        Template.escape_string(@description)
+      end
+    end
+
+    class HelperOption
+      attr_reader :name, :type, :maps_to, :description
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @type = Array(config.fetch("type"))
+        @maps_to = config.fetch("maps_to", nil)
+        @description = config.fetch("description", "")
+      end
+
+      def type_display
+        @type.join(" | ")
+      end
+
+      def escaped_description
+        Template.escape_string(@description)
+      end
+    end
+
+    class HelperImplicitAttribute
+      attr_reader :name, :source, :source_with_block, :wrapper, :skip_wrapping_for,
+                  :wrapper_quotes_arg, :splat_override
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @source = config.fetch("source")
+        @source_with_block = config.fetch("source_with_block", nil)
+        @wrapper = config.fetch("wrapper")
+        @wrapper_quotes_arg = config.fetch("wrapper_quotes_arg", false)
+        @skip_wrapping_for = config.fetch("skip_wrapping_for", [])
+        @splat_override = config.fetch("splat_override", nil)
+      end
+    end
+
+    class HelperSplat
+      attr_reader :key_type, :options_transform
+
+      def initialize(config)
+        @key_type = config.fetch("key_type", nil)
+        @options_transform = config.fetch("options_transform", nil)
+      end
+    end
+
+    class HelperContent
+      attr_reader :source, :arg_position, :skip_if_hash, :to_s_suffix_when_single,
+                  :positional_arguments_with_block
+
+      def initialize(config)
+        @source = config.fetch("source")
+        @arg_position = config.fetch("arg_position", nil)
+        @skip_if_hash = config.fetch("skip_if_hash", false)
+        @to_s_suffix_when_single = config.fetch("to_s_suffix_when_single", false)
+        @positional_arguments_with_block = config.fetch("positional_arguments_with_block", nil)
+      end
+
+      def null?
+        false
+      end
+
+      def first_arg?
+        @source == "first_arg"
+      end
+
+      def block_or_arg?
+        @source == "block_or_arg"
+      end
+    end
+
+    class HelperSpecialBehavior
+      attr_reader :type, :config
+
+      def initialize(config)
+        if config.is_a?(String)
+          @type = config
+          @config = {}
+        else
+          @type = config.fetch("type")
+          @config = config
+        end
+      end
+
+      def implied_attribute?
+        @type == "implied_attribute"
+      end
+
+      def wrap_body?
+        @type == "wrap_body"
+      end
+
+      def multiple_elements?
+        @type == "multiple_elements"
+      end
+
+      def size_to_dimensions?
+        @type == "size_to_dimensions"
+      end
+
+      def remove_non_html_options?
+        @type == "remove_non_html_options"
+      end
+
+      def [](key)
+        @config[key.to_s]
+      end
+
+      def to_s
+        @type
+      end
+    end
+
+    class HelperTagInfo
+      attr_reader :name, :is_void, :preferred, :detect_style, :implicit_attribute
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @is_void = config.fetch("is_void", false)
+        @preferred = config.fetch("preferred", false)
+        @detect_style = config.fetch("detect_style", nil)
+
+        implicit_config = config.fetch("implicit_attribute", nil)
+        @implicit_attribute = implicit_config ? HelperImplicitAttribute.new(implicit_config) : nil
+      end
+
+      def preferred?
+        @preferred
+      end
+
+      def implicit_attribute?
+        !@implicit_attribute.nil?
+      end
+
+      def call_name_detect?
+        @detect_style == "call_name"
+      end
+
+      def receiver_call_detect?
+        @detect_style == "receiver_call"
+      end
+    end
+
+    class StateKind
+      attr_reader :name, :article, :prism_nodes
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @article = config.fetch("article")
+        @prism_nodes = config.fetch("prism_nodes", [])
+        @literal = config.fetch("literal", false)
+        @value = config.fetch("value", false)
+        @unknown = config.fetch("unknown", false)
+        @falsy = config.fetch("falsy", false)
+        @nilable = config.fetch("nilable", false)
+      end
+
+      def literal?
+        @literal
+      end
+
+      def value?
+        @value
+      end
+
+      def unknown?
+        @unknown
+      end
+
+      def falsy?
+        @falsy
+      end
+
+      def nilable?
+        @nilable
+      end
+
+      def prism_constants
+        prism_nodes.map { |node| "PM_#{Template.underscore(node).upcase}" }
+      end
+    end
+
+    class HTMLContentModel
+      CATEGORIES = [
+        "metadata", "flow", "sectioning", "heading", "phrasing", "embedded", "interactive", "palpable",
+        "script-supporting", "listed", "labelable", "submittable", "resettable", "form-associated"
+      ].freeze
+
+      attr_reader :categories, :elements, :forbidden_categories, :forbidden_elements, :parents, :ancestors
+
+      def initialize(config)
+        allow = config.fetch("allow")
+        forbid = config.fetch("forbid", [])
+
+        @transparent = allow.include?("transparent")
+        @text = allow.intersect?(["text", "flow", "phrasing"])
+        @categories, @elements = (allow - ["text", "transparent"]).partition { |term| CATEGORIES.include?(term) }
+        @forbidden_categories, @forbidden_elements = forbid.partition { |term| CATEGORIES.include?(term) }
+        @parents = config.fetch("parents", [])
+        @ancestors = config.fetch("ancestors", [])
+      end
+
+      def text? = @text
+      def transparent? = @transparent
+
+      def element_names
+        elements + forbidden_elements + parents + ancestors
+      end
+    end
+
+    class HTMLElement
+      attr_reader :name, :description, :docs, :categories, :conditional_categories, :content, :content_conditions
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @description = config.fetch("description")
+        @docs = config["docs"]
+        @void = config.fetch("void", false)
+        @deprecated = config.fetch("deprecated", false)
+        @whitespace_preserving = config.fetch("whitespace_preserving", false)
+        @inline = config.fetch("inline", false)
+        @categories = config.fetch("categories", [])
+        @conditional_categories = config.fetch("conditional_categories", [])
+
+        content = config.fetch("content") { @void ? { "allow" => [] } : nil }
+
+        @content = content && HTMLContentModel.new(content)
+        @content_conditions = content ? content.fetch("when", []).map { |condition| HTMLContentModel.new(condition) } : []
+
+        unknown = (@categories - HTMLContentModel::CATEGORIES) + (@conditional_categories - @categories)
+
+        raise "Unknown categories #{unknown.inspect} for #{@name}" if unknown.any?
+        raise "A content condition of #{@name} needs parents or ancestors" if @content_conditions.any? { |condition| condition.parents.empty? && condition.ancestors.empty? }
+      end
+
+      def content_models
+        [content, *content_conditions].compact
+      end
+
+      def void? = @void
+      def deprecated? = @deprecated
+      def whitespace_preserving? = @whitespace_preserving
+      def inline? = @inline
+    end
+
+    class ForeignElement < HTMLElement
+      INTEGRATION_POINTS = ["html", "mathml_text"].freeze
+
+      attr_reader :integration_point, :integration_point_encodings
+
+      def initialize(config)
+        super
+
+        @integration_point = config["integration_point"]
+        @integration_point_encodings = config.fetch("integration_point_encodings", [])
+        @mathml_in_text = config.fetch("mathml_in_text", false)
+
+        raise "Unknown integration point #{@integration_point.inspect} for #{name}" unless [nil, *INTEGRATION_POINTS].include?(@integration_point)
+        raise "The encodings of #{name} need the integration point \"html\"" if @integration_point_encodings.any? && @integration_point != "html"
+      end
+
+      def mathml_in_text? = @mathml_in_text
+    end
+
+    class HTMLAttribute
+      TYPES = ["string", "boolean", "number", "enum"].freeze
+
+      attr_reader :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions
+
+      def initialize(config, value_types)
+        @name = config.fetch("name")
+        @description = config.fetch("description")
+        @docs = config["docs"]
+        @value_type = config.fetch("type")
+
+        definition = value_types.fetch(@value_type) { config.merge("base" => @value_type, "description" => nil) }
+
+        @type = definition.fetch("base")
+        @value_description = definition["description"]
+        @values = definition.fetch("values", [])
+        @suggestions = config.fetch("suggestions") { definition.fetch("suggestions", []) }
+        @deprecated = config.fetch("deprecated", false)
+        @experimental = config.fetch("experimental", false)
+        @presence = config.fetch("presence", @type == "boolean")
+
+        raise "Unknown attribute type #{@type.inspect} for #{@name}" unless TYPES.include?(@type)
+        raise "Attribute #{@name} needs values exactly when its type is \"enum\"" unless (@type == "enum") == @values.any?
+      end
+
+      def deprecated? = @deprecated
+      def experimental? = @experimental
+      def presence? = @presence
+    end
+
+    class ForeignAttribute < HTMLAttribute
+      attr_reader :elements
+
+      def initialize(config, value_types)
+        super
+
+        @elements = config.fetch("elements", [])
+      end
+    end
+
+    # The elements and attributes of a language that is embedded in HTML, which is SVG or MathML.
+    class ForeignVocabulary
+      attr_reader :elements, :global_attributes, :element_attributes
+
+      def initialize(config, html_value_types)
+        value_types = html_value_types.merge(config.fetch("value_types")) do |name|
+          raise "Value type #{name.inspect} is already defined for HTML"
+        end
+
+        @elements = config.fetch("elements").map { |element| ForeignElement.new(element) }
+        @global_attributes = config.fetch("global_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
+        @element_attributes = config.fetch("element_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
+
+        validate!
+      end
+
+      def integration_points(kind)
+        elements.select { |element| element.integration_point == kind && element.integration_point_encodings.empty? }.map { |element| element.name.downcase }
+      end
+
+      def encoded_integration_points
+        elements.select { |element| element.integration_point_encodings.any? }
+      end
+
+      private
+
+      def validate!
+        pairs = element_attributes.flat_map { |attribute| attribute.elements.map { |element| "#{element} #{attribute.name}" } }
+        unknown = element_attributes.flat_map(&:elements).uniq - elements.map(&:name)
+        incomplete = element_attributes.select { |attribute| attribute.elements.empty? }.map(&:name)
+
+        raise "Unknown elements in attributes: #{unknown.inspect}" if unknown.any?
+        raise "Attributes without elements: #{incomplete.inspect}" if incomplete.any?
+
+        [elements.map(&:name), global_attributes.map(&:name), pairs].each do |names|
+          duplicates = names.map(&:downcase).tally.select { |_name, count| count > 1 }.keys
+
+          raise "Defined more than once: #{duplicates.inspect}" if duplicates.any?
+        end
+      end
+    end
+
+    class ForeignContentElement
+      attr_reader :name, :kind
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @kind = config.fetch("kind")
+        @end_tag = config.fetch("end_tag", true)
+        @html_only = config.fetch("html_only", false)
+
+        raise "Unknown foreign content kind #{@kind.inspect} for #{@name}" unless ["raw_text", "rcdata"].include?(@kind)
+      end
+
+      def raw_text? = @kind == "raw_text"
+      def rcdata? = @kind == "rcdata"
+      def end_tag? = @end_tag
+      def html_only? = @html_only
+    end
+
+    class SlotsComponentAttribute
+      attr_reader :name, :type, :description
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @type = config.fetch("type")
+        @description = config.fetch("description")
+      end
+    end
+
+    class SlotsComponent
+      attr_reader :name, :parents, :description, :attributes
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @parents = config.fetch("parents", nil)
+        @description = config.fetch("description")
+        @attributes = config.fetch("attributes", []).map { |attribute| SlotsComponentAttribute.new(attribute) }
+        @deferred = config.fetch("deferred", false)
+        @void = config.fetch("void", false)
+      end
+
+      def deferred?
+        @deferred
+      end
+
+      def void?
+        @void
+      end
+    end
+
+    class StateOperator
+      attr_reader :operator, :mirrored, :negated
+
+      def initialize(config)
+        @operator = config.fetch("operator")
+        @mirrored = config.fetch("mirrored", nil)
+        @negated = config.fetch("negated")
+        @ordered = config.fetch("ordered", false)
+      end
+
+      def ordered?
+        @ordered
+      end
+    end
+
+    class StateTransform
+      attr_reader :name, :operation, :kinds, :returns, :only
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @operation = config.fetch("operation")
+        @kinds = config.fetch("kinds", nil)
+        @returns = config.fetch("returns")
+        @only = config.fetch("only")
+      end
+
+      def ruby_kinds
+        kinds ? "[#{kinds.map { |kind| ":#{kind}" }.join(", ")}]" : "nil"
+      end
+
+      def typescript_kinds
+        kinds ? "[#{kinds.map(&:inspect).join(", ")}]" : "null"
+      end
+    end
+
+    class StatePredicate
+      attr_reader :name, :comparand, :operator, :kinds, :only, :rewrite, :negated
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @comparand = config.fetch("comparand", nil)
+        @operator = config.fetch("operator", nil)
+        @kinds = config.fetch("kinds", nil)
+        @only = config.fetch("only")
+        @rewrite = config.fetch("rewrite", nil)
+        @negated = config.fetch("negated", nil)
+      end
+
+      def unary?
+        !operator.nil? && comparand.nil?
+      end
+
+      def ruby_kinds
+        kinds ? "[#{kinds.map { |kind| ":#{kind}" }.join(", ")}]" : "nil"
+      end
+
+      def typescript_kinds
+        kinds ? "[#{kinds.map(&:inspect).join(", ")}]" : "null"
+      end
+
+      def literal(value)
+        value.inspect
+      end
+    end
+
+    class HelperType
+      attr_reader :name, :source, :gem, :output, :visibility, :receiver, :supports_block,
+                  :supported, :description, :signature, :documentation_url, :tag,
+                  :content, :splat, :attributes_arg, :attributes_arg_with_block,
+                  :transform_style, :custom_transform,
+                  :arguments, :options, :block_arguments, :special_behaviors, :aliases
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @source = config.fetch("source")
+        @gem = config.fetch("gem")
+        @output = config.fetch("output", "html")
+        @visibility = config.fetch("visibility", "public")
+        @receiver = config.fetch("receiver", "view")
+        @supports_block = config.fetch("supports_block", false)
+        @supported = config.fetch("supported", false)
+        @description = config.fetch("description", "").strip
+        @signature = config.fetch("signature")
+        @documentation_url = config.fetch("documentation_url")
+
+        tag_config = config.fetch("tag", nil)
+        @tag = tag_config ? HelperTagInfo.new(tag_config) : nil
+
+        content_config = config.fetch("content", nil)
+        @content = content_config ? HelperContent.new(content_config) : nil
+
+        splat_config = config.fetch("splat", nil)
+        @splat = splat_config ? HelperSplat.new(splat_config) : nil
+
+        @attributes_arg = config.fetch("attributes_arg", nil)
+        @attributes_arg_with_block = config.fetch("attributes_arg_with_block", nil)
+        @transform_style = config.fetch("transform_style", "generic")
+        @custom_transform = config.fetch("custom_transform", nil)
+
+        @arguments = (config.fetch("arguments", []) || []).map { |arg| HelperArgument.new(arg) }
+        @options = (config.fetch("options", []) || []).map { |opt| HelperOption.new(opt) }
+        @block_arguments = (config.fetch("block_arguments", []) || []).map { |arg| HelperBlockArgument.new(arg) }
+
+        raw_behaviors = config.fetch("special_behaviors", []) || []
+        @special_behaviors = raw_behaviors.map { |b| HelperSpecialBehavior.new(b) }
+        @aliases = config.fetch("aliases", []) || []
+      end
+
+      def tag_name
+        @tag&.name
+      end
+
+      def void?
+        @tag&.is_void || false
+      end
+
+      def preferred_for_tag
+        @tag&.preferred || false
+      end
+
+      def detect_style
+        @tag&.detect_style
+      end
+
+      def implicit_attribute
+        @tag&.implicit_attribute
+      end
+
+      # "ActionView::Helpers::UrlHelper#link_to" => "UrlHelper"
+      def module_name
+        source.split("#").first.split("::").last
+      end
+
+      # "ActionView::Helpers::UrlHelper#link_to" => "url_helper"
+      def module_key
+        module_name.gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2').gsub(/([a-z\d])([A-Z])/, '\1_\2').downcase
+      end
+
+      # "link_to" => "link_to", "current_page?" => "current_page_p", "uncacheable!" => "uncacheable_bang"
+      def safe_name
+        name.gsub("?", "_p").gsub("!", "_bang")
+      end
+
+      # "link_to" => "LINK_TO", "current_page?" => "CURRENT_PAGE_P", "content_for?" => "CONTENT_FOR_P"
+      def constant_name
+        safe_name.upcase
+      end
+
+      # "link_to" => "LinkTo", "current_page?" => "CurrentPage"
+      def camel_case_name
+        safe_name.split("_").map(&:capitalize).join
+      end
+
+      # "link_to" => "linkTo", "current_page?" => "currentPage"
+      def lower_camel_case_name
+        parts = safe_name.split("_")
+
+        parts.first + parts[1..].map(&:capitalize).join
+      end
+
+      def escaped_description
+        Template.escape_string(@description)
+      end
+
+      def escaped_signature
+        Template.escape_string(@signature)
+      end
+
+      def public?
+        @visibility == "public"
+      end
+
+      def internal?
+        @visibility == "internal"
+      end
+
+      def view_receiver?
+        @receiver == "view"
+      end
+
+      def form_builder_receiver?
+        @receiver == "form_builder"
+      end
+
+      def tag?
+        !@tag.nil?
+      end
+
+      def preferred_for_tag?
+        @tag&.preferred || false
+      end
+
+      def supported?
+        @supported
+      end
+
+      def static_tag_name?
+        !tag_name.nil?
+      end
+
+      def implicit_attribute?
+        !implicit_attribute.nil?
+      end
+
+      def call_name_detect?
+        @tag&.call_name_detect? || false
+      end
+
+      def receiver_call_detect?
+        @tag&.receiver_call_detect? || false
+      end
+
+      def html_output?
+        @output == "html"
+      end
+
+      def text_output?
+        @output == "text"
+      end
+
+      def url_output?
+        @output == "url"
+      end
+
+      def boolean_output?
+        @output == "boolean"
+      end
+
+      def void_output?
+        @output == "void"
+      end
+
+      def content?
+        !@content.nil?
+      end
+
+      def generic_transform?
+        @transform_style == "generic"
+      end
+
+      def custom_transform?
+        @transform_style == "custom"
       end
     end
 
@@ -541,8 +1300,10 @@ module Herb
                         )
                       end
 
-      rendered_template = read_template(template_path.to_s).result_with_hash({ nodes: nodes, errors: errors, union_kinds: union_kinds })
-      content = heading_for(name, template_file) + rendered_template
+      rendered_template = read_template(template_path.to_s).result_with_hash(
+        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, svg: svg, mathml: mathml, boolean_attributes: boolean_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
+      )
+      content = heading_for(name, template_file_display) + rendered_template
 
       check_gitignore(name)
 
@@ -581,11 +1342,235 @@ module Herb
       []
     end
 
+    class ParserOptionField
+      attr_reader :name, :type, :default, :description, :c_name, :nullable, :null_sentinel, :ruby_unit, :default_ms, :count_name,
+                  :validator
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @type = config.fetch("type")
+        @default = config["default"]
+        @default_ms = config["default_ms"]
+        @description = config.fetch("description", "")
+        @c_name = config.fetch("c_name", @name)
+        @count_name = config["count_name"]
+        @const_name = config["const_name"]
+        @nullable = config.fetch("nullable", false)
+        @null_sentinel = config["null_sentinel"]
+        @ruby_unit = config["ruby_unit"]
+        @only = config["only"]
+        @skip = config.fetch("skip", [])
+        @lex = config.fetch("lex", false)
+        @validator = config["validator"]
+      end
+
+      def for?(language)
+        return @only.include?(language.to_s) if @only
+
+        !@skip.include?(language.to_s)
+      end
+
+      def c_extractable?
+        for?(:c) && !string_array?
+      end
+
+      def lex?
+        @lex
+      end
+
+      def boolean?
+        @type == "boolean"
+      end
+
+      def string_array?
+        @type == "string_array"
+      end
+
+      def string?
+        @type == "string"
+      end
+
+      def uint64?
+        @type == "uint64"
+      end
+
+      def pointer?
+        @type == "pointer_uint32"
+      end
+
+      def nullable?
+        @nullable
+      end
+
+      def snake_case
+        @name
+      end
+
+      def camel_case
+        @name.split("_").map.with_index { |word, index| index.zero? ? word : word.capitalize }.join
+      end
+
+      def pascal_case
+        @name.split("_").map(&:capitalize).join
+      end
+
+      def upper_snake
+        (@const_name || @name).upcase
+      end
+
+      def java_getter
+        prefix = boolean? ? "is" : "get"
+
+        "#{prefix}#{pascal_case}"
+      end
+
+      def java_jni_signature
+        return "()Z" if boolean?
+        return "()Ljava/lang/String;" if string?
+        return "()Ljava/lang/Integer;" if nullable?
+
+        "()I"
+      end
+
+      def ruby_constant?
+        !string_array? && !string?
+      end
+
+      def ruby_default
+        return "[]" if string_array?
+        return @default.nil? ? "nil" : @default.inspect if string?
+        return "nil" if nullable? && @default.nil?
+
+        if @ruby_unit == "seconds" && @default_ms
+          seconds = @default_ms.to_f / 1000
+
+          return seconds == seconds.to_i ? seconds.to_i : seconds
+        end
+
+        @default
+      end
+
+      def ruby_default_type
+        return ruby_type unless nullable?
+
+        ruby_type.delete_suffix("?")
+      end
+
+      def c_default
+        return @null_sentinel if nullable? && @default.nil?
+        return @default_ms if @default_ms
+
+        @default
+      end
+
+      def js_default
+        return "[]" if string_array?
+        return @default.nil? ? "null" : @default.inspect if string?
+        return "null" if nullable? && @default.nil?
+
+        @default_ms || @default
+      end
+
+      def java_default
+        return @default.nil? ? "null" : @default.inspect if string?
+        return "null" if nullable? && @default.nil?
+
+        @default_ms || @default
+      end
+
+      def rust_default
+        return "None" if string_array?
+        return @default.nil? ? "None" : "Some(#{@default.inspect}.to_string())" if string?
+        return "None" if nullable? && @default.nil?
+
+        value = @default_ms || @default
+
+        nullable? ? "Some(#{value})" : value
+      end
+
+      def c_type
+        return "bool" if boolean?
+        return "uint64_t" if uint64?
+        return "uint32_t*" if pointer?
+        return "const hb_string_T*" if string_array?
+
+        "uint32_t"
+      end
+
+      def ruby_type
+        return "bool" if boolean?
+        return "Array[String]" if string_array?
+        return "String?" if string?
+        return "Numeric" if @ruby_unit == "seconds"
+
+        nullable? ? "Integer?" : "Integer"
+      end
+
+      def typescript_type
+        return "boolean" if boolean?
+        return "string[]" if string_array?
+        return "string | null" if string?
+
+        nullable? ? "number | null" : "number"
+      end
+
+      def java_type
+        return "boolean" if boolean?
+        return "String" if string?
+
+        nullable? ? "Integer" : "int"
+      end
+
+      def rust_type
+        return "bool" if boolean?
+        return "Option<Vec<String>>" if string_array?
+        return "Option<String>" if string?
+
+        nullable? ? "Option<u32>" : "u32"
+      end
+    end
+
+    class ParserOptionsConfig
+      attr_reader :fields, :internal_fields
+
+      def initialize(config)
+        @fields = (config.fetch("fields", []) || []).map { |f| ParserOptionField.new(f) }
+        @internal_fields = (config.fetch("internal_fields", []) || []).map { |f| ParserOptionField.new(f) }
+      end
+
+      def fields_for(language)
+        @fields.select { |field| field.for?(language) }
+      end
+
+      def extractable_fields_for(language)
+        fields_for(language).select(&:c_extractable?)
+      end
+
+      def lex_fields_for(language)
+        fields_for(language).select(&:lex?)
+      end
+
+      def parse_fields_for(language)
+        fields_for(language).reject(&:lex?)
+      end
+
+      def all_c_fields
+        fields_for(:c) + @internal_fields
+      end
+    end
+
+    def self.parser_options
+      config_data = config["parser_options"]
+
+      return nil unless config_data
+
+      ParserOptionsConfig.new(config_data)
+    end
+
     def self.nodes
       (config.dig("nodes", "types") || []).map { |node| NodeType.new(node) }
     end
 
-    # Collect all unique union kinds from node fields
     def self.union_kinds
       union_kinds_set = Set.new
 
@@ -604,8 +1589,150 @@ module Herb
       (config.dig("errors", "types") || []).map { |node| ErrorType.new(node) }
     end
 
+    def self.helpers
+      Dir.glob("config/action_view_helpers/**/*.yml").map do |file|
+        HelperType.new(YAML.load_file(file))
+      end
+    end
+
+    def self.state_predicates
+      config = YAML.load_file("config/state/predicates.yml")
+
+      (config["predicates"] || []).map { |predicate| StatePredicate.new(predicate) }
+    end
+
+    def self.state_kinds
+      config = YAML.load_file("config/state/kind.yml")
+
+      (config["kinds"] || []).map { |kind| StateKind.new(kind) }
+    end
+
+    def self.state_transforms
+      config = YAML.load_file("config/state/transforms.yml")
+
+      (config["transforms"] || []).map { |transform| StateTransform.new(transform) }
+    end
+
+    def self.state_operators
+      config = YAML.load_file("config/state/operators.yml")
+
+      (config["comparisons"] || []).map { |operator| StateOperator.new(operator) }
+    end
+
+    def self.html_elements
+      elements = YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new(element) }
+      unknown = elements.flat_map(&:content_models).flat_map(&:element_names).uniq - elements.map(&:name)
+
+      raise "Unknown names in the content of HTML elements: #{unknown.inspect}" if unknown.any?
+
+      elements
+    end
+
+    def self.boolean_attributes
+      [*global_attributes, *element_attributes.values.flatten].select(&:presence?).map(&:name).uniq.sort
+    end
+
+    def self.action_view_boolean_attributes
+      attributes = YAML.load_file("config/action_view_boolean_attributes.yml")["boolean_attributes"]
+
+      attributes.reject { |attribute| attribute["since"] }.map { |attribute| attribute["name"] }
+    end
+
+    def self.html_attributes
+      @html_attributes ||= YAML.load_file("config/html_attributes.yml")
+    end
+
+    def self.global_attributes
+      build_html_attributes(html_attributes["global_attributes"])
+    end
+
+    def self.aria_attributes
+      build_html_attributes(html_attributes["aria_attributes"])
+    end
+
+    def self.element_attributes
+      html_attributes["element_attributes"].transform_values { |attributes| build_html_attributes(attributes) }
+    end
+
+    def self.svg
+      @svg ||= ForeignVocabulary.new(YAML.load_file("config/svg.yml"), html_attributes["value_types"])
+    end
+
+    def self.mathml
+      @mathml ||= ForeignVocabulary.new(YAML.load_file("config/mathml.yml"), html_attributes["value_types"])
+    end
+
+    def self.build_html_attributes(attributes)
+      value_types = html_attributes["value_types"]
+
+      attributes.map { |attribute| HTMLAttribute.new(attribute, value_types) }
+    end
+
+    def self.whitespace_preserving_elements
+      raw_text = foreign_content_elements.select(&:raw_text?).map(&:name)
+      flagged = html_elements.select(&:whitespace_preserving?).map(&:name)
+
+      (raw_text + flagged).sort
+    end
+
+    def self.inline_elements
+      html_elements.select(&:inline?).map(&:name).sort
+    end
+
+    def self.metadata_elements
+      html_elements.select { |element| element.categories.include?("metadata") }.map(&:name).sort
+    end
+
+    def self.foreign_content_elements
+      config = YAML.load_file("config/html_elements.yml")
+
+      (config["foreign_content_elements"] || []).map { |element| ForeignContentElement.new(element) }
+    end
+
+    def self.slots_components
+      config = YAML.load_file("config/slots/components.yml", aliases: true)
+
+      (config["components"] || []).map { |component| SlotsComponent.new(component) }
+    end
+
+    def self.trusted_hosts
+      YAML.load_file("config/dev/trusted_hosts.yml")["hosts"]
+    end
+
+    def self.trusted_domains
+      YAML.load_file("config/dev/trusted_hosts.yml")["domains"]
+    end
+
     def self.config
       YAML.load_file("config.yml")
+    end
+
+    def self.prism_config_path
+      require_relative "../lib/herb/bootstrap"
+
+      vendored = File.join(Herb::Bootstrap::PRISM_VENDOR_DIR, "config.yml")
+
+      return vendored if File.exist?(vendored)
+
+      File.join(Herb::Bootstrap.find_prism_gem_path, "config.yml")
+    end
+
+    def self.prism_config
+      @prism_config ||= YAML.load_file(prism_config_path)
+    end
+
+    def self.prism_nodes
+      (prism_config["nodes"] || []).each_with_index.map do |node, index|
+        fields = (node["fields"] || []).map { |field| PrismConfigField.new(field["name"], field["type"]) }
+
+        PrismConfigNode.new(node["name"], index + 1, fields, node["flags"])
+      end
+    end
+
+    def self.prism_flags
+      (prism_config["flags"] || []).to_h do |group|
+        [group["name"], (group["values"] || []).map { |value| value["name"] }]
+      end
     end
   end
 end

@@ -2,7 +2,7 @@ import { readFileSync } from "fs"
 import { resolve } from "path"
 
 import { Project } from "stimulus-parser"
-import { CLI as HerbLinterCLI, FileProcessor } from "@herb-tools/linter/cli"
+import { CLI as HerbLinterCLI, FileProcessor, isStructuredFormat } from "@herb-tools/linter/cli"
 import { Herb } from "@herb-tools/node-wasm"
 import { colorize } from "@herb-tools/highlighter"
 
@@ -19,12 +19,18 @@ class StimulusFileProcessor extends FileProcessor {
     this.stimulusProject = stimulusProject
   }
 
+  async findUnknownRules(ruleNames: string[], context?: any, formatOption: any = 'detailed', additionalRuleNames: string[] = []) {
+    return this.parentProcessor.findUnknownRules(ruleNames, context, formatOption, additionalRuleNames)
+  }
+
   async processFiles(files: string[], formatOption: any = 'detailed', context?: any) {
     const lintStartTime = Date.now()
 
     const baseResults = await this.parentProcessor.processFiles(files, formatOption, context)
 
-    const stimulusLinter = new StimulusLinter(Herb, defaultRules, this.stimulusProject)
+    const isDisabled = (ruleName: string) => !context?.allRules && context?.config?.isRuleDisabled(ruleName)
+    const stimulusRules = defaultRules.filter(({ ruleName }) => context?.only ? context.only.includes(ruleName) : !isDisabled(ruleName))
+    const stimulusLinter = new StimulusLinter(Herb, stimulusRules, this.stimulusProject)
 
     for (const filename of files) {
       const filePath = context?.projectPath ? resolve(context.projectPath, filename) : resolve(filename)
@@ -138,23 +144,27 @@ export class CLI extends HerbLinterCLI {
     super()
   }
 
+  protected additionalRuleNames(): string[] {
+    return defaultRules.map(rule => rule.ruleName)
+  }
+
   protected async beforeProcess(): Promise<void> {
     let controllerCount = 0
 
     try {
       this.stimulusProject = new Project(this.projectPath)
 
-      console.log(`Analyzing Stimulus Project at ${this.projectPath}...`)
+      console.error(`Analyzing Stimulus Project at ${this.projectPath}...`)
 
       await this.stimulusProject.initialize()
       await this.stimulusProject.analyze()
 
       controllerCount = this.stimulusProject.registeredControllers.length
-      console.log(`Found ${controllerCount} Stimulus controllers`)
+      console.error(`Found ${controllerCount} Stimulus controllers`)
 
       this.fileProcessor = new StimulusFileProcessor(this.fileProcessor, this.stimulusProject)
     } catch (_error) {
-      console.log("No Stimulus project found, running without controller validation")
+      console.error("No Stimulus project found, running without controller validation")
       this.stimulusProject = undefined
 
       this.fileProcessor = new StimulusFileProcessor(this.fileProcessor, this.stimulusProject)
@@ -168,7 +178,7 @@ export class CLI extends HerbLinterCLI {
   }
 
   private displayStimulusSummary(results: any, outputOptions: any): void {
-    if (outputOptions.formatOption === 'json') {
+    if (isStructuredFormat(outputOptions.formatOption)) {
       return
     }
 

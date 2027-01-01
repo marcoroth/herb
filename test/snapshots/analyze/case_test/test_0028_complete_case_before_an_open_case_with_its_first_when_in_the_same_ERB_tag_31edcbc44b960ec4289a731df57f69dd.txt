@@ -1,0 +1,115 @@
+---
+source: "Analyze::CaseTest#test_0028_complete case before an open case with its first when in the same ERB tag"
+input: |2-
+<% x = case type
+   when "a"
+     1
+   end
+   case kind
+   when "b" %>
+  <p>hi</p>
+<% when "c" %>
+  <p>bye</p>
+<% end %>
+---
+@ DocumentNode (location: (1:0)-(11:0))
+└── children: (2 items)
+    ├── @ ERBCaseNode (location: (1:0)-(10:9))
+    │   ├── errors: (1 error)
+    │   │   └── @ ERBCaseWithConditionsError (location: (1:0)-(6:14))
+    │   │       └── message: "A `case` statement and its first `when`/`in` condition share a single ERB tag. Keep them in separate tags (e.g., `<% case x %>` followed by `<% when y %>`), or set `strict: false` to accept the tag as written."
+    │   │
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " x = case type
+    │      when "a"
+    │        1
+    │      end
+    │      case kind
+    │      " (location: (1:2)-(6:3))
+    │   ├── tag_closing: ∅
+    │   ├── children: []
+    │   ├── conditions: (2 items)
+    │   │   ├── @ ERBWhenNode (location: (6:3)-(8:0))
+    │   │   │   ├── tag_opening: ∅
+    │   │   │   ├── content: "when "b" " (location: (6:3)-(6:12))
+    │   │   │   ├── tag_closing: "%>" (location: (6:12)-(6:14))
+    │   │   │   ├── then_keyword: ∅
+    │   │   │   └── statements: (3 items)
+    │   │   │       ├── @ HTMLTextNode (location: (6:14)-(7:2))
+    │   │   │       │   └── content: "\n  "
+    │   │   │       │
+    │   │   │       ├── @ HTMLElementNode (location: (7:2)-(7:11))
+    │   │   │       │   ├── open_tag:
+    │   │   │       │   │   └── @ HTMLOpenTagNode (location: (7:2)-(7:5))
+    │   │   │       │   │       ├── tag_opening: "<" (location: (7:2)-(7:3))
+    │   │   │       │   │       ├── tag_name: "p" (location: (7:3)-(7:4))
+    │   │   │       │   │       ├── tag_closing: ">" (location: (7:4)-(7:5))
+    │   │   │       │   │       ├── children: []
+    │   │   │       │   │       └── is_void: false
+    │   │   │       │   │
+    │   │   │       │   ├── tag_name: "p" (location: (7:3)-(7:4))
+    │   │   │       │   ├── body: (1 item)
+    │   │   │       │   │   └── @ HTMLTextNode (location: (7:5)-(7:7))
+    │   │   │       │   │       └── content: "hi"
+    │   │   │       │   │
+    │   │   │       │   ├── close_tag:
+    │   │   │       │   │   └── @ HTMLCloseTagNode (location: (7:7)-(7:11))
+    │   │   │       │   │       ├── tag_opening: "</" (location: (7:7)-(7:9))
+    │   │   │       │   │       ├── tag_name: "p" (location: (7:9)-(7:10))
+    │   │   │       │   │       ├── children: []
+    │   │   │       │   │       └── tag_closing: ">" (location: (7:10)-(7:11))
+    │   │   │       │   │
+    │   │   │       │   ├── is_void: false
+    │   │   │       │   └── element_source: "HTML"
+    │   │   │       │
+    │   │   │       └── @ HTMLTextNode (location: (7:11)-(8:0))
+    │   │   │           └── content: "\n"
+    │   │   │
+    │   │   │
+    │   │   └── @ ERBWhenNode (location: (8:0)-(8:14))
+    │   │       ├── tag_opening: "<%" (location: (8:0)-(8:2))
+    │   │       ├── content: " when "c" " (location: (8:2)-(8:12))
+    │   │       ├── tag_closing: "%>" (location: (8:12)-(8:14))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (8:14)-(9:2))
+    │   │           │   └── content: "\n  "
+    │   │           │
+    │   │           ├── @ HTMLElementNode (location: (9:2)-(9:12))
+    │   │           │   ├── open_tag:
+    │   │           │   │   └── @ HTMLOpenTagNode (location: (9:2)-(9:5))
+    │   │           │   │       ├── tag_opening: "<" (location: (9:2)-(9:3))
+    │   │           │   │       ├── tag_name: "p" (location: (9:3)-(9:4))
+    │   │           │   │       ├── tag_closing: ">" (location: (9:4)-(9:5))
+    │   │           │   │       ├── children: []
+    │   │           │   │       └── is_void: false
+    │   │           │   │
+    │   │           │   ├── tag_name: "p" (location: (9:3)-(9:4))
+    │   │           │   ├── body: (1 item)
+    │   │           │   │   └── @ HTMLTextNode (location: (9:5)-(9:8))
+    │   │           │   │       └── content: "bye"
+    │   │           │   │
+    │   │           │   ├── close_tag:
+    │   │           │   │   └── @ HTMLCloseTagNode (location: (9:8)-(9:12))
+    │   │           │   │       ├── tag_opening: "</" (location: (9:8)-(9:10))
+    │   │           │   │       ├── tag_name: "p" (location: (9:10)-(9:11))
+    │   │           │   │       ├── children: []
+    │   │           │   │       └── tag_closing: ">" (location: (9:11)-(9:12))
+    │   │           │   │
+    │   │           │   ├── is_void: false
+    │   │           │   └── element_source: "HTML"
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (9:12)-(10:0))
+    │   │               └── content: "\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (10:0)-(10:9))
+    │           ├── tag_opening: "<%" (location: (10:0)-(10:2))
+    │           ├── content: " end " (location: (10:2)-(10:7))
+    │           └── tag_closing: "%>" (location: (10:7)-(10:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (10:9)-(11:0))
+        └── content: "\n"

@@ -603,5 +603,300 @@ module Analyze::ActionView::TagHelper
         <% end %>
       HTML
     end
+
+    test "tag.div with ternary argument is not unwrapped" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= tag.div(cond ? "yes" : "no") %>
+      HTML
+    end
+
+    test "tag shadowed by block argument is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% @tags.each do |tag| %>
+          <%= tag.name %>
+        <% end %>
+      HTML
+    end
+
+    test "tag shadowed by block argument with method chain is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% @tags.each do |tag| %>
+          <%= tag.name.upcase %>
+        <% end %>
+      HTML
+    end
+
+    test "tag shadowed by nested block argument is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% @groups.each do |tag| %>
+          <% tag.items.each do |item| %>
+            <%= tag.name %>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "real tag helper is still transformed outside the shadowing block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% @tags.each do |tag| %>
+          <%= tag.name %>
+        <% end %>
+        <%= tag.hr %>
+      HTML
+    end
+
+    test "tag shadowed by local variable assignment is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% tag = Tag.new(name: "Name") %>
+
+        <li><%= tag.name %></li>
+      HTML
+    end
+
+    test "tag shadowed by multiple assignment is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% label, tag = @pair %>
+        <%= tag.name %>
+      HTML
+    end
+
+    test "tag shadowed by or-assignment is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% tag ||= Tag.new %>
+        <%= tag.name %>
+      HTML
+    end
+
+    test "tag shadowed by local variable assignment inside an if statement is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% if @condition %>
+          <% tag = Tag.new %>
+          <%= tag.name %>
+        <% end %>
+      HTML
+    end
+
+    test "real tag helper is still transformed before the local variable assignment" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.hr %>
+        <% tag = Tag.new %>
+        <%= tag.name %>
+      HTML
+    end
+
+    test "tag shadowed by a for loop variable is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% for tag in @tags %>
+          <%= tag.name %>
+        <% end %>
+      HTML
+    end
+
+    test "tag shadowed by a local variable assigned in a block opening is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% tag = capture do %>
+          content
+        <% end %>
+        <%= tag.name %>
+      HTML
+    end
+
+    test "tag shadowed by block argument is not treated as tag helper with iteration nodes" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, iteration_nodes: true)
+        <% @tags.each do |tag| %>
+          <%= tag.name %>
+        <% end %>
+      HTML
+    end
+
+    test "tag shadowed by a rescue reference is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% begin %>
+          <%= render "thing" %>
+        <% rescue => tag %>
+          <%= tag.name %>
+        <% end %>
+      HTML
+    end
+
+    test "tag shadowed by a rescue reference with an exception class is not treated as tag helper" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% begin %>
+          <%= render "thing" %>
+        <% rescue StandardError => tag %>
+          <%= tag.name %>
+        <% end %>
+      HTML
+    end
+
+    test "real tag helper is still transformed outside the rescue branch" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% begin %>
+          <%= tag.hr %>
+        <% rescue => tag %>
+          rescued
+        <% end %>
+      HTML
+    end
+
+    test "local variable assigned inside a block doesn't shadow the tag helper outside of it" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <% @groups.each do |group| %>
+          <% tag = group.tag %>
+          <%= tag.name %>
+        <% end %>
+        <%= tag.hr %>
+      HTML
+    end
+
+    test "tag.input with boolean attribute from a dynamic expression" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "text", disabled: user.admin? %>
+      HTML
+    end
+
+    test "tag.div with boolean attribute from a dynamic expression and block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div hidden: a != b do %>
+          Content
+        <% end %>
+      HTML
+    end
+
+    test "tag.div with boolean attribute shorthand" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div(hidden:) %>
+      HTML
+    end
+
+    test "tag.div with boolean attribute inside data hash stays a valued attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div data: { hidden: a != b } %>
+      HTML
+    end
+
+    test "tag.div with block and an unclosed ERB tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div do<% end %>
+      HTML
+    end
+
+    test "tag with an empty tag name" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.
+      HTML
+    end
+
+    test "tag.attributes with a splat inside an HTML open tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <div <%= tag.attributes(id: "root", **attrs) %>>x</div>
+      HTML
+    end
+
+    test "tag.div with two splats" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div(**first, **second) %>
+      HTML
+    end
+
+    test "tag.div with a splat before a keyword" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div(**attrs, class: "card") %>
+      HTML
+    end
+
+    test "tag.div with an underscored shorthand key" do
+      assert_parsed_snapshot("<%= tag.div(data_id:) %>", action_view_helpers: true)
+    end
+
+    test "tag.div with integer attributes" do
+      assert_parsed_snapshot("<%= tag.div(tabindex: -1, data: { limit: 1_000, mask: 0x1f, id: 123_456_789_012_345_678_901 }) %>", action_view_helpers: true)
+    end
+
+    test "tag.div with escape nil option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: nil %>
+      HTML
+    end
+
+    test "tag.div with parenthesized escape option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", :escape => (false) %>
+      HTML
+    end
+
+    test "tag.div with escape true option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: true %>
+      HTML
+    end
+
+    test "tag.div with escape option from a variable" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: @escape %>
+      HTML
+    end
+
+    test "tag.div with string-keyed escape attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", "escape" => false %>
+      HTML
+    end
+
+    test "tag.div with escape option in text, nested data and an inner call" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div tag.span("escape: false", escape: false), title: "escape: false", data: { escape: false } %>
+      HTML
+    end
+
+    test "tag.div with escape false option and a block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: false do %>Text<% end %>
+      HTML
+    end
+
+    test "tag.div with escape true option before a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", escape: true, **attributes %>
+      HTML
+    end
+
+    test "tag.div with escape false option after a splat" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div **attributes, title: "&amp;", escape: false %>
+      HTML
+    end
+
+    test "tag.div with a splat nested in data" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.div title: "&amp;", data: { **attributes } %>
+      HTML
+    end
+
+    test "tag.script with HTML-like content in block followed by non-ASCII text" do
+      assert_parsed_snapshot(<<~HTML.chomp, action_view_helpers: true)
+        <%= tag.script do %>
+          n <o.length
+        <% end %>é😀
+      HTML
+    end
+
+    test "tag.input with attribute only Action View treats as boolean" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "checkbox", indeterminate: true %>
+      HTML
+    end
+
+    test "tag.input with boolean attribute that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "file", webkitdirectory: false %>
+      HTML
+    end
+
+    test "tag.input with uppercase boolean attributes that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input DISABLED: false, INDETERMINATE: true %>
+      HTML
+    end
   end
 end

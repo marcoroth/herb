@@ -15,7 +15,6 @@
 #include "include/lib/hb_arena_debug.h"
 #include "include/lib/hb_buffer.h"
 #include "include/lib/string.h"
-#include "include/macros.h"
 #include "include/prism/ruby_parser.h"
 #include "include/util/io.h"
 
@@ -24,29 +23,29 @@
 #include <string.h>
 #include <time.h>
 
-void print_time_diff(const struct timespec start, const struct timespec end, const char* verb) {
+static void print_time_diff(const struct timespec start, const struct timespec end, const char* verb) {
   const double seconds = (double) end.tv_sec - (double) start.tv_sec;
   const double nanoseconds = (double) end.tv_nsec - (double) start.tv_nsec;
-  const double total_ns = seconds * 1e9 + nanoseconds;
+  const double total_nanoseconds = seconds * 1e9 + nanoseconds;
 
-  const double us = total_ns / 1e3;
-  const double ms = total_ns / 1e6;
-  const double s = total_ns / 1e9;
+  const double total_microseconds = total_nanoseconds / 1e3;
+  const double total_milliseconds = total_nanoseconds / 1e6;
+  const double total_seconds = total_nanoseconds / 1e9;
 
   printf("Finished");
   printf(" %s ", verb);
   printf("in:\n\n");
 
-  printf("  %8.0f µs\n", us);
-  printf("  %8.3f ms\n", ms);
-  printf("  %8.6f  s\n\n", s);
+  printf("  %8.0f µs\n", total_microseconds);
+  printf("  %8.3f ms\n", total_milliseconds);
+  printf("  %8.6f  s\n\n", total_seconds);
 }
 
 int main(const int argc, char* argv[]) {
   if (argc < 2) {
     puts("./herb [command] [options]\n");
 
-    puts("Herb 🌿 Powerful and seamless HTML-aware ERB toolchain.\n");
+    puts("Herb 🌿 A modern templating language for the HTML+ERB you already have.\n");
 
     puts("./herb lex [file]      -  Lex a file");
     puts("./herb parse [file]    -  Parse a file");
@@ -64,6 +63,8 @@ int main(const int argc, char* argv[]) {
 
   hb_allocator_T malloc_allocator = hb_allocator_with_malloc();
   char* source = herb_read_file(argv[2], &malloc_allocator);
+
+  if (!source) { return EXIT_FAILURE; }
 
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
@@ -123,8 +124,18 @@ int main(const int argc, char* argv[]) {
   }
 
   if (string_equals(argv[1], "ruby")) {
-    herb_extract_ruby_to_buffer(source, &output, &allocator);
+    bool extracted = herb_extract_ruby_to_buffer(source, &output, &allocator);
     clock_gettime(CLOCK_MONOTONIC, &end);
+
+    if (!extracted) {
+      fprintf(stderr, "Source is too large to extract Ruby from.\n");
+
+      hb_buffer_free(&output);
+      hb_allocator_destroy(&allocator);
+      hb_allocator_dealloc(&malloc_allocator, source);
+
+      return EXIT_FAILURE;
+    }
 
     puts(output.value);
     print_time_diff(start, end, "extracting Ruby");
@@ -137,8 +148,18 @@ int main(const int argc, char* argv[]) {
   }
 
   if (string_equals(argv[1], "html")) {
-    herb_extract_html_to_buffer(source, &output, &allocator);
+    bool extracted = herb_extract_html_to_buffer(source, &output, &allocator);
     clock_gettime(CLOCK_MONOTONIC, &end);
+
+    if (!extracted) {
+      fprintf(stderr, "Source is too large to extract HTML from.\n");
+
+      hb_buffer_free(&output);
+      hb_allocator_destroy(&allocator);
+      hb_allocator_dealloc(&malloc_allocator, source);
+
+      return EXIT_FAILURE;
+    }
 
     puts(output.value);
     print_time_diff(start, end, "extracting HTML");
@@ -154,6 +175,17 @@ int main(const int argc, char* argv[]) {
     printf("HTML+ERB File: \n%s\n", source);
 
     char* ruby_source = herb_extract(source, HERB_EXTRACT_LANGUAGE_RUBY, &allocator);
+
+    if (!ruby_source) {
+      fprintf(stderr, "Source is too large to extract Ruby from.\n");
+
+      hb_buffer_free(&output);
+      hb_allocator_destroy(&allocator);
+      hb_allocator_dealloc(&malloc_allocator, source);
+
+      return EXIT_FAILURE;
+    }
+
     printf("Extracted Ruby: \n%s\n", ruby_source);
 
     herb_parse_ruby_to_stdout(ruby_source);

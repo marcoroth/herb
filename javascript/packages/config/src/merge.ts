@@ -2,7 +2,7 @@ type DeepPartial<T> = T extends object ? {
   [P in keyof T]?: DeepPartial<T[P]>;
 } : T;
 
-function isObject(item: unknown): item is Record<string, any> {
+export function isObject(item: unknown): item is Record<string, any> {
   return item !== null && typeof item === 'object' && !Array.isArray(item)
 }
 
@@ -21,6 +21,10 @@ export function deepMerge<T extends Record<string, any>>(target: T, source: Deep
       const targetValue = target[key]
 
       if (sourceValue === undefined) {
+        continue
+      }
+
+      if (sourceValue === null && isObject(targetValue)) {
         continue
       }
 

@@ -1,8 +1,7 @@
-import { PrismVisitor, PrismNodes } from "@herb-tools/core"
+import { PrismVisitor, PrismNodes, SourceOffsets } from "@herb-tools/core"
 import { ParserRule } from "../types.js"
 
-import { isPartialFile } from "./file-utils.js"
-import { locationFromOffset } from "./rule-utils.js"
+import { isPartialFile } from "../utils/file-utils.js"
 
 import type { ParseResult, ParserOptions, PrismLocation } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -29,31 +28,31 @@ class InstanceVariableCollector extends PrismVisitor {
   }
 
   visitInstanceVariableWriteNode(node: PrismNodes.InstanceVariableWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableAndWriteNode(node: PrismNodes.InstanceVariableAndWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableOrWriteNode(node: PrismNodes.InstanceVariableOrWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableOperatorWriteNode(node: PrismNodes.InstanceVariableOperatorWriteNode): void {
-    this.collect(node, "write")
+    this.collect(node, "write", node.nameLoc)
   }
 
   visitInstanceVariableTargetNode(node: PrismNodes.InstanceVariableTargetNode): void {
     this.collect(node, "write")
   }
 
-  private collect(node: InstanceVariableNode, usage: InstanceVariableUsage): void {
+  private collect(node: InstanceVariableNode, usage: InstanceVariableUsage, location: PrismLocation = node.location): void {
     this.instanceVariables.push({
       name: node.name,
       usage,
-      startOffset: node.location.startOffset,
-      length: node.location.length
+      startOffset: location.startOffset,
+      length: location.length
     })
   }
 }
@@ -61,6 +60,7 @@ class InstanceVariableCollector extends PrismVisitor {
 export class ERBNoInstanceVariablesInPartialsRule extends ParserRule {
   static ruleName = "erb-no-instance-variables-in-partials"
   static introducedIn = this.version("0.9.0")
+  static defaultEnabledIn = this.version("0.9.0")
 
   get defaultConfig(): FullRuleConfig {
     return {
@@ -90,11 +90,14 @@ export class ERBNoInstanceVariablesInPartialsRule extends ParserRule {
 
     collector.visit(prismNode)
 
+    const offsets = new SourceOffsets(source)
+
     return collector.instanceVariables.map(ivar => {
-      const location = locationFromOffset(source, ivar.startOffset, ivar.length)
+      const location = offsets.locationFromByteOffset(ivar.startOffset, ivar.length)
+      const local = ivar.name.replace(/^@/, "")
       const message = ivar.usage === "read"
-        ? `Avoid using instance variables in partials. Pass \`${ivar.name}\` as a local variable instead.`
-        : `Avoid setting instance variables in partials. Use a local variable instead of \`${ivar.name}\`.`
+        ? `Avoid using instance variables in partials. Use the local variable \`${local}\` instead of \`${ivar.name}\` and pass it in via \`locals\`.`
+        : `Avoid setting instance variables in partials. Assign the local variable \`${local}\` instead of \`${ivar.name}\`.`
 
       return this.createOffense(message, location)
     })

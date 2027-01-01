@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+require "action_view"
+require "erubi"
+require "rails-html-sanitizer"
+
 module CompareHelpers
   def box_header(title, width = 80)
     padding = width - title.length - 2
@@ -41,6 +45,7 @@ module CompareHelpers
   def load_dependencies
     $LOAD_PATH.unshift File.expand_path("../../lib", __dir__)
     require "herb"
+    require "herb/engine"
 
     begin
       original_verbose = $VERBOSE

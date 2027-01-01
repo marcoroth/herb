@@ -1,0 +1,96 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require "bundler"
+require "rake_compiler_dock"
+require "rubygems/package"
+require "tmpdir"
+
+RUNTIME_FILES = ["config/options.yml", "vendor/prism/LICENSE.md"].freeze
+C_SOURCES = ["ext/**/*.{c,h}", "src/**/*.{c,h}", "vendor/prism/{include,src}/**/*.{c,h}"].freeze
+UNUSED_C_SOURCES = ["vendor/prism/src/json.c", "vendor/prism/src/prettyprint.c"].freeze
+BUILD_DIRECTORIES = ["ext/", "src/", "vendor/prism/include/", "vendor/prism/src/"].freeze
+
+SMOKE_TEST = <<~'RUBY'
+  require "herb"
+  require "herb/engine"
+
+  name = "Herb"
+  template = "<% if name %><p>Hello <%= name %></p><% end %>"
+
+  abort "Herb.parse failed" unless Herb.parse(template).success?
+
+  output = eval(Herb::Engine.new(template).src)
+  abort "Herb::Engine rendered #{output.inspect}" unless output == "<p>Hello Herb</p>"
+
+  abort "Herb::Configuration has no defaults" unless Herb::Configuration.new.config.key?("files")
+
+  puts "Loaded #{$LOADED_FEATURES.grep(%r{/herb\.(so|bundle)\z}).join(", ")}"
+RUBY
+
+def supported_ruby_versions
+  requirement = Gem::Specification.load("herb.gemspec").required_ruby_version
+
+  RakeCompilerDock.ruby_cc_version(requirement).split(":").map { |version| version[/\A\d+\.\d+/] }
+end
+
+def expected_extensions(platform)
+  return [] if platform == Gem::Platform::RUBY
+
+  file_extension = platform.os == "darwin" ? "bundle" : "so"
+
+  supported_ruby_versions.map { |version| "lib/herb/#{version}/herb.#{file_extension}" }
+end
+
+def required_files(platform)
+  return RUNTIME_FILES + expected_extensions(platform) unless platform == Gem::Platform::RUBY
+
+  RUNTIME_FILES + ["ext/herb/extconf.rb"] + Dir[*C_SOURCES] - UNUSED_C_SOURCES
+end
+
+def unexpected_files(platform, files)
+  extensions = files.grep(/\.(so|bundle)\z/) - expected_extensions(platform)
+  return extensions if platform == Gem::Platform::RUBY
+
+  extensions + files.select { |file| file.start_with?(*BUILD_DIRECTORIES) }
+end
+
+def valid_contents?(gem_file)
+  package = Gem::Package.new(gem_file)
+  platform = package.spec.platform
+  files = package.contents
+
+  missing = required_files(platform) - files
+  unexpected = unexpected_files(platform, files)
+
+  missing.each { |file| puts "  missing: #{file}" }
+  unexpected.each { |file| puts "  unexpected: #{file}" }
+
+  missing.empty? && unexpected.empty?
+end
+
+def installs_and_loads?(gem_file)
+  Dir.mktmpdir("herb-gem") do |directory|
+    environment = { "GEM_HOME" => directory, "GEM_PATH" => directory }
+
+    Bundler.with_unbundled_env do
+      system(environment, "gem", "install", "--local", "--no-document", File.expand_path(gem_file), chdir: directory) &&
+        system(environment, "ruby", "-e", SMOKE_TEST, chdir: directory)
+    end
+  end
+end
+
+$stdout.sync = true
+
+install = ARGV.delete("--install")
+abort "Usage: bundle exec bin/verify_gems [--install] <gem_file>..." if ARGV.empty?
+
+failed = ARGV.reject do |gem_file|
+  puts "Verifying #{gem_file}"
+
+  valid_contents?(gem_file) && (!install || installs_and_loads?(gem_file))
+end
+
+abort "\n✗ Failed to verify: #{failed.join(", ")}" if failed.any?
+
+puts "\n✓ All gems verified."

@@ -379,5 +379,186 @@ module Analyze
         </div>
       HTML
     end
+
+    test "block with optional argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |item = nil| %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "block with rest argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |*items| %>
+          <%= items %>
+        <% end %>
+      HTML
+    end
+
+    test "block with keyword rest argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |**options| %>
+          <%= options %>
+        <% end %>
+      HTML
+    end
+
+    test "block with block parameter argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |&callback| %>
+          <%= callback %>
+        <% end %>
+      HTML
+    end
+
+    test "block with mixed arguments" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |item, *rest, **opts, &blk| %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "block with required keyword argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |name:| %>
+          <%= name %>
+        <% end %>
+      HTML
+    end
+
+    test "block with optional keyword argument with default" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |title: "hello"| %>
+          <%= title %>
+        <% end %>
+      HTML
+    end
+
+    test "block with mixed positional and keyword arguments" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |item, name:, title: "default"| %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "block with duplicate positional and keyword argument name" do
+      assert_parsed_snapshot(<<~HTML)
+        <% block do |name, name:| %>
+          <%= name %>
+        <% end %>
+      HTML
+    end
+
+    # https://github.com/marcoroth/herb/issues/1770
+    test "closed do/end block with yield in single tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <%
+          meth do
+            yield
+          end
+        %>
+      HTML
+    end
+
+    test "block with destructured block arguments" do
+      assert_parsed_snapshot(<<~HTML)
+        <% @pairs.each do |(key, value)| %>
+          <%= key %>: <%= value %>
+        <% end %>
+      HTML
+    end
+
+    test "block with post-rest block argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <% @rows.each do |first, *middle, last| %>
+          <%= first %><%= middle %><%= last %>
+        <% end %>
+      HTML
+    end
+
+    test "block rescue clause transforms conditional elements" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% rescue %>
+          <% if wrap? %>
+            <div class="wrapper">
+          <% end %>
+            fallback
+          <% if wrap? %>
+            </div>
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "block else clause transforms conditional open tags" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% rescue %>
+          failed
+        <% else %>
+          <% if active? %>
+            <div class="active">
+          <% else %>
+            <div class="inactive">
+          <% end %>
+            done
+          </div>
+        <% end %>
+      HTML
+    end
+
+    test "block with control flow in ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% ensure %>
+          <% if a? %>
+            x
+          <% end %>
+        <% end %>
+      HTML
+    end
+
+    test "block with rescue after ensure clause" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= capture do %>
+          content
+        <% ensure %>
+          cleanup
+        <% rescue %>
+          failed
+        <% end %>
+      HTML
+    end
+
+    test "stabby lambda with several parameter kinds" do
+      assert_parsed_snapshot(<<~HTML)
+        <% callback = ->(item, size = 1, *rest, label:, &block) do %>
+          Content
+        <% end %>
+      HTML
+    end
+
+    test "stabby lambda with a brace block and params" do
+      assert_parsed_snapshot(<<~HTML)
+        <% callback = ->(item) { %>
+          Content
+        <% } %>
+      HTML
+    end
+
+    test "stabby lambda with params as an argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= render_list(items, ->(item) do %>
+          Content
+        <% end) %>
+      HTML
+    end
   end
 end

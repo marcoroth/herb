@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0019_link_to with a modifier if when the condition is false"
+input: "{source: \"<%= link_to(\\\"Open\\\", \\\"/open\\\") if @condition %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {\"@condition\": false}}}"
+---
+if @condition ; "<a href=\"/open\">Open</a>".freeze; else "".freeze;end;

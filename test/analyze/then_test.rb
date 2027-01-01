@@ -287,5 +287,113 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "if with ternary in condition" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if v2 = (@smart_values[k] || {})[v.nil? ? v : v.to_s] %>
+          <div class="text-muted"><%= v2 %></div>
+        <% end %>
+      HTML
+    end
+
+    test "unless with ternary in condition" do
+      assert_parsed_snapshot(<<~HTML)
+        <% unless (admin? ? user.active? : user.confirmed?) %>
+          content
+        <% end %>
+      HTML
+    end
+
+    test "elsif with ternary in condition" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if a %>
+          A
+        <% elsif b ? c : d %>
+          B
+        <% end %>
+      HTML
+    end
+
+    test "if with ternary in condition and then keyword" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if a ? b : c then %>
+          content
+        <% end %>
+      HTML
+    end
+
+    test "elsif with ternary in condition and then keyword" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if a %>
+          A
+        <% elsif b ? c : d then %>
+          B
+        <% end %>
+      HTML
+    end
+
+    test "when with ternary containing then in a string" do
+      assert_parsed_snapshot(<<~HTML)
+        <% case value %>
+        <% when a == "then" ? 1 : 2 %>
+          content
+        <% end %>
+      HTML
+    end
+
+    test "then keywords after non-ASCII characters" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if name == "é" then %>
+          A
+        <% elsif name == "😀" then %>
+          B
+        <% end %>
+
+        <% unless name == "漢" then %>
+          C
+        <% end %>
+
+        <% case name %>
+        <% when "😀" then %>
+          D
+        <% end %>
+
+        <% case name %>
+        <% in "é😀" then %>
+          E
+        <% end %>
+      HTML
+    end
+
+    test "then keywords on a later line of the tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <div>
+          <% if a ||
+                b then %>
+            A
+          <% elsif c ||
+                "😀" then %>
+            B
+          <% end %>
+
+          <% unless a ||
+                b then %>
+            C
+          <% end %>
+
+          <% case name %>
+          <% when 1,
+                2 then %>
+            D
+          <% end %>
+
+          <% case name %>
+          <% in 1 |
+                2 then %>
+            E
+          <% end %>
+        </div>
+      HTML
+    end
   end
 end

@@ -68,6 +68,7 @@ bool hb_buffer_init(hb_buffer_T* buffer, const size_t capacity, struct hb_alloca
 
   if (!buffer->value) {
     fprintf(stderr, "Error: Failed to initialize buffer with capacity of %zu.\n", buffer->capacity);
+    buffer->capacity = 0;
 
     return false;
   }
@@ -105,7 +106,6 @@ size_t hb_buffer_sizeof(void) {
  *
  * @param buffer The buffer to append to
  * @param text A null-terminated string to append
- * @return void
  */
 void hb_buffer_append(hb_buffer_T* buffer, const char* text) {
   if (!buffer || !text) { return; }
@@ -130,7 +130,6 @@ void hb_buffer_append(hb_buffer_T* buffer, const char* text) {
  * @param buffer The buffer to append to
  * @param text The text to append (doesn't need to be null-terminated)
  * @param length The number of bytes to append from text
- * @return void
  */
 void hb_buffer_append_with_length(hb_buffer_T* buffer, const char* text, const size_t length) {
   if (!buffer || !text || length == 0) { return; }

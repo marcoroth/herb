@@ -1,3 +1,5 @@
+template_engine: erubi
+
 files:
   include:
     - "**/*.herb"
@@ -21,6 +23,7 @@ engine:
     security: true
     nesting: true
     accessibility: true
+    generator_template: true
 
 linter:
   enabled: true
@@ -29,4 +32,5 @@ linter:
 formatter:
   enabled: false
   indentWidth: 2
+  indentStyle: space
   maxLineLength: 80

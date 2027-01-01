@@ -589,5 +589,157 @@ module Parser
     test "attribute value with ERB between angle brackets" do
       assert_parsed_snapshot(%(<div data-html="<<%= tag %>>"></div>))
     end
+
+    test "stray character after quoted double quote value" do
+      assert_parsed_snapshot(%[<div onclick="true")></div>])
+    end
+
+    test "stray character after quoted single quote value" do
+      assert_parsed_snapshot(%[<div onclick='true')></div>])
+    end
+
+    test "stray identifier after quoted value" do
+      assert_parsed_snapshot(%(<div title="foo"bar></div>))
+    end
+
+    test "stray character after quoted value followed by another attribute" do
+      assert_parsed_snapshot(%[<div onclick="true") class="box"></div>])
+    end
+
+    test "comma between quoted attributes" do
+      assert_parsed_snapshot(%(<div class="a", id="b"></div>))
+    end
+
+    test "mustache braces in attribute position" do
+      assert_parsed_snapshot(%(<div {{element_hidden}}></div>))
+    end
+
+    test "mustache braces around an attribute with a value" do
+      assert_parsed_snapshot(%(<div {{attr="x"}}></div>))
+    end
+
+    test "attribute with equals followed by a stray character" do
+      assert_parsed_snapshot(%[<div class=)></div>])
+    end
+
+    test "attribute with spaced equals followed by a stray character" do
+      assert_parsed_snapshot(%[<div class = )></div>])
+    end
+
+    test "attribute with equals followed by another attribute" do
+      assert_parsed_snapshot(%(<div class=@click="go"></div>))
+    end
+
+    test "unquoted attribute value with a dot" do
+      assert_parsed_snapshot(%(<img src=image.jpg>))
+    end
+
+    test "unquoted attribute value with slashes" do
+      assert_parsed_snapshot(%(<a href=/foo/bar></a>))
+    end
+
+    test "unquoted attribute value followed by ERB" do
+      assert_parsed_snapshot(%(<div class=foo<%= bar %>></div>))
+    end
+
+    test "unquoted attribute value with two ERB tags" do
+      assert_parsed_snapshot(%(<div class=<%= a %><%= b %>></div>))
+    end
+
+    test "unquoted attribute value with a quote" do
+      assert_parsed_snapshot(%(<div class=a"b></div>))
+    end
+
+    test "unquoted attribute value with an equals sign" do
+      assert_parsed_snapshot(%(<div a==b></div>))
+    end
+
+    test "quote inside quoted value splits the attribute" do
+      assert_parsed_snapshot(%(<div title="It"s fine"></div>))
+    end
+
+    test "equals sign before attribute name" do
+      assert_parsed_snapshot(%(<div =foo></div>))
+    end
+
+    test "quoted token in attribute name position" do
+      assert_parsed_snapshot(%(<div "quoted"></div>))
+    end
+
+    test "stray solidus in tag" do
+      assert_parsed_snapshot(%(<div / class="a"></div>))
+    end
+
+    test "solidus ends attribute name" do
+      assert_parsed_snapshot(%(<div a/b></div>))
+    end
+
+    test "brackets and parentheses in attribute names" do
+      assert_parsed_snapshot(%(<div {{x}} [y] (z)></div>))
+    end
+
+    test "ERB output tag as attribute name with equals and no value" do
+      assert_parsed_snapshot("<div <%= x %>=></div>")
+    end
+
+    test "ERB output tag followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= attributes %> class="a"></div>))
+    end
+
+    test "ERB output tag followed by an attribute with a value on the next line" do
+      assert_parsed_snapshot(%(<div\n  <%= attributes %>\n  class="a"\n></div>))
+    end
+
+    test "multiple ERB output tags followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= one %> <%= two %> class="a"></div>))
+    end
+
+    test "ERB output tag as attribute name with whitespace before equals" do
+      assert_parsed_snapshot(%(<div <%= name %> = "a"></div>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by an attribute with a value" do
+      assert_parsed_snapshot(%(<div <%= name %>-suffix class="a"></div>))
+    end
+
+    test "ERB output tag in a conditional followed by an attribute without whitespace" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= attributes %><% end %>class="a"></div>))
+    end
+
+    test "ERB output tag in a conditional followed by a boolean attribute without whitespace" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= attributes %><% end %>disabled ></div>))
+    end
+
+    test "ERB output tag in a conditional with an attribute in the else branch" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= attributes %><% else %>hidden <% end %>></div>))
+    end
+
+    test "ERB output tag as attribute name prefix in a conditional" do
+      assert_parsed_snapshot(%(<div <% if condition %><%= name %>-suffix="a"<% end %>></div>))
+    end
+
+    test "ERB output tag as attribute name prefix without a value" do
+      assert_parsed_snapshot(%(<div <%= name %>-suffix></div>))
+    end
+
+    test "ERB output tag as attribute name prefix without a value followed by whitespace" do
+      assert_parsed_snapshot(%(<div <%= name %>-suffix ></div>))
+    end
+
+    test "ERB output tag as attribute name prefix without a value in a self-closing tag" do
+      assert_parsed_snapshot(%(<br <%= name %>-suffix/>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by a colon" do
+      assert_parsed_snapshot(%(<div <%= name %>:suffix="a"></div>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by an underscore" do
+      assert_parsed_snapshot(%(<div <%= name %>_suffix="a"></div>))
+    end
+
+    test "ERB output tag as attribute name prefix followed by an at sign" do
+      assert_parsed_snapshot(%(<div <%= name %>@suffix="a"></div>))
+    end
   end
 end

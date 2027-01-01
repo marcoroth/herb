@@ -1,0 +1,11 @@
+---
+source: "Engine::DebugModeTest#test_0092_debug disable comment on a tag helper block with action_view_helpers"
+input: "{source: \"<%= tag.div do # herb:debug disable %>\\n  <%= @name %>\\n  <p><%= @title %></p>\\n<% end %>\\n<p><%= @outside %></p>\\n\", options: {visitors: [#<Herb::Engine::DebugVisitor>], parser_options: {action_view_helpers: true}}}"
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.record_compile_diagnostics("unknown", [{ message: "A `# herb:debug disable` comment inside a block's opening tag is deprecated and will stop working in a future version.", severity: :warning, code: "debug-disable-inside-tag", origin: "Herb Compiler", suggestion: "Move it into its own `<%# herb:debug disable %>` tag at the top of the block.", line: 1, column: 0, end_line: 1, end_column: 38 }].freeze); _buf << '<div data-herb-debug-outline-type="view" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-attach-to-parent="true">
+  '.freeze; _buf << (@name).to_s; _buf << '
+  <p>'.freeze; _buf << (@title).to_s; _buf << '</p>
+</div>'.freeze;
+ _buf << '<p><span data-herb-debug-outline-type="erb-output" data-herb-debug-erb="&lt;%= @outside %&gt;" data-herb-debug-file-name="unknown" data-herb-debug-file-relative-path="unknown" data-herb-debug-file-full-path="unknown" data-herb-debug-inserted="true" data-herb-debug-line="5" data-herb-debug-column="4" style="display: contents;">'.freeze; _buf << (@outside).to_s; _buf << '</span></p>
+'.freeze;
+_buf.to_s

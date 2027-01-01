@@ -1,14 +1,14 @@
 import { describe, test, expect, beforeEach, afterEach } from "vitest"
 
-import { CustomRewriterLoader } from "@herb-tools/rewriter/loader"
-import { ASTRewriter } from "@herb-tools/rewriter"
+import { CustomRewriterLoader } from "../src/loader.js"
+import { ASTRewriter } from "../src/index.js"
 
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "fs"
 import { tmpdir } from "os"
 import { join } from "path"
 
-import type { ParseResult } from "@herb-tools/core"
-import type { RewriteContext } from "@herb-tools/rewriter"
+import type { Node } from "@herb-tools/core"
+import type { RewriteContext } from "../src/index.js"
 
 describe("CustomRewriterLoader", () => {
   let tempDir: string
@@ -140,6 +140,34 @@ describe("CustomRewriterLoader", () => {
     expect(duplicateWarnings).toEqual([])
   })
 
+  test("loadRewritersWithInfo records the base directory each rewriter was loaded from", async () => {
+    const appDir = join(tempDir, "app")
+
+    const writeRewriter = (baseDir: string, name: string) => {
+      const rewritersDir = join(baseDir, ".herb", "rewriters")
+      mkdirSync(rewritersDir, { recursive: true })
+
+      writeFileSync(join(rewritersDir, `${name}.mjs`), [
+        "class StringRewriter {}",
+        "export default class extends StringRewriter {",
+        `  get name() { return "${name}" }`,
+        "  rewrite(content) { return content }",
+        "}",
+      ].join("\n"))
+    }
+
+    writeRewriter(tempDir, "root")
+    writeRewriter(appDir, "app")
+
+    const loader = new CustomRewriterLoader({ baseDir: [tempDir, appDir], silent: true })
+    const { rewriterInfo } = await loader.loadRewritersWithInfo()
+
+    expect(rewriterInfo).toEqual([
+      { name: "root", path: join(tempDir, ".herb", "rewriters", "root.mjs"), baseDir: tempDir },
+      { name: "app", path: join(appDir, ".herb", "rewriters", "app.mjs"), baseDir: appDir },
+    ])
+  })
+
   test("detects duplicate rewriter names", async () => {
     const rewritersDir = join(tempDir, ".herb", "rewriters")
     mkdirSync(rewritersDir, { recursive: true })
@@ -160,8 +188,8 @@ describe("CustomRewriterLoader", () => {
     class MockBuiltinRewriter extends ASTRewriter {
       get name() { return "mock-builtin" }
       get description() { return "Mock builtin rewriter" }
-      rewrite(result: ParseResult, _context: RewriteContext): ParseResult {
-        return result
+      rewrite<T extends Node>(node: T, _context: RewriteContext): T {
+        return node
       }
     }
 

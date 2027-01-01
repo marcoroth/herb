@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0080_tag.div with a later splat overriding an earlier one"
+input: "{source: \"<%= tag.div(**first, **second) %>\", locals: {first: {id: \"a\", title: \"t\"}, second: {id: \"b\"}}, options: {action_view_helpers: true}}"
+---
+<div title="t" id="b"></div>

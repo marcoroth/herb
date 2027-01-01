@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0083_tag.div with a splat replacing explicit data attributes"
+input: "{source: \"<%= tag.div(data: { controller: \\\"a\\\", action: \\\"click\\\" }, **attrs) %>\", locals: {attrs: {data: {target: \"t\"}}}, options: {action_view_helpers: true}}"
+---
+<div data-target="t"></div>

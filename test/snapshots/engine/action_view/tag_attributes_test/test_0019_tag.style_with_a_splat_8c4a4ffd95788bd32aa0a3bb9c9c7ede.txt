@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0019_tag.style with a splat"
+input: "{source: \"<%= tag.style(**attrs) %>\", locals: {attrs: {media: \"print\", nonce: \"abc\"}}, options: {action_view_helpers: true}}"
+---
+<style media="print" nonce="abc"></style>

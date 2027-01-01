@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::TagTest#test_0105_tag.div with an attribute value that looks like a flat data key"
+input: "{source: \"<%= tag.div(title: \\\"data-controller:\\\", data: { controller: \\\"a\\\" }, **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {attrs: {data: {action: \"b\"}}}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; _herb_attributes_1 = {**(attrs || {})}; unless ::Herb::Engine.attribute_overridden?("title", [[_herb_attributes_1, nil]], grouped: false, keys: nil, truthy: false); _buf << ' title="data-controller:"'.freeze; end; unless ::Herb::Engine.attribute_overridden?("data-controller", [[_herb_attributes_1, nil]], grouped: true, keys: nil, truthy: false); _buf << ' data-controller="a"'.freeze; end; _buf << (::Herb::Engine.spaced_attributes(tag.attributes(::Herb::Engine.splat_attributes(_herb_attributes_1, nil, [], [], keys: nil)))).to_s; _buf << '></div>'.freeze;
+_buf.to_s

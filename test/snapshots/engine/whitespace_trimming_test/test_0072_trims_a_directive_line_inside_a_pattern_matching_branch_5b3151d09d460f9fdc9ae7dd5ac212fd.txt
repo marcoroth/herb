@@ -1,0 +1,5 @@
+---
+source: "Engine::WhitespaceTrimmingTest#test_0072_trims a directive line inside a pattern matching branch"
+input: "{source: \"<% case 1 %>\\n<% in 1 %>\\n  <%# herb:disable all %>\\n  hi\\n<% end %>\\n\", locals: {}, options: {parser_options: {herb_directives: true}}}"
+---
+  hi

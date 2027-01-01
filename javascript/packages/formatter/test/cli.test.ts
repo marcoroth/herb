@@ -1,9 +1,51 @@
 import dedent from "dedent"
 import { describe, it, expect, beforeEach, afterEach } from "vitest"
 import { writeFile, unlink, mkdir, rm, readFile } from "fs/promises"
-import { join } from "path"
+import { join, resolve } from "path"
+import { spawn } from "child_process"
 
 import { execBinary, expectExitCode } from "./cli/cli-helpers"
+
+import type { ExecResult } from "./cli/cli-helpers"
+
+const execGit = (args: string[], cwd: string): Promise<ExecResult> => {
+  return new Promise((resolvePromise) => {
+    const child = spawn("git", args, {
+      cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, NO_COLOR: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" }
+    })
+
+    let stdout = ""
+    let stderr = ""
+
+    child.stdout.on("data", (data) => { stdout += data.toString() })
+    child.stderr.on("data", (data) => { stderr += data.toString() })
+
+    child.on("close", (code) => {
+      resolvePromise({ stdout, stderr, exitCode: code || 0 })
+    })
+  })
+}
+
+const setupGitRepositoryWithPreCommitHook = async (directory: string, formatArgs: string) => {
+  const binary = resolve(process.cwd(), "bin/herb-format")
+
+  await mkdir(join(directory, ".git-hooks"), { recursive: true })
+  await writeFile(join(directory, "unformatted.html.erb"), '<div><p>   Not formatted   </p></div>')
+  await writeFile(
+    join(directory, ".git-hooks", "pre-commit"),
+    `#!/bin/sh\nset -e\n"${process.execPath}" "${binary}" ${formatArgs}\n`.trimEnd() + "\n",
+    { mode: 0o755 }
+  )
+
+  await execGit(["init", "--quiet"], directory)
+  await execGit(["config", "core.hooksPath", ".git-hooks"], directory)
+  await execGit(["config", "commit.gpgsign", "false"], directory)
+  await execGit(["config", "user.email", "test@example.com"], directory)
+  await execGit(["config", "user.name", "Test"], directory)
+  await execGit(["add", "-A"], directory)
+}
 
 describe("CLI Binary", () => {
   beforeEach(async () => {
@@ -27,6 +69,29 @@ describe("CLI Binary", () => {
 
     await rm("test-dir", { recursive: true }).catch(() => {})
   }
+
+  it("should only change the given config file when using --init", async () => {
+    await mkdir("test-dir")
+    await writeFile("test-dir/.herb.yml", "version: 0.11.3\n")
+
+    const result = await execBinary(["--init", "--config-file", "test-dir/custom.herb.yml"])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain(`✓ Configuration initialized at ${resolve("test-dir/custom.herb.yml")}`)
+    expect(await readFile("test-dir/.herb.yml", "utf-8")).toBe("version: 0.11.3\n")
+    expect(await readFile("test-dir/custom.herb.yml", "utf-8")).toMatch(/^formatter:\n  enabled: true$/m)
+  })
+
+  it("should fail when --init can't create the config file", async () => {
+    await mkdir("test-dir")
+    await writeFile("test-dir/blocked", "")
+
+    const result = await execBinary(["--init", "--config-file", "test-dir/blocked/.herb.yml"])
+
+    expectExitCode(result, 1)
+    expect(result.stdout).toBe("")
+    expect(result.stderr).toContain(`✗ Configuration could not be created at ${resolve("test-dir/blocked/.herb.yml")}`)
+  })
 
   it("should show help when --help flag is provided", async () => {
     const result = await execBinary(["--help"])
@@ -76,6 +141,56 @@ describe("CLI Binary", () => {
     expect(result.stdout).toContain('<div class="test">')
     expect(result.stdout).toContain('  <div><%= user.name %></div>')
     expect(result.stdout).toContain('</div>')
+  })
+
+  it.each(["stdin", "file"])("keeps trimmed inline content intact when adding the final newline (%s)", async (mode) => {
+    const source = '<%- if true -%><span>Alice</span><%- end -%>'
+    const file = "test-format.html.erb"
+
+    if (mode === "file") await writeFile(file, source)
+
+    const result = mode === "file"
+      ? await execBinary(["--force", file])
+      : await execBinary(["--force"], source)
+
+    expectExitCode(result, 0)
+    expect(mode === "file" ? await readFile(file, "utf-8") : result.stdout).toBe(source + "\n")
+  })
+
+  it("should return stdin unchanged when formatting is disabled", async () => {
+    const configFile = "test-dir/.herb.yml"
+    const input = '<div class="test"><div><%= user.name %></div></div>'
+
+    await mkdir("test-dir", { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.12.0
+      formatter:
+        enabled: false
+    `)
+
+    const result = await execBinary(["--config-file", configFile], input)
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toBe(input)
+    expect(result.stderr).toContain("Formatter is disabled in .herb.yml configuration.")
+  })
+
+  it("should return large stdin unchanged to a pipe when formatting is disabled", async () => {
+    const configFile = "test-dir/.herb.yml"
+    const input = '<div class="test"><div><%= user.name %></div></div>\n'.repeat(4000)
+
+    await mkdir("test-dir", { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.12.0
+      formatter:
+        enabled: false
+    `)
+
+    const result = await execBinary(["--config-file", configFile], input)
+
+    expectExitCode(result, 0)
+    expect(result.stdout.length).toBe(input.length)
+    expect(result.stdout).toBe(input)
   })
 
   it("should format HTML/ERB from file", async () => {
@@ -132,6 +247,105 @@ describe("CLI Binary", () => {
     expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
   })
 
+  it("should suppress the experimental preview message with --quiet", async () => {
+    const input = '<div class="test"><p>Hello</p></div>'
+    const result = await execBinary(["--quiet"], input)
+
+    expectExitCode(result, 0)
+    expect(result.stderr).not.toContain("Experimental Preview")
+    expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+  })
+
+  it("should suppress the experimental preview message with -q", async () => {
+    const input = '<div class="test"><p>Hello</p></div>'
+    const result = await execBinary(["-q"], input)
+
+    expectExitCode(result, 0)
+    expect(result.stderr).not.toContain("Experimental Preview")
+    expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+  })
+
+  it("should suppress the config file notice with --quiet", async () => {
+    const directory = "test-quiet-config"
+    const configFile = join(directory, ".herb.yml")
+    const input = '<div class="test"><p>Hello</p></div>'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.10.3
+      formatter:
+        enabled: true
+    `)
+
+    try {
+      const result = await execBinary(["--quiet", "--config-file", configFile], input)
+
+      expectExitCode(result, 0)
+      expect(result.stderr).not.toContain("Using Herb config file")
+      expect(result.stderr).not.toContain("Experimental Preview")
+      expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should keep the misnamed config warning with --quiet", async () => {
+    const directory = "test-quiet-misnamed"
+    const configFile = join(directory, ".herb.yml")
+    const input = '<div class="test"><p>Hello</p></div>'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.10.3
+      formatter:
+        enabled: true
+    `)
+    await writeFile(join(directory, ".herb.yaml"), "")
+
+    try {
+      const result = await execBinary(["--quiet", "--config-file", configFile], input)
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain(`⚠ Ignoring ${resolve(directory, ".herb.yaml")}: Herb only reads \`.herb.yml\``)
+      expect(result.stderr).not.toContain("Using Herb config file")
+      expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should keep the forcing warning with --quiet", async () => {
+    const directory = "test-quiet-force"
+    const configFile = join(directory, ".herb.yml")
+    const input = '<div class="test"><p>Hello</p></div>'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(configFile, dedent`
+      version: 0.10.3
+      formatter:
+        enabled: false
+    `)
+
+    try {
+      const result = await execBinary(["--quiet", "--force", "--config-file", configFile], input)
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain("⚠️  Forcing formatter run (disabled in .herb.yml)")
+      expect(result.stderr).not.toContain("Experimental Preview")
+      expect(result.stderr).not.toContain("Using Herb config file")
+      expect(result.stdout).toBe('<div class="test">\n  <p>Hello</p>\n</div>\n')
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should show --quiet option in help", async () => {
+    const result = await execBinary(["--help"])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("-q, --quiet")
+  })
+
   it("should format empty input from stdin when no args provided", async () => {
     const result = await execBinary([], "")
 
@@ -140,15 +354,36 @@ describe("CLI Binary", () => {
     expect(result.stdout).toBe("\n")
   })
 
-  it("should handle no files found in empty directory", async () => {
+  it("should format configured files when stdin is a non-TTY null device", async () => {
+    const directory = "test-non-tty-null-stdin"
+    const input = '<div><p>   Not formatted   </p></div>'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(join(directory, "unformatted.html.erb"), input)
+
+    try {
+      const result = await execBinary([], undefined, { cwd: directory, stdin: "ignore" })
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toContain("Formatted: unformatted.html.erb")
+
+      const formattedContent = await readFile(join(directory, "unformatted.html.erb"), "utf-8")
+      expect(formattedContent).not.toBe(input)
+      expect(formattedContent).toContain("<div>")
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should fail for an empty directory", async () => {
     await mkdir("test-empty-dir", { recursive: true })
 
     try {
       const result = await execBinary(["test-empty-dir"])
 
-      expectExitCode(result, 0)
+      expectExitCode(result, 1)
       expect(result.stderr).toContain("⚠️  Experimental Preview")
-      expect(result.stdout).toContain("No files found matching pattern")
+      expect(result.stderr).toContain("No files found matching pattern")
     } finally {
       await rm("test-empty-dir", { recursive: true }).catch(() => {})
     }
@@ -192,14 +427,14 @@ describe("CLI Binary", () => {
     }
   })
 
-  it("should handle directory with no files", async () => {
+  it("should fail for a directory with no files", async () => {
     await mkdir("test-dir", { recursive: true })
 
     try {
       const result = await execBinary(["test-dir"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
     } finally {
       await rm("test-dir", { recursive: true }).catch(() => {})
     }
@@ -216,7 +451,7 @@ describe("CLI Binary", () => {
       const result = await execBinary(["test-dir"])
 
       expectExitCode(result, 0)
-      expect(result.stdout).toContain("Checked 1 file, formatted")
+      expect(result.stdout).toContain("1 formatted")
       expect(result.stdout).toContain(`Formatted: ${testFile}`)
     } finally {
       await rm("test-dir", { recursive: true }).catch(() => {})
@@ -236,7 +471,7 @@ describe("CLI Binary", () => {
       const result = await execBinary(["test-dir"])
 
       expectExitCode(result, 0)
-      expect(result.stdout).toContain("Checked 2 files, formatted")
+      expect(result.stdout).toContain("2 formatted")
       expect(result.stdout).not.toContain("file(s)")
     } finally {
       await rm("test-dir", { recursive: true }).catch(() => {})
@@ -260,17 +495,212 @@ describe("CLI Binary", () => {
   })
 
   it("should reject --check with stdin", async () => {
-    const result = await execBinary(["--check"], "<div>test</div>")
+    const result = await execBinary(["--check", "-"], "<div>test</div>")
 
     expectExitCode(result, 1)
     expect(result.stderr).toContain("Error: --check mode is not supported with stdin")
   })
 
   it("should reject -c with stdin", async () => {
-    const result = await execBinary(["-c"], "<div>test</div>")
+    const result = await execBinary(["-c", "-"], "<div>test</div>")
 
     expectExitCode(result, 1)
     expect(result.stderr).toContain("Error: --check mode is not supported with stdin")
+  })
+
+  for (const stdin of ["pipe", "ignore"] as const)  {
+    it(`should check configured files with --check when stdin is a non-TTY ${stdin}`, async () => {
+      const directory = `test-non-tty-${stdin}`
+      const input = '<div><p>   Not formatted   </p></div>'
+
+      await mkdir(directory, { recursive: true })
+      await writeFile(join(directory, "unformatted.html.erb"), input)
+
+      try {
+        const result = await execBinary(["--check"], undefined, { cwd: directory, stdin })
+
+        expect(result.stderr).not.toContain("--check mode is not supported with stdin")
+        expectExitCode(result, 1)
+        expect(result.stdout).toContain("unformatted.html.erb")
+        expect(result.stdout).toContain("not formatted")
+      } finally {
+        await rm(directory, { recursive: true }).catch(() => {})
+      }
+    })
+  }
+
+  it("should skip files that don't match the configured file patterns", async () => {
+    const directory = "test-unsupported-files"
+    const script = "function greet(name) {\n  if (name < 3) {\n    return 'hi'\n  }\n}\n"
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(join(directory, "script.js"), script)
+    await writeFile(join(directory, "page.html.erb"), '<div><p>   Not formatted   </p></div>')
+
+    try {
+      const result = await execBinary(["script.js", "page.html.erb"], undefined, { cwd: directory })
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain("script.js")
+      expect(result.stderr).toContain("Use --force to format it anyway")
+      expect(result.stdout).toContain("Formatted: page.html.erb")
+
+      expect(await readFile(join(directory, "script.js"), "utf-8")).toBe(script)
+      expect(await readFile(join(directory, "page.html.erb"), "utf-8")).toBe("<div>\n  <p>Not formatted</p>\n</div>\n")
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should format files that don't match the configured file patterns with --force", async () => {
+    const directory = "test-unsupported-files-force"
+    const script = "function greet(name) {\n  if (name < 3) {\n    return 'hi'\n  }\n}\n"
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(join(directory, "script.js"), script)
+
+    try {
+      const result = await execBinary(["--force", "script.js"], undefined, { cwd: directory })
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toContain("Formatted: script.js")
+      expect(await readFile(join(directory, "script.js"), "utf-8")).not.toBe(script)
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should format files added to the include patterns in .herb.yml", async () => {
+    const directory = "test-include-config"
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(join(directory, ".herb.yml"), dedent`
+      version: 0.12.0
+      formatter:
+        enabled: true
+      files:
+        include:
+          - "**/*.xml.erb"
+    `)
+    await writeFile(join(directory, "feed.xml.erb"), '<?xml version="1.0"?><root><item/></root>')
+
+    try {
+      const result = await execBinary(["feed.xml.erb"], undefined, { cwd: directory })
+
+      expectExitCode(result, 0)
+      expect(result.stderr).not.toContain("match the configured file patterns")
+      expect(result.stdout).toContain("Formatted: feed.xml.erb")
+
+      const formatted = await readFile(join(directory, "feed.xml.erb"), "utf-8")
+      expect(formatted).toContain("<item />")
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should still skip files outside the include patterns in .herb.yml", async () => {
+    const directory = "test-include-config-skip"
+    const script = "function greet(name) {\n  if (name < 3) {\n    return 'hi'\n  }\n}\n"
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(join(directory, ".herb.yml"), dedent`
+      version: 0.12.0
+      formatter:
+        enabled: true
+      files:
+        include:
+          - "**/*.xml.erb"
+    `)
+    await writeFile(join(directory, "script.js"), script)
+
+    try {
+      const result = await execBinary(["script.js"], undefined, { cwd: directory })
+
+      expectExitCode(result, 0)
+      expect(result.stderr).toContain("script.js")
+      expect(result.stderr).toContain("Use --force to format it anyway")
+      expect(await readFile(join(directory, "script.js"), "utf-8")).toBe(script)
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should accept every default file pattern", async () => {
+    const directory = "test-default-patterns"
+    const files = ["a.herb", "b.html.erb", "c.html.herb", "d.html", "e.html+phone.erb", "f.rhtml", "g.turbo_stream.erb"]
+
+    await mkdir(directory, { recursive: true })
+
+    for (const file of files) {
+      await writeFile(join(directory, file), '<div><p>   Not formatted   </p></div>')
+    }
+
+    try {
+      const result = await execBinary(["--check", ...files], undefined, { cwd: directory })
+
+      expectExitCode(result, 1)
+      expect(result.stderr).not.toContain("match the configured file patterns")
+
+      for (const file of files) {
+        expect(result.stdout).toContain(file)
+      }
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should check configured files with --check from a git pre-commit hook", async () => {
+    const directory = "test-git-hook-check"
+
+    try {
+      await setupGitRepositoryWithPreCommitHook(directory, "--check")
+
+      const result = await execGit(["commit", "-m", "test"], directory)
+      const output = result.stdout + result.stderr
+
+      expect(output).not.toContain("--check mode is not supported with stdin")
+      expect(result.exitCode).toBe(1)
+      expect(output).toContain("unformatted.html.erb")
+      expect(output).toContain("not formatted")
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should format configured files from a git pre-commit hook", async () => {
+    const directory = "test-git-hook-format"
+
+    try {
+      await setupGitRepositoryWithPreCommitHook(directory, "")
+
+      const result = await execGit(["commit", "-m", "test"], directory)
+      const output = result.stdout + result.stderr
+
+      expect(result.exitCode).toBe(0)
+      expect(output).toContain("Formatted: unformatted.html.erb")
+
+      const formattedContent = await readFile(join(directory, "unformatted.html.erb"), "utf-8")
+      expect(formattedContent).toBe("<div>\n  <p>Not formatted</p>\n</div>\n")
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
+  })
+
+  it("should pass --check with a non-TTY stdin when all files are formatted", async () => {
+    const directory = "test-non-tty-stdin-formatted"
+    const input = '<div>\n  <p>Already formatted</p>\n</div>\n'
+
+    await mkdir(directory, { recursive: true })
+    await writeFile(join(directory, "formatted.html.erb"), input)
+
+    try {
+      const result = await execBinary(["--check"], undefined, { cwd: directory, stdin: "pipe" })
+
+      expectExitCode(result, 0)
+      expect(result.stdout).toContain("clean")
+    } finally {
+      await rm(directory, { recursive: true }).catch(() => {})
+    }
   })
 
   it("should pass --check when file is already formatted", async () => {
@@ -283,7 +713,7 @@ describe("CLI Binary", () => {
       const result = await execBinary(["--check", testFile])
 
       expectExitCode(result, 0)
-      expect(result.stdout).toContain("all files are properly formatted")
+      expect(result.stdout).toContain("clean")
     } finally {
       await unlink(testFile).catch(() => {})
     }
@@ -320,7 +750,7 @@ describe("CLI Binary", () => {
       expect(result.stdout).toContain("The following")
       expect(result.stdout).toContain("not formatted")
       expect(result.stdout).toContain("unformatted.html.erb")
-      expect(result.stdout).toContain("Checked 2 files, found 1 unformatted file")
+      expect(result.stdout).toContain("1 unformatted")
     } finally {
       await rm("test-dir", { recursive: true }).catch(() => {})
     }
@@ -371,6 +801,29 @@ describe("CLI Binary", () => {
     expect(result.stdout).toContain("    <p>Test</p>") // 4 spaces instead of 2
   })
 
+  it("should show --indent-style option in help", async () => {
+    const result = await execBinary(["--help"])
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("herb-format --indent-style")
+    expect(result.stdout).toContain("character used for indentation")
+  })
+
+  it("should accept valid --indent-style", async () => {
+    const input = '<div>\n<p>Test</p>\n</div>'
+    const result = await execBinary(["--indent-style", "tab"], input)
+
+    expectExitCode(result, 0)
+    expect(result.stdout).toContain("\t<p>Test</p>")
+  })
+
+  it("should reject invalid --indent-style", async () => {
+    const result = await execBinary(["--indent-style", "nope"], '<div></div>')
+
+    expectExitCode(result, 1)
+    expect(result.stderr).toContain("Invalid indent-style")
+  })
+
   it("should show --max-line-length option in help", async () => {
     const result = await execBinary(["--help"])
 
@@ -411,7 +864,7 @@ describe("CLI Binary", () => {
       `
 
       await writeFile("test-fixtures/test.xml.erb", content)
-      const result = await execBinary(["test-fixtures/test.xml.erb"])
+      const result = await execBinary(["--force", "test-fixtures/test.xml.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-fixtures/test.xml.erb")
@@ -428,13 +881,13 @@ describe("CLI Binary", () => {
       await writeFile("test-fixtures/file2.xml.erb", content2)
       await writeFile("test-fixtures/ignored.html.erb", "<div></div>")
 
-      const result = await execBinary(["test-fixtures/*.xml.erb"])
+      const result = await execBinary(["--force", "test-fixtures/*.xml.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-fixtures/file1.xml.erb")
       expect(result.stdout).toContain("Formatted: test-fixtures/file2.xml.erb")
       expect(result.stdout).not.toContain("ignored.html.erb")
-      expect(result.stdout).toContain("Checked 2 files, formatted 2 files")
+      expect(result.stdout).toContain("2 formatted")
     })
 
     it("should handle recursive glob pattern", async () => {
@@ -443,12 +896,12 @@ describe("CLI Binary", () => {
       await writeFile("test-fixtures/top.xml.erb", content)
       await writeFile("test-fixtures/nested/deep.xml.erb", content)
 
-      const result = await execBinary(["test-fixtures/**/*.xml.erb"])
+      const result = await execBinary(["--force", "test-fixtures/**/*.xml.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-fixtures/top.xml.erb")
       expect(result.stdout).toContain("Formatted: test-fixtures/nested/deep.xml.erb")
-      expect(result.stdout).toContain("Checked 2 files, formatted 2 files")
+      expect(result.stdout).toContain("2 formatted")
     })
 
     it("should handle mixed file extensions with glob", async () => {
@@ -458,12 +911,12 @@ describe("CLI Binary", () => {
       await writeFile("test-fixtures/file.xml.erb", xmlContent)
       await writeFile("test-fixtures/file.html.erb", htmlContent)
 
-      const result = await execBinary(["test-fixtures/*.erb"])
+      const result = await execBinary(["--force", "test-fixtures/*.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-fixtures/file.xml.erb")
       expect(result.stdout).toContain("Formatted: test-fixtures/file.html.erb")
-      expect(result.stdout).toContain("Checked 2 files, formatted 2 files")
+      expect(result.stdout).toContain("2 formatted")
     })
 
     it("should handle glob with --check mode", async () => {
@@ -481,22 +934,22 @@ describe("CLI Binary", () => {
       await writeFile("test-fixtures/good.xml.erb", wellFormattedContent + '\n')
       await writeFile("test-fixtures/bad.xml.erb", poorlyFormattedContent)
 
-      const result = await execBinary(["--check", "test-fixtures/*.xml.erb"])
+      const result = await execBinary(["--check", "--force", "test-fixtures/*.xml.erb"])
 
       expectExitCode(result, 1)
       expect(result.stdout).toContain("The following")
       expect(result.stdout).toContain("not formatted")
       expect(result.stdout).toContain("bad.xml.erb")
       expect(result.stdout).not.toContain("good.xml.erb")
-      expect(result.stdout).toContain("Checked 2 files, found 1 unformatted file")
+      expect(result.stdout).toContain("1 unformatted")
     })
 
-    it("should handle no files matching glob pattern", async () => {
+    it("should fail when no files match a glob pattern", async () => {
       const result = await execBinary(["test-fixtures/*.nonexistent"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
-      expect(result.stdout).toContain("test-fixtures/*.nonexistent")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
+      expect(result.stderr).toContain("test-fixtures/*.nonexistent")
     })
 
     it("should error for non-existent specific file", async () => {
@@ -511,11 +964,11 @@ describe("CLI Binary", () => {
 
       await writeFile("test-fixtures/test.xml.erb", content)
 
-      const result = await execBinary(["./test-fixtures/*.xml.erb"])
+      const result = await execBinary(["--force", "./test-fixtures/*.xml.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-fixtures/test.xml.erb")
-      expect(result.stdout).toContain("Checked 1 file, formatted 1 file")
+      expect(result.stdout).toContain("1 formatted")
     })
   })
 
@@ -539,7 +992,7 @@ describe("CLI Binary", () => {
       await writeFile("test-advanced/sub2/file3.xml.erb", content)
       await writeFile("test-advanced/sub2/ignore.html.erb", "<div></div>")
 
-      const result = await execBinary(["test-advanced/**/file*.xml.erb"])
+      const result = await execBinary(["--force", "test-advanced/**/file*.xml.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-advanced/sub1/file1.xml.erb")
@@ -547,7 +1000,7 @@ describe("CLI Binary", () => {
       expect(result.stdout).toContain("Formatted: test-advanced/sub2/file3.xml.erb")
       expect(result.stdout).not.toContain("root.xml.erb")
       expect(result.stdout).not.toContain("ignore.html.erb")
-      expect(result.stdout).toContain("Checked 3 files, formatted 3 files")
+      expect(result.stdout).toContain("3 formatted")
     })
 
     it("should handle brace expansion patterns", async () => {
@@ -557,13 +1010,13 @@ describe("CLI Binary", () => {
       await writeFile("test-advanced/manifest.xml.erb", content)
       await writeFile("test-advanced/other.erb", content)
 
-      const result = await execBinary(["test-advanced/{config,manifest}.xml.erb"])
+      const result = await execBinary(["--force", "test-advanced/{config,manifest}.xml.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-advanced/config.xml.erb")
       expect(result.stdout).toContain("Formatted: test-advanced/manifest.xml.erb")
       expect(result.stdout).not.toContain("other.erb")
-      expect(result.stdout).toContain("Checked 2 files, formatted 2 files")
+      expect(result.stdout).toContain("2 formatted")
     })
 
     it("should handle directory argument with mixed file types", async () => {
@@ -580,14 +1033,14 @@ describe("CLI Binary", () => {
       expect(result.stdout).toContain("Formatted: test-advanced/page.html.erb")
       expect(result.stdout).not.toContain("file.xml.erb") // Only .html.erb by default for directories
       expect(result.stdout).not.toContain("readme.txt")
-      expect(result.stdout).toContain("Checked 1 file, formatted 1 file")
+      expect(result.stdout).toContain("1 formatted")
     })
 
-    it("should handle empty directory gracefully", async () => {
+    it("should fail for a directory with only empty directories", async () => {
       const result = await execBinary(["test-advanced/"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
     })
 
     it("should handle mixed file arguments", async () => {
@@ -597,7 +1050,7 @@ describe("CLI Binary", () => {
       await writeFile("test-advanced/specific.xml.erb", xmlContent)
       await writeFile("test-advanced/another.html.erb", htmlContent)
 
-      const result1 = await execBinary(["test-advanced/specific.xml.erb"])
+      const result1 = await execBinary(["--force", "test-advanced/specific.xml.erb"])
       expectExitCode(result1, 0)
       expect(result1.stdout).toContain("Formatted: test-advanced/specific.xml.erb")
 
@@ -609,9 +1062,9 @@ describe("CLI Binary", () => {
     it("should preserve glob patterns in error messages", async () => {
       const result = await execBinary(["test-advanced/non-existent-*.xml.erb"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
-      expect(result.stdout).toContain("test-advanced/non-existent-*.xml.erb")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
+      expect(result.stderr).toContain("test-advanced/non-existent-*.xml.erb")
     })
 
     it("should handle check mode with complex patterns", async () => {
@@ -628,7 +1081,7 @@ describe("CLI Binary", () => {
       await writeFile("test-advanced/good2.xml.erb", formattedContent + '\n')
       await writeFile("test-advanced/sub1/bad.xml.erb", unformattedContent)
 
-      const result = await execBinary(["--check", "test-advanced/**/*.xml.erb"])
+      const result = await execBinary(["--check", "--force", "test-advanced/**/*.xml.erb"])
 
       expectExitCode(result, 1)
       expect(result.stdout).toContain("The following")
@@ -636,7 +1089,7 @@ describe("CLI Binary", () => {
       expect(result.stdout).toContain("bad.xml.erb")
       expect(result.stdout).not.toContain("good1.xml.erb")
       expect(result.stdout).not.toContain("good2.xml.erb")
-      expect(result.stdout).toContain("Checked 3 files, found 1 unformatted file")
+      expect(result.stdout).toContain("1 unformatted")
     })
   })
 
@@ -660,7 +1113,7 @@ describe("CLI Binary", () => {
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-multi/file1.html.erb")
       expect(result.stdout).toContain("Formatted: test-multi/file2.html.erb")
-      expect(result.stdout).toContain("Checked 2 files, formatted 2 files")
+      expect(result.stdout).toContain("2 formatted")
     })
 
     it("should handle multiple files with mixed formatting states", async () => {
@@ -675,7 +1128,7 @@ describe("CLI Binary", () => {
       expectExitCode(result, 0)
       expect(result.stdout).not.toContain("Formatted: test-multi/formatted.html.erb")
       expect(result.stdout).toContain("Formatted: test-multi/unformatted.html.erb")
-      expect(result.stdout).toContain("Checked 2 files, formatted 1 file")
+      expect(result.stdout).toContain("1 formatted")
     })
 
     it("should exit with error if one file doesn't exist", async () => {
@@ -697,7 +1150,7 @@ describe("CLI Binary", () => {
 
       expectExitCode(result, 0)
       // Should only format once
-      expect(result.stdout).toContain("Checked 1 file, formatted 1 file")
+      expect(result.stdout).toContain("1 formatted")
     })
 
     it("should handle --check with multiple files", async () => {
@@ -714,7 +1167,7 @@ describe("CLI Binary", () => {
       expect(result.stdout).toContain("not formatted")
       expect(result.stdout).toContain("file2.html.erb")
       expect(result.stdout).not.toContain("file1.html.erb")
-      expect(result.stdout).toContain("Checked 2 files, found 1 unformatted file")
+      expect(result.stdout).toContain("1 unformatted")
     })
 
     it("should reject stdin mixed with file arguments", async () => {
@@ -734,13 +1187,13 @@ describe("CLI Binary", () => {
       await writeFile("test-multi/pattern1.xml.erb", '<?xml version="1.0"?><root></root>')
       await writeFile("test-multi/pattern2.xml.erb", '<?xml version="1.0"?><config></config>')
 
-      const result = await execBinary(["test-multi/specific.html.erb", "test-multi/*.xml.erb"])
+      const result = await execBinary(["--force", "test-multi/specific.html.erb", "test-multi/*.xml.erb"])
 
       expectExitCode(result, 0)
       expect(result.stdout).toContain("Formatted: test-multi/specific.html.erb")
       expect(result.stdout).toContain("Formatted: test-multi/pattern1.xml.erb")
       expect(result.stdout).toContain("Formatted: test-multi/pattern2.xml.erb")
-      expect(result.stdout).toContain("Checked 3 files, formatted 3 files")
+      expect(result.stdout).toContain("3 formatted")
     })
   })
 
@@ -889,7 +1342,7 @@ describe("CLI Binary", () => {
 
       expectExitCode(result, 0)
       expect(result.stderr).toContain("Using Herb config file")
-      expect(result.stdout).toContain("Checked 2 files, formatted 2 files")
+      expect(result.stdout).toContain("2 formatted")
 
       const formatted1 = await readFile(file1, 'utf-8')
       const formatted2 = await readFile(file2, 'utf-8')
@@ -984,7 +1437,7 @@ describe("CLI Binary", () => {
 
       expectExitCode(result, 0)
       expect(result.stderr).toContain("Using Herb config file")
-      expect(result.stdout).toContain("Checked 3 files")
+      expect(result.stdout).toContain("3 files")
 
       const formatted1 = await readFile(file1, 'utf-8')
       const formatted2 = await readFile(file2, 'utf-8')
@@ -1024,7 +1477,7 @@ describe("CLI Binary", () => {
 
       expectExitCode(result, 0)
       expect(result.stderr).toContain("Using Herb config file")
-      expect(result.stdout).toContain("all files are properly formatted")
+      expect(result.stdout).toContain("clean")
     })
 
     it("should detect unformatted files correctly with config settings", async () => {

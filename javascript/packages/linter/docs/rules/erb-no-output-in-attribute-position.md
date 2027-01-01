@@ -54,6 +54,10 @@ This ensures attribute names are always statically defined and prevents arbitrar
 <div <%= first_attrs %> <%= second_attrs %>></div>
 ```
 
+```erb
+<div <% if active? %><%= data_attributes %><% end %>></div>
+```
+
 ## References
 
 - [Shopify/erb_lint: `ErbSafety`](https://github.com/Shopify/erb_lint/tree/main?tab=readme-ov-file#erbsafety)

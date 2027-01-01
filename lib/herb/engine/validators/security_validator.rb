@@ -1,14 +1,29 @@
 # frozen_string_literal: true
 # typed: true
 
-require_relative "../validator"
+require_relative "base"
 
 module Herb
   class Engine
     module Validators
-      class SecurityValidator < Validator
+      class SecurityValidator < Base
+        #: (?fatal: bool) -> void
+        def initialize(fatal: true)
+          super
+
+          @in_attribute_position = false #: bool
+        end
+
         def visit_html_open_tag_node(node)
-          validate_tag_security(node)
+          in_attribute_position(true) { super }
+        end
+
+        def visit_html_attribute_node(node)
+          in_attribute_position(false) { super }
+        end
+
+        def visit_erb_content_node(node)
+          validate_attribute_position_security(node) if @in_attribute_position
 
           super
         end
@@ -21,33 +36,38 @@ module Herb
 
         private
 
-        def validate_tag_security(node)
-          node.children.each do |child|
-            next if child.is_a?(Herb::AST::HTMLAttributeNode)
-            next if child.is_a?(Herb::AST::WhitespaceNode)
+        #: [T] (bool) { () -> T } -> T
+        def in_attribute_position(value)
+          previous = @in_attribute_position
+          @in_attribute_position = value
 
-            next unless child.is_a?(Herb::AST::ERBContentNode) && erb_outputs?(child)
+          yield
+        ensure
+          @in_attribute_position = previous
+        end
 
-            prism_node = child.prism
+        def validate_attribute_position_security(node)
+          return unless erb_outputs?(node)
 
-            next if prism_node && tag_attributes_prism_node?(prism_node)
+          prism_node = node.prism
 
-            if prism_node && conditional_tag_attributes_prism_node?(prism_node)
-              add_security_error(
-                child.location,
-                "Avoid using conditional `tag.attributes` in attribute position.",
-                "Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead."
-              )
+          return if prism_node && tag_attributes_prism_node?(prism_node)
 
-              next
-            end
-
+          if prism_node && conditional_tag_attributes_prism_node?(prism_node)
             add_security_error(
-              child.location,
-              "ERB output tags (<%= %>) are not allowed in attribute position.",
-              "Use control flow (<% %>) with static attributes instead."
+              node.location,
+              "Avoid using conditional `tag.attributes` in attribute position.",
+              "Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead."
             )
+
+            return
           end
+
+          add_security_error(
+            node.location,
+            "ERB output tags (<%= %>) are not allowed in attribute position.",
+            "Use control flow (<% %>) with static attributes instead."
+          )
         end
 
         def validate_attribute_name_security(node)
@@ -89,21 +109,7 @@ module Herb
         end
 
         def add_security_error(location, message, suggestion)
-          add_diagnostic(message, location, :error, code: "SecurityViolation", source: "SecurityValidator",
-                                                    suggestion: suggestion)
-        end
-
-        def add_diagnostic(message, location, severity, code: nil, source: nil, suggestion: nil)
-          diagnostic = {
-            message: message,
-            location: location,
-            severity: severity,
-            code: code,
-            source: source || self.class.name,
-            suggestion: suggestion,
-          }
-
-          @diagnostics << diagnostic
+          error(message, location, code: "SecurityViolation", suggestion: suggestion, error_class: SecurityError)
         end
       end
     end

@@ -13,6 +13,8 @@ options: {action_view_helpers: true}
     │   │       ├── content: " tag.img src: "open & shut.png", escape: false " (location: (1:3)-(1:50))
     │   │       ├── tag_closing: "%>" (location: (1:50)-(1:52))
     │   │       ├── tag_name: "img" (location: (1:8)-(1:11))
+    │   │       ├── escape_disabled: true
+    │   │       ├── escape_dynamic: false
     │   │       └── children: (1 item)
     │   │           └── @ HTMLAttributeNode (location: (1:12)-(1:34))
     │   │               ├── name:

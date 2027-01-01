@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TernaryConditionalTest#test_0002_ternary with different element types"
+input: "{source: \"<%= condition ? tag.strong(\\\"Yes\\\") : tag.em(\\\"No\\\") %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {condition: false}}}"
+---
+if condition ; "<strong>Yes</strong>".freeze;else; "<em>No</em>".freeze;end;

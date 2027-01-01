@@ -1,5 +1,6 @@
 ---
 source: tests/prism_program_test.rs
+assertion_line: 20
 expression: result.inspect()
 ---
 @ DocumentNode (location: (1:0)-(1:14))
@@ -22,6 +23,7 @@ expression: result.inspect()
         ├── locals: []
         └── statements:
             @ StatementsNode (location: (0,4)-(0,11))
+            ├── StatementsFlags: nil
             └── body: (length: 1)
                 └── @ StringNode (location: (0,4)-(0,11))
                     ├── StringFlags: nil

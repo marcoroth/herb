@@ -401,5 +401,137 @@ module Parser
         %>
       HTML
     end
+
+    test "ERB delimiter inside a single quoted Ruby string" do
+      assert_parsed_snapshot(%(<% x = '<%' %><%= x %>))
+    end
+
+    test "ERB delimiter inside a double quoted Ruby string" do
+      assert_parsed_snapshot(%(<% x = "<%" %><%= x %>))
+    end
+
+    test "ERB delimiter inside a Ruby string in an output tag" do
+      assert_parsed_snapshot(%(<%= '<%' %>))
+    end
+
+    test "unterminated if tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% if admin?\n<%= name %>")
+    end
+
+    test "unterminated unless tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% unless admin?\n<%= name %>")
+    end
+
+    test "unterminated case tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% case status\n<%= name %>")
+    end
+
+    test "unterminated while tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% while pending?\n<%= name %>")
+    end
+
+    test "unterminated until tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% until done?\n<%= name %>")
+    end
+
+    test "unterminated for tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% for user in users\n<%= name %>")
+    end
+
+    test "unterminated begin tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% begin\n<%= name %>")
+    end
+
+    test "unterminated block tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% users.each do |user|\n<%= user %>")
+    end
+
+    test "unterminated nested if tag followed by a nested ERB tag" do
+      assert_parsed_snapshot("<% if a %><% if b\n<%= c %>")
+    end
+
+    test "trailing comment in an output tag before a same-line end tag" do
+      assert_parsed_snapshot("<% if a %><%= b # comment %><% end %>")
+    end
+
+    test "trailing comment in an opening control flow tag before a same-line end tag" do
+      assert_parsed_snapshot("<% if a # comment %><% end %>")
+    end
+
+    test "trailing comment in a block tag before a same-line end tag" do
+      assert_parsed_snapshot("<% items.each do |item| # comment %><%= item %><% end %>")
+    end
+
+    test "trailing comment with non-ASCII characters before a same-line end tag" do
+      assert_parsed_snapshot("<% if a %><%= b # héllo 😀 %><% end %>")
+    end
+
+    test "syntax error after a same-line trailing comment keeps its location" do
+      assert_parsed_snapshot("<%= a # comment %><%= b + %>")
+    end
+
+    test "hash inside a string before a same-line end tag is not a comment" do
+      assert_parsed_snapshot(%(<% if a %><%= "b # c" %><% end %>))
+    end
+
+    test "incomplete multi-line erb tag points at the operator" do
+      assert_parsed_snapshot("<p>ü</p><%=\n  1 +\n%>")
+    end
+
+    test "incomplete erb tag after a multibyte character points at the operator" do
+      assert_parsed_snapshot(%(<%= "ü" + %>))
+    end
+
+    test "incomplete erb tag after a CRLF line ending points at the operator" do
+      assert_parsed_snapshot("<%=\r\n  1 + %>")
+    end
+
+    test "unclosed call before a newline points at the closing tag" do
+      assert_parsed_snapshot("<%= foo(1,\n%>")
+    end
+
+    test "unclosed call after a CRLF line ending points at the closing tag" do
+      assert_parsed_snapshot("<%=\r\nfoo(1, %>")
+    end
+
+    test "ruby error after CRLF line endings in HTML counts each line once" do
+      assert_parsed_snapshot("<p>\r\n</p>\r\n<%= foo) %>")
+    end
+
+    test "incomplete erb tag after multibyte characters on the same line keeps its error" do
+      assert_parsed_snapshot("<p>日本語日本語</p><%= 1 + %>")
+    end
+
+    test "unclosed call after multibyte characters on the same line keeps its error" do
+      assert_parsed_snapshot("<p>日本語日本語</p><%= foo(1, %>")
+    end
+
+    test "unclosed call after a lone carriage return points at the closing tag" do
+      assert_parsed_snapshot("a\r<%= foo(1, %>")
+    end
+
+    test "ruby error after mixed lone carriage returns and CRLF in HTML points at the operator" do
+      assert_parsed_snapshot("<p>\r</p>\r\n\r<%= 1 + %>")
+    end
+
+    test "Ruby syntax errors after non-ASCII characters" do
+      assert_parsed_snapshot(<<~HTML)
+        <p>é</p><% if ("é" %>
+          A
+        <% end %>
+
+        <p>😀</p><% if ("😀" %>
+          B
+        <% end %>
+      HTML
+    end
+
+    test "then keyword after non-ASCII characters" do
+      assert_parsed_snapshot(%(<% if "éééé" then %>x<% end %>))
+    end
+
+    test "syntax error after non-ASCII characters" do
+      assert_parsed_snapshot(%[<%= "éééé" + ) %>])
+    end
   end
 end

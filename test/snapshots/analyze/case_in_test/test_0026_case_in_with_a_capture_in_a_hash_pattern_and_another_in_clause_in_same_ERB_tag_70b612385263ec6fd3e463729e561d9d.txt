@@ -1,0 +1,46 @@
+---
+source: "Analyze::CaseInTest#test_0026_case in with a capture in a hash pattern and another in clause in same ERB tag"
+input: |2-
+<% case value %>
+<% in Integer then log(1); in { title: String => title } %>
+  Match
+<% end %>
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBCaseMatchNode (location: (1:0)-(4:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case value " (location: (1:2)-(1:14))
+    │   ├── tag_closing: "%>" (location: (1:14)-(1:16))
+    │   ├── children: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:16)-(2:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── conditions: (2 items)
+    │   │   ├── @ ERBInNode (location: (2:0)-(2:27))
+    │   │   │   ├── tag_opening: "<%" (location: (2:0)-(2:2))
+    │   │   │   ├── content: " in Integer then log(1); " (location: (2:2)-(2:27))
+    │   │   │   ├── tag_closing: ∅
+    │   │   │   ├── then_keyword: (location: (2:14)-(2:18))
+    │   │   │   └── statements: []
+    │   │   │
+    │   │   └── @ ERBInNode (location: (2:27)-(2:59))
+    │   │       ├── tag_opening: ∅
+    │   │       ├── content: "in { title: String => title } " (location: (2:27)-(2:57))
+    │   │       ├── tag_closing: "%>" (location: (2:57)-(2:59))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (1 item)
+    │   │           └── @ HTMLTextNode (location: (2:59)-(4:0))
+    │   │               └── content: "\n  Match\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:0)-(4:9))
+    │           ├── tag_opening: "<%" (location: (4:0)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:7))
+    │           └── tag_closing: "%>" (location: (4:7)-(4:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

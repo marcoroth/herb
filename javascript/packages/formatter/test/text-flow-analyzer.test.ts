@@ -25,6 +25,14 @@ function createMockAnalyzerDelegate(): TextFlowAnalyzerDelegate {
 
       return `${opening}${content}${closing}`
     },
+
+    tryRenderGluedInlineElement(): string | null {
+      return null
+    },
+
+    tryRenderControlFlowInline(): string | null {
+      return null
+    },
   }
 }
 
@@ -64,13 +72,13 @@ describe("TextFlowAnalyzer", () => {
 
       expect(units).toHaveLength(3)
       expect(units[0].unit).toEqual({
-        type: "erb", content: "<%= a %>", isAtomic: true, breaksFlow: false, isHerbDisable: false,
+        type: "erb", content: "<%= a %>", isAtomic: true, breaksFlow: false,
       })
       expect(units[1].unit).toEqual({
         type: "text", content: " ", isAtomic: true, breaksFlow: false,
       })
       expect(units[2].unit).toEqual({
-        type: "erb", content: "<%= b %>", isAtomic: true, breaksFlow: false, isHerbDisable: false,
+        type: "erb", content: "<%= b %>", isAtomic: true, breaksFlow: false,
       })
     })
 
@@ -124,7 +132,9 @@ describe("TextFlowAnalyzer", () => {
     test("produces a breaksFlow block unit when delegate returns null", () => {
       const delegate: TextFlowAnalyzerDelegate = {
         tryRenderInlineElement() { return null },
+        tryRenderGluedInlineElement() { return null },
         renderERBAsString() { return "<%= erb %>" },
+        tryRenderControlFlowInline() { return null },
       }
 
       const analyzer = new TextFlowAnalyzer(delegate)
@@ -180,11 +190,11 @@ describe("TextFlowAnalyzer", () => {
 
       expect(units).toHaveLength(1)
       expect(units[0].unit).toEqual({
-        type: "erb", content: "<%= name %>", isAtomic: true, breaksFlow: false, isHerbDisable: false,
+        type: "erb", content: "<%= name %>", isAtomic: true, breaksFlow: false,
       })
     })
 
-    test("marks herb:disable ERB comments with isHerbDisable", () => {
+    test("herb:disable comments are treated as regular ERB content units", () => {
       const analyzer = new TextFlowAnalyzer(createMockAnalyzerDelegate())
       const body = parseBody("<p>text <%# herb:disable SomeRule %></p>")
       const units = analyzer.buildContentUnits(body)
@@ -192,7 +202,6 @@ describe("TextFlowAnalyzer", () => {
       expect(units).toHaveLength(2)
       expect(units[0].unit.type).toBe("text")
       expect(units[1].unit.type).toBe("erb")
-      expect(units[1].unit.isHerbDisable).toBe(true)
     })
 
     test("merges ERB with preceding text when no whitespace", () => {
@@ -219,7 +228,7 @@ describe("TextFlowAnalyzer", () => {
         type: "text", content: " ", isAtomic: true, breaksFlow: false,
       })
       expect(units[2].unit).toEqual({
-        type: "erb", content: "<%= x %>", isAtomic: true, breaksFlow: false, isHerbDisable: false,
+        type: "erb", content: "<%= x %>", isAtomic: true, breaksFlow: false,
       })
     })
 
@@ -325,7 +334,7 @@ describe("TextFlowAnalyzer", () => {
         type: "text", content: "before ", isAtomic: false, breaksFlow: false,
       })
       expect(units[1].unit).toEqual({
-        type: "erb", content: "<%= x %>", isAtomic: true, breaksFlow: false, isHerbDisable: false,
+        type: "erb", content: "<%= x %>", isAtomic: true, breaksFlow: false,
       })
       expect(units[2].unit).toEqual({
         type: "text", content: " after", isAtomic: false, breaksFlow: false,
@@ -372,18 +381,23 @@ describe("TextFlowAnalyzer", () => {
       expect(erbUnits[2].unit.content).toBe("<%= c %>")
     })
 
-    test("two adjacent inline elements produce two separate inline units", () => {
+    test("two adjacent inline elements fuse into one atomic unit", () => {
       const analyzer = new TextFlowAnalyzer(createMockAnalyzerDelegate())
       const body = parseBody("<p><em>a</em><strong>b</strong></p>")
       const units = analyzer.buildContentUnits(body)
 
-      expect(units).toHaveLength(2)
+      expect(units).toHaveLength(1)
       expect(units[0].unit).toEqual({
-        type: "inline", content: "<em>a</em>", isAtomic: true, breaksFlow: false,
+        type: "inline", content: "<em>a</em><strong>b</strong>", isAtomic: true, breaksFlow: false,
       })
-      expect(units[1].unit).toEqual({
-        type: "inline", content: "<strong>b</strong>", isAtomic: true, breaksFlow: false,
-      })
+    })
+
+    test("two inline elements separated by whitespace stay separate units", () => {
+      const analyzer = new TextFlowAnalyzer(createMockAnalyzerDelegate())
+      const body = parseBody("<p><em>a</em> <strong>b</strong></p>")
+      const units = analyzer.buildContentUnits(body)
+
+      expect(units.filter(({ unit }) => unit.type === "inline")).toHaveLength(2)
     })
   })
 
@@ -408,6 +422,12 @@ describe("TextFlowAnalyzer", () => {
         renderERBAsString(): string {
           calls.push("renderERBAsString")
           return "<%= erb %>"
+        },
+        tryRenderGluedInlineElement(): string | null {
+          return null
+        },
+        tryRenderControlFlowInline(): string | null {
+          return null
         },
       }
       const analyzer = new TextFlowAnalyzer(delegate)

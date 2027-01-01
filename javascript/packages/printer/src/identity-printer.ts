@@ -1,5 +1,5 @@
 import { Printer } from "./printer.js"
-import { getNodesBeforePosition, getNodesAfterPosition } from "@herb-tools/core"
+import { getNodesBeforePosition, getNodesAfterPosition, isERBOpenTagNode, isHTMLVirtualCloseTagNode, isWhitespaceNode, sliceBetweenPositions } from "@herb-tools/core"
 
 import type * as Nodes from "@herb-tools/core"
 
@@ -11,6 +11,11 @@ import type * as Nodes from "@herb-tools/core"
  * - Testing parser accuracy (input should equal output)
  * - Baseline printing before applying transformations
  * - Verifying AST round-trip fidelity
+ *
+ * A byte-exact round-trip requires a tree parsed with `track_whitespace: true`, since that is
+ * the only mode in which every whitespace token is represented by a node. Without it the
+ * whitespace separating the parts of an open tag is recovered from the source the nodes were
+ * parsed from, and falls back to a single separating space when that source is unavailable.
  */
 export class IdentityPrinter extends Printer {
   static printERBNode(node: Nodes.ERBNode) {
@@ -44,7 +49,17 @@ export class IdentityPrinter extends Printer {
       this.write(node.tag_name.value)
     }
 
-    this.visitChildNodes(node)
+    let previousEnd = node.tag_name?.location.end ?? node.tag_opening?.location.end
+
+    node.children.forEach(child => {
+      if (previousEnd && !isWhitespaceNode(child) && !this.context.endsWithWhitespace()) {
+        this.write(this.separatorBetween(node.source, previousEnd, child.location.start))
+      }
+
+      this.visit(child)
+
+      previousEnd = child.location.end
+    })
 
     if (node.tag_closing) {
       this.write(node.tag_closing.value)
@@ -91,7 +106,7 @@ export class IdentityPrinter extends Printer {
       this.visit(node.open_tag)
     }
 
-    if (node.body) {
+    if (node.body && !this.isBodyInsideOpenTag(node)) {
       node.body.forEach(child => this.visit(child))
     }
 
@@ -102,6 +117,10 @@ export class IdentityPrinter extends Printer {
     if (tagName) {
       this.context.exitTag()
     }
+  }
+
+  protected isBodyInsideOpenTag(node: Nodes.HTMLElementNode): boolean {
+    return isERBOpenTagNode(node.open_tag) && isHTMLVirtualCloseTagNode(node.close_tag)
   }
 
   visitHTMLConditionalElementNode(node: Nodes.HTMLConditionalElementNode): void {
@@ -147,14 +166,14 @@ export class IdentityPrinter extends Printer {
   }
 
   visitHTMLAttributeValueNode(node: Nodes.HTMLAttributeValueNode): void {
-    if (node.quoted && node.open_quote) {
-      this.write(node.open_quote.value)
+    if (node.quoted) {
+      this.write(node.open_quote?.value ?? '"')
     }
 
     this.visitChildNodes(node)
 
-    if (node.quoted && node.close_quote) {
-      this.write(node.close_quote.value)
+    if (node.quoted) {
+      this.write(node.close_quote?.value ?? '"')
     }
   }
 
@@ -202,6 +221,22 @@ export class IdentityPrinter extends Printer {
     }
   }
 
+  visitXMLProcessingInstructionNode(node: Nodes.XMLProcessingInstructionNode): void {
+    if (node.tag_opening) {
+      this.write(node.tag_opening.value)
+    }
+
+    if (node.target) {
+      this.write(node.target.value)
+    }
+
+    this.visitChildNodes(node)
+
+    if (node.tag_closing) {
+      this.write(node.tag_closing.value)
+    }
+  }
+
   visitCDATANode(node: Nodes.CDATANode): void {
     if (node.tag_opening) {
       this.write(node.tag_opening.value)
@@ -219,6 +254,10 @@ export class IdentityPrinter extends Printer {
   }
 
   visitERBContentNode(node: Nodes.ERBContentNode): void {
+    this.printERBNode(node)
+  }
+
+  visitERBCommentNode(node: Nodes.ERBCommentNode): void {
     this.printERBNode(node)
   }
 
@@ -251,6 +290,30 @@ export class IdentityPrinter extends Printer {
   }
 
   visitERBBlockNode(node: Nodes.ERBBlockNode): void {
+    this.printERBNode(node)
+
+    if (node.body) {
+      node.body.forEach(child => this.visit(child))
+    }
+
+    if (node.rescue_clause) {
+      this.visit(node.rescue_clause)
+    }
+
+    if (node.else_clause) {
+      this.visit(node.else_clause)
+    }
+
+    if (node.ensure_clause) {
+      this.visit(node.ensure_clause)
+    }
+
+    if (node.end_node) {
+      this.visit(node.end_node)
+    }
+  }
+
+  visitERBIterationBlockNode(node: Nodes.ERBIterationBlockNode): void {
     this.printERBNode(node)
 
     if (node.body) {
@@ -400,6 +463,30 @@ export class IdentityPrinter extends Printer {
 
   visitERBRenderNode(node: Nodes.ERBRenderNode): void {
     this.printERBNode(node)
+
+    if (node.end_node) {
+      if (node.body) {
+        node.body.forEach(child => this.visit(child))
+      }
+
+      if (node.rescue_clause) {
+        this.visit(node.rescue_clause)
+      }
+
+      if (node.else_clause) {
+        this.visit(node.else_clause)
+      }
+
+      if (node.ensure_clause) {
+        this.visit(node.ensure_clause)
+      }
+
+      this.visit(node.end_node)
+    }
+  }
+
+  visitRubyRenderKeywordsNode(_node: Nodes.RubyRenderKeywordsNode): void {
+    // no-op: extracted metadata, nothing to print
   }
 
   visitRubyRenderLocalNode(_node: Nodes.RubyRenderLocalNode): void {
@@ -410,7 +497,19 @@ export class IdentityPrinter extends Printer {
     this.printERBNode(node)
   }
 
-  visitRubyStrictLocalNode(_node: Nodes.RubyStrictLocalNode): void {
+  visitHerbDirectiveNode(node: Nodes.HerbDirectiveNode): void {
+    this.printERBNode(node)
+  }
+
+  visitHerbStateDirectiveNode(node: Nodes.HerbStateDirectiveNode): void {
+    this.printERBNode(node)
+  }
+
+  visitHerbStateDeclarationNode(_node: Nodes.HerbStateDeclarationNode): void {
+    // extracted metadata, nothing to print
+  }
+
+  visitRubyParameterNode(_node: Nodes.RubyParameterNode): void {
     // extracted metadata, nothing to print
   }
 
@@ -444,6 +543,22 @@ export class IdentityPrinter extends Printer {
     if (node.end_node) {
       this.visit(node.end_node)
     }
+  }
+
+  /**
+   * Recover the whitespace separating two adjacent parts of an open tag
+   *
+   * A WhitespaceNode is its own separator, so nothing is written on either side of one.
+   */
+  protected separatorBetween(source: string | null, from: Nodes.Position, to: Nodes.Position): string {
+    if (!from.isBefore(to)) return ""
+    if (!source) return " "
+
+    const separator = sliceBetweenPositions(source, from, to)
+
+    if (separator === null || separator === "" || separator.trim() !== "") return " "
+
+    return separator
   }
 
   /**

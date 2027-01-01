@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0096_tag.div with splats using an underscored and a dashed key"
+input: "{source: \"<%= tag.div(**first, **second) %>\", locals: {first: {foo_bar: \"x\"}, second: {\"foo-bar\": \"y\"}}, options: {action_view_helpers: true}}"
+---
+<div foo_bar="x" foo-bar="y"></div>

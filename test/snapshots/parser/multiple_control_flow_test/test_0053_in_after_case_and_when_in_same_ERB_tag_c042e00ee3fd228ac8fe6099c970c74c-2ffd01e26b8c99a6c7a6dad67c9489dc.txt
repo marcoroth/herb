@@ -1,0 +1,60 @@
+---
+source: "Parser::MultipleControlFlowTest#test_0053_in after case and when in same ERB tag"
+input: |2-
+<% case variable when "a" %>
+  A
+<% in "b" %>
+  B
+<% end %>
+options: {strict: false}
+---
+@ DocumentNode (location: (1:0)-(6:0))
+├── errors: (1 error)
+│   └── @ RubyParseError (location: (3:3)-(3:5))
+│       ├── message: "unexpected_token_ignore: unexpected 'in', ignoring it"
+│       ├── error_message: "unexpected 'in', ignoring it"
+│       ├── diagnostic_id: "unexpected_token_ignore"
+│       └── level: "syntax"
+│
+└── children: (2 items)
+    ├── @ ERBCaseNode (location: (1:0)-(5:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " case variable " (location: (1:2)-(1:17))
+    │   ├── tag_closing: ∅
+    │   ├── children: []
+    │   ├── conditions: (1 item)
+    │   │   └── @ ERBWhenNode (location: (1:17)-(5:0))
+    │   │       ├── tag_opening: ∅
+    │   │       ├── content: "when "a" " (location: (1:17)-(1:26))
+    │   │       ├── tag_closing: "%>" (location: (1:26)-(1:28))
+    │   │       ├── then_keyword: ∅
+    │   │       └── statements: (3 items)
+    │   │           ├── @ HTMLTextNode (location: (1:28)-(3:0))
+    │   │           │   └── content: "\n  A\n"
+    │   │           │
+    │   │           ├── @ ERBContentNode (location: (3:0)-(3:12))
+    │   │           │   ├── errors: (1 error)
+    │   │           │   │   └── @ ERBControlFlowScopeError (location: (3:0)-(3:12))
+    │   │           │   │       ├── message: "`<% in %>` appears outside its control flow block. Keep ERB control flow statements together within the same HTML scope (tag, attribute, or content)."
+    │   │           │   │       └── keyword: "`<% in %>`"
+    │   │           │   │
+    │   │           │   ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   │           │   ├── content: " in "b" " (location: (3:2)-(3:10))
+    │   │           │   ├── tag_closing: "%>" (location: (3:10)-(3:12))
+    │   │           │   ├── parsed: true
+    │   │           │   └── valid: false
+    │   │           │
+    │   │           └── @ HTMLTextNode (location: (3:12)-(5:0))
+    │   │               └── content: "\n  B\n"
+    │   │
+    │   │
+    │   ├── else_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (5:0)-(5:9))
+    │           ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │           ├── content: " end " (location: (5:2)-(5:7))
+    │           └── tag_closing: "%>" (location: (5:7)-(5:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (5:9)-(6:0))
+        └── content: "\n"

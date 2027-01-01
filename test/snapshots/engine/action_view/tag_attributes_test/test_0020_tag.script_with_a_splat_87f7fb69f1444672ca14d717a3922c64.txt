@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0020_tag.script with a splat"
+input: "{source: \"<%= tag.script(**attrs) %>\", locals: {attrs: {type: \"module\", nonce: \"abc\"}}, options: {action_view_helpers: true}}"
+---
+<script type="module" nonce="abc"></script>

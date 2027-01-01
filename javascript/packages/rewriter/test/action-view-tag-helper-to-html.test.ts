@@ -3,7 +3,7 @@ import { describe, test, expect, beforeAll } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
 import { IdentityPrinter } from "@herb-tools/printer"
-import { ActionViewTagHelperToHTMLRewriter } from "@herb-tools/rewriter"
+import { ActionViewTagHelperToHTMLRewriter } from "../src/index.js"
 
 import type { Node } from "@herb-tools/core"
 
@@ -119,6 +119,24 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       )
     })
 
+    test("tag.div with a dynamic boolean attribute becomes a conditional attribute", () => {
+      expect(transform('<%= tag.div hidden: a != b %>')).toBe(
+        '<div <% if (a != b) %>hidden<% end %>></div>'
+      )
+    })
+
+    test("tag.div with a shorthand boolean attribute becomes a conditional attribute", () => {
+      expect(transform('<%= tag.div(hidden:) %>')).toBe(
+        '<div <% if (hidden) %>hidden<% end %>></div>'
+      )
+    })
+
+    test("tag.div with a dynamic boolean attribute inside a data hash keeps its value", () => {
+      expect(transform('<%= tag.div data: { hidden: a != b } %>')).toBe(
+        '<div data-hidden="<%= ::Herb::Engine.nested_attribute_value(a != b) %>"></div>'
+      )
+    })
+
     test("tag.div with variable attribute value wraps in ERB", () => {
       const input = dedent`
         <%= tag.div class: class_name do %>
@@ -132,6 +150,17 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
         </div>
       `
 
+      expect(transform(input)).toBe(expected)
+    })
+
+    test.each([
+      ['<%= tag.div class: "card #{kind}" %>', '<div class="card <%= kind %>"></div>'],
+      ['<%= tag.div :class => "card #{kind}" %>', '<div class="card <%= kind %>"></div>'],
+      ['<%= tag.div class: "card" " wide" %>', '<div class="card wide"></div>'],
+      ['<%= tag.div :class => "card" " wide" %>', '<div class="card wide"></div>'],
+      ['<div <%= tag.attributes(class: "card #{kind}") %>></div>', '<div class="card <%= kind %>"></div>'],
+      ['<div <%= tag.attributes(:class => "card" " wide") %>></div>', '<div class="card wide"></div>'],
+    ])("writes `=` as the separator for %j", (input, expected) => {
       expect(transform(input)).toBe(expected)
     })
 
@@ -211,7 +240,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       `
 
       const expected = dedent`
-        <div class="content" <%= **attributes %>>
+        <div class="content" <%= tag.attributes({**attributes}) %>>
           Content
         </div>
       `
@@ -354,6 +383,54 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
         '<script nonce="false">alert(1)</script>'
       )
     })
+
+    test("content_tag with splat attributes", () => {
+      const input = dedent`
+        <%= content_tag(:div, **attributes) do %>
+          Content
+        <% end %>
+      `
+
+      const expected = dedent`
+        <div <%= tag.attributes({**attributes}) %>>
+          Content
+        </div>
+      `
+
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("content_tag with splat attributes in data", () => {
+      const input = dedent`
+        <%= content_tag(:div, data: { controller: "one", **attributes }) do %>
+          Content
+        <% end %>
+      `
+
+      const expected = dedent`
+        <div data-controller="one" <%= tag.attributes(data: attributes) %>>
+          Content
+        </div>
+      `
+
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("content_tag with splat attributes in aria", () => {
+      const input = dedent`
+        <%= content_tag(:div, aria: { label: "one", **attributes }) do %>
+          Content
+        <% end %>
+      `
+
+      const expected = dedent`
+        <div aria-label="one" <%= tag.attributes(aria: attributes) %>>
+          Content
+        </div>
+      `
+
+      expect(transform(input)).toBe(expected)
+    })
   })
 
   describe("nested helpers", () => {
@@ -401,7 +478,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("link_to with inline block and attributes", () => {
       expect(transform('<%= link_to("/about", class: "btn") { "About" } %>')).toBe(
-        '<a href="/about" class="btn">About</a>'
+        '<a class="btn" href="/about">About</a>'
       )
     })
 
@@ -455,7 +532,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("turbo_frame_tag with loading lazy", () => {
       expect(transform('<%= turbo_frame_tag "tray", src: tray_path(tray), loading: "lazy" %>')).toBe(
-        '<turbo-frame id="tray" src="<%= tray_path(tray) %>" loading="lazy"></turbo-frame>'
+        '<turbo-frame loading="lazy" id="tray" src="<%= tray_path(tray) %>"></turbo-frame>'
       )
     })
 
@@ -467,7 +544,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       `
 
       const expected = dedent`
-        <turbo-frame id="tray" class="frame">
+        <turbo-frame class="frame" id="tray">
           Content
         </turbo-frame>
       `
@@ -499,7 +576,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       `
 
       const expected = dedent`
-        <turbo-frame id="tray" data-controller="frame">
+        <turbo-frame data-controller="frame" id="tray">
           Content
         </turbo-frame>
       `
@@ -515,7 +592,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       `
 
       const expected = dedent`
-        <turbo-frame id="tray" <%= **attributes %>>
+        <turbo-frame <%= tag.attributes({**attributes}) %> id="tray">
           Content
         </turbo-frame>
       `
@@ -527,7 +604,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
   describe("javascript_tag helpers", () => {
     test("javascript_tag with content as argument", () => {
       expect(transform(`<%= javascript_tag "alert('Hello')" %>`)).toBe(
-        `<script>alert('Hello')</script>`
+        `<script>\n//<![CDATA[\nalert('Hello')\n//]]>\n</script>`
       )
     })
 
@@ -540,7 +617,11 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
       const expected = dedent`
         <script>
+        //<![CDATA[
+
           alert('Hello')
+
+        //]]>
         </script>
       `
 
@@ -549,7 +630,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("javascript_tag with type attribute", () => {
       expect(transform(`<%= javascript_tag "alert('Hello')", type: "application/javascript" %>`)).toBe(
-        `<script type="application/javascript">alert('Hello')</script>`
+        `<script type="application/javascript">\n//<![CDATA[\nalert('Hello')\n//]]>\n</script>`
       )
     })
 
@@ -562,7 +643,11 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
       const expected = dedent`
         <script nonce="<%= content_security_policy_nonce %>">
+        //<![CDATA[
+
           alert('Hello')
+
+        //]]>
         </script>
       `
 
@@ -578,7 +663,11 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
       const expected = dedent`
         <script>
+        //<![CDATA[
+
           alert('Hello')
+
+        //]]>
         </script>
       `
 
@@ -595,7 +684,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("javascript_include_tag with defer", () => {
       expect(transform(`<%= javascript_include_tag "application", defer: true %>`)).toBe(
-        `<script src="<%= javascript_path("application") %>" defer></script>`
+        `<script defer src="<%= javascript_path("application") %>"></script>`
       )
     })
 
@@ -610,7 +699,7 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("javascript_include_tag with nonce true resolves to content_security_policy_nonce", () => {
       expect(transform(`<%= javascript_include_tag "application", nonce: true %>`)).toBe(
-        `<script src="<%= javascript_path("application") %>" nonce="<%= content_security_policy_nonce %>"></script>`
+        `<script nonce="<%= content_security_policy_nonce %>" src="<%= javascript_path("application") %>"></script>`
       )
     })
 
@@ -622,13 +711,13 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("javascript_include_tag with interpolated nonce", () => {
       expect(transform('<%= javascript_include_tag "application", nonce: "static-#{dynamic}" %>')).toBe(
-        '<script src="<%= javascript_path("application") %>" nonce="static-<%= dynamic %>"></script>'
+        '<script nonce="static-<%= dynamic %>" src="<%= javascript_path("application") %>"></script>'
       )
     })
 
     test("javascript_include_tag with data attributes", () => {
       expect(transform(`<%= javascript_include_tag "application", data: { turbo_track: "reload" } %>`)).toBe(
-        `<script src="<%= javascript_path("application") %>" data-turbo-track="reload"></script>`
+        `<script data-turbo-track="reload" src="<%= javascript_path("application") %>"></script>`
       )
     })
 
@@ -658,37 +747,37 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("javascript_include_tag with URL and nonce", () => {
       expect(transform(`<%= javascript_include_tag "http://www.example.com/xmlhr.js", nonce: true %>`)).toBe(
-        `<script src="http://www.example.com/xmlhr.js" nonce="<%= content_security_policy_nonce %>"></script>`
+        `<script nonce="<%= content_security_policy_nonce %>" src="http://www.example.com/xmlhr.js"></script>`
       )
     })
 
     test("javascript_include_tag with URL and async", () => {
       expect(transform(`<%= javascript_include_tag "http://www.example.com/xmlhr.js", async: true %>`)).toBe(
-        `<script src="http://www.example.com/xmlhr.js" async></script>`
+        `<script async src="http://www.example.com/xmlhr.js"></script>`
       )
     })
 
     test("javascript_include_tag with URL and defer", () => {
       expect(transform(`<%= javascript_include_tag "http://www.example.com/xmlhr.js", defer: true %>`)).toBe(
-        `<script src="http://www.example.com/xmlhr.js" defer></script>`
+        `<script defer src="http://www.example.com/xmlhr.js"></script>`
       )
     })
 
     test("javascript_include_tag with defer as string", () => {
       expect(transform(`<%= javascript_include_tag "application", defer: "true" %>`)).toBe(
-        `<script src="<%= javascript_path("application") %>" defer="true"></script>`
+        `<script defer="true" src="<%= javascript_path("application") %>"></script>`
       )
     })
 
-    test("javascript_include_tag with extname false", () => {
+    test("javascript_include_tag with extname false forwards to javascript_path", () => {
       expect(transform(`<%= javascript_include_tag "template.jst", extname: false %>`)).toBe(
-        `<script src="<%= javascript_path("template.jst") %>" extname="false"></script>`
+        `<script src="<%= javascript_path("template.jst", extname: false) %>"></script>`
       )
     })
 
-    test("javascript_include_tag with host and protocol", () => {
+    test("javascript_include_tag with host and protocol forwards to javascript_path", () => {
       expect(transform(`<%= javascript_include_tag "xmlhr", host: "localhost", protocol: "https" %>`)).toBe(
-        `<script src="<%= javascript_path("xmlhr") %>" host="localhost" protocol="https"></script>`
+        `<script src="<%= javascript_path("xmlhr", host: "localhost", protocol: "https") %>"></script>`
       )
     })
 
@@ -706,6 +795,18 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
         `<script src="<%= asset_path("application.js") %>"></script>`
       )
     })
+
+    test("javascript_include_tag with skip_pipeline forwards to javascript_path", () => {
+      expect(transform(`<%= javascript_include_tag "application", skip_pipeline: true %>`)).toBe(
+        `<script src="<%= javascript_path("application", skip_pipeline: true) %>"></script>`
+      )
+    })
+
+    test("javascript_include_tag with protocol forwards to javascript_path", () => {
+      expect(transform(`<%= javascript_include_tag "application", protocol: "https" %>`)).toBe(
+        `<script src="<%= javascript_path("application", protocol: "https") %>"></script>`
+      )
+    })
   })
 
   describe("image_tag helpers", () => {
@@ -717,13 +818,13 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("image_tag with alt attribute", () => {
       expect(transform('<%= image_tag "icon.png", alt: "Icon" %>')).toBe(
-        '<img src="<%= image_path("icon.png") %>" alt="Icon" />'
+        '<img alt="Icon" src="<%= image_path("icon.png") %>" />'
       )
     })
 
     test("image_tag with multiple attributes", () => {
       expect(transform('<%= image_tag "photo.jpg", alt: "Photo", class: "avatar" %>')).toBe(
-        '<img src="<%= image_path("photo.jpg") %>" alt="Photo" class="avatar" />'
+        '<img alt="Photo" class="avatar" src="<%= image_path("photo.jpg") %>" />'
       )
     })
 
@@ -777,7 +878,171 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
 
     test("image_tag with data attributes", () => {
       expect(transform('<%= image_tag "icon.png", data: { controller: "image" } %>')).toBe(
-        '<img src="<%= image_path("icon.png") %>" data-controller="image" />'
+        '<img data-controller="image" src="<%= image_path("icon.png") %>" />'
+      )
+    })
+
+    test("image_tag with splat attributes", () => {
+      expect(transform('<%= image_tag "icon.png", **attributes %>')).toBe(
+        '<img <%= tag.attributes({**attributes}) %> src="<%= image_path("icon.png") %>" />'
+      )
+    })
+
+    test("image_tag with skip_pipeline forwards to image_path", () => {
+      expect(transform('<%= image_tag "icon.png", skip_pipeline: true %>')).toBe(
+        '<img src="<%= image_path("icon.png", skip_pipeline: true) %>" />'
+      )
+    })
+
+    test("image_tag with size WxH creates width and height attributes", () => {
+      expect(transform('<%= image_tag "icon.png", size: "32x32" %>')).toBe(
+        '<img width="32" height="32" src="<%= image_path("icon.png") %>" />'
+      )
+    })
+
+    test("image_tag with size N creates square width and height attributes", () => {
+      expect(transform('<%= image_tag "icon.png", size: "32" %>')).toBe(
+        '<img width="32" height="32" src="<%= image_path("icon.png") %>" />'
+      )
+    })
+
+    test("image_tag with size and other attributes", () => {
+      expect(transform('<%= image_tag "icon.png", size: "32x32", alt: "Icon", class: "avatar" %>')).toBe(
+        '<img alt="Icon" class="avatar" width="32" height="32" src="<%= image_path("icon.png") %>" />'
+      )
+    })
+
+    test("image_tag with dynamic size expands to width and height", () => {
+      expect(transform('<%= image_tag "icon.png", size: some_var %>')).toBe(
+        '<img width="<%= some_var.to_s.split("x", 2)[0] %>" height="<%= some_var.to_s.split("x", 2)[-1] %>" src="<%= image_path("icon.png") %>" />'
+      )
+    })
+
+    test("image_tag with string source does not segfault with path_options signature", () => {
+      expect(transform('<%= image_tag "logo.png", alt: "Logo", class: "brand" %>')).toBe(
+        '<img alt="Logo" class="brand" src="<%= image_path("logo.png") %>" />'
+      )
+    })
+  })
+
+  describe("stylesheet_link_tag helpers", () => {
+    test("stylesheet_link_tag with source", () => {
+      expect(transform('<%= stylesheet_link_tag "style" %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("style") %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with source including extension", () => {
+      expect(transform('<%= stylesheet_link_tag "style.css" %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("style.css") %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with URL", () => {
+      expect(transform('<%= stylesheet_link_tag "http://www.example.com/style.css" %>')).toBe(
+        '<link rel="stylesheet" href="http://www.example.com/style.css" />'
+      )
+    })
+
+    test("stylesheet_link_tag with extname false, skip_pipeline and rel", () => {
+      expect(transform('<%= stylesheet_link_tag "style.less", extname: false, skip_pipeline: true, rel: "stylesheet/less" %>')).toBe(
+        '<link rel="stylesheet/less" href="<%= stylesheet_path("style.less", extname: false, skip_pipeline: true) %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with media all", () => {
+      expect(transform('<%= stylesheet_link_tag "style", media: "all" %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("style") %>" media="all" />'
+      )
+    })
+
+    test("stylesheet_link_tag with media print", () => {
+      expect(transform('<%= stylesheet_link_tag "style", media: "print" %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("style") %>" media="print" />'
+      )
+    })
+
+    test("stylesheet_link_tag with multiple sources", () => {
+      expect(transform('<%= stylesheet_link_tag "random.styles", "/css/stylish" %>')).toBe(
+        dedent`
+          <link rel="stylesheet" href="<%= stylesheet_path("random.styles") %>" />
+          <link rel="stylesheet" href="<%= stylesheet_path("/css/stylish") %>" />
+        `
+      )
+    })
+
+    test("stylesheet_link_tag with protocol-relative URL", () => {
+      expect(transform('<%= stylesheet_link_tag "//cdn.example.com/style.css" %>')).toBe(
+        '<link rel="stylesheet" href="//cdn.example.com/style.css" />'
+      )
+    })
+
+    test("stylesheet_link_tag with host and protocol forwards to stylesheet_path", () => {
+      expect(transform('<%= stylesheet_link_tag "style", host: "localhost", protocol: "https" %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("style", host: "localhost", protocol: "https") %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with skip_pipeline forwards to stylesheet_path", () => {
+      expect(transform('<%= stylesheet_link_tag "application", skip_pipeline: true %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("application", skip_pipeline: true) %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with rel keeps the explicit value in the leading position", () => {
+      expect(transform('<%= stylesheet_link_tag "application", rel: "preload" %>')).toBe(
+        '<link rel="preload" href="<%= stylesheet_path("application") %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with nonce true resolves to content_security_policy_nonce", () => {
+      expect(transform('<%= stylesheet_link_tag "application", nonce: true %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("application") %>" nonce="<%= content_security_policy_nonce %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with nonce false omits nonce attribute", () => {
+      expect(transform('<%= stylesheet_link_tag "application", nonce: false %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("application") %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with interpolated nonce", () => {
+      expect(transform('<%= stylesheet_link_tag "application", nonce: "static-#{dynamic}" %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("application") %>" nonce="static-<%= dynamic %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with data attributes", () => {
+      expect(transform('<%= stylesheet_link_tag "application", data: { turbo_track: "reload" } %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("application") %>" data-turbo-track="reload" />'
+      )
+    })
+
+    test("stylesheet_link_tag with asset_path source passes through", () => {
+      expect(transform('<%= stylesheet_link_tag asset_path("application.css") %>')).toBe(
+        '<link rel="stylesheet" href="<%= asset_path("application.css") %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with ruby expression source wraps in stylesheet_path", () => {
+      expect(transform('<%= stylesheet_link_tag stylesheet %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path(stylesheet) %>" />'
+      )
+    })
+
+    test("stylesheet_link_tag with splat attributes", () => {
+      expect(transform('<%= stylesheet_link_tag "application", **attributes %>')).toBe(
+        '<link rel="stylesheet" href="<%= stylesheet_path("application") %>" <%= tag.attributes({**attributes}) %> />'
+      )
+    })
+
+    test("stylesheet_link_tag with multiple sources and media", () => {
+      expect(transform('<%= stylesheet_link_tag "application", "admin", media: "all" %>')).toBe(
+        dedent`
+          <link rel="stylesheet" href="<%= stylesheet_path("application") %>" media="all" />
+          <link rel="stylesheet" href="<%= stylesheet_path("admin") %>" media="all" />
+        `
       )
     })
   })
@@ -827,16 +1092,137 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       )
     })
 
-    test("tag.div with array data attribute wraps in .to_json", () => {
+    test("tag.div with array data attribute wraps in nested_attribute_value", () => {
       expect(transform('<%= tag.div data: { items: ["a", "b"] } %>')).toBe(
-        '<div data-items="<%= ["a", "b"].to_json %>"></div>'
+        '<div data-items="<%= ::Herb::Engine.nested_attribute_value(["a", "b"]) %>"></div>'
       )
     })
 
-    test("tag.div with nested hash data attribute wraps in .to_json", () => {
+    test("tag.div with nested hash data attribute wraps in nested_attribute_value", () => {
       expect(transform('<%= tag.div data: { config: { nested: "hash" } } %>')).toBe(
-        '<div data-config="<%= { nested: "hash" }.to_json %>"></div>'
+        '<div data-config="<%= ::Herb::Engine.nested_attribute_value({ nested: "hash" }) %>"></div>'
       )
+    })
+  })
+
+  describe("static attribute values", () => {
+    test("only dasherizes keys nested in data and aria", () => {
+      expect(transform('<%= tag.div(data_raw: "x", data: { menu_open: true }, aria: { described_by: "hint" }) %>')).toBe(
+        '<div data_raw="x" data-menu-open="true" aria-described-by="hint"></div>'
+      )
+    })
+
+    test("keeps underscores for a shorthand key", () => {
+      expect(transform('<%= tag.div(data_id:) %>')).toBe('<div data_id="<%= data_id %>"></div>')
+    })
+
+    test("escapes quotes, ampersands and opening angle brackets", () => {
+      expect(transform('<%= tag.div(title: "a & \\"b\\" <c>") %>')).toBe('<div title="a &amp; &quot;b&quot; &lt;c>"></div>')
+    })
+
+    test("escapes the static parts of an interpolated value", () => {
+      expect(transform('<%= tag.div(title: "a & #{name} <") %>')).toBe('<div title="a &amp; <%= name %> &lt;"></div>')
+    })
+
+    test("escapes a static link_to url", () => {
+      expect(transform('<%= link_to "Search", "/search?q=1&page=2" %>')).toBe('<a href="/search?q=1&amp;page=2">Search</a>')
+    })
+
+    test("keeps arrows in Stimulus actions readable", () => {
+      expect(transform('<%= tag.div(data: { action: "click->menu#open" }) %>')).toBe('<div data-action="click->menu#open"></div>')
+    })
+
+    test("only escapes quotes when escaping is turned off", () => {
+      expect(transform('<%= tag.div(title: "a &amp; \\"b\\"", escape: false) %>')).toBe('<div title="a &amp; &quot;b&quot;"></div>')
+    })
+
+    test.each([
+      "escape: false",
+      "escape: nil",
+      "escape: (false)",
+      "escape: ( nil )",
+      ":escape => false",
+      ":escape=>false",
+      '"escape": false',
+      "'escape': false",
+    ])("turns escaping off for `%s`", (option) => {
+      expect(transform(`<%= tag.div(title: "&amp;", ${option}) %>`)).toBe('<div title="&amp;"></div>')
+    })
+
+    test.each([
+      "escape: true",
+      ":escape => true",
+      'escape: "yes"',
+    ])("keeps escaping on for `%s`", (option) => {
+      expect(transform(`<%= tag.div(title: "&amp;", ${option}) %>`)).toBe('<div title="&amp;amp;"></div>')
+    })
+
+    test("keeps a string-keyed escape attribute", () => {
+      expect(transform('<%= tag.div(title: "&amp;", "escape" => false) %>')).toBe('<div title="&amp;amp;" escape="false"></div>')
+      expect(transform('<%= content_tag(:div, "Menu", "escape" => "x") %>')).toBe('<div escape="x">Menu</div>')
+      expect(transform('<div <%= tag.attributes("escape" => "x") %>></div>')).toBe('<div escape="x"></div>')
+    })
+
+    test("keeps escaping on when an attribute value contains an escape option", () => {
+      expect(transform(`<%= tag.div(title: '"escape": false &copy;') %>`)).toBe('<div title="&quot;escape&quot;: false &amp;copy;"></div>')
+    })
+
+    test("keeps escaping on when the content contains an escape option", () => {
+      expect(transform('<%= tag.div("escape: false", title: "&amp;") %>')).toBe('<div title="&amp;amp;">escape: false</div>')
+    })
+
+    test("keeps escaping on for an escape key nested in data", () => {
+      expect(transform('<%= tag.div(title: "&amp;", data: { escape: false }) %>')).toBe('<div title="&amp;amp;" data-escape="false"></div>')
+    })
+
+    test("turns escaping off for turbo_frame_tag", () => {
+      expect(transform('<%= turbo_frame_tag("menu", title: "&amp;", escape: false) do %>Menu<% end %>')).toBe('<turbo-frame title="&amp;" id="menu">Menu</turbo-frame>')
+    })
+
+    test("keeps escaping on for turbo_frame_tag with a nil escape option", () => {
+      expect(transform('<%= turbo_frame_tag("menu", title: "&amp;", escape: nil) do %>Menu<% end %>')).toBe('<turbo-frame title="&amp;amp;" id="menu">Menu</turbo-frame>')
+    })
+
+    test.each([
+      '<%= tag.div(title: "&amp;", escape: @escape) %>',
+      '<%= tag.div("Menu", title: "&amp;", escape: escape?) %>',
+      '<%= tag.div(title: "&amp;", **attributes) %>',
+      '<%= tag.div(title: "&amp;", escape: true, **attributes) %>',
+      '<%= tag.div(title: "a & #{name}", **attributes) do %>Menu<% end %>',
+      '<%= turbo_frame_tag("menu", title: "&amp;", escape: @escape) do %>Menu<% end %>',
+    ])("keeps the helper when a runtime escape option changes a static value in `%s`", (template) => {
+      expect(transform(template)).toBe(template)
+    })
+
+    test("converts helpers around and inside a kept helper", () => {
+      expect(transform('<%= tag.main do %><%= tag.div(title: "&amp;", **attributes) do %><%= tag.p("Menu") %><% end %><% end %>')).toBe(
+        '<main><%= tag.div(title: "&amp;", **attributes) do %><p>Menu</p><% end %></main>'
+      )
+    })
+
+    test("converts when a runtime escape option changes no static value", () => {
+      expect(transform('<%= tag.div(title: "Menu", escape: @escape) %>')).toBe('<div title="Menu"></div>')
+      expect(transform('<%= tag.div(title: "Menu", **attributes) %>')).toBe('<div title="Menu" <%= tag.attributes({**attributes}) %>></div>')
+    })
+
+    test("uses a literal escape option after a splat", () => {
+      expect(transform('<%= tag.div(**attributes, title: "&amp;", escape: false) %>')).toBe('<div <%= tag.attributes({**attributes}) %> title="&amp;"></div>')
+      expect(transform('<%= tag.div(**attributes, title: "&amp;", escape: true) %>')).toBe('<div <%= tag.attributes({**attributes}) %> title="&amp;amp;"></div>')
+    })
+
+    test("keeps escaping on for an attribute name ending in escape", () => {
+      expect(transform('<%= tag.div(title: "&amp;", "no-escape": false) %>')).toBe('<div title="&amp;amp;" no-escape="false"></div>')
+    })
+
+    test("prints integers in decimal", () => {
+      expect(transform('<%= tag.div(tabindex: -1, data: { limit: 1_000, mask: 0x1f }) %>')).toBe(
+        '<div tabindex="-1" data-limit="1000" data-mask="31"></div>'
+      )
+      expect(transform('<%= tag.div(tabindex: -0) %>')).toBe('<div tabindex="0"></div>')
+    })
+
+    test("omits nil attributes", () => {
+      expect(transform('<%= tag.div(id: "menu", title: nil, data: { controller: nil }) %>')).toBe('<div id="menu"></div>')
     })
   })
 
@@ -859,10 +1245,133 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       )
     })
 
+    test("tag.attributes with a dynamic boolean attribute", () => {
+      expect(transform('<option <%= tag.attributes(selected: option == current) %>>One</option>')).toBe(
+        '<option <% if (option == current) %>selected<% end %>>One</option>'
+      )
+    })
+
     test("tag.attributes with data hash", () => {
       expect(transform('<div <%= tag.attributes(data: { controller: "hello" }) %>></div>')).toBe(
         '<div data-controller="hello"></div>'
       )
+    })
+
+    test("tag.attributes escapes its values and keeps handwritten ones", () => {
+      expect(transform('<div title="a &amp; b" <%= tag.attributes(id: "c & d") %>></div>')).toBe('<div title="a &amp; b" id="c &amp; d"></div>')
+    })
+
+    test("tag.attributes omits nil attributes", () => {
+      expect(transform('<div <%= tag.attributes(title: nil) %>></div>')).toBe('<div></div>')
+      expect(transform('<div <%= tag.attributes(title: nil, id: "a") %> class="b"></div>')).toBe('<div id="a" class="b"></div>')
+      expect(transform('<div <%= tag.attributes(id: "a", title: nil) %> class="b"></div>')).toBe('<div id="a" class="b"></div>')
+    })
+  })
+
+  describe("tag.attributes in control flow", () => {
+    test.each([
+      ['<div <% if x %><%= tag.attributes(data: { a: "b" }) %><% end %>></div>', '<div <% if x %>data-a="b"<% end %>></div>'],
+      ['<div <% if x %><%= tag.attributes(id: @id) %><% end %>></div>', '<div <% if x %>id="<%= @id %>"<% end %>></div>'],
+      ['<div <% if x %><%= tag.attributes(id: "a", hidden: true, title: @title) %><% end %>></div>', '<div <% if x %>id="a" hidden title="<%= @title %>"<% end %>></div>'],
+      ['<div <% if x %><%= tag.attributes(data: { x: @id }) %><% end %>></div>', '<div <% if x %>data-x="<%= ::Herb::Engine.nested_attribute_value(@id) %>"<% end %>></div>'],
+      ['<div <% unless x %><%= tag.attributes(id: "a") %><% end %>></div>', '<div <% unless x %>id="a"<% end %>></div>'],
+      ['<div <% unless x %><%= tag.attributes(id: "a", title: @title) %><% end %>></div>', '<div <% unless x %>id="a" title="<%= @title %>"<% end %>></div>'],
+      ['<div <% xs.each do |x| %><%= tag.attributes(id: "a", title: x) %><% end %>></div>', '<div <% xs.each do |x| %>id="a" title="<%= x %>"<% end %>></div>'],
+    ])("converts %s", (input, expected) => {
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("if, elsif and else", () => {
+      const input = dedent`
+        <div
+          <% if x %>
+            <%= tag.attributes(id: "a", title: @title) %>
+          <% elsif y %>
+            <%= tag.attributes(id: @id) %>
+          <% else %>
+            <%= tag.attributes(id: "c", class: "d") %>
+          <% end %>
+        ></div>
+      `
+
+      const expected = dedent`
+        <div
+          <% if x %>
+            id="a" title="<%= @title %>"
+          <% elsif y %>
+            id="<%= @id %>"
+          <% else %>
+            id="c" class="d"
+          <% end %>
+        ></div>
+      `
+
+      expect(transform(input)).toBe(expected)
+    })
+
+    test("unless with else", () => {
+      expect(transform('<div <% unless x %><%= tag.attributes(id: "a") %><% else %><%= tag.attributes(id: @id, title: "b") %><% end %>></div>')).toBe(
+        '<div <% unless x %>id="a"<% else %>id="<%= @id %>" title="b"<% end %>></div>'
+      )
+    })
+
+    test("case with when and else", () => {
+      expect(transform('<div <% case x %><% when 1 %><%= tag.attributes(id: "a", title: @title) %><% else %><%= tag.attributes(id: "b") %><% end %>></div>')).toBe(
+        '<div <% case x %><% when 1 %>id="a" title="<%= @title %>"<% else %>id="b"<% end %>></div>'
+      )
+    })
+
+    test("nested conditionals", () => {
+      expect(transform('<div <% if x %><% if y %><%= tag.attributes(id: "a", title: @title) %><% end %><% end %>></div>')).toBe(
+        '<div <% if x %><% if y %>id="a" title="<%= @title %>"<% end %><% end %>></div>'
+      )
+    })
+
+    test("postfix conditional", () => {
+      expect(transform('<span class="author" <%= tag.attributes(itemprop: "author", itemscope: true, itemtype: "http://schema.org/Person") if x %>></span>')).toBe(
+        '<span class="author" <% if x %>itemprop="author" itemscope itemtype="http://schema.org/Person"<% end %>></span>'
+      )
+    })
+
+    test("ternary", () => {
+      expect(transform('<div <%= x ? tag.attributes(id: "a", title: "b") : tag.attributes(id: @id) %>></div>')).toBe(
+        '<div <% if x %>id="a" title="b"<% else %>id="<%= @id %>"<% end %>></div>'
+      )
+    })
+
+    test("escapes helper values and keeps handwritten ones", () => {
+      expect(transform(`<div <% if x %>title="a &amp; b" <%= tag.attributes(id: 'c & "d"') %><% end %>></div>`)).toBe(
+        '<div <% if x %>title="a &amp; b" id="c &amp; &quot;d&quot;"<% end %>></div>'
+      )
+    })
+
+    test("omits nil attributes", () => {
+      expect(transform('<div <% if x %><%= tag.attributes(title: nil) %><% end %>></div>')).toBe('<div <% if x %><% end %>></div>')
+      expect(transform('<div <% if x %><%= tag.attributes(title: nil, id: "a") %><% end %>></div>')).toBe('<div <% if x %>id="a"<% end %>></div>')
+      expect(transform('<div class="b"<% if x %> <%= tag.attributes(title: nil, id: "a") %><% end %>></div>')).toBe('<div class="b"<% if x %> id="a"<% end %>></div>')
+      expect(transform('<div <% if x %>class="b" <%= tag.attributes(title: nil) %> id="a"<% end %>></div>')).toBe('<div <% if x %>class="b" id="a"<% end %>></div>')
+    })
+
+    test("separates dynamic boolean attributes", () => {
+      expect(transform('<option <% if x %><%= tag.attributes(id: "a", selected: b == c, hidden: true) %><% end %>></option>')).toBe(
+        '<option <% if x %>id="a" <% if (b == c) %>selected<% end %> hidden<% end %>></option>'
+      )
+    })
+
+    test("keeps splatted attributes as tag.attributes", () => {
+      expect(transform('<div <% if x %><%= tag.attributes(id: "a", **options) %><% end %>></div>')).toBe(
+        '<div <% if x %>id="a" <%= tag.attributes({**options}) %><% end %>></div>'
+      )
+
+      expect(transform('<div <%= tag.attributes(id: "a", **options) %>></div>')).toBe(
+        '<div id="a" <%= tag.attributes({**options}) %>></div>'
+      )
+    })
+
+    test("does not change conditional attribute values", () => {
+      const input = '<div class="a <% if x %>b<% end %><%= "c" if y %>" <% if z %>id="d"<% end %>></div>'
+
+      expect(transform(input)).toBe('<div class="a <% if x %>b<% end %><% if y %>c<% end %>" <% if z %>id="d"<% end %>></div>')
     })
   })
 

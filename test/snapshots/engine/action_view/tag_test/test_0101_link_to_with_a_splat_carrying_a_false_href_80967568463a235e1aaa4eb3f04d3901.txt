@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0101_link_to with a splat carrying a false href"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs %>\", locals: {attrs: {href: false}}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

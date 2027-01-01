@@ -1,3 +1,5 @@
+#![cfg(feature = "prism")]
+
 mod common;
 
 use herb::{parse_with_options, ParserOptions};
@@ -72,5 +74,12 @@ fn test_nested_if_inside_each() {
 fn test_expression_inside_html() {
   common::no_color();
   let result = parse_with_options(r#"<div class="<%= css_class %>"><%= content %></div>"#, &options()).unwrap();
+  assert_snapshot!(result.inspect());
+}
+
+#[test]
+fn test_zero_integer_literal() {
+  common::no_color();
+  let result = parse_with_options("<%= 0 %><%= limit(0, 1) %>", &options()).unwrap();
   assert_snapshot!(result.inspect());
 }

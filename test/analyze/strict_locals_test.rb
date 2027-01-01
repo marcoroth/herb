@@ -136,7 +136,7 @@ module Analyze
       HTML
     end
 
-    test "strict locals comment without option enabled stays as ERBContentNode" do
+    test "strict locals comment without option enabled stays an ERBCommentNode" do
       assert_parsed_snapshot(<<~HTML)
         <%# locals: (message:) %>
       HTML
@@ -302,6 +302,99 @@ module Analyze
     test "keyword argument with assignment syntax produces errors" do
       assert_parsed_snapshot(<<~HTML, strict_locals: true)
         <%# locals: (user: = "default") %>
+      HTML
+    end
+
+    test "anonymous double-splat only" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (**) %>
+      HTML
+    end
+
+    test "required local with anonymous double-splat" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (message:, **) %>
+      HTML
+    end
+
+    test "anonymous double-splat with forwarding in expression" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (**) %>
+        <%= helper(**) %>
+      HTML
+    end
+
+    test "anonymous double-splat forwarding without strict_locals option suppresses error" do
+      assert_parsed_snapshot(<<~HTML)
+        <%# locals: (**) %>
+        <%= helper(**) %>
+      HTML
+    end
+
+    test "double-splat forwarding in expression without strict locals declaration keeps error" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%= helper(**) %>
+      HTML
+    end
+
+    test "double-splat forwarding in expression with strict locals disabled suppresses error" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: false)
+        <%= helper(**) %>
+      HTML
+    end
+
+    test "named double-splat does not suppress forwarding error" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (**attributes) %>
+        <%= helper(**) %>
+      HTML
+    end
+
+    test "splat argument produces error" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (*items) %>
+      HTML
+    end
+
+    test "block argument produces error" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (&callback) %>
+      HTML
+    end
+
+    test "splat with keyword produces error for splat only" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (*items, title:) %>
+      HTML
+    end
+
+    test "block with keyword produces error for block only" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (title:, &callback) %>
+      HTML
+    end
+
+    test "local with multi-byte characters in its name" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (ünïcode:, after:) %>
+      HTML
+    end
+
+    test "local with a multi-byte character in its default" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: (greeting: "grüß", after: 1) %>
+      HTML
+    end
+
+    test "missing parentheses with nothing after the prefix and whitespace trimming" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true)
+        <%# locals: -%>
+      HTML
+    end
+
+    test "trailing comma in parameters is valid for ruby_version 4.1" do
+      assert_parsed_snapshot(<<~HTML, strict_locals: true, ruby_version: "4.1")
+        <%# locals: (user:,) %>
       HTML
     end
   end

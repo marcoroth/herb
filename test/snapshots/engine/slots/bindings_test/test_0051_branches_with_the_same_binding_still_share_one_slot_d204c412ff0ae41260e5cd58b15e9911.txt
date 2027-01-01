@@ -1,0 +1,21 @@
+---
+source: "Engine::Slots::BindingsTest#test_0051_branches with the same binding still share one slot"
+input: |2-
+<%# herb:slots client %>
+<%# herb:state (modal_open: false, page: 1, title: "") %>
+<div><% if a %><%= render("shared/album_card", state: { open: modal_open }) %><% else %><%= render("shared/album_card", state: { open: modal_open }) %><% end %></div>
+---
+{
+  "slots": {
+    "0": "child"
+  },
+  "bindings": {
+    "0": {
+      "identifier": "app/views/shared/_album_card.html.erb",
+      "partial": "shared/album_card",
+      "states": {
+        "open": "modal_open"
+      }
+    }
+  }
+}

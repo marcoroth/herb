@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0093_link_to with a block and false options"
+input: "{source: \"<%= link_to(\\\"/\\\", opts) { \\\"Home\\\" } %>\", locals: {opts: false}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

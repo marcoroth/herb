@@ -1,18 +1,25 @@
-import { isNode, getTagName, isERBCommentNode, isPureWhitespaceNode } from "@herb-tools/core"
-import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
+import { isNode, getTagName, isERBCommentNode,
+  isInlineRubyCommentNode } from "@herb-tools/core"
+import { Node, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 import type { ContentUnitWithNode } from "./format-helpers.js"
 
 import {
   hasWhitespaceBetween,
-  isHerbDisableComment,
+  isAsciiWhitespaceNode,
   isInlineElement,
   isLineBreakingElement,
+  isOwnLineERBTag,
+  isERBTagNode,
 } from "./format-helpers.js"
 
 import {
+  isGluedControlFlowNode,
+  isGluedToNextSibling,
+  isGluedToPreviousSibling,
   hasWhitespaceBeforeNode as hasWhitespaceBeforeNodeHelper,
   lastUnitEndsWithWhitespace as lastUnitEndsWithWhitespaceHelper,
+  tryFuseAdjacentAtomic as tryFuseAdjacentAtomicHelper,
   tryMergeAtomicAfterText as tryMergeAtomicAfterTextHelper,
   tryMergeTextAfterAtomic as tryMergeTextAfterAtomicHelper,
 } from "./text-flow-helpers.js"
@@ -23,7 +30,9 @@ import {
  */
 export interface TextFlowAnalyzerDelegate {
   tryRenderInlineElement(element: HTMLElementNode): string | null
-  renderERBAsString(node: ERBContentNode): string
+  tryRenderGluedInlineElement(element: HTMLElementNode): string | null
+  renderERBAsString(node: ERBContentNode | ERBCommentNode): string
+  tryRenderControlFlowInline(node: Node): string | null
 }
 
 /**
@@ -46,10 +55,10 @@ export class TextFlowAnalyzer {
 
       if (isNode(child, WhitespaceNode)) continue
 
-      if (isPureWhitespaceNode(child) && !(isNode(child, HTMLTextNode) && child.content === ' ')) {
+      if (isAsciiWhitespaceNode(child) && !(isNode(child, HTMLTextNode) && child.content === ' ')) {
         if (lastProcessedIndex >= 0) {
           const hasNonWhitespaceAfter = children.slice(i + 1).some(node =>
-            !isNode(node, WhitespaceNode) && !isPureWhitespaceNode(node)
+            !isNode(node, WhitespaceNode) && !isAsciiWhitespaceNode(node)
           )
 
           if (hasNonWhitespaceAfter) {
@@ -90,8 +99,25 @@ export class TextFlowAnalyzer {
         }
 
         lastProcessedIndex = i
-      } else if (isNode(child, ERBContentNode)) {
+      } else if (isOwnLineERBTag(child)) {
+        result.push({
+          unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
+          node: child
+        })
+
+        lastProcessedIndex = i
+      } else if (isERBTagNode(child)) {
         const merged = this.processERBContentNode(result, children, child, i, lastProcessedIndex)
+
+        if (merged) {
+          lastProcessedIndex = i
+
+          continue
+        }
+
+        lastProcessedIndex = i
+      } else if (isGluedControlFlowNode(children, i)) {
+        const merged = this.processGluedControlFlowNode(result, children, child, i, lastProcessedIndex)
 
         if (merged) {
           lastProcessedIndex = i
@@ -136,18 +162,48 @@ export class TextFlowAnalyzer {
     const inlineContent = this.delegate.tryRenderInlineElement(child)
 
     if (inlineContent === null) {
-      result.push({
-        unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
-        node: child
-      })
-
-      return false
+      return this.processEmptyInlineElement(result, children, child, index, lastProcessedIndex)
     }
 
-    if (lastProcessedIndex >= 0) {
-      const hasWhitespace = hasWhitespaceBetween(children, lastProcessedIndex, index) || lastUnitEndsWithWhitespaceHelper(result)
+    const hasWhitespace = lastProcessedIndex < 0 ||
+      hasWhitespaceBetween(children, lastProcessedIndex, index) ||
+      lastUnitEndsWithWhitespaceHelper(result)
 
-      if (!hasWhitespace && tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, inlineContent, 'inline', child)) {
+    if (isLineBreakingElement(child)) {
+      if (hasWhitespace) {
+        result.push({
+          unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
+          node: child
+        })
+
+        return false
+      }
+
+      const fused =
+        tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, inlineContent, 'inline', child) ||
+        tryFuseAdjacentAtomicHelper(result, inlineContent, child)
+
+      if (!fused) {
+        result.push({
+          unit: { content: inlineContent, type: 'inline', isAtomic: true, breaksFlow: false },
+          node: child
+        })
+      }
+
+      result.push({
+        unit: { content: '', type: 'text', isAtomic: false, breaksFlow: true },
+        node: null
+      })
+
+      return true
+    }
+
+    if (!hasWhitespace) {
+      if (tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, inlineContent, 'inline', child)) {
+        return true
+      }
+
+      if (tryFuseAdjacentAtomicHelper(result, inlineContent, child)) {
         return true
       }
     }
@@ -160,15 +216,107 @@ export class TextFlowAnalyzer {
     return false
   }
 
-  private processERBContentNode(result: ContentUnitWithNode[], children: Node[], child: ERBContentNode, index: number, lastProcessedIndex: number): boolean {
-    const erbContent = this.delegate.renderERBAsString(child)
-    const herbDisable = isHerbDisableComment(child)
+  /**
+   * An inline element without inline content is laid out on its own line, which is only safe on a side where the source has whitespace.
+   * On a side where it touches its neighbour it becomes part of the neighbour's word, and the line break stays on the other side.
+   */
+  private processEmptyInlineElement(result: ContentUnitWithNode[], children: Node[], child: HTMLElementNode, index: number, lastProcessedIndex: number): boolean {
+    const isGluedBefore = isGluedToPreviousSibling(children, index)
+    const isGluedAfter = isGluedToNextSibling(children, index)
+    const content = isGluedBefore || isGluedAfter ? this.delegate.tryRenderGluedInlineElement(child) : null
+
+    if (content === null) {
+      result.push({
+        unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
+        node: child
+      })
+
+      return false
+    }
+
+    if (!isGluedBefore) this.pushFlowBreak(result)
+
+    const isMerged = isGluedBefore && (
+      tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, content, 'inline', child) ||
+      tryFuseAdjacentAtomicHelper(result, content, child)
+    )
+
+    if (!isMerged) {
+      result.push({
+        unit: { content, type: 'inline', isAtomic: true, breaksFlow: false },
+        node: child
+      })
+    }
+
+    if (!isGluedAfter) this.pushFlowBreak(result)
+
+    return isMerged
+  }
+
+  private pushFlowBreak(result: ContentUnitWithNode[]): void {
+    result.push({
+      unit: { content: '', type: 'text', isAtomic: false, breaksFlow: true },
+      node: null
+    })
+  }
+
+  /**
+   * A control-flow node glued to its neighbours cannot be broken onto its own
+   * lines without injecting whitespace, so it becomes one atomic token that
+   * the wrapper is unable to split.
+   *
+   * If it can't be flattened onto a single line we fall back to the normal
+   * block layout, the break is still wrong, but it is the pre-existing
+   * behaviour rather than a mangled inline render.
+   */
+  private processGluedControlFlowNode(result: ContentUnitWithNode[], children: Node[], child: Node, index: number, lastProcessedIndex: number): boolean {
+    const inlineContent = this.delegate.tryRenderControlFlowInline(child)
+
+    if (inlineContent === null) {
+      result.push({
+        unit: { content: '', type: 'block', isAtomic: false, breaksFlow: true },
+        node: child
+      })
+
+      return false
+    }
 
     if (lastProcessedIndex >= 0) {
       const hasWhitespace = hasWhitespaceBetween(children, lastProcessedIndex, index) || lastUnitEndsWithWhitespaceHelper(result)
 
-      if (!hasWhitespace && tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, erbContent, 'erb', child)) {
-        return true
+      if (!hasWhitespace) {
+        if (tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, inlineContent, 'erb', child)) {
+          return true
+        }
+
+        if (tryFuseAdjacentAtomicHelper(result, inlineContent, child)) {
+          return true
+        }
+      }
+    }
+
+    result.push({
+      unit: { content: inlineContent, type: 'erb', isAtomic: true, breaksFlow: false },
+      node: child
+    })
+
+    return false
+  }
+
+  private processERBContentNode(result: ContentUnitWithNode[], children: Node[], child: ERBContentNode | ERBCommentNode, index: number, lastProcessedIndex: number): boolean {
+    const erbContent = this.delegate.renderERBAsString(child)
+
+    if (lastProcessedIndex >= 0) {
+      const hasWhitespace = hasWhitespaceBetween(children, lastProcessedIndex, index) || lastUnitEndsWithWhitespaceHelper(result)
+
+      if (!hasWhitespace) {
+        if (tryMergeAtomicAfterTextHelper(result, children, lastProcessedIndex, erbContent, 'erb', child)) {
+          return true
+        }
+
+        if (tryFuseAdjacentAtomicHelper(result, erbContent, child)) {
+          return true
+        }
       }
 
       if (hasWhitespace && result.length > 0) {
@@ -185,17 +333,17 @@ export class TextFlowAnalyzer {
     }
 
     result.push({
-      unit: { content: erbContent, type: 'erb', isAtomic: true, breaksFlow: false, isHerbDisable: herbDisable },
+      unit: { content: erbContent, type: 'erb', isAtomic: true, breaksFlow: false },
       node: child
     })
 
-    if (isERBCommentNode(child) && !herbDisable) {
+    if ((isERBCommentNode(child) || isInlineRubyCommentNode(child))) {
       for (let j = index + 1; j < children.length; j++) {
         const nextChild = children[j]
         if (isNode(nextChild, WhitespaceNode)) continue
-        if (isPureWhitespaceNode(nextChild)) continue
+        if (isAsciiWhitespaceNode(nextChild)) continue
 
-        const hasNewlineBefore = isNode(nextChild, HTMLTextNode) && /\n/.test(nextChild.content.split(/\S/)[0] || '')
+        const hasNewlineBefore = isNode(nextChild, HTMLTextNode) && /\n/.test(nextChild.content.split(/[^ \t\n\r]/)[0] || '')
         if (nextChild.location.start.line > child.location.end.line || hasNewlineBefore) {
           result.push({
             unit: { content: '', type: 'text', isAtomic: false, breaksFlow: true },

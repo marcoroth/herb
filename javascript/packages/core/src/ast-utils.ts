@@ -6,13 +6,16 @@ import {
   ERBIfNode,
   ERBUnlessNode,
   ERBBlockNode,
+  ERBIterationBlockNode,
   ERBCaseNode,
   ERBCaseMatchNode,
   ERBWhileNode,
   ERBForNode,
   ERBBeginNode,
+  ERBOpenTagNode,
   HTMLElementNode,
   HTMLOpenTagNode,
+  HTMLConditionalOpenTagNode,
   HTMLCloseTagNode,
   HTMLAttributeNode,
   HTMLAttributeNameNode,
@@ -25,24 +28,33 @@ import {
   isAnyOf,
   isLiteralNode,
   isERBNode,
+  isERBCommentNode,
   isERBContentNode,
   isHTMLCommentNode,
   isHTMLElementNode,
   isHTMLOpenTagNode,
+  isERBOpenTagNode,
   isHTMLTextNode,
   isWhitespaceNode,
   isHTMLAttributeNameNode,
   isHTMLAttributeValueNode,
+  isRubyLiteralNode,
   areAllOfType,
   filterLiteralNodes,
+  filterHTMLTextNodes,
   filterHTMLAttributeNodes
 } from "./node-type-guards.js"
 
 import { Location } from "./location.js"
-import { Range } from "./range.js"
 import { Token } from "./token.js"
 
-import type { Position } from "./position.js"
+import type { Position, SerializedPosition } from "./position.js"
+
+/**
+ * Any node that can hold HTML attributes: an element, its open tag, or the
+ * `ERBOpenTagNode` that ActionView tag helpers are parsed into.
+ */
+export type AttributeContainerNode = HTMLElementNode | HTMLOpenTagNode | HTMLConditionalOpenTagNode | ERBOpenTagNode
 
 export type ERBOutputNode = ERBNode & {
   tag_opening: {
@@ -50,9 +62,9 @@ export type ERBOutputNode = ERBNode & {
   }
 }
 
-export type ERBCommentNode = ERBNode & {
+export type ERBEscapedNode = ERBNode & {
   tag_opening: {
-    value: "<%#"
+    value: "<%%" | "<%%="
   }
 }
 
@@ -67,13 +79,30 @@ export function isERBOutputNode(node: Node): node is ERBOutputNode {
 }
 
 /**
- * Checks if a node is a ERB comment node (control flow: <%# %>)
+ * Checks if a node is an escaped ERB node (`<%%` or `<%%=`).
  */
-export function isERBCommentNode(node: Node): node is ERBCommentNode {
+export function isERBEscapedNode(node: Node): node is ERBEscapedNode {
   if (!isERBNode(node)) return false
   if (!node.tag_opening?.value) return false
 
-  return node.tag_opening?.value === "<%#" || (node.tag_opening?.value !== "<%#" && (node.content?.value || "").trimStart().startsWith("#"))
+  return ["<%%", "<%%="].includes(node.tag_opening.value)
+}
+
+/**
+ * Checks if a node is an ERB tag whose Ruby is a single-line comment, like
+ * `<% # a note %>`. The parser keeps those as an `ERBContentNode`, since the
+ * opening is not `<%#`.
+ *
+ * A tag that only starts with a comment and then runs code is not one of
+ * these, which is why the content has to be a single line.
+ */
+export function isInlineRubyCommentNode(node: Node): boolean {
+  if (!isERBContentNode(node)) return false
+  if (node.tag_opening?.value === "<%#") return false
+
+  const content = node.content?.value || ""
+
+  return content.trimStart().startsWith("#") && !content.includes("\n")
 }
 
 
@@ -81,7 +110,7 @@ export function isERBCommentNode(node: Node): node is ERBCommentNode {
  * Checks if a node is a non-output ERB node (control flow: <% %>)
  */
 export function isERBControlFlowNode(node: Node): node is ERBContentNode {
-  return isAnyOf(node, ERBIfNode, ERBUnlessNode, ERBBlockNode, ERBCaseNode, ERBCaseMatchNode, ERBWhileNode, ERBForNode, ERBBeginNode)
+  return isAnyOf(node, ERBIfNode, ERBUnlessNode, ERBBlockNode, ERBIterationBlockNode, ERBCaseNode, ERBCaseMatchNode, ERBWhileNode, ERBForNode, ERBBeginNode)
 }
 
 /**
@@ -96,6 +125,24 @@ export function hasERBContent(nodes: Node[]): boolean {
  */
 export function hasERBOutput(nodes: Node[]): boolean {
   return nodes.some(isERBOutputNode)
+}
+
+/**
+ * Checks if a node outputs a dynamic value
+ *
+ * Covers both ERB output (`<%= %>`) and the Ruby expressions that Action View
+ * helper attribute values are made of, where `id: "#{user.name}-pending"`
+ * becomes a `RubyLiteralNode` next to a `LiteralNode` instead of an ERB node.
+ */
+export function isDynamicOutputNode(node: Node): boolean {
+  return isERBOutputNode(node) || isRubyLiteralNode(node)
+}
+
+/**
+ * Checks if an array of nodes contains any dynamic output nodes
+ */
+export function hasDynamicOutput(nodes: Node[]): boolean {
+  return nodes.some(isDynamicOutputNode)
 }
 
 
@@ -142,14 +189,27 @@ export function isEffectivelyStatic(nodes: Node[]): boolean {
 
 /**
  * Gets static-validatable content from nodes (ignores control ERB, includes literals)
- * Returns concatenated literal content for validation, or null if contains output ERB
  */
 export function getValidatableStaticContent(nodes: Node[]): string | null {
-  if (hasERBOutput(nodes)) {
+  if (hasDynamicOutput(nodes)) {
     return null
   }
 
   return filterLiteralNodes(nodes).map(node => node.content).join("")
+}
+
+/**
+ * Gets static text content from element body nodes (includes both LiteralNode and HTMLTextNode)
+ * Returns concatenated text content for validation, or null if contains output ERB
+ */
+export function getStaticBodyText(nodes: Node[]): string | null {
+  if (hasERBOutput(nodes)) {
+    return null
+  }
+
+  const textNodes = [...filterLiteralNodes(nodes), ...filterHTMLTextNodes(nodes)]
+
+  return textNodes.map(node => node.content).join("")
 }
 
 /**
@@ -246,8 +306,8 @@ export function getTagLocalName(node: HTMLElementNode | HTMLOpenTagNode | HTMLCl
 /**
  * Check if a node is a comment (HTML comment or ERB comment)
  */
-export function isCommentNode(node: Node): node is HTMLCommentNode | ERBCommentNode {
-  return isHTMLCommentNode(node) || isERBCommentNode(node)
+export function isCommentNode(node: Node): boolean {
+  return isHTMLCommentNode(node) || isERBCommentNode(node) || isInlineRubyCommentNode(node)
 }
 
 /**
@@ -255,21 +315,36 @@ export function isCommentNode(node: Node): node is HTMLCommentNode | ERBCommentN
  * For conditional open tags, returns null.
  * If given an HTMLOpenTagNode directly, returns it as-is.
  */
-export function getOpenTag(node: HTMLElementNode | HTMLOpenTagNode | null | undefined): HTMLOpenTagNode | null {
+export function getOpenTag(node: AttributeContainerNode | null | undefined): HTMLOpenTagNode | null {
   if (!node) return null
   if (isHTMLOpenTagNode(node)) return node
-  if (isHTMLElementNode(node)) return isHTMLOpenTagNode(node.open_tag) ? node.open_tag : null
+  if (isHTMLElementNode(node) && isHTMLOpenTagNode(node.open_tag)) return node.open_tag
 
   return null
 }
 
 /**
+ * Gets the children array from an element's open tag, regardless of whether
+ * it's an HTMLOpenTagNode or ERBOpenTagNode (used by action view helpers).
+ */
+function getOpenTagChildren(node: AttributeContainerNode | null | undefined): Node[] {
+  if (!node) return []
+  if (isHTMLOpenTagNode(node)) return node.children
+  if (isERBOpenTagNode(node)) return node.children
+
+  if (isHTMLElementNode(node) && node.open_tag) {
+    if (isHTMLOpenTagNode(node.open_tag)) return node.open_tag.children
+    if (isERBOpenTagNode(node.open_tag)) return node.open_tag.children
+  }
+
+  return []
+}
+
+/**
  * Gets attributes from an HTMLElementNode or HTMLOpenTagNode
  */
-export function getAttributes(node: HTMLElementNode | HTMLOpenTagNode | null | undefined): HTMLAttributeNode[] {
-  const openTag = getOpenTag(node)
-
-  return openTag ? filterHTMLAttributeNodes(openTag.children) : []
+export function getAttributes(node: AttributeContainerNode | null | undefined): HTMLAttributeNode[] {
+  return filterHTMLAttributeNodes(getOpenTagChildren(node))
 }
 
 /**
@@ -292,10 +367,10 @@ export function getAttributeName(attributeNode: HTMLAttributeNode, lowercase = t
  * Returns false for null/undefined input.
  */
 export function hasStaticAttributeValue(attributeNode: HTMLAttributeNode | null | undefined): boolean
-export function hasStaticAttributeValue(node: HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName: string): boolean
-export function hasStaticAttributeValue(nodeOrAttribute: HTMLAttributeNode | HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName?: string): boolean {
+export function hasStaticAttributeValue(node: AttributeContainerNode | null | undefined, attributeName: string): boolean
+export function hasStaticAttributeValue(nodeOrAttribute: HTMLAttributeNode | AttributeContainerNode | null | undefined, attributeName?: string): boolean {
   const attributeNode = attributeName
-    ? getAttribute(nodeOrAttribute as HTMLElementNode | HTMLOpenTagNode, attributeName)
+    ? getAttribute(nodeOrAttribute as AttributeContainerNode, attributeName)
     : nodeOrAttribute as HTMLAttributeNode | null | undefined
 
   if (!attributeNode?.value?.children) return false
@@ -309,10 +384,10 @@ export function hasStaticAttributeValue(nodeOrAttribute: HTMLAttributeNode | HTM
  * Returns null for null/undefined input.
  */
 export function getStaticAttributeValue(attributeNode: HTMLAttributeNode | null | undefined): string | null
-export function getStaticAttributeValue(node: HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName: string): string | null
-export function getStaticAttributeValue(nodeOrAttribute: HTMLAttributeNode | HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName?: string): string | null {
+export function getStaticAttributeValue(node: AttributeContainerNode | null | undefined, attributeName: string): string | null
+export function getStaticAttributeValue(nodeOrAttribute: HTMLAttributeNode | AttributeContainerNode | null | undefined, attributeName?: string): string | null {
   const attributeNode = attributeName
-    ? getAttribute(nodeOrAttribute as HTMLElementNode | HTMLOpenTagNode, attributeName)
+    ? getAttribute(nodeOrAttribute as AttributeContainerNode, attributeName)
     : nodeOrAttribute as HTMLAttributeNode | null | undefined
 
   if (!attributeNode) return null
@@ -337,10 +412,10 @@ export const TOKEN_LIST_ATTRIBUTES = new Set([
  * Returns an empty array for null/undefined/empty input.
  */
 export function getTokenList(value: string | null | undefined): string[]
-export function getTokenList(node: HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName: string): string[]
-export function getTokenList(valueOrNode: string | HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName?: string): string[] {
+export function getTokenList(node: AttributeContainerNode | null | undefined, attributeName: string): string[]
+export function getTokenList(valueOrNode: string | AttributeContainerNode | null | undefined, attributeName?: string): string[] {
   const value = attributeName
-    ? getStaticAttributeValue(valueOrNode as HTMLElementNode | HTMLOpenTagNode, attributeName)
+    ? getStaticAttributeValue(valueOrNode as AttributeContainerNode, attributeName)
     : valueOrNode as string | null | undefined
 
   if (!value) return []
@@ -366,7 +441,7 @@ export function findAttributeByName(attributes: Node[], attributeName: string): 
 /**
  * Gets a specific attribute from an HTMLElementNode or HTMLOpenTagNode by name
  */
-export function getAttribute(node: HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName: string): HTMLAttributeNode | null {
+export function getAttribute(node: AttributeContainerNode | null | undefined, attributeName: string): HTMLAttributeNode | null {
   const attributes = getAttributes(node)
 
   return findAttributeByName(attributes, attributeName)
@@ -375,7 +450,7 @@ export function getAttribute(node: HTMLElementNode | HTMLOpenTagNode | null | un
 /**
  * Checks if an element or open tag has a specific attribute
  */
-export function hasAttribute(node: HTMLElementNode | HTMLOpenTagNode | null | undefined, attributeName: string): boolean {
+export function hasAttribute(node: AttributeContainerNode | null | undefined, attributeName: string): boolean {
   if (!node) return false
 
   return getAttribute(node, attributeName) !== null
@@ -493,7 +568,7 @@ export function isAttributeValueQuoted(attributeNode: HTMLAttributeNode): boolea
 /**
  * Iterates over all attributes of an element or open tag node
  */
-export function forEachAttribute(node: HTMLElementNode | HTMLOpenTagNode, callback: (attributeNode: HTMLAttributeNode) => void): void {
+export function forEachAttribute(node: AttributeContainerNode, callback: (attributeNode: HTMLAttributeNode) => void): void {
   for (const attribute of getAttributes(node)) {
     callback(attribute)
   }
@@ -527,12 +602,7 @@ export function splitLiteralsAtWhitespace(nodes: Node[]): Node[] {
       const parts = node.content.match(/(\S+|\s+)/g) || []
 
       for (const part of parts) {
-        result.push(new LiteralNode({
-          type: "AST_LITERAL_NODE",
-          content: part,
-          errors: [],
-          location: node.location
-        }))
+        result.push(LiteralNode.build({ content: part, location: node.location }))
       }
     } else {
       result.push(node)
@@ -625,7 +695,7 @@ function isPositionBefore(position1: Position, position2: Position, inclusive = 
  * Compares two positions to determine if they are equal
  * Returns true if pos1 and pos2 are at the same location
  */
-export function isPositionEqual(position1: Position, position2: Position): boolean {
+export function isPositionEqual(position1: SerializedPosition, position2: SerializedPosition): boolean {
   return position1.line === position2.line && position1.column === position2.column
 }
 
@@ -760,11 +830,15 @@ export function isEquivalentElement(first: HTMLElementNode, second: HTMLElementN
 // --- AST Mutation Utilities ---
 
 const CHILD_ARRAY_PROPS = ["children", "body", "statements", "conditions"]
-const LINKED_NODE_PROPS = ["subsequent", "else_clause"]
+
+function isSearchableNode(value: any): value is Node {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value) && 'type' in value
+}
 
 /**
  * Finds the array containing a target node in the AST, along with its index.
- * Traverses child arrays and linked node properties (e.g., `subsequent`, `else_clause`).
+ * Traverses child arrays and any node-valued property (e.g., `subsequent`, `else_clause`,
+ * `open_tag`, an attribute's `value`).
  *
  * Useful for autofix operations that need to splice nodes in/out of their parent array.
  *
@@ -793,7 +867,7 @@ export function findParentArray(root: Node, target: Node): { array: Node[], inde
 
       if (Array.isArray(array)) {
         for (const child of array) {
-          if (child && typeof child === 'object' && 'type' in child) {
+          if (isSearchableNode(child)) {
             const result = search(child)
 
             if (result) {
@@ -804,10 +878,8 @@ export function findParentArray(root: Node, target: Node): { array: Node[], inde
       }
     }
 
-    for (const prop of LINKED_NODE_PROPS) {
-      const value = record[prop]
-
-      if (value && typeof value === 'object' && 'type' in value) {
+    for (const value of Object.values(record)) {
+      if (isSearchableNode(value)) {
         const result = search(value)
 
         if (result) {
@@ -852,23 +924,48 @@ export function replaceNodeWithBody(array: Node[], element: HTMLElementNode): vo
  * Useful for inserting whitespace or newlines during AST mutations.
  */
 export function createLiteral(content: string): LiteralNode {
-  return new LiteralNode({
-    type: "AST_LITERAL_NODE",
-    content,
-    location: Location.zero,
-    errors: [],
-  })
-}
-
-export function createSyntheticToken(value: string, type = "TOKEN_SYNTHETIC"): Token {
-  return new Token(value, Range.zero, Location.zero, type)
+  return LiteralNode.build({ content })
 }
 
 export function createWhitespaceNode(): WhitespaceNode {
-  return new WhitespaceNode({
-    type: "AST_WHITESPACE_NODE",
-    location: Location.zero,
-    errors: [],
-    value: createSyntheticToken(" "),
+  return WhitespaceNode.build({ value: Token.from("TOKEN_WHITESPACE", " ") })
+}
+
+export function createERBOutputNode(expression: string, tagOpening = "<%=", tagClosing = "%>"): ERBContentNode {
+  return ERBContentNode.build({
+    tag_opening: Token.from("TOKEN_ERB_START", tagOpening),
+    content: Token.from("TOKEN_ERB_CONTENT", expression),
+    tag_closing: Token.from("TOKEN_ERB_END", tagClosing),
+    valid: true,
   })
+}
+
+export function createERBSilentNode(expression: string, tagOpening = "<%", tagClosing = "%>"): ERBContentNode {
+  return ERBContentNode.build({
+    tag_opening: Token.from("TOKEN_ERB_START", tagOpening),
+    content: Token.from("TOKEN_ERB_CONTENT", expression),
+    tag_closing: Token.from("TOKEN_ERB_END", tagClosing),
+    valid: true,
+  })
+}
+
+/**
+ * A control-flow node continues into the next node when its ERB tag holds more than one
+ * control-flow role, such as `<% case x when y %>` or `<% else ... end %>`. The parser splits
+ * that tag so each node owns the Ruby it introduces, which leaves every node but the last
+ * without a `%>` and every node but the first without a `<%`.
+ *
+ * Both predicates assume a parse that carries no errors, since an unterminated ERB tag is also
+ * missing its `%>`.
+ */
+export function continuesIntoNextNode(node: Node): boolean {
+  if (!isERBNode(node)) return false
+
+  return node.tag_closing === null && node.content !== null
+}
+
+export function continuesFromPreviousNode(node: Node): boolean {
+  if (!isERBNode(node)) return false
+
+  return node.tag_opening === null && node.content !== null
 }

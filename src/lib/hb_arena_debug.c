@@ -4,6 +4,7 @@
 
 #include "../include/lib/hb_arena.h"
 #include "../include/lib/hb_arena_debug.h"
+#include "../include/macros.h"
 
 #define ANSI_COLOR_GREEN "\033[32m"
 #define ANSI_COLOR_YELLOW "\033[33m"
@@ -73,22 +74,22 @@ static void print_box_bottom(void) {
   printf("╝\n");
 }
 
-static void print_box_line(const char* format, ...) {
+HERB_PRINTF_FUNCTION(1, 2) static void print_box_line(const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   printf("║%s%*s║\n", line, BOX_WIDTH - length, "");
 }
 
-static void print_box_line_centered(const char* format, ...) {
+HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_centered(const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   int total_padding = BOX_WIDTH - length;
   int left_padding = total_padding / 2;
@@ -97,22 +98,23 @@ static void print_box_line_centered(const char* format, ...) {
   printf("║%*s%s%*s║\n", left_padding, "", line, right_padding, "");
 }
 
-static void print_box_line_with_bullet(const char* format, ...) {
+HERB_PRINTF_FUNCTION(1, 2) static void print_box_line_with_bullet(const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   printf("║%s%*s║\n", line, BOX_WIDTH - (length - UTF8_BULLET_OVERHEAD), "");
 }
 
+HERB_PRINTF_FUNCTION(2, 3)
 static void print_box_line_with_bullet_and_color(const char* color, const char* format, ...) {
   char line[256];
-  va_list args;
-  va_start(args, format);
-  int length = vsnprintf(line, sizeof(line), format, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, format);
+  int length = vsnprintf(line, sizeof(line), format, arguments);
+  va_end(arguments);
 
   int visual_length = length - UTF8_BULLET_OVERHEAD - (int) strlen(color) - (int) strlen(ANSI_COLOR_RESET);
   printf("║%s%*s║\n", line, BOX_WIDTH - visual_length, "");

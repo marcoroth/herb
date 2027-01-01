@@ -1,0 +1,26 @@
+{{<%= render "header" %>
+<%= render "shared/card", title: @title, body: "Hello", layout: "wide" %>
+<%= render "card", locals: { title: @title } %>
+<%= render partial: "posts/post", collection: @posts, as: :post, spacer_template: "divider" %>
+<%= render @product %>
+<%= render @products, cached: true %>
+<%= render "profiles/actions/#{user_kind}", user: user %>
+<%= render "shared/album_card", album:, state: { open: modal_open, count: 3, label: "hi", **extra } %>
+<%= render layout: "layouts/#{theme}" do %>
+  <p>Inside the layout</p>
+<% end %>
+<%= render "shared/panel", state: { open: panel_open } do %>
+  <%= yield :panel %>
+<% end %>
+<%= render CardComponent.new(title: @title) do |card| %>
+  <% card.with_header do %>
+    Header
+  <% end %>
+<% end %>
+<%= render FormComponent.new do |component, name:, title: "default"| %>
+  <%= component.field name %>
+<% end %>
+<%= render body: "Hello, World!" %>
+<%= render html: "<h1>Hello</h1>".html_safe %>
+<%= render file: "/path/to/file" %>
+<%= render %>

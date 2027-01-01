@@ -12,29 +12,31 @@ Gem::Specification.new do |spec|
   spec.authors = ["Marco Roth"]
   spec.email = ["marco.roth@intergga.ch"]
 
-  spec.summary = "The modern HTML+ERB Toolchain"
-  spec.description = "A collection of powerful and seamless developer tools for HTML+ERB templates."
+  spec.summary = "A modern templating language for the HTML+ERB you already have."
+  spec.description = "One language and toolchain that understands your HTML and Ruby together."
   spec.homepage = "https://herb-tools.dev"
   spec.license = "MIT"
 
-  spec.required_ruby_version = ">= 3.0.0"
+  spec.required_ruby_version = ">= 3.3.0"
   spec.require_paths = ["lib"]
 
   spec.files = Dir[
     "herb.gemspec",
     "LICENSE.txt",
-    "Makefile",
-    "Rakefile",
     "README.md",
-    "config.yml",
+    "config/options.yml",
     "lib/**/*.rb",
     "lib/**/*.yml",
     "sig/**/*.rbs",
+    "sig/manifest.yaml",
     "src/**/*.{c,h}",
     "ext/**/*.{c,h}",
-    "templates/**/*.{rb,erb}",
-    "vendor/prism/**/*",
+    "vendor/prism/LICENSE.md",
+    "vendor/prism/{include,src}/**/*.{c,h}",
     "exe/*"
+  ] - [
+    "vendor/prism/src/json.c",
+    "vendor/prism/src/prettyprint.c"
   ]
 
   spec.bindir = "exe"

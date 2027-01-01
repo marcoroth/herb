@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0090_stylesheet_link_tag with a splat overriding rel"
+input: "{source: \"<%= stylesheet_link_tag \\\"/app.css\\\", **attrs %>\", type: \"herb_output\", action_view_helpers: true}"
+---
+<link href="/app.css" rel="preload" />

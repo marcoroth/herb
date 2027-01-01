@@ -2,70 +2,13 @@
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_buffer.h"
 #include "../include/lib/hb_string.h"
+#include "../include/util/html_elements.h"
 
 #include <ctype.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
-
-// https://developer.mozilla.org/en-US/docs/Glossary/Void_element
-static hb_string_T void_tags[] = HB_STRING_LIST(
-  "area",
-  "base",
-  "br",
-  "col",
-  "embed",
-  "hr",
-  "img",
-  "input",
-  "link",
-  "meta",
-  "param",
-  "source",
-  "track",
-  "wbr"
-);
-
-// https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes
-static hb_string_T boolean_attributes[] = HB_STRING_LIST(
-  "allowfullscreen",
-  "async",
-  "autofocus",
-  "autoplay",
-  "checked",
-  "compact",
-  "controls",
-  "declare",
-  "default",
-  "defer",
-  "disabled",
-  "formnovalidate",
-  "hidden",
-  "inert",
-  "ismap",
-  "itemscope",
-  "loop",
-  "multiple",
-  "muted",
-  "nomodule",
-  "nohref",
-  "noresize",
-  "noshade",
-  "novalidate",
-  "nowrap",
-  "open",
-  "playsinline",
-  "readonly",
-  "required",
-  "reversed",
-  "scoped",
-  "seamless",
-  "selected",
-  "sortable",
-  "truespeed",
-  "typemustmatch"
-);
 
 // https://html.spec.whatwg.org/multipage/syntax.html#optional-tags
 static hb_string_T optional_end_tags[] = HB_STRING_LIST(
@@ -152,11 +95,21 @@ bool is_void_element(hb_string_T tag_name) {
   return false;
 }
 
-bool is_boolean_attribute(hb_string_T attribute_name) {
+bool is_whitespace_preserving_element(hb_string_T tag_name) {
+  if (hb_string_is_empty(tag_name)) { return false; }
+
+  for (size_t i = 0; i < sizeof(whitespace_preserving_tags) / sizeof(whitespace_preserving_tags[0]); i++) {
+    if (hb_string_equals_case_insensitive(tag_name, whitespace_preserving_tags[i])) { return true; }
+  }
+
+  return false;
+}
+
+bool is_action_view_boolean_attribute(hb_string_T attribute_name) {
   if (hb_string_is_empty(attribute_name)) { return false; }
 
-  for (size_t i = 0; i < sizeof(boolean_attributes) / sizeof(boolean_attributes[0]); i++) {
-    if (hb_string_equals_case_insensitive(attribute_name, boolean_attributes[i])) { return true; }
+  for (size_t i = 0; i < sizeof(action_view_boolean_attributes) / sizeof(action_view_boolean_attributes[0]); i++) {
+    if (hb_string_equals(attribute_name, action_view_boolean_attributes[i])) { return true; }
   }
 
   return false;
