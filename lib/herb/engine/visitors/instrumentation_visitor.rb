@@ -35,11 +35,12 @@ module Herb
     # decided at render time rather than compiled in, adding a producer never means recompiling a
     # template, and Herb never has to ship a class per thing worth watching.
     #
-    # A tag that opens a block, that assigns to a local, or that reads `it` or `_1` is framed from
-    # the outside rather than wrapped, because wrapping any of them would change what the template
-    # means: a block would lose its body, an assignment would bind inside the wrapper instead of the
-    # template, and `it` would be the parameter of the wrapper. What a framed tag rendered is not
-    # recorded, even when `capture_output` matches it.
+    # A tag that opens a block, that assigns to a local, that reads `it` or `_1`, or that uses
+    # `break`, `next`, `redo` or `retry` is framed from the outside rather than wrapped, because
+    # wrapping any of them would change what the template means: a block would lose its body, an
+    # assignment would bind inside the wrapper instead of the template, `it` would be the parameter
+    # of the wrapper, and `break` would leave the wrapper instead of the loop. What a framed tag
+    # rendered is not recorded, even when `capture_output` matches it.
     #
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
@@ -63,6 +64,17 @@ module Herb
       ].freeze
 
       SCOPE_NODES = [:BlockNode, :LambdaNode, :DefNode, :ClassNode, :ModuleNode, :SingletonClassNode].freeze
+
+      LOOP_EXIT_NODES = [:BreakNode, :NextNode, :RedoNode].freeze
+
+      EXIT_NODES = [*LOOP_EXIT_NODES, :RetryNode].freeze
+
+      EXIT_TARGETS = {
+        WhileNode: LOOP_EXIT_NODES,
+        UntilNode: LOOP_EXIT_NODES,
+        ForNode: LOOP_EXIT_NODES,
+        RescueNode: [:RetryNode],
+      }.freeze
 
       IMPLICIT_PARAMETERS = [:it, *(1..9).map { |number| :"_#{number}" }].freeze
 
@@ -182,16 +194,22 @@ module Herb
 
         parsed = ::Prism.parse(code(node), partial_script: true)
 
-        parsed.success? && uses_scope?(parsed.value)
+        parsed.errors.all? { |error| error.type == :invalid_retry_without_rescue } && uses_scope?(parsed.value)
       rescue StandardError
         false
       end
 
-      def uses_scope?(parsed)
-        return true if prism_node?(parsed, ASSIGNMENT_NODES) || implicit_parameter?(parsed)
+      def uses_scope?(parsed, exits = EXIT_NODES)
+        return true if prism_node?(parsed, ASSIGNMENT_NODES) || prism_node?(parsed, exits) || implicit_parameter?(parsed)
         return false if prism_node?(parsed, SCOPE_NODES)
 
-        parsed.compact_child_nodes.any? { |child| uses_scope?(child) }
+        inner_exits = exits - exits_ending_at(parsed)
+
+        parsed.compact_child_nodes.any? { |child| uses_scope?(child, inner_exits) }
+      end
+
+      def exits_ending_at(parsed)
+        EXIT_TARGETS.find { |name, _exits| prism_node?(parsed, [name]) }&.last || []
       end
 
       def implicit_parameter?(parsed)

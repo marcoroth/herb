@@ -301,6 +301,15 @@ module Engine
         "an output that skips a numbered parameter with next" => %(<% [1, 2].each do %><%= _1 == 1 ? next : _1 %><% end %>),
         "a render that stops at a numbered parameter with break" => %(<% [1, 2].each do %><%= render "card", id: (_1 == 2 ? break : _1) %><% end %>),
         "a local assigned in a render that can skip with next" => %(<% [1, 2].each do |item| %><%= render "card", id: (id = item; next if item == 1; id) %><%= id %><% end %>),
+        "a render that stops a loop with break" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (break if item == 2; item) %>tail<% end %>),
+        "a render that skips an item with next" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
+        "a render that skips a pass of a while loop" => %(<% item = 0 %><% while item < 3 %><% item += 1 %><%= render "card", id: (next if item == 2; item) %>tail<% end %>),
+        "a render that stops a loop after a loop of its own" => %(<% [1, 2, 3].each do |item| %><%= render "card", id: (while true do break end; break if item == 2; item) %>tail<% end %>),
+        "a render that repeats an item with redo" => %(<% seen = [] %><% [1, 2].each do |item| %>head<%= render "card", id: (seen << item; redo if seen.size == 2; item) %>tail<% end %>),
+        "a render that retries a rescued block" => %(<% count = 0 %><% begin %><% count += 1 %><% raise "x" if count < 3 %>done<% rescue %><%= render "card", id: (retry if count < 3; count) %><% end %>),
+        "an output that retries a rescued block" => %(<% count = 0 %><% begin %><% count += 1 %><% raise "x" if count < 3 %>done<% rescue %><%= count < 3 ? retry : count %><% end %>),
+        "an output that stops a loop with break" => %(<% [1, 2, 3].each do |item| %><%= item == 2 ? break : item %>tail<% end %>),
+        "an output that skips an item with next" => %(<% [1, 2, 3].each do |item| %><%= (item if item != 2) || next %>tail<% end %>),
         "a render with a block that has a numbered parameter" => %(<%= render "card", id: [1, 2].map { _1 + 1 } %>),
       }.each do |name, source|
         test "renders #{name} the same as an uninstrumented template" do
@@ -432,6 +441,21 @@ module Engine
         session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
 
         assert_equal([["<card 1>"]], session.entries.map { |entry| entry[:output] })
+      end
+
+      {
+        "a block that uses break" => %(<%= render "card", id: [1, 2].each { |id| break id } %>),
+        "a loop that uses break" => %(<%= render "card", id: (while true do break 1 end) %>),
+        "a rescue that uses retry" => %(<%= render "card", id: (begin; @count = @count.to_i + 1; raise if @count < 3; 1; rescue; retry; end) %>),
+      }.each do |name, source|
+        test "records a render with #{name} of its own" do
+          compiled = captured(source, capture_output: true)
+          context = Class.new { def render(name, id:) = "<#{name} #{id}>" }.new
+
+          session = Herb::Engine::Runtime::Session.capture { context.instance_eval(compiled) }
+
+          assert_equal([["<card 1>"]], session.entries.map { |entry| entry[:output] })
+        end
       end
 
       test "records one value per render of a tag inside a collection" do
