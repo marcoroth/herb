@@ -93,7 +93,7 @@ describe('StimulusDataValueValidRule', () => {
           {
             identifier: 'hello',
             controllerDefinition: {
-              values: [{ name: 'user-name', type: 'String' }]
+              values: [{ name: 'userName', type: 'String' }]
             }
           }
         ]
@@ -148,6 +148,62 @@ describe('StimulusDataValueValidRule', () => {
       const offenses = parseAndCheck(html, mockProject)
       expect(offenses).toHaveLength(1)
       expect(offenses[0].message).toBe('Unknown value `nam` on controller `hello`. Did you mean `name`?')
+    })
+  })
+
+  describe('names with more than one word', () => {
+    it('should not report values with more than one word', () => {
+      const html = '<div data-controller="hello" data-hello-user-name-value="Ada"></div>'
+      const mockProject = {
+        registeredControllers: [
+          { identifier: 'hello', controllerDefinition: { values: [{ name: 'userName', type: 'String' }] } }
+        ]
+      } as Project
+
+      expect(parseAndCheck(html, mockProject)).toHaveLength(0)
+    })
+
+    it('should not report values on controllers with a hyphen in the identifier', () => {
+      const html = `
+        <div data-controller="date-picker" data-date-picker-first-day-value="monday"></div>
+        <div data-controller="admin--menu" data-admin--menu-label-value="Menu"></div>
+      `
+      const mockProject = {
+        registeredControllers: [
+          { identifier: 'date-picker', controllerDefinition: { values: [{ name: 'firstDay', type: 'String' }] } },
+          { identifier: 'admin--menu', controllerDefinition: { values: [{ name: 'label', type: 'String' }] } }
+        ]
+      } as Project
+
+      expect(parseAndCheck(html, mockProject)).toHaveLength(0)
+    })
+
+    it('should pick the controller that defines the value when more than one identifier fits', () => {
+      const html = `
+        <div data-controller="list" data-list-item-count-value="three"></div>
+        <div data-controller="list-item" data-list-item-label-value="Item"></div>
+      `
+      const mockProject = {
+        registeredControllers: [
+          { identifier: 'list', controllerDefinition: { values: [{ name: 'itemCount', type: 'String' }] } },
+          { identifier: 'list-item', controllerDefinition: { values: [{ name: 'label', type: 'String' }] } }
+        ]
+      } as Project
+
+      expect(parseAndCheck(html, mockProject)).toHaveLength(0)
+    })
+
+    it('should report unknown values on controllers with a hyphen in the identifier', () => {
+      const html = '<div data-controller="date-picker" data-date-picker-first-dya-value="monday"></div>'
+      const mockProject = {
+        registeredControllers: [
+          { identifier: 'date-picker', controllerDefinition: { values: [{ name: 'firstDay', type: 'String' }] } }
+        ]
+      } as Project
+
+      const offenses = parseAndCheck(html, mockProject)
+      expect(offenses).toHaveLength(1)
+      expect(offenses[0].message).toBe('Unknown value `first-dya` on controller `date-picker`. Did you mean `first-day`?')
     })
   })
 
