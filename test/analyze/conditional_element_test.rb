@@ -612,5 +612,23 @@ module Analyze
         <% if second %></span><% end %>
       HTML
     end
+
+    test "overlapping conditional elements" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if first %>
+          <div>
+        <% end %>
+        <% if second %>
+          <section>
+        <% end %>
+        Content
+        <% if first %>
+          </div>
+        <% end %>
+        <% if second %>
+          </section>
+        <% end %>
+      HTML
+    end
   end
 end

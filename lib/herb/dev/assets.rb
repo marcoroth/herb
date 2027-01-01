@@ -24,17 +24,14 @@ module Herb
         path.end_with?(".css") ? :stylesheet : :script
       end
 
+      #: (String) -> Array[String]
+      def self.paths(root)
+        PATTERNS.flat_map { |pattern| Dir.glob(File.join(root, pattern)) }
+      end
+
       #: (String) -> void
       def index(root)
-        PATTERNS.each do |pattern|
-          Dir.glob(File.join(root, pattern)).each do |asset|
-            digest = Herb::Fingerprint.file(asset)
-
-            @digests[asset] = digest if digest
-          rescue StandardError
-            nil
-          end
-        end
+        Assets.paths(root).each { |path| changed?(path) }
       end
 
       #: (String) -> bool

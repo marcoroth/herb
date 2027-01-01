@@ -7,6 +7,8 @@ import { ActionViewTagHelperToHTMLRewriter, cloneNode } from "@herb-tools/rewrit
 import { isERBOpenTagNode, isHTMLElementNode, isERBCommentNode, isERBContentNode, getNamedCharacterReference, getTagLocalName, hasAttribute, getAttribute, isPositionEqual, HELPER_BY_SOURCE, HELPER_REGISTRY, CHARACTER_REFERENCE_PATTERN } from "@herb-tools/core"
 import { ParserService } from "./parser_service"
 import { lspPosition, isPositionInRange, rangeSize, hasSourceLocation, nodeToRange } from "./range_utils"
+import { locateHTMLAttribute, locateHTMLElement } from "./html_attribute_locator"
+import { code, htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { RubyLocalsIndex } from "./ruby_locals_index"
 import { collectStateDirectives } from "./herb_attribute_links"
 import { StateReadClassifier } from "./state_read_places"
@@ -144,12 +146,6 @@ const REFUSED_STATE_KINDS = new Set(["float", "array", "hash", "missing"])
 
 function declaredStateKind(kind: string): string {
   return LITERAL_STATE_KINDS.has(kind) || REFUSED_STATE_KINDS.has(kind) ? kind : "seeded"
-}
-
-function code(values: string[]): string {
-  const spelled = values.map(value => `\`${value}\``)
-
-  return spelled.length <= 1 ? spelled.join("") : `${spelled.slice(0, -1).join(", ")} and ${spelled[spelled.length - 1]}`
 }
 
 function stateOriginLine(declaration: StateDeclaration, derived: DerivedDefault | null): string {
@@ -516,6 +512,34 @@ export class HoverProvider {
     return null
   }
 
+  private getHTMLElementHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
+    const parserOptions = { track_whitespace: true, action_view_helpers: options?.framework === "actionview" }
+    const parsed = this.parserService.parseContent(textDocument.getText(), parserOptions, textDocument.uri)
+    const located = locateHTMLElement(parsed.value, textDocument, position)
+
+    if (!located) return null
+
+    const { element, nameRange } = located
+    const lines = [`**\`<${element.name}>\`** element`, "", element.description]
+
+    if (element.isDeprecated) lines.push("", "**Obsolete.** Avoid it in new markup.")
+    if (element.docs) lines.push("", `[MDN Reference](${element.docs})`)
+
+    return { contents: { kind: MarkupKind.Markdown, value: lines.join("\n") }, range: nameRange }
+  }
+
+  private getHTMLAttributeHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
+    const parserOptions = { track_whitespace: true, action_view_helpers: options?.framework === "actionview" }
+    const parsed = this.parserService.parseContent(textDocument.getText(), parserOptions, textDocument.uri)
+    const located = locateHTMLAttribute(parsed.value, textDocument, position)
+
+    if (!located || !isPositionInRange(position, located.nameRange)) return null
+
+    const { attribute, tagName, nameRange } = located
+
+    return { contents: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute) }, range: nameRange }
+  }
+
   getHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
     const state = this.getStateHover(textDocument, position)
     if (state) return state
@@ -525,6 +549,12 @@ export class HoverProvider {
 
     const scopedStyle = this.getScopedStyleHover(textDocument, position)
     if (scopedStyle) return scopedStyle
+
+    const attribute = this.getHTMLAttributeHover(textDocument, position, options)
+    if (attribute) return attribute
+
+    const element = this.getHTMLElementHover(textDocument, position, options)
+    if (element) return element
 
     if (options?.framework !== "actionview") {
       return this.getEntityHover(textDocument, position)

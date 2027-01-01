@@ -661,5 +661,75 @@ module Parser
         <% end %>
       HTML
     end
+
+    test "each block after an assignment in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% x = 1
+           items.each do |item| %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "each block after a complete if in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% x = if a
+             1
+           end
+           items.each do |item| %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "each block after a complete case in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% x = case type
+           when "a"
+             1
+           end
+           items.each do |item| %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "each block with a complete case inside the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% items.each do |item|
+             x = case type
+             when "a"
+               1
+             end %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "each block after a complete each block in the same ERB tag" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% groups.each { |group| group }
+           items.each do |item| %>
+          <%= item %>
+        <% end %>
+      HTML
+    end
+
+    test "non-iteration block after a complete each block is not transformed" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% groups.each { |group| group }
+           form_with(model: post) do |form| %>
+          <%= form.submit %>
+        <% end %>
+      HTML
+    end
+
+    test "each block inside the arguments of an unclosed call is not transformed" do
+      assert_parsed_snapshot(<<~HTML, iteration_nodes: true)
+        <% concat(items.each do |item| %>
+          <%= item %>
+        <% end) %>
+      HTML
+    end
   end
 end

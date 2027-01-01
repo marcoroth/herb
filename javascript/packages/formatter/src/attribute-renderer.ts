@@ -13,6 +13,7 @@ import type { Node, ERBNode } from "@herb-tools/core"
  */
 export interface AttributeRendererDelegate {
   reconstructERBNode(node: ERBNode, withFormatting: boolean): string
+  dependsOnLineBreaks(node: Node): boolean
 }
 
 /**
@@ -287,7 +288,9 @@ export class AttributeRenderer {
         close_quote = '"'
       }
 
-      if (this.isFormattableAttribute(name, tagName)) {
+      const canJoinLines = !attributeValue.children.some(child => this.delegate.dependsOnLineBreaks(child))
+
+      if (canJoinLines && this.isFormattableAttribute(name, tagName)) {
         if (name === 'class') {
           value = this.formatClassAttribute(content, name, equals, open_quote, close_quote)
         } else {

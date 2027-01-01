@@ -202,6 +202,10 @@ npx @herb-tools/linter template.html.erb --format=simple --github
 npx @herb-tools/linter template.html.erb --no-github
 ```
 
+**Skipped Files:**
+
+`herb-lint` skips files that don't match the configured file patterns. It exits with `1` when a glob matches only such files, for example `herb-lint 'views/**/*.erb'` in a project with plain `.erb` files and no matching `include` pattern. It also exits with `1` when any glob or directory you name has no matching files. Running `herb-lint` without arguments in a project without any templates exits with `0`. Naming only skipped files by their path exits with `0`, because [git hooks](https://herb-tools.dev/integrations/git-hooks) pass the paths of all staged files.
+
 **Exit Behavior:** <Badge type="info" text="v0.8.7+" />
 
 By default, the linter exits with code `1` only when errors are present. The `--fail-level` option allows you to control this behavior for CI/CD pipelines where you want stricter enforcement. Valid values are: `error` (default), `warning`, `info`, `hint`.
@@ -337,6 +341,16 @@ npx @herb-tools/linter --enable html-no-title-attribute,html-no-style-elements
 ```
 
 This writes `enabled: true` for each rule and keeps the rest of the file as it is, including comments. If your project doesn't have a `.herb.yml` yet, Herb creates one, like `--init` does. The command only updates the configuration and doesn't lint any files. If a rule name isn't recognized, Herb lists the rules that are currently disabled in your project.
+
+**Disabling Rules**
+
+Use `--disable` to write `enabled: false` for one or more rules in `.herb.yml`:
+
+```bash
+npx @herb-tools/linter --disable html-no-title-attribute,html-no-style-elements
+```
+
+Like `--enable`, it accepts comma-separated names and can be passed multiple times. Use `--config-file` to choose the config file. Herb creates it if it is missing.
 
 **Autofix:**
 

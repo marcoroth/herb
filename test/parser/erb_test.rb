@@ -513,5 +513,17 @@ module Parser
     test "ruby error after mixed lone carriage returns and CRLF in HTML points at the operator" do
       assert_parsed_snapshot("<p>\r</p>\r\n\r<%= 1 + %>")
     end
+
+    test "Ruby syntax errors after non-ASCII characters" do
+      assert_parsed_snapshot(<<~HTML)
+        <p>é</p><% if ("é" %>
+          A
+        <% end %>
+
+        <p>😀</p><% if ("😀" %>
+          B
+        <% end %>
+      HTML
+    end
   end
 end

@@ -1,0 +1,36 @@
+name: Check out the base branch
+description: Adds a Git worktree with the commit that the pull request is merged into
+
+inputs:
+  path:
+    description: Directory to create the worktree in
+    required: true
+
+outputs:
+  sha:
+    description: The commit that was checked out
+    value: ${{ steps.base.outputs.sha }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check out the base branch
+      id: base
+      shell: bash
+      env:
+        BASE_PATH: ${{ inputs.path }}
+        EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |-
+        git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
+
+        if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
+          base_sha=$(git rev-parse "$GITHUB_SHA^1")
+        else
+          echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
+          base_sha="$EVENT_BASE_SHA"
+          git fetch --no-tags --depth 1 origin "$base_sha"
+        fi
+
+        git worktree add "$BASE_PATH" "$base_sha"
+
+        echo "sha=$base_sha" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,63 @@
+---
+source: "Analyze::BlockTest#test_0060_stabby lambda with several parameter kinds"
+input: |2-
+<% callback = ->(item, size = 1, *rest, label:, &block) do %>
+  Content
+<% end %>
+---
+@ DocumentNode (location: (1:0)-(4:0))
+└── children: (2 items)
+    ├── @ ERBBlockNode (location: (1:0)-(3:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " callback = ->(item, size = 1, *rest, label:, &block) do " (location: (1:2)-(1:59))
+    │   ├── tag_closing: "%>" (location: (1:59)-(1:61))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:61)-(3:0))
+    │   │       └── content: "\n  Content\n"
+    │   │
+    │   ├── block_arguments: (5 items)
+    │   │   ├── @ RubyParameterNode (location: (1:17)-(1:21))
+    │   │   │   ├── name: "item" (location: (1:17)-(1:21))
+    │   │   │   ├── default_value: ∅
+    │   │   │   ├── kind: "positional"
+    │   │   │   └── required: true
+    │   │   │
+    │   │   ├── @ RubyParameterNode (location: (1:23)-(1:31))
+    │   │   │   ├── name: "size" (location: (1:23)-(1:27))
+    │   │   │   ├── default_value:
+    │   │   │   │   └── @ RubyLiteralNode (location: (1:30)-(1:31))
+    │   │   │   │       └── content: "1"
+    │   │   │   │
+    │   │   │   ├── kind: "positional"
+    │   │   │   └── required: false
+    │   │   │
+    │   │   ├── @ RubyParameterNode (location: (1:33)-(1:38))
+    │   │   │   ├── name: "rest" (location: (1:34)-(1:38))
+    │   │   │   ├── default_value: ∅
+    │   │   │   ├── kind: "rest"
+    │   │   │   └── required: false
+    │   │   │
+    │   │   ├── @ RubyParameterNode (location: (1:40)-(1:46))
+    │   │   │   ├── name: "label" (location: (1:40)-(1:46))
+    │   │   │   ├── default_value: ∅
+    │   │   │   ├── kind: "keyword"
+    │   │   │   └── required: true
+    │   │   │
+    │   │   └── @ RubyParameterNode (location: (1:48)-(1:54))
+    │   │       ├── name: "block" (location: (1:49)-(1:54))
+    │   │       ├── default_value: ∅
+    │   │       ├── kind: "block"
+    │   │       └── required: false
+    │   │
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (3:0)-(3:9))
+    │           ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │           ├── content: " end " (location: (3:2)-(3:7))
+    │           └── tag_closing: "%>" (location: (3:7)-(3:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (3:9)-(4:0))
+        └── content: "\n"

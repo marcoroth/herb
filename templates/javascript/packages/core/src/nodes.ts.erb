@@ -387,11 +387,21 @@ export class <%= node.name %> extends Node {
     }
   }
 
+  <%- if node.borrowed_fields.any? -%>
+  setSource(source: string): void {
+    super.setSource(source)
+
+    <%- node.borrowed_fields.each do |field| -%>
+    this.<%= field.name %>?.setSource(source)
+    <%- end -%>
+  }
+
+  <%- end -%>
   childNodes(): (Node | null | undefined)[] {
     return [
-      <%- node.fields.each do |field| -%>
+      <%- node.child_fields.each do |field| -%>
       <%- case field -%>
-      <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+      <%- when Herb::Template::NodeField -%>
       this.<%= field.name %>,
       <%- when Herb::Template::ArrayField -%>
       ...this.<%= field.name %>,
@@ -414,9 +424,9 @@ export class <%= node.name %> extends Node {
 
   collectErrors(accumulator: HerbError[]): void {
     if (this.errors.length > 0) accumulator.push(...this.errors);
-    <%- node.fields.each do |field| -%>
+    <%- node.child_fields.each do |field| -%>
     <%- case field -%>
-    <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+    <%- when Herb::Template::NodeField -%>
     this.<%= field.name %>?.collectErrors(accumulator);
     <%- when Herb::Template::ArrayField -%>
     for (const node of this.<%= field.name %>) node.collectErrors(accumulator);
@@ -528,9 +538,9 @@ export class <%= node.name %> extends Node {
 <%- end -%>
 
 export type ConcreteNode =
-<%- nodes.each do |node| -%>
+  <%- nodes.each do |node| -%>
   <%= node.name %><%- if nodes.last != node -%> |<%- end -%>
-<%- end -%>
+  <%- end -%>
 
 <%- nodes.each do |node| -%>
 export function fromSerializedNode(node: Serialized<%= node.name %>): <%= node.name %>;

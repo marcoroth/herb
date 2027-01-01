@@ -63,7 +63,7 @@ node_modules/.bin/herb-format --check
 }
 ```
 
-The pattern only needs to be a rough superset of your templates. Both CLIs check every path they are given against the file patterns from `.herb.yml` and skip anything that doesn't match, so a stray `.js.erb` never reaches the formatter.
+The pattern only needs to be a rough superset of your templates. Both CLIs check every path they are given against the file patterns from `.herb.yml` and skip anything that doesn't match, so a stray `.js.erb` never reaches the formatter. A commit that only touches such files still passes the hook.
 
 Call it from whichever hook you set up above:
 

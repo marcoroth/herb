@@ -2,10 +2,7 @@ import { beforeAll, describe, expect, test } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
 
-import {
-  DEPRECATED_SVG_ELEMENTS,
-  SVGNoDeprecatedTagsRule,
-} from "../../src/rules/svg-no-deprecated-tags.js"
+import { SVGNoDeprecatedTagsRule } from "../../src/rules/svg-no-deprecated-tags.js"
 import { Linter } from "../../src/linter.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import {
@@ -33,16 +30,49 @@ describe("svg-no-deprecated-tags", () => {
     `)
   })
 
-  test("reports every element removed from SVG 2", () => {
-    for (const tagName of DEPRECATED_SVG_ELEMENTS) {
+  test("reports every element removed since SVG 1.1", () => {
+    const deprecatedElements = [
+      "altGlyph",
+      "altGlyphDef",
+      "altGlyphItem",
+      "animateColor",
+      "color-profile",
+      "cursor",
+      "font",
+      "font-face",
+      "font-face-format",
+      "font-face-name",
+      "font-face-src",
+      "font-face-uri",
+      "glyph",
+      "glyphRef",
+      "hkern",
+      "missing-glyph",
+      "tref",
+      "vkern",
+    ]
+
+    for (const tagName of deprecatedElements) {
       expectError(message(tagName))
     }
 
     assertOffenses(`
       <svg>
-        ${DEPRECATED_SVG_ELEMENTS.map((tagName) => `<${tagName} />`).join("\n")}
+        ${deprecatedElements.map((tagName) => `<${tagName} />`).join("\n")}
       </svg>
     `)
+  })
+
+  test("reports animateColor and allows animate", () => {
+    expectError(message("animateColor"))
+
+    assertOffenses(
+      `<svg><circle r="10" fill="red"><animateColor attributeName="fill" to="blue" dur="1s" /></circle></svg>`,
+    )
+
+    expectNoOffenses(
+      `<svg><circle r="10" fill="red"><animate attributeName="fill" to="blue" dur="1s" /></circle></svg>`,
+    )
   })
 
   test("matches deprecated element names case-insensitively", () => {

@@ -644,6 +644,124 @@ describe("CLI Output Formatting", () => {
       }
     })
 
+    describe("when every file is skipped", () => {
+      const { mkdirSync } = require("fs")
+      const { join } = require("path")
+
+      function plainTemplates(): string {
+        const directory = outputDirectory()
+
+        mkdirSync(join(directory, "views"))
+        writeFileSync(join(directory, ".herb.yml"), "linter:\n  enabled: true\n")
+        writeFileSync(join(directory, "views/a.erb"), "<div></div>\n")
+
+        return directory
+      }
+
+      function runIn(directory: string, ...args: string[]): { stdout: string, stderr: string, status: number | null } {
+        const { spawnSync } = require("child_process")
+
+        return spawnSync("node", [join(process.cwd(), "bin/herb-lint"), ...args, "--no-timing"], {
+          cwd: directory,
+          encoding: "utf-8",
+          env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+        })
+      }
+
+      test("fails for a glob and suggests an include pattern that works", () => {
+        const directory = plainTemplates()
+        const skipped = runIn(directory, "views/**/*.erb")
+
+        expect(skipped.status).toBe(1)
+        expect(skipped.stderr).toContain("No files were linted because every matching file was skipped.")
+        expect(skipped.stderr).toContain("add 'views/**/+([^.]).erb' to linter.include in .herb.yml.")
+
+        writeFileSync(join(directory, ".herb.yml"), "linter:\n  enabled: true\n  include:\n    - 'views/**/+([^.]).erb'\n")
+
+        const { stderr, status } = runIn(directory, "--only", "html-img-require-alt", "views/**/*.erb")
+
+        expect(status).toBe(0)
+        expect(stderr).not.toContain("Skipped")
+      })
+
+      test("fails for a glob with --json", () => {
+        const { stdout, status } = runIn(plainTemplates(), "--json", "views/**/*.erb")
+
+        expect(status).toBe(1)
+        expect(JSON.parse(stdout).message).toContain("every matching file was skipped")
+      })
+
+      test.each([["a glob without matches", "views/**/*.html.erb"], ["a directory with only plain templates", "views"]])("fails for %s", (_description, pattern) => {
+        const { stderr, status } = runIn(plainTemplates(), pattern)
+
+        expect(status).toBe(1)
+        expect(stderr).toContain(`✗ No files found matching pattern: ${pattern}`)
+      })
+
+      test("passes when the configured patterns match nothing", () => {
+        const { stdout, status } = runIn(plainTemplates())
+
+        expect(status).toBe(0)
+        expect(stdout).toContain("No files found matching patterns: from config")
+      })
+
+      test("passes when only explicit paths are given, like from a git hook", () => {
+        const { stderr, status } = runIn(plainTemplates(), "views/a.erb")
+
+        expect(status).toBe(0)
+        expect(stderr).toContain("Skipped 1 file")
+      })
+
+      describe("with an excluded path", () => {
+        const notice = (path: string) => `⚠️  File ${path} is excluded by configuration patterns. Use --force to lint it anyway.`
+
+        function excludedTemplates(): string {
+          const directory = plainTemplates()
+
+          writeFileSync(join(directory, ".herb.yml"), "linter:\n  enabled: true\n  exclude:\n    - 'views/excluded-*.html.erb'\n")
+          writeFileSync(join(directory, "views/excluded-a.html.erb"), "<img>\n")
+          writeFileSync(join(directory, "views/excluded-b.html.erb"), "<img>\n")
+          writeFileSync(join(directory, "views/index.html.erb"), "<DIV></DIV>\n")
+
+          return directory
+        }
+
+        test.each([
+          ["before", ["views/excluded-a.html.erb", "views/index.html.erb"]],
+          ["after", ["views/index.html.erb", "views/excluded-a.html.erb"]]
+        ])("lints the other files when it comes %s them", (_description, paths) => {
+          const { stdout, stderr, status } = runIn(excludedTemplates(), "--only", "html-tag-name-lowercase", ...paths)
+
+          expect(status).toBe(1)
+          expect(stderr).toContain(notice("views/excluded-a.html.erb"))
+          expect(stdout).toContain("Opening tag name `<DIV>` should be lowercase")
+        })
+
+        test("keeps the notice out of the JSON report of the other files", () => {
+          const { stdout, stderr, status } = runIn(excludedTemplates(), "--json", "--only", "html-tag-name-lowercase", "views/excluded-a.html.erb", "views/index.html.erb")
+
+          expect(status).toBe(1)
+          expect(stderr).not.toContain("is excluded by configuration patterns")
+          expect(JSON.parse(stdout).summary.filesChecked).toBe(1)
+        })
+
+        test("fails for a glob without matches next to it", () => {
+          const { stderr, status } = runIn(excludedTemplates(), "views/excluded-a.html.erb", "missing/**/*.erb")
+
+          expect(status).toBe(1)
+          expect(stderr).toContain("✗ No files found matching pattern: missing/**/*.erb")
+        })
+
+        test("passes and lists every path when all of them are excluded", () => {
+          const { stdout, status } = runIn(excludedTemplates(), "views/excluded-a.html.erb", "views/excluded-b.html.erb")
+
+          expect(status).toBe(0)
+          expect(stdout).toContain(notice("views/excluded-a.html.erb"))
+          expect(stdout).toContain(notice("views/excluded-b.html.erb"))
+        })
+      })
+    })
+
     test("lints a file outside the configured file patterns with --force", () => {
       try {
         writeFileSync(scriptPath, "<img>\n")

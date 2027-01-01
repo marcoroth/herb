@@ -18,8 +18,7 @@ concurrency:
 jobs:
   analyze:
     name: Analyze
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     steps:
@@ -32,68 +31,21 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
 
-      - name: Install the last released gem
-        id: release
-        if: github.event_name != 'pull_request'
-        run: |-
-          version=$(gem search '^herb$' --remote --no-prerelease | sed -n 's/^herb (\([0-9][0-9.]*\).*/\1/p')
+      - name: Install the `parallel` gem
+        run: gem install parallel --no-document
 
-          if [ -z "$version" ]; then
-            echo "Could not resolve the latest released herb version" >&2
-            exit 1
-          fi
-
-          gem install herb -v "$version" --no-document
-
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Comparing against herb $version"
-
-      - name: Check out the base branch
-        id: base
-        if: github.event_name == 'pull_request'
-        env:
-          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |-
-          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
-
-          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
-            base_sha=$(git rev-parse "$GITHUB_SHA^1")
-          else
-            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
-            base_sha="$EVENT_BASE_SHA"
-            git fetch --no-tags --depth 1 origin "$base_sha"
-          fi
-
-          git worktree add base "$base_sha"
-
-          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
-
-      - name: Build the base branch
-        if: github.event_name == 'pull_request'
-        working-directory: base
-        run: |-
-          compiler=$(grep -E '^clang-[0-9]+$' ../Aptfile)
-
-          bundle install --jobs 4
-          bundle exec rake templates
-          make native cc="$compiler"
-          bundle exec rake compile
+      - name: Prepare the baseline
+        id: baseline
+        uses: $/.github/actions/corpus-baseline
 
       - name: Wait for the corpus clone
         wait: [corpus]
@@ -107,8 +59,8 @@ jobs:
           RUBYOPT: ""
         run: |-
           corpus/bin/measure-herb \
-            --version "${{ steps.release.outputs.version }}" \
-            --label "released ${{ steps.release.outputs.version }}" \
+            --version "${{ steps.baseline.outputs.version }}" \
+            --label "released ${{ steps.baseline.outputs.version }}" \
             --corpus corpus/erb \
             --out corpus/runs/baseline.json
 
@@ -120,7 +72,7 @@ jobs:
           BUNDLE_GEMFILE: ""
           RUBYOPT: ""
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ steps.base.outputs.sha }}
+          BASE_SHA: ${{ steps.baseline.outputs.sha }}
         run: |-
           corpus/bin/measure-herb \
             --gem-path base \
@@ -200,8 +152,7 @@ jobs:
 
   performance:
     name: Engine Compilation Performance
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     steps:
@@ -214,68 +165,18 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
 
-      - name: Install the last released gem
-        id: release
-        if: github.event_name != 'pull_request'
-        run: |-
-          version=$(gem search '^herb$' --remote --no-prerelease | sed -n 's/^herb (\([0-9][0-9.]*\).*/\1/p')
-
-          if [ -z "$version" ]; then
-            echo "Could not resolve the latest released herb version" >&2
-            exit 1
-          fi
-
-          gem install herb -v "$version" --no-document
-
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "Comparing against herb $version"
-
-      - name: Check out the base branch
-        id: base
-        if: github.event_name == 'pull_request'
-        env:
-          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |-
-          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
-
-          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
-            base_sha=$(git rev-parse "$GITHUB_SHA^1")
-          else
-            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
-            base_sha="$EVENT_BASE_SHA"
-            git fetch --no-tags --depth 1 origin "$base_sha"
-          fi
-
-          git worktree add base "$base_sha"
-
-          echo "sha=$base_sha" >> "$GITHUB_OUTPUT"
-
-      - name: Build the base branch
-        if: github.event_name == 'pull_request'
-        working-directory: base
-        run: |-
-          compiler=$(grep -E '^clang-[0-9]+$' ../Aptfile)
-
-          bundle install --jobs 4
-          bundle exec rake templates
-          make native cc="$compiler"
-          bundle exec rake compile
+      - name: Prepare the baseline
+        id: baseline
+        uses: $/.github/actions/corpus-baseline
 
       - name: Build this branch
         run: |-
@@ -291,21 +192,23 @@ jobs:
           BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
         run: bundle install --jobs 4
 
-      - name: Measure the base branch
+      - name: Measure the base branch and this branch
         if: github.event_name == 'pull_request'
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
         run: |-
           bundle exec corpus/bin/corpus performance \
-            --gem-path "$GITHUB_WORKSPACE/base"
+            --gem-path "$GITHUB_WORKSPACE/base" \
+            --gem-path "$GITHUB_WORKSPACE"
 
-          mv corpus/runs/action-view/working-tree.json corpus/runs/action-view/baseline.json
+          mv corpus/runs/action-view/working-tree-1.json corpus/runs/action-view/baseline.json
+          mv corpus/runs/action-view/working-tree-2.json corpus/runs/action-view/branch.json
 
       - name: Measure the last release and this ref
         if: github.event_name != 'pull_request'
         env:
           BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
-          VERSION: ${{ steps.release.outputs.version }}
+          VERSION: ${{ steps.baseline.outputs.version }}
         run: |-
           bundle exec corpus/bin/corpus performance \
             --herb "$VERSION" \
@@ -314,21 +217,11 @@ jobs:
           mv "corpus/runs/action-view/$VERSION.json" corpus/runs/action-view/baseline.json
           mv corpus/runs/action-view/working-tree.json corpus/runs/action-view/branch.json
 
-      - name: Measure this branch
-        if: github.event_name == 'pull_request'
-        env:
-          BUNDLE_GEMFILE: ${{ github.workspace }}/corpus/Gemfile
-        run: |-
-          bundle exec corpus/bin/corpus performance \
-            --gem-path "$GITHUB_WORKSPACE"
-
-          mv corpus/runs/action-view/working-tree.json corpus/runs/action-view/branch.json
-
       - name: Compare
         id: compare
         env:
           BASE_REF: ${{ github.event.pull_request.base.ref }}
-          BASE_SHA: ${{ steps.base.outputs.sha }}
+          BASE_SHA: ${{ steps.baseline.outputs.sha }}
           COMMENT_ON_PR: ${{ github.event_name == 'pull_request' }}
         run: |-
           set -o pipefail
@@ -408,8 +301,7 @@ jobs:
 
   allocations:
     name: Allocations
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     steps:
@@ -422,16 +314,9 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -476,8 +361,7 @@ jobs:
 
   minifier:
     name: Minifier Equivalence
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     steps:
@@ -490,22 +374,8 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
-          sudo apt update
-
-      - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
-
       - name: Setup Emscripten
-        uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 5.0.2
-          actions-cache-folder: emsdk-cache-corpus-minifier
+        uses: $/.github/actions/setup-emscripten
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -539,8 +409,7 @@ jobs:
   linter:
     name: Linter Offenses
     if: github.event_name == 'pull_request'
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     steps:
@@ -548,20 +417,9 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Check out the base branch
-        env:
-          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |-
-          git fetch --no-tags --depth 2 origin "$GITHUB_SHA"
-
-          if git rev-parse --verify --quiet "$GITHUB_SHA^2" > /dev/null; then
-            base_sha=$(git rev-parse "$GITHUB_SHA^1")
-          else
-            echo "::warning::$GITHUB_SHA is not a merge commit, so the baseline falls back to the pull request's base SHA."
-            base_sha="$EVENT_BASE_SHA"
-            git fetch --no-tags --depth 1 origin "$base_sha"
-          fi
-
-          git worktree add "$RUNNER_TEMP/base" "$base_sha"
+        uses: $/.github/actions/checkout-base-branch
+        with:
+          path: ${{ runner.temp }}/base
 
       - name: Check whether the linter changed
         id: source
@@ -571,19 +429,6 @@ jobs:
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Add LLVM apt Repo
-        if: steps.source.outputs.changed == 'true'
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
-          sudo apt update
-
-      - name: Install APT dependencies
-        if: steps.source.outputs.changed == 'true'
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
 
       - name: Set up Ruby
         if: steps.source.outputs.changed == 'true'
@@ -626,10 +471,7 @@ jobs:
 
       - name: Setup Emscripten
         if: steps.rules.outputs.all != ''
-        uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 5.0.2
-          actions-cache-folder: emsdk-cache-corpus-linter
+        uses: $/.github/actions/setup-emscripten
 
       - name: Build the linter
         if: steps.rules.outputs.all != ''
@@ -718,8 +560,7 @@ jobs:
 
   printer:
     name: Printer Roundtrip
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     # Comparing the Rust and JavaScript printers against each other only needs
@@ -744,16 +585,9 @@ jobs:
         run: |-
           git clone --depth 1 https://github.com/marcoroth/herb-corpus corpus
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-23 main"
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -769,10 +603,7 @@ jobs:
 
       - name: Setup Emscripten
         if: env.COMPARE_IMPLEMENTATIONS == 'true'
-        uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: 5.0.2
-          actions-cache-folder: emsdk-cache-corpus-printer
+        uses: $/.github/actions/setup-emscripten
 
       - name: Set up Rust
         uses: actions-rust-lang/setup-rust-toolchain@v1
@@ -939,70 +770,54 @@ jobs:
 
     steps:
       - name: Download the comments
-        id: download
         uses: actions/download-artifact@v8
         with:
           pattern: corpus-comment-*
           path: comments
           merge-multiple: true
 
-      - name: Comment the outcome changes
-        if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/comment.md') != ''
+      - name: Update the comments
         run: |-
-          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-report -->"))) | .id')
-          existing=${comments%%$'\n'*}
+          update_comment() {
+            marker=$1
+            comment="comments/$2"
+            completed="comments/$3"
 
-          if [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comments/comment.md >/dev/null
-            echo "Updated comment $existing."
-          elif grep -q "<!-- corpus-no-changes -->" comments/comment.md; then
-            echo "No outcome changes; not posting a comment."
-          else
-            gh pr comment "$NUMBER" --body-file comments/comment.md
-            echo "Posted a new comment."
-          fi
+            [ -f "$completed" ] || return 0
 
-      - name: Comment the performance change
-        if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/performance-comparison-complete') != ''
-        run: |-
-          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-performance-report -->"))) | .id')
-          existing=${comments%%$'\n'*}
+            comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
+              --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | contains(\"<!-- $marker -->\"))) | .id")
+            existing=${comments%%$'\n'*}
 
-          if [ ! -f comments/performance-comment.md ]; then
-            if [ -n "$existing" ]; then
-              gh api -X DELETE "repos/$GH_REPO/issues/comments/$existing"
-              echo "Removed obsolete performance comment $existing."
+            if [ ! -f "$comment" ]; then
+              if [ -n "$existing" ]; then
+                gh api -X DELETE "repos/$GH_REPO/issues/comments/$existing"
+                echo "$marker: removed obsolete comment $existing."
+              else
+                echo "$marker: nothing to report, not posting a comment."
+              fi
+            elif [ -n "$existing" ]; then
+              gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@"$comment" >/dev/null
+              echo "$marker: updated comment $existing."
+            elif grep -q "<!-- corpus-no-changes -->" "$comment"; then
+              echo "$marker: no outcome changes, not posting a comment."
             else
-              echo "Performance changed by no more than 5%; not posting a comment."
+              gh pr comment "$NUMBER" --body-file "$comment"
+              echo "$marker: posted a new comment."
             fi
-          elif [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comments/performance-comment.md >/dev/null
-            echo "Updated comment $existing."
-          else
-            gh pr comment "$NUMBER" --body-file comments/performance-comment.md
-            echo "Posted a new comment."
-          fi
+          }
 
-      - name: Comment the linter offenses
-        if: (!cancelled()) && steps.download.outcome == 'success' && hashFiles('comments/linter-comparison-complete') != ''
-        run: |-
-          comments=$(gh api --paginate "repos/$GH_REPO/issues/$NUMBER/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | contains("<!-- corpus-linter-report -->"))) | .id')
-          existing=${comments%%$'\n'*}
+          failed=0
 
-          if [ ! -f comments/linter-comment.md ]; then
-            if [ -n "$existing" ]; then
-              gh api -X DELETE "repos/$GH_REPO/issues/comments/$existing"
-              echo "Removed obsolete linter comment $existing."
-            else
-              echo "No linter rule was added or changed; not posting a comment."
-            fi
-          elif [ -n "$existing" ]; then
-            gh api -X PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@comments/linter-comment.md >/dev/null
-            echo "Updated comment $existing."
-          else
-            gh pr comment "$NUMBER" --body-file comments/linter-comment.md
-            echo "Posted a new comment."
-          fi
+          while read -r marker comment completed; do
+            set +e
+            (set -e; update_comment "$marker" "$comment" "$completed") < /dev/null
+            [ $? -eq 0 ] || failed=1
+            set -e
+          done <<'REPORTS'
+          corpus-report comment.md comment.md
+          corpus-performance-report performance-comment.md performance-comparison-complete
+          corpus-linter-report linter-comment.md linter-comparison-complete
+          REPORTS
+
+          exit "$failed"

@@ -123,6 +123,11 @@ static void extract_delimited_locations(
     *out_opening = &symbol_node->opening_loc;
     *out_closing = &symbol_node->closing_loc;
     *out_content = &symbol_node->content_loc;
+  } else if (node->type == PM_INTERPOLATED_STRING_NODE) {
+    pm_interpolated_string_node_t* interpolated_node = (pm_interpolated_string_node_t*) node;
+    *out_opening = &interpolated_node->opening_loc;
+    *out_closing = &interpolated_node->closing_loc;
+    *out_content = NULL;
   } else {
     *out_opening = NULL;
     *out_closing = NULL;
@@ -293,13 +298,13 @@ static AST_NODE_T* create_attribute_from_value(
 
     return (AST_NODE_T*) attribute;
   } else if (value_node->type == PM_TRUE_NODE) {
-    if (is_boolean_attribute(hb_string((char*) name_string))) {
+    if (is_action_view_boolean_attribute(hb_string((char*) name_string))) {
       return (AST_NODE_T*) create_html_attribute_node_precise(name_string, NULL, positions, allocator);
     }
 
     return (AST_NODE_T*) create_html_attribute_node_precise(name_string, "true", positions, allocator);
   } else if (value_node->type == PM_FALSE_NODE) {
-    if (is_boolean_attribute(hb_string((char*) name_string))) { return NULL; }
+    if (is_action_view_boolean_attribute(hb_string((char*) name_string))) { return NULL; }
 
     return (AST_NODE_T*) create_html_attribute_node_precise(name_string, "false", positions, allocator);
   } else if (value_node->type == PM_INTEGER_NODE) {
@@ -329,7 +334,7 @@ static AST_NODE_T* create_attribute_from_value(
       hb_buffer_T wrapper;
       bool wrapped = false;
 
-      if (!is_nested && is_boolean_attribute(hb_string((char*) name_string))) {
+      if (!is_nested && is_action_view_boolean_attribute(hb_string((char*) name_string))) {
         AST_NODE_T* conditional_attribute =
           create_conditional_boolean_attribute(name_string, raw_content, positions, allocator);
 
@@ -563,6 +568,7 @@ void resolve_nonce_attribute(hb_array_T* attributes, hb_allocator_T* allocator) 
 
     if (hb_string_equals(literal->content, hb_string("false"))) {
       hb_array_remove(attributes, index);
+      ast_node_free(node, allocator);
 
       return;
     }
@@ -621,7 +627,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 
     AST_NODE_T* attribute;
 
-    if (is_boolean_attribute(hb_string(name_string))) {
+    if (is_action_view_boolean_attribute(hb_string(name_string))) {
       attribute_positions_T positions = {
         .name_start = name_start,
         .name_end = name_end,

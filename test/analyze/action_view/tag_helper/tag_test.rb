@@ -872,5 +872,31 @@ module Analyze::ActionView::TagHelper
         <%= tag.div title: "&amp;", data: { **attributes } %>
       HTML
     end
+
+    test "tag.script with HTML-like content in block followed by non-ASCII text" do
+      assert_parsed_snapshot(<<~HTML.chomp, action_view_helpers: true)
+        <%= tag.script do %>
+          n <o.length
+        <% end %>é😀
+      HTML
+    end
+
+    test "tag.input with attribute only Action View treats as boolean" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "checkbox", indeterminate: true %>
+      HTML
+    end
+
+    test "tag.input with boolean attribute that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "file", webkitdirectory: false %>
+      HTML
+    end
+
+    test "tag.input with uppercase boolean attributes that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input DISABLED: false, INDETERMINATE: true %>
+      HTML
+    end
   end
 end

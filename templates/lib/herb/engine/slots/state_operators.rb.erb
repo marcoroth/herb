@@ -6,15 +6,15 @@ module Herb
       #
       module StateOperators
         MIRRORED = {
-<%- state_operators.select(&:mirrored).each do |operator| -%>
+          <%- state_operators.select(&:mirrored).each do |operator| -%>
           <%= operator.operator.inspect %> => <%= operator.mirrored.inspect %>,
-<%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, String]
 
         NEGATED = {
-<%- state_operators.each do |operator| -%>
+          <%- state_operators.each do |operator| -%>
           <%= operator.operator.inspect %> => <%= operator.negated.inspect %>,
-<%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, String]
 
         ORDERED = [<%= state_operators.select(&:ordered?).map { |operator| ":#{operator.operator}" }.join(", ") %>].freeze #: Array[Symbol]

@@ -1179,5 +1179,21 @@ module Engine
 
       assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_head.html.erb")
     end
+
+    test "adds debug attributes to the open tag in every branch of a conditional open tag" do
+      template = <<~ERB
+        <% if @featured %>
+          <div class="featured">
+        <% elsif @archived %>
+          <div class="archived">
+        <% else %>
+          <div class="regular">
+        <% end %>
+          <%= @name %>
+        </div>
+      ERB
+
+      assert_compiled_snapshot(template, visitors: [Herb::Engine::DebugVisitor.new], filename: "_card.html.erb")
+    end
   end
 end

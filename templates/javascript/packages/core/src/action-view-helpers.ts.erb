@@ -1,7 +1,7 @@
 export enum HelperType {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   <%= helper.camel_case_name %> = "<%= helper.name %>",
-<%- end -%>
+  <%- end -%>
 }
 
 export type HelperDetectStyle = "call_name" | "receiver_call"
@@ -138,25 +138,25 @@ const <%= helper.lower_camel_case_name %>Entry: HelperEntry = {
 
 <%- end -%>
 export const HELPER_REGISTRY: Record<string, HelperEntry> = {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   "<%= helper.name %>": <%= helper.lower_camel_case_name %>Entry,
-<%- helper.aliases.each do |alias_name| -%>
+  <%- helper.aliases.each do |alias_name| -%>
   "<%= alias_name %>": <%= helper.lower_camel_case_name %>Entry,
-<%- end -%>
-<%- end -%>
+  <%- end -%>
+  <%- end -%>
 }
 
 export const HELPER_BY_SOURCE: Record<string, HelperEntry> = {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   "<%= helper.source %>": <%= helper.lower_camel_case_name %>Entry,
-<%- end -%>
+  <%- end -%>
 }
 
 <%- helpers_by_tag = helpers.select(&:static_tag_name?).group_by(&:tag_name) -%>
 export const HELPERS_BY_TAG_NAME: Record<string, HelperEntry[]> = {
-<%- helpers_by_tag.each do |tag_name, helpers| -%>
+  <%- helpers_by_tag.each do |tag_name, helpers| -%>
   "<%= tag_name %>": [<%= helpers.map { |helper| "#{helper.lower_camel_case_name}Entry" }.join(", ") %>],
-<%- end -%>
+  <%- end -%>
 }
 
 export function getHelper(name: string): HelperEntry | undefined {

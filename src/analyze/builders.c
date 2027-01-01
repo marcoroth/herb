@@ -39,6 +39,13 @@ position_T erb_content_end_position(const AST_ERB_CONTENT_NODE_T* erb_node) {
   return erb_tag_end_position(erb_node->tag_closing, erb_node->content, erb_node->tag_opening, erb_node->base.location);
 }
 
+static position_T position_in_document(position_T content_start, position_T position) {
+  return (position_T) {
+    .line = content_start.line + position.line - 1,
+    .column = position.line == 1 ? content_start.column + position.column : position.column,
+  };
+}
+
 location_T* compute_then_keyword_for_content(
   token_T* content,
   analyzed_ruby_T* analyzed_ruby,
@@ -70,10 +77,8 @@ location_T* compute_then_keyword_for_content(
   if (then_keyword != NULL && content != NULL) {
     position_T content_start = content->location.start;
 
-    then_keyword->start.line = content_start.line + then_keyword->start.line - 1;
-    then_keyword->start.column = content_start.column + then_keyword->start.column;
-    then_keyword->end.line = content_start.line + then_keyword->end.line - 1;
-    then_keyword->end.column = content_start.column + then_keyword->end.column;
+    then_keyword->start = position_in_document(content_start, then_keyword->start);
+    then_keyword->end = position_in_document(content_start, then_keyword->end);
   }
 
   hb_allocator_dealloc(allocator, source);

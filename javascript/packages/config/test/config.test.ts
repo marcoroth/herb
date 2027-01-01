@@ -2075,6 +2075,35 @@ describe("@herb-tools/config", () => {
     })
   })
 
+  describe("plainTemplatePatternFor", () => {
+    const suggest = (files: string[]) => Config.fromObject({}, { projectPath: testDir }).plainTemplatePatternFor(files)
+
+    test.each([
+      [["a.erb"], "**/+([^.]).erb"],
+      [["views/a.erb"], "views/**/+([^.]).erb"],
+      [["views/a.erb", "views/sub/b.erb"], "views/**/+([^.]).erb"],
+      [["app/views/users/a.erb", "app/views/posts/b.erb"], "app/views/**/+([^.]).erb"],
+      [["views/a.erb", "mail/b.erb"], "**/+([^.]).erb"],
+      [["views/a.erb", "mail/b.text.erb", "script.js"], "views/**/+([^.]).erb"],
+      [["views/[id] (copy)/a.erb"], "views/\\[id\\] \\(copy\\)/**/+([^.]).erb"],
+    ])("suggests a pattern for %j", (files, pattern) => {
+      expect(suggest(files)).toBe(pattern)
+      expect(suggest(files.map(file => join(testDir, file)))).toBe(pattern)
+    })
+
+    test.skipIf(sep === "\\")("escapes a backslash in a directory name", () => {
+      expect(suggest(["back\\slash/a.erb"])).toBe("back\\\\slash/**/+([^.]).erb")
+    })
+
+    test.each([
+      [[]],
+      [["a.text.erb", "script.js", ".erb"]],
+      [["views/a.erb", "views/.hidden/b.erb"]],
+    ])("suggests nothing for %j", (files: string[]) => {
+      expect(suggest(files)).toBeUndefined()
+    })
+  })
+
   describe("isTemplateFormatIncludedForTool", () => {
     const configWith = (include: string[]) => Config.fromObject({ formatter: { include } }, { projectPath: testDir })
 
@@ -2582,6 +2611,58 @@ describe("@herb-tools/config", () => {
 
       expect(config.configVersion).toBe("0.12.0")
       expect(config.linter?.rules?.["some-rule"]?.enabled).toBe(true)
+    })
+
+    test("disableRules reports changes to an anchored rule and skips rules that are already disabled", async () => {
+      const original = dedent`
+        version: 0.11.3
+        linter:
+          rules:
+            target: &on
+              enabled: true # keep this note
+              severity: warning
+            alias-rule: *on
+            disabled-rule:
+              enabled: false
+      ` + "\n"
+      const configPath = createTestFile(testDir, ".herb.yml", original)
+
+      const result = await Config.disableRules(configPath, ["target", "disabled-rule", "target"])
+
+      expect(result).toEqual({ disabled: ["target"], alreadyDisabled: ["disabled-rule"], aliasedTargets: ["linter.rules.target.enabled"], created: false })
+      expect(readFileSync(configPath, "utf-8")).toBe(original.replace("enabled: true", "enabled: false"))
+    })
+
+    test("disableRules overrides a rule alias and keeps its inherited options", async () => {
+      const original = dedent`
+        version: 0.11.3
+        linter:
+          rules:
+            other: &on
+              enabled: true
+              severity: warning
+            target: *on # shared settings
+      ` + "\n"
+      const configPath = createTestFile(testDir, ".herb.yml", original)
+
+      const result = await Config.disableRules(configPath, ["target"])
+
+      expect(result).toEqual({ disabled: ["target"], alreadyDisabled: [], aliasedTargets: [], created: false })
+      expect(readFileSync(configPath, "utf-8")).toBe(original.replace("target: *on # shared settings", "target:\n      <<: *on # shared settings\n      enabled: false"))
+    })
+
+    test("disableRules creates a missing config file from the template", async () => {
+      const configPath = join(testDir, ".herb.yml")
+
+      const result = await Config.disableRules(configPath, ["some-rule"], "0.12.0")
+
+      expect(result).toEqual({ disabled: ["some-rule"], alreadyDisabled: [], aliasedTargets: [], created: true })
+      expect(readFileSync(configPath, "utf-8")).toContain("# This file configures Herb for your project and team.")
+
+      const config = await Config.load(testDir, { version: "0.12.0", silent: true })
+
+      expect(config.configVersion).toBe("0.12.0")
+      expect(config.linter?.rules?.["some-rule"]?.enabled).toBe(false)
     })
 
     test.each([
