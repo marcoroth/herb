@@ -539,9 +539,9 @@ export class HoverProvider {
 
     if (!located || !isPositionInRange(position, located.nameRange)) return null
 
-    const { attribute, tagName, nameRange } = located
+    const { attribute, tagName, replacement, nameRange } = located
 
-    return { contents: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute) }, range: nameRange }
+    return { contents: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute, replacement) }, range: nameRange }
   }
 
   getHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {

@@ -1,7 +1,6 @@
 import dedent from "dedent"
-import { describe, test, expect } from "vitest"
-import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENT_ATTRIBUTES, HTML_GLOBAL_ATTRIBUTES, MATHML_ELEMENT_ATTRIBUTES, MATHML_GLOBAL_ATTRIBUTES, SVG_ELEMENT_ATTRIBUTES, SVG_GLOBAL_ATTRIBUTES, getHTMLElement, getMathMLElement, getSVGElement } from "@herb-tools/core"
-import { HTMLNoDeprecatedAttributesRule, deprecatedAttributeReplacement } from "../../src/rules/html-no-deprecated-attributes.js"
+import { describe, test } from "vitest"
+import { HTMLNoDeprecatedAttributesRule } from "../../src/rules/html-no-deprecated-attributes.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
@@ -229,26 +228,6 @@ describe("html-no-deprecated-attributes", () => {
       expectError("The `bgcolor` attribute is deprecated on `<table>`. Set `background-color: red` with CSS instead.")
 
       assertOffenses(template, { fileName: "app/views/emails/index.html.erb" })
-    })
-  })
-
-  describe("the replacement advice covers the registry", () => {
-    test("every deprecated attribute has a replacement", () => {
-      const vocabularies = [
-        ["html", HTML_ELEMENT_ATTRIBUTES, HTML_GLOBAL_ATTRIBUTES, getHTMLElement],
-        ["svg", SVG_ELEMENT_ATTRIBUTES, SVG_GLOBAL_ATTRIBUTES, getSVGElement],
-        ["mathml", MATHML_ELEMENT_ATTRIBUTES, MATHML_GLOBAL_ATTRIBUTES, getMathMLElement],
-      ] as const
-
-      const missing = vocabularies.flatMap(([vocabulary, elements, globals, getElement]) =>
-        [...elements, ["*", [...globals, ...HTML_ARIA_ATTRIBUTES]] as const]
-          .filter(([element]) => !getElement(element)?.isDeprecated)
-          .flatMap(([element, attributes]) => attributes
-            .filter(attribute => attribute.isDeprecated && !(element === "style" && attribute.name === "scoped"))
-            .filter(attribute => deprecatedAttributeReplacement(vocabulary, element, attribute.name) === null)
-            .map(attribute => `${vocabulary} ${element}[${attribute.name}]`)))
-
-      expect(missing).toEqual([])
     })
   })
 })

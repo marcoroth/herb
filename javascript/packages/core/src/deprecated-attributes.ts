@@ -1,13 +1,8 @@
-import { getAttribute, getStaticAttributeValue, isERBOpenTagNode } from "@herb-tools/core"
+import { getAttribute, getStaticAttributeValue } from "./ast-utils.js"
+import { isERBOpenTagNode } from "./node-type-guards.js"
 
-import type { ERBOpenTagNode, HTMLAttributeNode, HTMLOpenTagNode } from "@herb-tools/core"
-
-interface DeprecatedAttribute {
-  tagName: string
-  attributeName: string
-  attribute: HTMLAttributeNode
-  openTag: HTMLOpenTagNode | ERBOpenTagNode
-}
+import type { HTMLAttributeInfo } from "./html-attributes.js"
+import type { ERBOpenTagNode, HTMLAttributeNode, HTMLOpenTagNode } from "./nodes.js"
 
 type Suggestion = (value: string) => string | null
 
@@ -119,19 +114,28 @@ function suggestId(openTag: HTMLOpenTagNode | ERBOpenTagNode, value: string | nu
   return getStaticAttributeValue(id) === value ? "Remove it, the `id` attribute already has the same value." : null
 }
 
-/**
- * The replacement for the value an attribute has in the template, or null when the value is
- * dynamic or has no exact replacement.
- */
-export function suggestReplacement({ tagName, attributeName, attribute, openTag }: DeprecatedAttribute): string | null {
-  const value = getStaticAttributeValue(attribute)
-  const renamed = RENAMED_ATTRIBUTES[attributeName]
+function suggestReplacement(openTag: HTMLOpenTagNode | ERBOpenTagNode, tagName: string, attribute: HTMLAttributeInfo, node: HTMLAttributeNode): string | null {
+  const value = getStaticAttributeValue(node)
+  const renamed = RENAMED_ATTRIBUTES[attribute.name]
 
   if (renamed) return suggestRename(openTag, tagName, renamed, value)
-  if (tagName.toLowerCase() === "a" && attributeName === "name") return suggestId(openTag, value)
+  if (tagName.toLowerCase() === "a" && attribute.name === "name") return suggestId(openTag, value)
   if (value === null) return null
 
-  const suggestion = SUGGESTIONS.get(`${tagName.toLowerCase()}[${attributeName}]`) ?? SUGGESTIONS.get(attributeName)
+  const suggestion = SUGGESTIONS.get(`${tagName.toLowerCase()}[${attribute.name}]`) ?? SUGGESTIONS.get(attribute.name)
 
   return suggestion?.(value.trim().toLowerCase()) ?? null
+}
+
+/**
+ * The advice for replacing a deprecated attribute in an open tag. It's specific to the value the
+ * attribute has there, unless the value is dynamic or has no exact replacement.
+ */
+export function getAttributeReplacement(openTag: HTMLOpenTagNode | ERBOpenTagNode, attribute: HTMLAttributeInfo, node: HTMLAttributeNode): string | null {
+  if (!attribute.isDeprecated) return null
+
+  const tagName = openTag.tag_name?.value
+  if (!tagName) return attribute.replacement
+
+  return suggestReplacement(openTag, tagName, attribute, node) ?? attribute.replacement
 }

@@ -835,7 +835,7 @@ module Herb
     class HTMLAttribute
       TYPES = ["string", "boolean", "number", "enum"].freeze
 
-      attr_reader :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions
+      attr_reader :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions, :replacement
 
       def initialize(config, value_types)
         @name = config.fetch("name")
@@ -850,11 +850,13 @@ module Herb
         @values = definition.fetch("values", [])
         @suggestions = config.fetch("suggestions") { definition.fetch("suggestions", []) }
         @deprecated = config.fetch("deprecated", false)
+        @replacement = config["replacement"]
         @experimental = config.fetch("experimental", false)
         @presence = config.fetch("presence", @type == "boolean")
 
         raise "Unknown attribute type #{@type.inspect} for #{@name}" unless TYPES.include?(@type)
         raise "Attribute #{@name} needs values exactly when its type is \"enum\"" unless (@type == "enum") == @values.any?
+        raise "Attribute #{@name} has a replacement but isn't deprecated" if @replacement && !@deprecated
       end
 
       def deprecated? = @deprecated

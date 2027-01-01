@@ -1,5 +1,5 @@
 import { Range } from "vscode-languageserver-types"
-import { Visitor, isHTMLAttributeNode, isHTMLOpenTagNode, isLiteralNode, isPositionEqual } from "@herb-tools/core"
+import { Visitor, getAttributeReplacement, isHTMLAttributeNode, isHTMLOpenTagNode, isLiteralNode, isPositionEqual } from "@herb-tools/core"
 
 import { HTML_VOCABULARY, VocabularyVisitor, canonicalTagName, vocabularyOf } from "./markup_vocabulary"
 import { documentPosition, documentRange, isPositionInRange } from "./range_utils"
@@ -12,6 +12,7 @@ import type { ERBNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, H
 export interface LocatedHTMLAttribute {
   tagName: string
   attribute: HTMLAttributeInfo
+  replacement: string | null
   nameRange: Range
   valueRange: Range | null
 }
@@ -73,6 +74,7 @@ class HTMLAttributeLocator extends VocabularyVisitor {
 
   private readonly document: TextDocument
   private readonly position: Position
+  private openTag: OpenTagNode | null = null
   private tagName: string | null = null
   private tagVocabulary: MarkupVocabulary = HTML_VOCABULARY
 
@@ -85,13 +87,14 @@ class HTMLAttributeLocator extends VocabularyVisitor {
   protected visitOpenTag(node: OpenTagNode, vocabulary: MarkupVocabulary): void {
     if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
 
+    this.openTag = node
     this.tagName = node.tag_name ? canonicalTagName(vocabulary, node.tag_name.value) : null
     this.tagVocabulary = vocabulary
     this.visitChildNodes(node)
   }
 
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
-    if (!this.tagName || !node.name) return
+    if (!this.openTag || !this.tagName || !node.name) return
     if (!isPositionInRange(this.position, documentRange(this.document, node.location))) return
     if (!isWrittenAttribute(node)) return
 
@@ -105,6 +108,7 @@ class HTMLAttributeLocator extends VocabularyVisitor {
     this.found = {
       tagName: this.tagName,
       attribute,
+      replacement: getAttributeReplacement(this.openTag, attribute, node),
       nameRange: documentRange(this.document, node.name.location),
       valueRange: this.staticValueRange(node),
     }

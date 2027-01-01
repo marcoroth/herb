@@ -528,6 +528,26 @@ describe("HTML attributes", () => {
       ].join("\n\n---\n\n")).toMatchSnapshot()
     })
 
+    it("shows the replacement of an obsolete attribute", () => {
+      expect([
+        hover(`<td val|ign="top"></td>`),
+        hover(`<td val|ign="<%= alignment %>"></td>`),
+        hover(`<td sco|pe="row"></td>`),
+        hover(`<a na|me="top" id="top"></a>`),
+        hover(`<svg><use xlink:hr|ef="#icon"></use></svg>`),
+        hover(`<%= link_to "Home", root_path, na|me: "home" %>`, { framework: "actionview" }),
+        hover(`<font col|or="red"></font>`),
+      ].map(text => text?.split("\n").find(line => line.startsWith("**Obsolete.**")))).toEqual([
+        "**Obsolete.** Set `vertical-align: top` with CSS instead.",
+        "**Obsolete.** Use the CSS `vertical-align` property instead.",
+        "**Obsolete.** Use `<th scope=\"row\">` instead.",
+        "**Obsolete.** Remove it, the `id` attribute already has the same value.",
+        "**Obsolete.** Use `href=\"#icon\"` instead.",
+        "**Obsolete.** Use `id: \"home\"` instead.",
+        "**Obsolete.** Avoid it in new markup.",
+      ])
+    })
+
     it("shows nothing for unknown attributes and values", () => {
       expect(hover(`<button fo|o="b"></button>`)).toBeNull()
       expect(hover(`<button type="sub|mit"></button>`)).toBeNull()
