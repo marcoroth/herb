@@ -1,4 +1,4 @@
-import { getAttribute, getStaticAttributeValue } from "./ast-utils.js"
+import { getAttribute, getStaticAttributeValue, hasAttributeValue, hasStaticAttributeValue } from "./ast-utils.js"
 import { isERBOpenTagNode } from "./node-type-guards.js"
 
 import type { HTMLAttributeInfo } from "./html-attributes.js"
@@ -18,7 +18,7 @@ const HEADER_SCOPES = ["row", "col", "rowgroup", "colgroup"]
 
 const TEXT_CONTAINERS = ["div", "h1", "h2", "h3", "h4", "h5", "h6", "p", "tbody", "td", "tfoot", "th", "thead", "tr"]
 const ROWS_AND_CELLS = ["tbody", "td", "tfoot", "th", "thead", "tr"]
-const REPLACED_ELEMENTS = ["embed", "iframe", "img", "input", "object"]
+const REPLACED_ELEMENTS = ["embed", "iframe", "img", "input[type=image]", "object"]
 
 const RENAMED_ATTRIBUTES: Record<string, string> = {
   "mozallowfullscreen": "allowfullscreen",
@@ -36,25 +36,25 @@ function keyword(property: string, keywords: string[]): Suggestion {
 
 function dimension(property: string): Suggestion {
   return value => {
-    const [, number, unit] = value.match(DIMENSION) ?? []
+    const [, number, unit] = value.trim().match(DIMENSION) ?? []
 
     return number && Number(number) > 0 ? css(`${property}: ${number}${unit ?? "px"}`) : null
   }
 }
 
 function pixels(value: string): string | null {
-  const [, number] = value.match(PIXELS) ?? []
+  const [, number] = value.trim().match(PIXELS) ?? []
   if (number === undefined) return null
 
   return Number(number) === 0 ? "0" : `${Number(number)}px`
 }
 
 function color(property: string): Suggestion {
-  return value => COLOR.test(value) ? css(`${property}: ${value}`) : null
+  return value => COLOR.test(value.trim()) ? css(`${property}: ${value.trim()}`) : null
 }
 
 function floatOrAlign(value: string): string | null {
-  return keyword("float", ["left", "right"])(value) ?? keyword("vertical-align", ["top", "middle", "bottom"])(value)
+  return keyword("float", ["left", "right"])(value) ?? keyword("vertical-align", ["top", "bottom"])(value)
 }
 
 function forElements(tagNames: string[], attributeName: string, suggestion: Suggestion): [string, Suggestion][] {
@@ -103,8 +103,26 @@ function attributeText(openTag: HTMLOpenTagNode | ERBOpenTagNode, name: string, 
   return isERBOpenTagNode(openTag) ? `${name}: "${value}"` : `${name}="${value}"`
 }
 
+/**
+ * Action View leaves out attributes with a `nil` value, so a dynamic value of a helper might not be rendered.
+ */
+function isAlwaysRendered(openTag: HTMLOpenTagNode | ERBOpenTagNode, attribute: HTMLAttributeNode): boolean {
+  return !isERBOpenTagNode(openTag) || !hasAttributeValue(attribute) || hasStaticAttributeValue(attribute)
+}
+
+/**
+ * The `align` attribute only has an effect on an `<input>` that is an image.
+ */
+function suggestionKey(openTag: HTMLOpenTagNode | ERBOpenTagNode, tagName: string): string {
+  const isImageInput = tagName === "input" && getStaticAttributeValue(openTag, "type")?.toLowerCase() === "image"
+
+  return isImageInput ? "input[type=image]" : tagName
+}
+
 function suggestRename(openTag: HTMLOpenTagNode | ERBOpenTagNode, tagName: string, name: string, value: string | null): string | null {
-  if (getAttribute(openTag, name)) return `Remove it, the \`<${tagName}>\` already has the \`${name}\` attribute.`
+  const existing = getAttribute(openTag, name)
+
+  if (existing) return isAlwaysRendered(openTag, existing) ? `Remove it, the \`<${tagName}>\` already has the \`${name}\` attribute.` : null
   if (name === "allowfullscreen" || value === null || !isQuotable(openTag, value)) return null
 
   return `Use \`${attributeText(openTag, name, value)}\` instead.`
@@ -127,9 +145,9 @@ function suggestReplacement(openTag: HTMLOpenTagNode | ERBOpenTagNode, tagName: 
   if (tagName.toLowerCase() === "a" && attribute.name === "name") return suggestId(openTag, value)
   if (value === null) return null
 
-  const suggestion = SUGGESTIONS.get(`${tagName.toLowerCase()}[${attribute.name}]`) ?? SUGGESTIONS.get(attribute.name)
+  const suggestion = SUGGESTIONS.get(`${suggestionKey(openTag, tagName.toLowerCase())}[${attribute.name}]`) ?? SUGGESTIONS.get(attribute.name)
 
-  return suggestion?.(value.trim().toLowerCase()) ?? null
+  return suggestion?.(value.toLowerCase()) ?? null
 }
 
 /**

@@ -120,7 +120,18 @@ describe("html-no-deprecated-attributes", () => {
       [`<td align="char">Name</td>`, "align", "td", "Use the CSS `text-align` property instead."],
       [`<legend align="center">Name</legend>`, "align", "legend", "Set `justify-self: center` with CSS instead."],
       [`<table align="right"></table>`, "align", "table", "Set `float: right` with CSS instead."],
-      [`<img src="/a.png" alt="A" align="middle">`, "align", "img", "Set `vertical-align: middle` with CSS instead."],
+      [`<img src="/a.png" alt="A" align="middle">`, "align", "img", "Use the CSS `float` or `vertical-align` property instead."],
+      [`<img src="/a.png" alt="A" align="bottom">`, "align", "img", "Set `vertical-align: bottom` with CSS instead."],
+      [`<input type="IMAGE" src="/a.png" alt="A" align="left">`, "align", "input", "Set `float: left` with CSS instead."],
+      [`<input type="text" align="left">`, "align", "input", "Use the CSS `float` or `vertical-align` property instead."],
+      [`<input type="<%= type %>" align="left">`, "align", "input", "Use the CSS `float` or `vertical-align` property instead."],
+      [`<input align="left">`, "align", "input", "Use the CSS `float` or `vertical-align` property instead."],
+      [`<p align=" center ">Text</p>`, "align", "p", "Use the CSS `text-align` property instead."],
+      [`<th width=" 20% ">Name</th>`, "width", "th", "Set `width: 20%` with CSS instead."],
+      [`<table bgcolor=" red "></table>`, "bgcolor", "table", "Set `background-color: red` with CSS instead."],
+      [`<td axis="category">Name</td>`, "axis", "td", "Use a `<th>` with the `scope` attribute if the cell is a header, or remove the attribute otherwise."],
+      [`<svg><a href="/" xlink:show="new"></a></svg>`, "xlink:show", "a", "Use the `target` attribute instead."],
+      [`<svg><image href="/a.png" xlink:show="embed"></image></svg>`, "xlink:show", "image", "Remove it, it has no replacement."],
       [`<img src="/a.png" alt="A" border="2">`, "border", "img", "Set `border: 2px solid` with CSS instead."],
       [`<iframe src="/a" frameborder="0"></iframe>`, "frameborder", "iframe", "Set `border: 0` with CSS instead."],
       [`<iframe src="/a" frameborder="1"></iframe>`, "frameborder", "iframe", "Use the CSS `border` property instead."],
@@ -166,6 +177,16 @@ describe("html-no-deprecated-attributes", () => {
       expectError("The `name` attribute is deprecated on `<a>`. Use `id: \"#1\"` instead.")
 
       assertOffenses(`<%= link_to "Home", root_path, name: "#1" %>`)
+    })
+
+    test.each([
+      [`<svg><%= tag.use href: nil, "xlink:href": "#icon" %></svg>`, "Use the `href` attribute instead."],
+      [`<svg><%= tag.use href: icon, "xlink:href": "#icon" %></svg>`, "Use the `href` attribute instead."],
+      [`<svg><%= tag.use href: "#icon", "xlink:href": "#icon" %></svg>`, "Remove it, the `<use>` already has the `href` attribute."],
+    ])("fails with advice that depends on whether the replacement is rendered in %s", (template, advice) => {
+      expectError(`The \`xlink:href\` attribute is deprecated on \`<use>\`. ${advice}`)
+
+      assertOffenses(template)
     })
 
     test("passes for valid options", () => {
@@ -229,6 +250,35 @@ describe("html-no-deprecated-attributes", () => {
       `)
     })
 
+    test("fails inside of an svg element whose open tag depends on a condition", () => {
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.", [3, 7])
+
+      assertOffenses(dedent`
+        <% if large? %><svg class="large"><% else %><svg class="small"><% end %>
+          <style type="text/css">.a { fill: red; }</style>
+          <use xlink:href="#icon"></use>
+        </svg>
+      `)
+    })
+
+    test("fails for HTML in a content_for block inside of an svg", () => {
+      expectError("The `type` attribute is deprecated on `<style>`. Remove it, styles are CSS by default.", [2, 35])
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.", [3, 7])
+
+      assertOffenses(dedent`
+        <svg>
+          <% content_for :head do %><style type="text/css"></style><% end %>
+          <use xlink:href="#icon"></use>
+        </svg>
+      `)
+    })
+
+    test("fails for an svg inside of a content_for block", () => {
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
+
+      assertOffenses(`<div><% content_for :icons do %><svg><use xlink:href="#icon"></use></svg><% end %></div>`)
+    })
+
     test("fails for HTML after svg elements whose open tag depends on a condition", () => {
       expectError("The `name` attribute is deprecated on `<a>`. Use `id=\"top\"` instead.")
 
@@ -261,6 +311,12 @@ describe("html-no-deprecated-attributes", () => {
     test("passes in a partial whose callers disagree or are unknown", () => {
       expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFrom(PARTIAL, ["body", "svg"], ["body"]))
       expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFromNowhere(PARTIAL))
+    })
+
+    test("fails in a partial whose callers disagree for an attribute that is deprecated everywhere", () => {
+      expectError("The `aria-grabbed` attribute is deprecated on `<a>`. Remove it, it has no replacement.")
+
+      assertOffenses(`<a aria-grabbed="true"></a>`, renderedFrom(PARTIAL, ["body", "svg"], ["body"]))
     })
   })
 
@@ -298,6 +354,18 @@ describe("html-no-deprecated-attributes", () => {
       expectError(align)
 
       assertOffenses(`<math><annotation-xml encoding="TEXT/html"><p align="center">Text</p></annotation-xml></math>`)
+    })
+
+    test("passes in an annotation whose encoding depends on a condition, unless it's deprecated for every encoding", () => {
+      expectError("The `aria-grabbed` attribute is deprecated on `<a>`. Remove it, it has no replacement.", [3, 16])
+
+      assertOffenses(dedent`
+        <math>
+          <% if html? %><annotation-xml encoding="text/html"><% else %><annotation-xml encoding="MathML-Content"><% end %>
+            <a href="/" aria-grabbed="true" name="top">Top</a>
+          </annotation-xml>
+        </math>
+      `)
     })
 
     test("passes for obsolete MathML elements directly inside of a MathML text element", () => {

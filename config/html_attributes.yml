@@ -2928,7 +2928,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#axis"
       type: "string"
       deprecated: true
-      replacement: "Use the `scope` attribute instead."
+      replacement: "Use a `<th>` with the `scope` attribute if the cell is a header, or remove the attribute otherwise."
 
     - name: "background"
       description: "URL of a background image"

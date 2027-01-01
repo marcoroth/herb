@@ -1872,13 +1872,22 @@ element_attributes:
     replacement: "Remove it, it has no replacement."
 
   - name: "xlink:show"
-    elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
+    elements: ["a"]
     description: "Where to open the linked resource"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:show"
     type: "enum"
     values: ["new", "replace", "embed", "other", "none"]
     deprecated: true
     replacement: "Use the `target` attribute instead."
+
+  - name: "xlink:show"
+    elements: ["animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
+    description: "Where to open the linked resource"
+    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:show"
+    type: "enum"
+    values: ["new", "replace", "embed", "other", "none"]
+    deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "xlink:title"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
