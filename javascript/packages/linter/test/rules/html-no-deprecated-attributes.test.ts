@@ -131,6 +131,7 @@ describe("html-no-deprecated-attributes", () => {
       [`<img src="/a.png" alt="A" align="absmiddle">`, "align", "img", "Set `vertical-align: middle` with CSS instead."],
       [`<img src="/a.png" alt="A" align="texttop">`, "align", "img", "Set `vertical-align: text-top` with CSS instead."],
       [`<img src="/a.png" alt="A" align="unknown">`, "align", "img", "Use the CSS `float` or `vertical-align` property instead."],
+      [`<img src="/a.png" alt="A" align="constructor">`, "align", "img", "Use the CSS `float` or `vertical-align` property instead."],
       [`<img src="/a.png" alt="A" align="bottom">`, "align", "img", "Set `vertical-align: bottom` with CSS instead."],
       [`<input type="IMAGE" src="/a.png" alt="A" align="left">`, "align", "input", "Set `float: left` with CSS instead."],
       [`<input type="text" align="left">`, "align", "input", "Use the CSS `float` or `vertical-align` property instead."],

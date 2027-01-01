@@ -21,19 +21,19 @@ const TEXT_BLOCKS = ["h1", "h2", "h3", "h4", "h5", "h6", "p"]
 const ROWS_AND_CELLS = ["tbody", "td", "tfoot", "th", "thead", "tr"]
 const REPLACED_ELEMENTS = ["embed", "iframe", "img", "input[type=image]", "object"]
 
-const TABLE_MARGINS: Record<string, string> = {
-  "center": "margin-inline: auto",
-  "right": "margin-left: auto",
-}
+const TABLE_MARGINS = new Map([
+  ["center", "margin-inline: auto"],
+  ["right", "margin-left: auto"],
+])
 
-const IMAGE_ALIGNMENTS: Record<string, string> = {
-  "top": "top",
-  "bottom": "bottom",
-  "baseline": "baseline",
-  "texttop": "text-top",
-  "absmiddle": "middle",
-  "abscenter": "middle",
-}
+const IMAGE_ALIGNMENTS = new Map([
+  ["top", "top"],
+  ["bottom", "bottom"],
+  ["baseline", "baseline"],
+  ["texttop", "text-top"],
+  ["absmiddle", "middle"],
+  ["abscenter", "middle"],
+])
 
 const RENAMED_ATTRIBUTES: Record<string, string> = {
   "mozallowfullscreen": "allowfullscreen",
@@ -72,7 +72,7 @@ function floatOrAlign(value: string): string | null {
   if (["left", "right"].includes(value)) return css(`float: ${value}`)
   if (["center", "middle"].includes(value)) return "Use `vertical-align: middle` with CSS for the closest match instead."
 
-  const alignment = IMAGE_ALIGNMENTS[value]
+  const alignment = IMAGE_ALIGNMENTS.get(value)
 
   return alignment ? css(`vertical-align: ${alignment}`) : null
 }
@@ -110,7 +110,7 @@ function alignContent(value: string, content: Node[]): string | null {
   if (!TEXT_ALIGNMENTS.includes(alignment)) return null
 
   const suggestion = css(`text-align: ${alignment}`)
-  const margin = TABLE_MARGINS[alignment]
+  const margin = TABLE_MARGINS.get(alignment)
 
   return margin && containsAlignedTable(content) ? `${suggestion} Also set \`${margin}\` on the nested table.` : suggestion
 }
