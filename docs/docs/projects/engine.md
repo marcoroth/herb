@@ -166,7 +166,7 @@ Herb::Engine.new(source,
 )
 ```
 
-Rendering then matches `Erubi::CaptureBlockEngine` for nested blocks, escaping tags inside a block, and text around one. Action View supplies its own capture-aware buffer, which is why block helpers work there without any of this. A helper that only calls `yield` and interpolates the result renders the block's content twice, once from the direct write and once from the value it returns.
+Rendering then matches `Erubi::CaptureBlockEngine` for nested blocks, escaping tags inside a block, and text around one. Action View supplies its own capture-aware buffer, which is why block helpers work there without any of this. A helper that only calls `yield` and interpolates the result renders the block's content twice, once from the direct write and once from the value it returns. The [`block_capture`](#block-capture) option compiles blocks for that kind of helper.
 
 ## Herb-Specific Options
 
@@ -179,6 +179,8 @@ In addition to Erubi options, `Herb::Engine` supports:
 | `context`         | `{}`      | Extra keys to pass through to the visitors (see [Visitor context](#visitor-context))  |
 | `project_path`    | `Dir.pwd` | Project root for relative path resolution                                             |
 | `validate_ruby`   | `false`   | Raise if the compiled output isn't valid Ruby                                         |
+| `block_capture`   | `:append` | Where the body of a `<%= %>` block goes (see [Block capture](#block-capture))         |
+| `append_protocol` | `:concat` | Which buffer API the compiled code calls (see [Append protocol](#append-protocol))    |
 
 The engine compiles whatever passes it is given and holds no opinion beyond that. Validation, debug annotations, and Action View optimizations are all visitors you pass in `visitors`, so there is no option to turn any of them on.
 
@@ -205,6 +207,73 @@ Herb::Engine.new(%(<%%= item %>\n), literal_prefix: "{%", literal_postfix: "%}")
 Only the delimiters themselves are substituted. Everything the tag carries between them, including the `=` of an output tag and the `-` of a trimming one, is emitted verbatim, so `<%%- x -%>` becomes `{%- x -%}`.
 
 A template that writes literal ERB is usually a generator template, one whose own output is an ERB file, and compiling it is rarely what a project sweep wants. That judgement lives in [`GeneratorTemplateValidator`](#validators) instead of in the engine, so `herb analyze` skips such a file while a caller that means to compile it simply leaves the validator out.
+
+### Block capture <Badge type="tip" text="^0.11.4" />
+
+`block_capture` chooses how a `<%= %>` tag with a block hands the block's body to the helper. The default, `:append`, compiles the structure described under [Blocks](#blocks), where the body writes into the buffer directly and a helper that wants the content captures it through the buffer.
+
+`:implicit` compiles each block body into its own buffer and returns that buffer from the block as an `html_safe` string. A helper then gets the rendered content from a plain `yield`:
+
+```ruby
+def wrapper
+  %(<div class="wrapper">#{yield}</div>).html_safe
+end
+```
+
+```ruby
+Herb::Engine.new(source, escape: true, block_capture: :implicit)
+```
+
+The template from [Blocks](#blocks) then compiles to:
+
+```ruby
+__herb = ::Herb::Engine; _buf = ::String.new; __herb_block_result_1 = wrapper do; __herb_capture_1 = +''; __herb_capture_1 << '
+  <p>hi</p>
+'.freeze; __herb_capture_1.html_safe; end; _buf << __herb.escape_html_safe((__herb_block_result_1)); _buf << '
+'.freeze;
+_buf.to_s
+```
+
+Nothing reaches the surrounding buffer while the block runs. The helper's return value is appended after `<% end %>`, escaped under `<%= %>` and appended as it is under `<%== %>`. Nested blocks each get a buffer of their own, and the whitespace around the block's tags is kept the same as around any other `<%= %>` tag.
+
+`escapefunc` defaults to `::Herb::Engine.escape_html_safe` under this mode, which escapes a value unless it is `html_safe`. The helper's markup reaches the output as it is, while a value that is not marked safe is still escaped. `::Herb::Engine.h`, the default otherwise, escapes every value, and it would escape the helper's markup too. An `escapefunc` passed explicitly replaces the default. The context escape functions are unchanged and escape every value, because a value marked `html_safe` can still break out of an attribute, a script, or a style.
+
+The mode needs `String#html_safe` at render time, which ActiveSupport and `Hanami::View` both provide. This is how `Hanami::View` captures blocks, and helpers written for it work unchanged.
+
+### Append protocol <Badge type="tip" text="^0.11.4" />
+
+`append_protocol` chooses how the compiled code writes to the buffer. The default, `:concat`, appends with `<<` and escapes through `escapefunc`, the same as Erubi.
+
+`:output_buffer` calls the `ActionView::OutputBuffer` API and leaves escaping to the buffer. Static text goes through `safe_append=`, `<%= %>` through `append=`, which escapes any value that is not `html_safe`, and `<%== %>` through `safe_expr_append=`:
+
+```erb
+<p><%= name %></p>
+<%== raw_html %>
+```
+
+```ruby
+Herb::Engine.new(source, bufvar: "@output_buffer", append_protocol: :output_buffer)
+```
+
+```ruby
+ @output_buffer.safe_append='<p>'.freeze; @output_buffer.append=(name); @output_buffer.safe_append='</p>
+'.freeze; @output_buffer.safe_expr_append=(raw_html);
+ @output_buffer.safe_append='
+'.freeze;@output_buffer
+```
+
+The caller owns the buffer under this protocol, so `preamble` defaults to empty and `postamble` to the buffer variable. The context escape functions default to `nil`, because the buffer escapes every `<%= %>` the same way. An `attrfunc`, `jsfunc`, or `cssfunc` passed explicitly still applies, and its result is appended through `safe_expr_append=`. Passing any of these options overrides its default.
+
+`escape` follows the Action View convention under this protocol. Action View passes `escape: true` for the template types in its `escape_ignore_list`, which is `text/plain` by default, to mean that nothing in the template is escaped. The option therefore makes every append raw, where under `:concat` it switches which of the two tags escapes:
+
+|                             | `escape: false`       | `escape: true` |
+|-----------------------------|-----------------------|----------------|
+| `:concat`, `<%= %>`         | raw                   | escaped        |
+| `:concat`, `<%== %>`        | escaped               | raw            |
+| `:output_buffer`, `<%= %>`  | escaped by the buffer | raw            |
+| `:output_buffer`, `<%== %>` | raw                   | raw            |
+
+`block_capture: :implicit` is not supported together with `:output_buffer`, and combining the two raises an `ArgumentError`. The protocol compiles a block the way Action View captures it, through the buffer, which is what `capture` and `concat` rely on.
 
 ## Validators
 
