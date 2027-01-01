@@ -224,6 +224,7 @@ class ContentModelAdvisor {
     private readonly element: HTMLElementInfo,
     private readonly node: HTMLElementNode | HTMLOpenTagNode,
     private readonly body: Node[],
+    private readonly blockImprovements: Map<Node[], boolean>,
   ) {
     this.container = { ...container, parent: actualContainer(container.parent) }
     this.offenseCount = PlacementSimulator.countElementOffenses(this.container, node, body)
@@ -298,13 +299,26 @@ class ContentModelAdvisor {
   }
 
   private changeContainer(limiting: Container): string | null {
-    const { tagName, parent, content = [] } = limiting
+    const { tagName, parent } = limiting
 
     if (!tagName || !GENERIC_TAGS.has(tagName) || !acceptsTag(parent, "div")) return null
     if (!accepts(replaceContainer(this.container, limiting, "div"), this.element)) return null
-    if (PlacementSimulator.countContentOffenses({ tagName: "div", parent }, content) >= PlacementSimulator.countContentOffenses(limiting, content)) return null
+    if (!this.improvesAsBlock(limiting)) return null
 
     return `the outer \`<${tagName}>\` to a \`<div>\``
+  }
+
+  private improvesAsBlock(container: Container): boolean {
+    const { parent, content } = container
+    if (!content) return false
+
+    const knownImprovement = this.blockImprovements.get(content)
+    if (knownImprovement !== undefined) return knownImprovement
+
+    const isImprovement = PlacementSimulator.countContentOffenses({ tagName: "div", parent }, content) < PlacementSimulator.countContentOffenses(container, content)
+    this.blockImprovements.set(content, isImprovement)
+
+    return isImprovement
   }
 
   private changeElement(): string | null {
@@ -409,6 +423,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   private content: MarkupContent = "html"
   private isDetached = false
   private isInsideConditional = false
+  private readonly blockImprovements = new Map<Node[], boolean>()
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     this.visitElement(node, node.body)
@@ -453,11 +468,11 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   }
 
   protected adviceForChild(container: Container, element: HTMLElementInfo, node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): string {
-    return new ContentModelAdvisor(container, element, node, body).adviceForChild()
+    return new ContentModelAdvisor(container, element, node, body, this.blockImprovements).adviceForChild()
   }
 
   protected adviceForDescendant(forbidding: Container, element: HTMLElementInfo, node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): string {
-    return this.container ? new ContentModelAdvisor(this.container, element, node, body).adviceForDescendant(forbidding) : ""
+    return this.container ? new ContentModelAdvisor(this.container, element, node, body, this.blockImprovements).adviceForDescendant(forbidding) : ""
   }
 
   protected visitElement(node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): void {
@@ -514,7 +529,8 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     if (this.isDetached || !this.sourceFile) return
 
     const chains = this.context.partialCallers?.contextOf(this.sourceFile).chains ?? []
-    const forbiddingContainers = chains.map(chain => findForbiddingContainer(containerFromChain(chain), element))
+    const containers = chains.map(containerFromChain)
+    const forbiddingContainers = containers.map(container => findForbiddingContainer(container, element))
     const isConditional = this.isInsideConditional || isHTMLOpenTagNode(node)
 
     if (isConditional && forbiddingContainers.includes(null)) return
@@ -524,7 +540,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
       if (!forbiddingContainer) continue
 
       const { tagName } = forbiddingContainer
-      const isInsideAtEveryCallSite = chains.every(({ tags }) => tagName !== null && tags.includes(tagName))
+      const isInsideAtEveryCallSite = containers.every(container => findContainer(container, container => container.tagName === tagName))
       const callSites = isInsideAtEveryCallSite ? "Every call site renders" : "At least one call site renders"
 
       this.addOffenseWithChain(`${forbiddenDescendantMessage(forbiddingContainer, element)} ${callSites} this file inside \`<${tagName}>\`.`, tagNameLocation(node), chain)

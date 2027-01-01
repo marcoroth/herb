@@ -1,6 +1,9 @@
 import dedent from "dedent"
 
-import { describe, test } from "vitest"
+import { describe, expect, test, vi } from "vitest"
+import { Herb } from "@herb-tools/node-wasm"
+import { HTMLElementNode } from "@herb-tools/core"
+
 import { HTMLValidContentModelRule } from "../../src/rules/html-valid-content-model.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 
@@ -1002,6 +1005,22 @@ describe("html-valid-content-model", () => {
     ])("doesn't suggest a change when %s", (_name, source, messages) => {
       messages.forEach(message => expectError(message))
       assertOffenses(source)
+    })
+
+    test("checks the content of a container only once for all of its children", () => {
+      const countVisits = (childCount: number) => {
+        const result = Herb.parse(`<span>${"<div>Item</div>".repeat(childCount)}</span>`)
+        const visitElement = vi.spyOn(HTMLElementNode.prototype, "accept")
+
+        new HTMLValidContentModelRule().check(result)
+
+        const visitCount = visitElement.mock.calls.length
+        visitElement.mockRestore()
+
+        return visitCount
+      }
+
+      expect(countVisits(40) - 1).toBe((countVisits(20) - 1) * 2)
     })
 
     test("keeps the suggestions inside the block of a component", () => {

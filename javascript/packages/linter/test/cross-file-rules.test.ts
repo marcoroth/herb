@@ -362,6 +362,19 @@ describe("html-valid-content-model across files", () => {
     expect(offenses).toEqual([`${forbidden} At least one call site renders this file inside \`<a>\`.`])
   })
 
+  test.each([
+    ["a template", `<a href="#"><template><%= render "shared/button" %></template></a>`],
+    ["an SVG link", `<svg><a href="#"><foreignObject><%= render "shared/button" %></foreignObject></a></svg>`],
+  ])("doesn't claim that every call site has the same element when one is inside %s", async (_name, caller) => {
+    const offenses = await lintInProject({
+      [partial]: button,
+      "app/views/posts/index.html.erb": `<a href="#"><%= render "shared/button" %></a>`,
+      "app/views/posts/show.html.erb": caller,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} At least one call site renders this file inside \`<a>\`.`])
+  })
+
   test("follows the call sites through other partials", async () => {
     const offenses = await offensesInProject({
       [partial]: button,
