@@ -18,23 +18,23 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for div inside span", () => {
-    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
     assertOffenses(`<span><div>Invalid flow content inside span</div></span>`)
   })
 
   test("fails for paragraph inside span", () => {
-    expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<p>` to a `<span>`.")
     assertOffenses(`<span><p>Paragraph inside span (invalid)</p></span>`)
   })
 
   test("fails for multiple flow elements inside phrasing", () => {
-    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
-    expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
+    expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<p>` to a `<span>`.")
     assertOffenses(`<span><div>First</div><p>Second</p></span>`)
   })
 
   test("fails for flow inside anchor tag with span parent", () => {
-    expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content.")
+    expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
     assertOffenses(`<span><a href="#"><div>Link with div</div></a></span>`)
   })
 
@@ -63,7 +63,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for deeply nested flow in inline", () => {
-    expectError("Element `<div>` cannot be placed inside element `<strong>`. `<strong>` only allows phrasing content.")
+    expectError("Element `<div>` cannot be placed inside element `<strong>`. `<strong>` only allows phrasing content. Change the inner `<div>` to a `<span>`.")
     assertOffenses(
       `<span><em><strong><div>Deeply nested div</div></strong></em></span>`,
     )
@@ -78,7 +78,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for list inside phrasing element", () => {
-    expectError("Element `<ul>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    expectError("Element `<ul>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`.")
     assertOffenses(`<span><ul><li>Item</li></ul></span>`)
   })
 
@@ -117,7 +117,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("still fails for standard flow elements after custom elements", () => {
-    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
     assertOffenses(
       `<span><my-component>Custom</my-component><div>Flow div</div></span>`,
     )
@@ -148,7 +148,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for phrasing element containg erb node containing flow node", () => {
-    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
     assertOffenses(`<span><% if true %><div>Not allowed</div><% end %></span>`)
   })
 
@@ -157,7 +157,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for p element inside div with dl parent", () => {
-    expectError("Element `<p>` cannot be placed inside element `<div>`. Inside `<dl>`, `<div>` only allows `<dt>`, `<dd>` and script-supporting content.")
+    expectError("Element `<p>` cannot be placed inside element `<div>`. Inside `<dl>`, `<div>` only allows `<dt>`, `<dd>` and script-supporting content. Put the `<p>` inside a `<dt>` or a `<dd>`.")
     assertOffenses(`<dl><div><p>invalid</p></div></dl>`)
   })
 
@@ -168,7 +168,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for p element inside div with option ancestor", () => {
-    expectError("Element `<p>` cannot be placed inside element `<div>`. Here, `<div>` allows the same content as `<option>`, which only allows `<div>` and phrasing content.")
+    expectError("Element `<p>` cannot be placed inside element `<div>`. Here, `<div>` allows the same content as `<option>`, which only allows `<div>` and phrasing content. Change the inner `<p>` to a `<span>`.")
     assertOffenses(`<select><option><div><p>valid</p></div></option></select>`)
   })
 
@@ -203,7 +203,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for h1 element inside button (#186)", () => {
-    expectError("Element `<h1>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content.")
+    expectError("Element `<h1>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content. To keep the heading, put the `<button>` inside the `<h1>`.")
     assertOffenses(`<button><h1>Some Text</h1></button>`)
   })
 
@@ -231,13 +231,13 @@ describe("html-valid-content-model", () => {
   })
 
   test("fails for div element inside tag.p block", () => {
-    expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+    expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content. Browsers close the `<p>` when the `<div>` starts. Change the outer `<p>` to a `<div>`, or the inner `<div>` to a `<span>`.")
     assertOffenses(`<%= tag.p do %><div>inside tag.p</div><% end %>`)
   })
 
   test("fails for div element inside nesting tag blocks and elements", () => {
-    expectError("Element `<header>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
-    expectError("Element `<footer>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+    expectError("Element `<header>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content. Browsers close the `<p>` when the `<header>` starts. Move the `<header>` out of the `<p>`, or change the outer `<p>` to a `<div>`.")
+    expectError("Element `<footer>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content. Browsers close the `<p>` when the `<footer>` starts. Move the `<footer>` out of the `<p>`, or change the outer `<p>` to a `<div>`.")
     assertOffenses(`
       <%= tag.section do %>
         <div>
@@ -251,7 +251,7 @@ describe("html-valid-content-model", () => {
   })
 
   test("reports the tag name of the misplaced element", () => {
-    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [2, 3])
+    expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.", [2, 3])
 
     assertOffenses(dedent`
       <SPAN>
@@ -282,10 +282,10 @@ describe("html-valid-content-model", () => {
     })
 
     test("fails for other children", () => {
-      expectError("Element `<div>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      expectError("Element `<div>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<div>` inside an `<li>`.")
       assertOffenses(`<ul><div>Item</div></ul>`)
 
-      expectError("Element `<th>` cannot be placed inside element `<thead>`. `<thead>` only allows `<tr>` and script-supporting content.")
+      expectError("Element `<th>` cannot be placed inside element `<thead>`. `<thead>` only allows `<tr>` and script-supporting content. Add a `<tr>` around the cells of the row.")
       assertOffenses(`<table><thead><th>Name</th></thead></table>`)
 
       expectError("Element `<span>` cannot be placed inside element `<rp>`. `<rp>` only allows text.")
@@ -308,7 +308,7 @@ describe("html-valid-content-model", () => {
 
   describe("transparent content", () => {
     test("fails for content that an ancestor behind several transparent elements doesn't allow", () => {
-      expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<span><ins><a href="#"><div>Invalid</div></a></ins></span>`)
     })
 
@@ -329,12 +329,12 @@ describe("html-valid-content-model", () => {
     })
 
     test("fails for fallback content that the parent of a media element doesn't allow", () => {
-      expectError("Element `<p>` cannot be placed inside element `<video>`. Here, `<video>` allows the same content as `<span>`, which only allows phrasing content.")
+      expectError("Element `<p>` cannot be placed inside element `<video>`. Here, `<video>` allows the same content as `<span>`, which only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<p>` to a `<span>`.")
       assertOffenses(`<span><video><p>Fallback</p></video></span>`)
     })
 
     test("reports a misplaced transparent element without its content", () => {
-      expectError("Element `<a>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      expectError("Element `<a>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<a>` inside an `<li>`.")
       assertOffenses(`<ul><a href="#"><i></i> <span>Download</span></a></ul>`)
     })
   })
@@ -395,7 +395,7 @@ describe("html-valid-content-model", () => {
       expectError("Element `<select>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
       assertOffenses(`<button><span><select></select></span></button>`)
 
-      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
       assertOffenses(`<a href="#"><div><button>Open</button></div></a>`)
     })
 
@@ -423,7 +423,7 @@ describe("html-valid-content-model", () => {
     })
 
     test("checks the content of custom elements", () => {
-      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
       assertOffenses(`<a href="#"><x-card><button>Open</button></x-card></a>`)
     })
   })
@@ -459,30 +459,30 @@ describe("html-valid-content-model", () => {
     })
 
     test("checks the HTML inside an integration point", () => {
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<svg><foreignObject><span><div>Label</div></span></foreignObject></svg>`)
 
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<math><mtext><span><div>Label</div></span></mtext></math>`)
 
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<math><semantics><annotation-xml encoding="application/xhtml+xml"><span><div>Label</div></span></annotation-xml></semantics></math>`)
 
-      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
       assertOffenses(`<a href="#"><svg><foreignObject><button>Open</button></foreignObject></svg></a>`)
     })
 
     test("fails for an SVG that the parent doesn't allow", () => {
-      expectError("Element `<svg>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      expectError("Element `<svg>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<svg>` inside an `<li>`.")
       assertOffenses(`<ul><svg><path d="M0 0"></path></svg></ul>`)
     })
   })
 
   describe("ERB", () => {
     test("checks every branch of a conditional", () => {
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [2, 5])
-      expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [4, 5])
-      expectError("Element `<section>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.", [6, 5])
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.", [2, 5])
+      expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<p>` to a `<span>`.", [4, 5])
+      expectError("Element `<section>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`.", [6, 5])
 
       assertOffenses(dedent`
         <span><% if admin? %>
@@ -497,7 +497,7 @@ describe("html-valid-content-model", () => {
     })
 
     test("checks the content of a loop", () => {
-      expectError("Element `<div>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      expectError("Element `<div>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<div>` inside an `<li>`.")
 
       assertOffenses(dedent`
         <ul>
@@ -509,7 +509,7 @@ describe("html-valid-content-model", () => {
     })
 
     test("checks an element with a conditional open tag", () => {
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
 
       assertOffenses(dedent`
         <% if active? %>
@@ -523,8 +523,8 @@ describe("html-valid-content-model", () => {
     })
 
     test("checks a conditional element and its content", () => {
-      expectError("Element `<span>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<span>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<span>` inside an `<li>`.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
 
       assertOffenses(dedent`
         <ul>
@@ -547,7 +547,7 @@ describe("html-valid-content-model", () => {
     })
 
     test("fails for forbidden content inside an output block", () => {
-      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
       assertOffenses(`<a href="#"><%= render CardComponent.new do %><button>Open</button><% end %></a>`)
     })
 
@@ -561,13 +561,13 @@ describe("html-valid-content-model", () => {
 
   describe("Action View helpers", () => {
     test("fails for elements from helpers", () => {
-      expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content. Browsers close the `<p>` when the `<div>` starts. Change the outer `<p>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<p><%= content_tag :div, "Invalid" %></p>`)
 
-      expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<a>`. Here, `<a>` allows the same content as `<span>`, which only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<span><%= link_to "/" do %><div>Invalid</div><% end %></span>`)
 
-      expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<p>`. `<p>` only allows phrasing content. Browsers close the `<p>` when the `<div>` starts. Change the outer `<p>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<p><%= tag.div if active? %></p>`)
     })
 
@@ -582,23 +582,23 @@ describe("html-valid-content-model", () => {
       ["a ternary", `<span><%= active? ? tag.div("Invalid") : tag.b("Valid") %></span>`],
       ["a postfix condition", `<span><%= tag.div("Invalid") if active? %></span>`],
     ])("fails for a <div> inside a <span> from %s", (_name, source) => {
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(source)
     })
 
     test("fails for helpers inside elements that only allow certain children", () => {
-      expectError("Element `<a>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      expectError("Element `<a>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<a>` inside an `<li>`.")
       assertOffenses(`<ul><%= link_to "Home", "/" %></ul>`)
 
-      expectError("Element `<img>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      expectError("Element `<img>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<img>` inside an `<li>`.")
       assertOffenses(`<ul><%= image_tag "photo.png" %></ul>`)
 
-      expectError("Element `<th>` cannot be placed inside element `<thead>`. `<thead>` only allows `<tr>` and script-supporting content.")
+      expectError("Element `<th>` cannot be placed inside element `<thead>`. `<thead>` only allows `<tr>` and script-supporting content. Add a `<tr>` around the cells of the row.")
       assertOffenses(`<%= tag.table do %><%= tag.thead do %><%= tag.th "Name" %><% end %><% end %>`)
     })
 
     test("fails for content that link_to forbids at any depth", () => {
-      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
       assertOffenses(`<%= link_to "/" do %><span><%= tag.button "Save" %></span><% end %>`)
     })
 
@@ -625,7 +625,7 @@ describe("html-valid-content-model", () => {
     })
 
     test("checks elements inside the block of a helper without a known element", () => {
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
       assertOffenses(`<%= form_with url: "/" do |form| %><span><div>Name</div></span><% end %>`)
     })
 
@@ -665,8 +665,8 @@ describe("html-valid-content-model", () => {
     })
 
     test("fails for blocks inside a span (#164)", () => {
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
-      expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
+      expectError("Element `<p>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<p>` to a `<span>`.")
       assertOffenses(dedent`
         <span>
           <div>Invalid block inside span</div>
@@ -769,9 +769,9 @@ describe("html-valid-content-model", () => {
     })
 
     test("fails for the invalid examples (#2779)", () => {
-      expectError("Element `<h1>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content.")
-      expectError("Element `<div>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content.")
-      expectError("Element `<h1>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      expectError("Element `<h1>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content. To keep the heading, put the `<button>` inside the `<h1>`.")
+      expectError("Element `<div>` cannot be placed inside element `<button>`. `<button>` only allows phrasing content. Change the inner `<div>` to a `<span>`.")
+      expectError("Element `<h1>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`.")
       assertOffenses(dedent`
         <button type="button">
           <h1 class="text-4xl"><%= title %></h1>
@@ -801,6 +801,152 @@ describe("html-valid-content-model", () => {
     test("fails for an element inside an element that only allows text", () => {
       expectError("Element `<span>` cannot be placed inside element `<rp>`. `<rp>` only allows text.")
       assertOffenses(`<ruby>漢<rp><span>(</span></rp><rt>kan</rt><rp>)</rp></ruby>`)
+    })
+  })
+
+  describe("suggestions", () => {
+    const disallowed = (child: string, parent: string) => `Element \`<${child}>\` cannot be placed inside element \`<${parent}>\`.`
+    const phrasing = (child: string, parent: string) => `${disallowed(child, parent)} \`<${parent}>\` only allows phrasing content.`
+    const listItems = (child: string, parent: string) => `${disallowed(child, parent)} \`<${parent}>\` only allows \`<li>\` and script-supporting content.`
+    const tableRows = (child: string, parent: string) => `${disallowed(child, parent)} \`<${parent}>\` only allows \`<tr>\` and script-supporting content.`
+
+    test.each([
+      [
+        "a block inside a span",
+        `<span><div>Title</div></span>`,
+        `${phrasing("div", "span")} Change the outer \`<span>\` to a \`<div>\`, or the inner \`<div>\` to a \`<span>\`.`,
+        [`<div><div>Title</div></div>`, `<span><span>Title</span></span>`],
+      ],
+      [
+        "a block inside a paragraph",
+        `<p><div>Title</div></p>`,
+        `${phrasing("div", "p")} Browsers close the \`<p>\` when the \`<div>\` starts. Change the outer \`<p>\` to a \`<div>\`, or the inner \`<div>\` to a \`<span>\`.`,
+        [`<div><div>Title</div></div>`, `<p><span>Title</span></p>`],
+      ],
+      [
+        "a list inside a paragraph",
+        `<p>Steps<ul><li>One</li></ul></p>`,
+        `${phrasing("ul", "p")} Browsers close the \`<p>\` when the \`<ul>\` starts. Move the \`<ul>\` out of the \`<p>\`, or change the outer \`<p>\` to a \`<div>\`.`,
+        [`<p>Steps</p><ul><li>One</li></ul>`, `<div>Steps<ul><li>One</li></ul></div>`],
+      ],
+      [
+        "a block inside a span that has to stay a span",
+        `<button><span><div>Save</div></span></button>`,
+        `${phrasing("div", "span")} Change the inner \`<div>\` to a \`<span>\`.`,
+        [`<button><span><span>Save</span></span></button>`],
+      ],
+      [
+        "a block with other blocks inside a label",
+        `<label><div><span>Name</span><p>Help</p></div></label>`,
+        `${phrasing("div", "label")} Change the inner \`<div>\` and every \`<p>\` inside it to a \`<span>\`.`,
+        [`<label><span><span>Name</span><span>Help</span></span></label>`],
+      ],
+      [
+        "a block with a list inside a span",
+        `<span><div><ul><li>One</li></ul></div></span>`,
+        `${phrasing("div", "span")} Change the outer \`<span>\` to a \`<div>\`.`,
+        [`<div><div><ul><li>One</li></ul></div></div>`],
+      ],
+      [
+        "a block inside a link inside a span",
+        `<span><a href="/"><div>Title</div></a></span>`,
+        `${disallowed("div", "a")} Here, \`<a>\` allows the same content as \`<span>\`, which only allows phrasing content. Change the outer \`<span>\` to a \`<div>\`, or the inner \`<div>\` to a \`<span>\`.`,
+        [`<div><a href="/"><div>Title</div></a></div>`, `<span><a href="/"><span>Title</span></a></span>`],
+      ],
+      [
+        "a list inside a heading",
+        `<h2>Steps<ul><li>One</li></ul></h2>`,
+        `${phrasing("ul", "h2")} Move the \`<ul>\` out of the \`<h2>\`.`,
+        [`<h2>Steps</h2><ul><li>One</li></ul>`],
+      ],
+      [
+        "a heading inside a button",
+        `<button><h2>Shipping</h2></button>`,
+        `${phrasing("h2", "button")} To keep the heading, put the \`<button>\` inside the \`<h2>\`.`,
+        [`<h2><button>Shipping</button></h2>`],
+      ],
+      [
+        "a button inside a link",
+        `<a href="/cart"><button>Checkout</button></a>`,
+        `${disallowed("button", "a")} \`<a>\` cannot contain interactive content at any depth. Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`,
+        [`<a href="/cart">Cart</a><button>Checkout</button>`, `<a href="/cart" class="button">Checkout</a>`],
+      ],
+      [
+        "an element directly inside a list",
+        `<ul><a href="/">Home</a></ul>`,
+        `${listItems("a", "ul")} Put the \`<a>\` inside an \`<li>\`.`,
+        [`<ul><li><a href="/">Home</a></li></ul>`],
+      ],
+      [
+        "a link around a list item",
+        `<ul><a href="/"><li>Home</li></a></ul>`,
+        `${listItems("a", "ul")} Put the \`<a>\` inside the \`<li>\` instead of around it.`,
+        [`<ul><li><a href="/">Home</a></li></ul>`],
+      ],
+      [
+        "a wrapper around list items",
+        `<ul><div><% @items.each do |item| %><li><%= item %></li><% end %></div></ul>`,
+        `${listItems("div", "ul")} Remove the inner \`<div>\`, so that each \`<li>\` is directly inside the outer \`<ul>\`.`,
+        [`<ul><% @items.each do |item| %><li><%= item %></li><% end %></ul>`],
+      ],
+      [
+        "a wrapper around a nested list",
+        `<ul><div><ul><li>Nested</li></ul></div></ul>`,
+        `${listItems("div", "ul")} Put the \`<div>\` inside an \`<li>\`.`,
+        [`<ul><li><div><ul><li>Nested</li></ul></div></li></ul>`],
+      ],
+      [
+        "a list directly inside a list",
+        `<ul><li>One</li><ul><li>Nested</li></ul></ul>`,
+        `${listItems("ul", "ul")} Move the nested \`<ul>\` into the \`<li>\` it belongs to.`,
+        [`<ul><li>One<ul><li>Nested</li></ul></li></ul>`],
+      ],
+      [
+        "a separator inside a list",
+        `<ul><li>One</li><br><li>Two</li></ul>`,
+        `${listItems("br", "ul")} Use CSS to separate the items instead of \`<br>\`.`,
+        [`<ul><li>One</li><li>Two</li></ul>`],
+      ],
+      [
+        "a heading inside a list",
+        `<ul><h2>Steps</h2><li>One</li></ul>`,
+        `${listItems("h2", "ul")} Move the \`<h2>\` out of the \`<ul>\`.`,
+        [`<h2>Steps</h2><ul><li>One</li></ul>`],
+      ],
+      [
+        "cells without a row",
+        `<table><thead><th>Name</th></thead></table>`,
+        `${tableRows("th", "thead")} Add a \`<tr>\` around the cells of the row.`,
+        [`<table><thead><tr><th>Name</th></tr></thead></table>`],
+      ],
+      [
+        "a column without a group",
+        `<table><col></table>`,
+        `${disallowed("col", "table")} \`<table>\` only allows \`<caption>\`, \`<colgroup>\`, \`<thead>\`, \`<tbody>\`, \`<tr>\`, \`<tfoot>\` and script-supporting content. Put the \`<col>\` inside a \`<colgroup>\`.`,
+        [`<table><colgroup><col></colgroup></table>`],
+      ],
+      [
+        "an element directly inside a description list",
+        `<dl><p>Name</p></dl>`,
+        `${disallowed("p", "dl")} \`<dl>\` only allows \`<dt>\`, \`<dd>\`, \`<div>\` and script-supporting content. Put the \`<p>\` inside a \`<dt>\` or a \`<dd>\`.`,
+        [`<dl><dt><p>Name</p></dt></dl>`, `<dl><dd><p>Name</p></dd></dl>`],
+      ],
+    ])("suggests a valid alternative for %s", (_name, source, message, alternatives) => {
+      expectError(message)
+      assertOffenses(source)
+
+      alternatives.forEach(alternative => expectNoOffenses(alternative))
+    })
+
+    test("doesn't suggest anything when there is no clear alternative", () => {
+      expectError(`${tableRows("div", "tbody")}`)
+      assertOffenses(`<table><tbody><div>Loading</div></tbody></table>`)
+
+      expectError(`${phrasing("ul", "em")}`)
+      assertOffenses(`<em><ul><li>One</li></ul></em>`)
+
+      expectError(`${disallowed("div", "table")} \`<table>\` only allows \`<caption>\`, \`<colgroup>\`, \`<thead>\`, \`<tbody>\`, \`<tr>\`, \`<tfoot>\` and script-supporting content.`)
+      assertOffenses(`<table><div>Loading</div></table>`)
     })
   })
 })

@@ -1,5 +1,5 @@
 import { BaseRuleVisitor, isBodyOnlyTag, isHeadOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
-import { MATHML_HTML_INTEGRATION_POINT_ENCODINGS, MATHML_TEXT_INTEGRATION_POINTS, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, SVG_HTML_INTEGRATION_POINTS, getHTMLElement, getStaticAttributeValue, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode } from "@herb-tools/core"
+import { MATHML_HTML_INTEGRATION_POINT_ENCODINGS, MATHML_TEXT_INTEGRATION_POINTS, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, SVG_HTML_INTEGRATION_POINTS, getHTMLElement, getStaticAttributeValue, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode, Visitor } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 
@@ -21,9 +21,14 @@ interface ContentModelCandidate {
 }
 
 const DOCUMENT_STRUCTURE_TAGS = new Set(["html", "head", "body"])
-
 const UNRESTRICTED_CONTENT_TAGS = new Set(["template", "svg", "math"])
 const ELEMENTS_WITH_A_NESTING_RULE = new Set(["a", "form"])
+
+const GENERIC_CONTAINERS = new Set(["p", "span"])
+const GENERIC_BLOCKS = new Set(["div", "p"])
+const GENERIC_WRAPPERS = new Set(["div", "span"])
+const LIST_TAGS = new Set(["ul", "ol", "menu"])
+const SEPARATOR_TAGS = new Set(["br", "hr"])
 
 function findContainer(container: Container | null, predicate: (container: Container) => boolean): Container | null {
   for (let current = container; current; current = current.parent) {
@@ -135,6 +140,143 @@ function disallowedChildMessage(container: Container, element: HTMLElementInfo):
   return `${message} ${place}\`<${container.tagName}>\` ${allowed}.`
 }
 
+class ContentTagCollector extends Visitor {
+  readonly children = new Set<string>()
+  readonly descendants = new Set<string>()
+
+  private depth = 0
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    this.collect(node, node.body)
+  }
+
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    if (node.open_tag) this.collect(node.open_tag, node.body)
+  }
+
+  private collect(node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): void {
+    const tagName = getTagLocalName(node)
+
+    if (tagName) {
+      this.descendants.add(tagName)
+      if (this.depth === 0) this.children.add(tagName)
+      if (UNRESTRICTED_CONTENT_TAGS.has(tagName)) return
+    }
+
+    this.depth++
+    this.visitAll(body)
+    this.depth--
+  }
+}
+
+function collectContentTags(body: Node[]): ContentTagCollector {
+  const collector = new ContentTagCollector()
+  collector.visitAll(body)
+
+  return collector
+}
+
+function allowsTag(container: Container | null, tagName: string): boolean {
+  const element = getHTMLElement(tagName)
+
+  return element !== null && (container === null || allowsElement(container, element))
+}
+
+function isPhrasing(tagName: string): boolean {
+  const element = getHTMLElement(tagName)
+
+  return !element || element.isDeprecated || element.categories.includes("phrasing")
+}
+
+function suggestChangingContainer(container: Container, element: HTMLElementInfo): string | null {
+  const { tagName, parent } = container
+
+  if (!tagName || !GENERIC_CONTAINERS.has(tagName)) return null
+  if (!allowsTag(parent, "div") || !allowsElement({ tagName: "div", parent }, element)) return null
+
+  return `the outer \`<${tagName}>\` to a \`<div>\``
+}
+
+function suggestChangingElement(container: Container, element: HTMLElementInfo, body: Node[]): string | null {
+  if (!GENERIC_BLOCKS.has(element.name) || !allowsTag(container, "span")) return null
+
+  const blocks = [...collectContentTags(body).descendants].filter(tagName => !isPhrasing(tagName))
+
+  if (!blocks.every(tagName => GENERIC_BLOCKS.has(tagName))) return null
+  if (blocks.length === 0) return `the inner \`<${element.name}>\` to a \`<span>\``
+
+  return `the inner \`<${element.name}>\` and every ${blocks.map(tagName => `\`<${tagName}>\``).join(" and ")} inside it to a \`<span>\``
+}
+
+function suggestForList(listTagName: string, element: HTMLElementInfo): string | null {
+  if (LIST_TAGS.has(element.name)) return `Move the nested \`<${element.name}>\` into the \`<li>\` it belongs to.`
+  if (SEPARATOR_TAGS.has(element.name)) return `Use CSS to separate the items instead of \`<${element.name}>\`.`
+  if (element.categories.includes("heading")) return `Move the \`<${element.name}>\` out of the \`<${listTagName}>\`.`
+
+  return null
+}
+
+function suggestForRestrictedChildren(container: Container, element: HTMLElementInfo, model: HTMLContentModel, body: Node[]): string | null {
+  const { tagName: containerName } = container
+  if (!containerName || DOCUMENT_STRUCTURE_TAGS.has(containerName)) return null
+
+  const listSuggestion = LIST_TAGS.has(containerName) ? suggestForList(containerName, element) : null
+  if (listSuggestion) return listSuggestion
+
+  const { children } = collectContentTags(body)
+  const allowedChild = model.elements.find(tagName => children.has(tagName))
+
+  if (allowedChild) {
+    if (GENERIC_WRAPPERS.has(element.name)) return `Remove the inner \`<${element.name}>\`, so that each \`<${allowedChild}>\` is directly inside the outer \`<${containerName}>\`.`
+    if (element.name === "a") return `Put the \`<a>\` inside the \`<${allowedChild}>\` instead of around it.`
+
+    return null
+  }
+
+  const wrappers = model.elements.filter(tagName => tagName !== "caption" && allowsElement({ tagName, parent: container }, element))
+
+  if (wrappers.length === 0 || wrappers.length > 2) return null
+  if (wrappers[0] === "tr") return "Add a `<tr>` around the cells of the row."
+
+  const options = wrappers.map(tagName => `${tagName === "li" ? "an" : "a"} \`<${tagName}>\``)
+
+  return `Put the \`<${element.name}>\` inside ${options.join(" or ")}.`
+}
+
+function suggestForPhrasingContent(container: Container, element: HTMLElementInfo, body: Node[]): string | null {
+  const { tagName, parent } = container
+  const changes = [suggestChangingContainer(container, element), suggestChangingElement(container, element, body)].filter(change => change !== null)
+  const canMoveOut = (tagName === "p" || (tagName !== null && getHTMLElement(tagName)?.categories.includes("heading"))) && allowsTag(parent, element.name)
+
+  if (tagName === "button" && element.categories.includes("heading") && allowsTag(parent, element.name)) {
+    return `To keep the heading, put the \`<button>\` inside the \`<${element.name}>\`.`
+  }
+
+  if (canMoveOut && !GENERIC_BLOCKS.has(element.name)) {
+    const change = changes.length > 0 ? `, or change ${changes.join(", or ")}` : ""
+
+    return `Move the \`<${element.name}>\` out of the \`<${tagName}>\`${change}.`
+  }
+
+  return changes.length > 0 ? `Change ${changes.join(", or ")}.` : null
+}
+
+function suggestion(container: Container, element: HTMLElementInfo, body: Node[]): string {
+  const limiting = limitingContainer(container)
+  const model = contentModelCandidates(limiting).at(-1)?.model
+
+  if (!model || model.transparent) return ""
+
+  const advice = model.categories.includes("phrasing")
+    ? suggestForPhrasingContent(limiting, element, body)
+    : limiting === container ? suggestForRestrictedChildren(container, element, model, body) : null
+
+  const closesParagraph = container.tagName === "p" && element.categories.includes("flow") && !isPhrasing(element.name)
+  const explanation = closesParagraph ? `Browsers close the \`<p>\` when the \`<${element.name}>\` starts.` : null
+
+  return [explanation, advice].filter(sentence => sentence !== null).map(sentence => ` ${sentence}`).join("")
+}
+
 function forbiddenDescendantMessage(container: Container, element: HTMLElementInfo): string {
   const model = contentModelCandidates(container).at(-1)?.model
   const category = model ? forbiddenCategory(model, element) : null
@@ -225,7 +367,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     const tagName = getTagLocalName(node)
     const namespace = namespaceOf(tagName, this.namespace)
     const isHTML = namespace === "html"
-    const isMisplaced = (isHTML || namespace !== this.namespace) && !this.checkElement(node, tagName)
+    const isMisplaced = (isHTML || namespace !== this.namespace) && !this.checkElement(node, tagName, body)
 
     if (isHTML && tagName && (RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName))) return
 
@@ -248,7 +390,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     this.isDetached = wasDetached
   }
 
-  private checkElement(node: HTMLElementNode | HTMLOpenTagNode, tagName: string | null): boolean {
+  private checkElement(node: HTMLElementNode | HTMLOpenTagNode, tagName: string | null, body: Node[]): boolean {
     const element = tagName ? getHTMLElement(tagName) : null
 
     if (!element || element.isDeprecated) return true
@@ -256,14 +398,17 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     if (isBodyOnlyTag(element.name) && findContainer(this.container, container => container.tagName === "head")) return true
 
     if (this.container && !allowsElement(this.container, element)) {
-      this.addOffense(disallowedChildMessage(this.container, element), tagNameLocation(node))
+      this.addOffense(`${disallowedChildMessage(this.container, element)}${suggestion(this.container, element, body)}`, tagNameLocation(node))
       return false
     }
 
     const forbiddingContainer = findForbiddingContainer(this.container, element)
 
     if (forbiddingContainer) {
-      this.addOffense(forbiddenDescendantMessage(forbiddingContainer, element), tagNameLocation(node))
+      const isButtonInsideLink = element.name === "button" && forbiddingContainer.tagName === "a"
+      const advice = isButtonInsideLink ? " Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button." : ""
+
+      this.addOffense(`${forbiddenDescendantMessage(forbiddingContainer, element)}${advice}`, tagNameLocation(node))
     } else {
       this.checkCallSites(node, element)
     }

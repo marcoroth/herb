@@ -21,6 +21,22 @@ Browsers don't report invalid nesting. Some of it they repair while they parse t
 
 Other mistakes stay in the DOM, but affect people who use assistive technologies. Screen readers ignore the semantics of a heading inside a `<button>`, and a `<ul>` with children other than `<li>` may not be announced as a list with the right number of items.
 
+## How to fix it
+
+For common mistakes, the offense also says how to fix them. The rule only suggests changes that the content model allows.
+
+**A `<div>` inside a `<span>`, `<button>`, `<label>` or heading.** These elements only allow phrasing content, which is text and the elements that can be part of a line of text, like `<span>`, `<strong>` and `<img>`. Use a `<span>` instead of the `<div>`. Neither of them has a meaning of its own, so the only difference is that a `<span>` is displayed inline. Add `display: block` if it should look like the `<div>` did, unless it already has another `display` value like `flex`. When the outer element is a `<span>`, it can also become a `<div>`.
+
+**A `<div>` or a list inside a `<p>`.** Browsers close the paragraph as soon as the inner element starts, so the rest of the content ends up outside of the `<p>`. Use a `<div>` instead of the `<p>` when it is only a wrapper. When it is a real paragraph, move the inner element out of it.
+
+**A heading inside a `<button>`.** Screen readers don't announce it as a heading. Put the `<button>` inside the heading.
+
+**A `<button>` inside an `<a>`.** Use only the `<a>` for navigation and style it like a button, or move the `<button>` next to the link when it does something else.
+
+**Something other than a `<li>` inside a `<ul>` or `<ol>`.** Put it inside an `<li>`. A nested list belongs in the `<li>` that it expands on.
+
+**Cells directly inside a `<thead>` or `<tbody>`.** Add a `<tr>` around them.
+
 ## Examples
 
 ### ✅ Good

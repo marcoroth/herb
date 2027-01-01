@@ -468,7 +468,7 @@ describe("html-valid-content-model across files", () => {
       "app/views/posts/index.html.erb": `<label><%= render "shared/button" %></label>`,
     }, HTMLValidContentModelRule, partial)
 
-    expect(offenses.map(offense => offense.message)).toEqual([forbidden])
+    expect(offenses.map(offense => offense.message)).toEqual([`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`])
     expect(offenses.map(callers)).toEqual([undefined])
   })
 })
