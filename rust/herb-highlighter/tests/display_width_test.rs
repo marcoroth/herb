@@ -12,6 +12,8 @@ fn measures_terminal_cells() {
     ("Japanese", "\u{3072}\u{30ab}", 4),
     ("Korean", "\u{d55c}\u{ae00}", 4),
     ("a Korean syllable made of several characters", "\u{1112}\u{1161}\u{11ab}", 2),
+    ("a Korean vowel after a filler", "\u{115f}\u{1161}", 2),
+    ("a Kannada letter with a vowel sign that takes no cell", "\u{c95}\u{cc0}", 1),
     ("a Hindi letter with a vowel sign", "\u{0915}\u{093e}", 2),
     ("a Tamil letter with a vowel sign", "\u{0b9a}\u{0bbf}", 2),
     ("a fullwidth letter", "\u{ff21}", 2),

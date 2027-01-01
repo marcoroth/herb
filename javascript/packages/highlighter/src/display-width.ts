@@ -27,9 +27,10 @@ const WIDE_RANGES: readonly (readonly [number, number])[] = [
 const ASCII_ONLY = /^\p{ASCII}*$/u
 
 /**
- * Hangul vowels and final consonants share the cells of the consonant in front of them.
+ * Hangul vowels and final consonants share the cells of the consonant in front of them. The Hangul
+ * filler stands in for that consonant, and the halfwidth Japanese sound marks have their own cell.
  */
-const ZERO_WIDTH = /[\p{Nonspacing_Mark}\p{Enclosing_Mark}\p{Default_Ignorable_Code_Point}\u1160-\u11FF\uD7B0-\uD7FF]/u
+const ZERO_WIDTH = /(?![\u115F\uFF9E\uFF9F])[\p{Grapheme_Extend}\p{Default_Ignorable_Code_Point}\u1160-\u11FF\uD7B0-\uD7FF]/u
 
 /**
  * An emoji with an emoji style, with a skin tone, or joined to another emoji, and a flag.

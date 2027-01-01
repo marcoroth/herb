@@ -13,6 +13,8 @@ describe("displayWidth", () => {
     ["Japanese", "\u3072\u30ab", 4],
     ["Korean", "\ud55c\uae00", 4],
     ["a Korean syllable made of several characters", "\u1112\u1161\u11ab", 2],
+    ["a Korean vowel after a filler", "\u115f\u1161", 2],
+    ["a Kannada letter with a vowel sign that takes no cell", "\u0c95\u0cc0", 1],
     ["a Hindi letter with a vowel sign", "\u0915\u093e", 2],
     ["a Tamil letter with a vowel sign", "\u0b9a\u0bbf", 2],
     ["a fullwidth letter", "\uff21", 2],
