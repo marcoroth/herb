@@ -593,3 +593,71 @@ test("an update whose markup holds the slot that used to be around it links both
 
   expect(text(index, outer)).toBe("third")
 })
+
+describe("markup that is replaced on the page and scanned again", () => {
+  const keyed = (key: string) => `<!--herb-slot:0:keyed:${key}--><b data-herb-slot="1:child">${key}</b><!--/herb-slot:0-->`
+  const item = (key: string, content = key) => `<!--herb-item:0:${key}--><b data-herb-slot="1:child">${content}</b><!--/herb-item:0-->`
+  const list = (items: string) => `<!--herb-slot:0:collection-->${items}<!--/herb-slot:0-->`
+
+  function held(index: Slots): { keys: string[]; children: string[] } {
+    const slot = index.slot(FILE, 0)!
+
+    return { keys: [...slot.items.keys()], children: slot.children.map((child) => text(index, child)!) }
+  }
+
+  test.each([
+    ["a keyed slot", (key: string) => keyed(key)],
+    ["a collection", (key: string) => list(item(key))],
+  ])("leaves only the new item in %s", (_, markup) => {
+    const index = mounted(`<div>${markup("a")}</div>`)
+    const element = document.querySelector("div")!
+
+    for (const key of ["b", "c"]) {
+      element.innerHTML = markup(key)
+      index.scan(element)
+    }
+
+    expect(held(index)).toEqual({ keys: ["c"], children: ["c"] })
+  })
+
+  test("leaves only the new content of an item that kept its key", () => {
+    const index = mounted(`<div>${list(item("a", "first"))}</div>`)
+    const element = document.querySelector("div")!
+
+    for (const content of ["second", "third"]) {
+      const range = index.rangeOf(index.slot(FILE, 0)!)
+
+      range.deleteContents()
+      range.insertNode(range.createContextualFragment(item("a", content)))
+      index.scan([...element.childNodes])
+    }
+
+    expect(held(index)).toEqual({ keys: ["a"], children: ["third"] })
+  })
+
+  test("leaves nothing of the collections inside a replaced item", () => {
+    const nested = (key: string) => `<!--herb-slot:2:collection--><!--herb-item:2:${key}--><i data-herb-slot="3:child">${key}</i><!--/herb-item:2--><!--/herb-slot:2-->`
+    const markup = (key: string) => list(`<!--herb-item:0:${key}-->${nested(key)}<!--/herb-item:0-->`)
+    const index = mounted(`<div>${markup("a")}</div>`)
+    const before = index.slotInItem(FILE, 0, "a", 2)!
+    const element = document.querySelector("div")!
+
+    element.innerHTML = markup("b")
+    index.scan(element)
+
+    expect(before.children).toEqual([])
+    expect(held(index)).toEqual({ keys: ["b"], children: ["b"] })
+  })
+
+  test("keeps a slot whose element is still on the page", () => {
+    const index = mounted(`<div>${keyed("a")}</div>`)
+    const element = document.querySelector("div")!
+    const kept = document.querySelector("b")!
+
+    element.innerHTML = "<!--herb-slot:0:keyed:b--><!--/herb-slot:0-->"
+    element.firstChild!.after(kept)
+    index.scan(element)
+
+    expect(held(index)).toEqual({ keys: ["b"], children: ["a"] })
+  })
+})

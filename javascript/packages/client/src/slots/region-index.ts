@@ -664,6 +664,11 @@ export class RegionIndex {
     }
 
     const item: Item = { key: marker.key, start: comment, end: comment, slots: new Map(), collection }
+    const replaced = collection.items.get(item.key)
+
+    if (replaced) {
+      this.releaseItem(replaced)
+    }
 
     collection.items.set(item.key, item)
 
@@ -822,6 +827,8 @@ export class RegionIndex {
     const existing = target.get(slot.index)
 
     if (existing) {
+      this.releaseItems(existing)
+
       existing.anchor = slot.anchor
       existing.type = slot.type
       existing.key = slot.key
@@ -858,6 +865,22 @@ export class RegionIndex {
     }
 
     slot.children = slot.children.filter((child) => retained.has(child))
+  }
+
+  private releaseItems(slot: Slot): void {
+    for (const item of [...slot.items.values()].filter(({ start }) => !start.isConnected)) {
+      this.releaseItem(item)
+
+      slot.items.delete(item.key)
+    }
+  }
+
+  private releaseItem(item: Item): void {
+    const slots = [...item.slots.values()].flatMap((slot) => [slot, ...descendantsOf(slot)])
+
+    for (const slot of slots.filter((candidate) => !this.slotConnected(candidate))) {
+      this.forget(slot)
+    }
   }
 
   slotsWithin(elements: Element[]): Slot[] {
