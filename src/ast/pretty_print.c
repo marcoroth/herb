@@ -249,10 +249,8 @@ void pretty_print_string_property(
 
   pretty_print_property(name, value, indent, relative_indent, last_property, buffer);
 
-  if (!hb_string_is_empty(string)) {
-    if (!hb_string_is_empty(escaped)) { hb_allocator_dealloc(buffer->allocator, escaped.data); }
-    if (!hb_string_is_empty(quoted)) { hb_allocator_dealloc(buffer->allocator, quoted.data); }
-  }
+  if (!hb_string_is_null(escaped)) { hb_allocator_dealloc(buffer->allocator, escaped.data); }
+  if (!hb_string_is_null(quoted)) { hb_allocator_dealloc(buffer->allocator, quoted.data); }
 }
 
 #endif
