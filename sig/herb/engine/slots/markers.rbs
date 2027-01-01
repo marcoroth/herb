@@ -28,10 +28,6 @@ module Herb
 
         FOREIGN_ROOTS: Hash[Symbol, String]
 
-        SVG_INTEGRATION_POINTS: Array[String]
-
-        MATH_INTEGRATION_POINTS: Array[String]
-
         # : (String) -> bool
         def self.marker?: (String) -> bool
 

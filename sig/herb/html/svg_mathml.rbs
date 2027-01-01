@@ -29,6 +29,9 @@ module Herb
     def self.group_by_element: (Array[[ Array[String], Attributes::Attribute ]]) -> Hash[String, Hash[String, Attributes::Attribute]]
 
     module SVG
+      # The lowercase names of the elements that hold HTML.
+      HTML_INTEGRATION_POINTS: Array[String]
+
       ELEMENTS: Hash[String, ForeignElement]
 
       GLOBAL_ATTRIBUTES: Hash[String, Attributes::Attribute]
@@ -49,6 +52,9 @@ module Herb
     end
 
     module MathML
+      # The lowercase names of the elements that hold HTML.
+      TEXT_INTEGRATION_POINTS: Array[String]
+
       ELEMENTS: Hash[String, ForeignElement]
 
       GLOBAL_ATTRIBUTES: Hash[String, Attributes::Attribute]

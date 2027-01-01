@@ -17,8 +17,6 @@ module Herb
         SLOT_ATTRIBUTE_PATTERN = /\s#{SLOT_ATTRIBUTE}="[^"]*"/ #: Regexp
         FOREIGN_ATTRIBUTE = "data-herb-foreign" #: String
         FOREIGN_ROOTS = { svg: "svg", math: "math" }.freeze #: Hash[Symbol, String]
-        SVG_INTEGRATION_POINTS = ["foreignobject", "desc", "title"].freeze #: Array[String]
-        MATH_INTEGRATION_POINTS = ["mi", "mo", "mn", "ms", "mtext"].freeze #: Array[String]
 
         #: (String) -> bool
         def self.marker?(text)
@@ -39,9 +37,9 @@ module Herb
         def self.namespace_within(namespace, tag_name)
           case namespace
           when :svg
-            SVG_INTEGRATION_POINTS.include?(tag_name) ? :html : :svg
+            Herb::HTML::SVG::HTML_INTEGRATION_POINTS.include?(tag_name) ? :html : :svg
           when :math
-            MATH_INTEGRATION_POINTS.include?(tag_name) ? :html : :math
+            Herb::HTML::MathML::TEXT_INTEGRATION_POINTS.include?(tag_name) ? :html : :math
           else
             FOREIGN_ROOTS.key(tag_name) || :html
           end
