@@ -19,7 +19,5 @@ bool transform_erb_nodes(const AST_NODE_T* node, void* data) {
   <%- end -%>
   <%- end -%>
   <%- end -%>
-  herb_visit_child_nodes(node, transform_erb_nodes, data);
-
-  return false;
+  return true;
 }

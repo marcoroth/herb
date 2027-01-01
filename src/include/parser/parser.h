@@ -82,6 +82,13 @@ void herb_parser_match_html_tags_post_analyze(
 );
 void herb_parser_deinit(parser_T* parser);
 
+void match_tags_build_elements(
+  hb_array_T* nodes,
+  hb_array_T* errors,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+);
+
 void match_tags_in_node_array(
   hb_array_T* nodes,
   hb_array_T* errors,
@@ -89,5 +96,10 @@ void match_tags_in_node_array(
   hb_allocator_T* allocator
 );
 bool match_tags_visitor(const AST_NODE_T* node, void* data);
+void match_tags_each_child_node(
+  const AST_NODE_T* node,
+  void (*callback)(const AST_NODE_T* child, void* data),
+  void* data
+);
 
 #endif
