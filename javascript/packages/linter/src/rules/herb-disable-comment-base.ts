@@ -1,4 +1,4 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, locationFromContentRange } from "../utils/rule-utils.js"
 import { Location } from "@herb-tools/core"
 
 import { parseHerbDisableDirective } from "../herb-disable-comment-utils.js"
@@ -37,15 +37,7 @@ export abstract class HerbDisableCommentBaseVisitor extends BaseRuleVisitor {
     const argumentsLocation = node.arguments?.location
     if (!argumentsLocation) return null
 
-    const startLine = argumentsLocation.start.line
-    const startColumn = argumentsLocation.start.column + ruleDetail.offset
-
-    return Location.from(
-      startLine,
-      startColumn,
-      startLine,
-      startColumn + ruleDetail.length
-    )
+    return locationFromContentRange(argumentsLocation.start, node.arguments!.value, ruleDetail.offset, ruleDetail.length)
   }
 
   /**

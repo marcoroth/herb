@@ -5,7 +5,7 @@ import { IdentityPrinter, IndentPrinter } from "@herb-tools/printer"
 
 import { rules } from "./rules.js"
 import { EnclosingTags } from "./utils/enclosing-tags.js"
-import { findNodeByLocation } from "./utils/rule-utils.js"
+import { characterCount, findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
 import { ParseCache } from "./parse-cache.js"
@@ -728,7 +728,7 @@ export class Linter {
               ruleName: entry.name,
               count: entry.count,
               line: lineNumber,
-              column: matchOffset + 1,
+              column: characterCount(line.slice(0, matchOffset)) + 1,
               raw: herbDisable.match,
               countOffset: entry.countOffset - matchOffset,
               countLength: entry.countLength,

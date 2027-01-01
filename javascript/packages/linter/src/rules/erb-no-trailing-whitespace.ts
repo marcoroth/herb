@@ -130,8 +130,8 @@ export class ERBNoTrailingWhitespaceRule extends ParserRule<ERBNoTrailingWhitesp
 
       if (trimLine(line, segments[index - 1], lineBreak) !== line) {
         candidates.push(new Location(
-          offsets.positionFromStringIndex(lineStart + trailingWhitespaceStart(line)),
-          offsets.positionFromStringIndex(lineStart + line.length),
+          offsets.characterPositionFromStringIndex(lineStart + trailingWhitespaceStart(line)),
+          offsets.characterPositionFromStringIndex(lineStart + line.length),
         ))
       }
 

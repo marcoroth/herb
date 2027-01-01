@@ -1,5 +1,6 @@
 import { SourceRule } from "../types.js"
 import { Location } from "@herb-tools/core"
+import { characterCount } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig, BaseAutofixContext } from "../types.js"
 import type { Node } from "@herb-tools/core"
@@ -34,7 +35,7 @@ export class HerbDisableCommentOutOfDateRule extends SourceRule<HerbDisableComme
     for (const entry of drift.values()) {
       if (entry.expected === entry.actual) continue
 
-      const location = Location.from(entry.line, entry.column, entry.line, entry.column + entry.raw.length)
+      const location = Location.from(entry.line, entry.column, entry.line, entry.column + characterCount(entry.raw))
 
       const offenseWord = entry.expected === 1 ? "offense" : "offenses"
 
