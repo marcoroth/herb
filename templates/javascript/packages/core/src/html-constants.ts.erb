@@ -1,4 +1,9 @@
+import { isHTMLElementNode } from "./node-type-guards.js"
+
+import type { HTMLElementNode, Node } from "./nodes.js"
 import type { Token } from "./token.js"
+
+export type InlineElementNode = HTMLElementNode & { tag_name: Token }
 
 // https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#boolean-attributes
 export const HTML_BOOLEAN_ATTRIBUTES = new Set([
@@ -49,6 +54,16 @@ export const HTML_INLINE_ELEMENTS: ReadonlySet<string> = new Set([
   <%- end -%>
 ])
 
-export function isInlineElement(tagName: string): boolean {
-  return HTML_INLINE_ELEMENTS.has(tagName.toLowerCase())
+/**
+ * Checks if a tag name or an element node is an inline element.
+ * Nodes other than `HTMLElementNode`, such as an element's open tag, are never inline elements.
+ */
+export function isInlineElement(tagName: string | null): boolean
+export function isInlineElement(node: Node | null): node is InlineElementNode
+export function isInlineElement(element: string | Node | null): boolean {
+  if (element === null) return false
+  if (typeof element === "string") return HTML_INLINE_ELEMENTS.has(element.toLowerCase())
+  if (!isHTMLElementNode(element) || !element.tag_name) return false
+
+  return HTML_INLINE_ELEMENTS.has(element.tag_name.value.toLowerCase())
 }
