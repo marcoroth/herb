@@ -161,6 +161,7 @@ import { HTMLNoEmptyAttributesRule } from "./rules/html-no-empty-attributes.js"
 import { HTMLNoEmptyCSSRuleRule } from "./rules/html-no-empty-css-rule.js"
 import { HTMLNoEmptyHeadingsRule } from "./rules/html-no-empty-headings.js"
 import { HTMLNoEventHandlerAttributesRule } from "./rules/html-no-event-handler-attributes.js"
+import { HTMLNoExperimentalAttributesRule } from "./rules/html-no-experimental-attributes.js"
 import { HTMLNoInlineScriptElementsRule } from "./rules/html-no-inline-script-elements.js"
 import { HTMLNoLiteralNBSPRule } from "./rules/html-no-literal-nbsp.js"
 import { HTMLNoNestedFormsRule } from "./rules/html-no-nested-forms.js"
@@ -358,6 +359,7 @@ export const rules: RuleClass[] = [
   HTMLNoEmptyCSSRuleRule,
   HTMLNoEmptyHeadingsRule,
   HTMLNoEventHandlerAttributesRule,
+  HTMLNoExperimentalAttributesRule,
   HTMLNoInlineScriptElementsRule,
   HTMLNoLiteralNBSPRule,
   HTMLNoNestedFormsRule,
