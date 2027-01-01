@@ -37,6 +37,7 @@ describe("InlineDiagnosticRenderer", () => {
     ["an emoji", "\u{1f600}", 2],
     ["an emoji made of several emoji", "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}", 2],
     ["Japanese text", "\u65e5\u672c", 4],
+    ["halfwidth katakana with a voiced mark", "\uff76\uff9e", 2],
     ["a Deseret letter", "\u{10400}", 1],
   ])("aligns the marker after %s", (_name, prefix, cells) => {
     const column = Array.from(prefix).length
