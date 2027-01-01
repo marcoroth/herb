@@ -108,7 +108,7 @@ class RubyHashLocator extends PrismVisitor {
     if (!isPrismNodeType(element, "AssocNode")) return
 
     const written = writtenKeyLocation(element)
-    if (!written && isPrismNodeType(element.key, "StringNode")) return
+    if (!written && (element.operatorLoc || isPrismNodeType(element.key, "StringNode"))) return
 
     const name = written ?? element.key.location
     if (this.offset < name.startOffset || this.offset > endOf(name)) return

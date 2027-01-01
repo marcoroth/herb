@@ -1640,6 +1640,13 @@ describe("herb attribute completions", () => {
     expect(offered(`<%= tag.button data: { "herb_to|" } %>`)).toEqual([])
   })
 
+  it("offers no herb keys for a computed key that already has a separator", () => {
+    expect(offered(`<%= tag.button data: { herb_to| => "open" } %>`)).toEqual([])
+    expect(offered(`<%= tag.button data: { herb_to| => } %>`)).toEqual([])
+    expect(offered(`<% herb_toggle = "a" %><%= tag.button data: { herb_to|ggle => "open" } %>`)).toEqual([])
+    expect(offered(`<% herb_toggle = "a" %><%= tag.button data: { herb_to| } %>`)).toEqual(["herb_toggle:"])
+  })
+
   it("completes herb keys after other keys, but not inside other values", () => {
     expect(offered(`<%= tag.button data: { controller: "a", herb_to| } %>`)).toEqual(["herb_toggle:"])
     expect(offered(`<%= tag.button "data" => { herb_to| } %>`)).toEqual(["herb_toggle:"])
