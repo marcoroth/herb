@@ -321,6 +321,103 @@ describe("erb-no-unsafe-raw across files", () => {
   })
 })
 
+describe("erb-no-unsafe-raw when a call site might be missing", () => {
+  const RAW_OFFENSE = "Avoid `raw()` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities."
+  const DATA = "app/views/shared/_data.html.erb"
+
+  function lintData(files: Record<string, string>): Promise<string[]> {
+    return lintInProject({
+      "app/views/posts/show.html.erb": `<script><%= render "shared/data" %></script>`,
+      [DATA]: `<%= raw content %>`,
+      ...files,
+    }, ERBNoUnsafeRawRule, DATA)
+  }
+
+  test.each([
+    `render partial_name`,
+    `render "shared/#{name}"`,
+    `render "/shared/data"`,
+    `render partial: "posts/card", layout: "shared/data"`,
+  ])("reports when `%s` outside a script could render the partial", async call => {
+    const offenses = await lintData({
+      "app/views/posts/index.html.erb": `<div><%= ${call} %></div>`,
+      "app/views/posts/_card.html.erb": `<p>Card</p>`,
+    })
+
+    expect(offenses).toEqual([RAW_OFFENSE])
+  })
+
+  test.each([
+    `render "posts/#{name}"`,
+    `render CardComponent.new(title: title)`,
+  ])("stays quiet when `%s` outside a script can't render the partial", async call => {
+    const offenses = await lintData({
+      "app/views/posts/index.html.erb": `<div><%= ${call} %></div>`,
+    })
+
+    expect(offenses).toEqual([])
+  })
+
+  test("stays quiet when the unresolved render is inside a script as well", async () => {
+    const offenses = await lintData({
+      "app/views/posts/index.html.erb": `<script><%= render "shared/#{name}" %></script>`,
+    })
+
+    expect(offenses).toEqual([])
+  })
+
+  test("reports when the partial around it could be rendered outside a script", async () => {
+    const offenses = await lintData({
+      "app/views/posts/show.html.erb": `<script><%= render "posts/wrapper" %></script>`,
+      "app/views/posts/_wrapper.html.erb": `<%= render "shared/data" %>`,
+      "app/views/posts/index.html.erb": `<div><%= render "posts/#{name}" %></div>`,
+    })
+
+    expect(offenses).toEqual([RAW_OFFENSE])
+  })
+
+  test("stays quiet when only the callers outside the script are unknown", async () => {
+    const offenses = await lintData({
+      "app/views/posts/show.html.erb": `<div><%= render "posts/wrapper" %></div>`,
+      "app/views/posts/_wrapper.html.erb": `<script><%= render "shared/data" %></script>`,
+      "app/views/posts/index.html.erb": `<div><%= render "posts/#{name}" %></div>`,
+    })
+
+    expect(offenses).toEqual([])
+  })
+
+  function manyScripts(count: number, partial = "shared/data"): string {
+    return Array.from({ length: count }, (_, index) => `<script class="script-${index}"><%= render "${partial}" %></script>`).join("\n")
+  }
+
+  test("reports when a call site past the chain limit is outside a script", async () => {
+    const offenses = await lintData({
+      "app/views/posts/show.html.erb": `${manyScripts(32)}\n<div><%= render "shared/data" %></div>`,
+    })
+
+    expect(offenses).toEqual([RAW_OFFENSE])
+  })
+
+  test("stays quiet when every call site past the chain limit is inside a script", async () => {
+    const offenses = await lintData({
+      "app/views/posts/show.html.erb": manyScripts(40),
+    })
+
+    expect(offenses).toEqual([])
+  })
+
+  test("stays quiet when a partial in between is inside a script for every call site past the chain limit", async () => {
+    const offenses = await lintData({
+      "app/views/posts/show.html.erb": manyScripts(20, "posts/first"),
+      "app/views/posts/edit.html.erb": manyScripts(20, "posts/second"),
+      "app/views/posts/_first.html.erb": `<%= render "shared/data" %>`,
+      "app/views/posts/_second.html.erb": `<%= render "shared/data" %>`,
+    })
+
+    expect(offenses).toEqual([])
+  })
+})
+
 describe("layout yield across files", () => {
   test("reports a head-only element in a plain template through the layout yield", async () => {
     const offenses = await lintInProject({

@@ -1,5 +1,5 @@
 import { CHARACTER_REFERENCE_PATTERN, MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
-import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
+import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, isInsideForEveryCaller, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
@@ -464,6 +464,16 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
    */
   protected isInsideElementAcrossCallers(...tagNames: string[]): Verdict {
     return ancestorVerdict(this.renderedContext, this.ancestorTagNames, ...tagNames)
+  }
+
+  /**
+   * Like an `always` verdict from `isInsideElementAcrossCallers`, but also
+   * `false` when a call site outside these tags might be missing.
+   *
+   * For rules that skip an offense because of where a file is rendered.
+   */
+  protected isInsideElementForEveryCaller(...tagNames: string[]): boolean {
+    return isInsideForEveryCaller(this.renderedContext, this.ancestorTagNames, ...tagNames)
   }
 
   /**

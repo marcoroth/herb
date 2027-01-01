@@ -65,7 +65,7 @@ class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
 
   visitERBContentNode(node: ERBContentNode): void {
     if (this.isInsideJavaScriptTag) return
-    if (this.isInsideElementAcrossCallers(...RAW_TEXT_ELEMENTS) === "always") return
+    if (this.isInsideElementForEveryCaller(...RAW_TEXT_ELEMENTS)) return
     if (!isERBOutputNode(node)) return
 
     const prismNode = node.prismNode

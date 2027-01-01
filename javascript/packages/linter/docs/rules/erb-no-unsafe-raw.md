@@ -52,9 +52,21 @@ This rule also considers where a file is rendered. When the linter runs over a w
 
 The rule already skips raw text elements such as `<script>` and `<title>`. That now extends across files, so a partial every call site renders inside a `<script>` is skipped too.
 
+A `render` call with a dynamic partial name could render the same partial somewhere else. The partial is then still checked, unless that call is inside a `<script>` as well. Here, `partial_name` could be `"shared/data"`, so `shared/_data.html.erb` is not skipped:
+
+```erb
+<script><%= render "shared/data" %></script>
+```
+
+```erb
+<div><%= render partial_name %></div>
+```
+
+The known part of a name is taken into account. `render "posts/#{type}"` can't render `shared/data`, so it doesn't change the result.
+
 Action View helpers that render an element count as ancestors, so a `content_tag`, `tag.div` or `link_to` block nests what it wraps just like the equivalent HTML would.
 
-The rule stays quiet whenever there is not enough information to be sure. A file nothing renders, and a chain that never reaches a layout, are both left alone. A file rendered into two different sections is left alone too, so the placement check only ever reports what every call site agrees on.
+A file is only skipped when every call site agrees. A file nothing renders, and a file that is also rendered outside of these elements, are both checked.
 
 Layout resolution follows Rails' naming convention and cannot see a controller declaring `layout "..."` or `layout false`.
 

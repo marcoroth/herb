@@ -1,6 +1,8 @@
 import { EMPTY_CHAIN, NO_ROOTS, MAX_ANCESTOR_CHAINS } from "./render-graph-utils.js"
+import { WILDCARD, matchesTarget } from "./render-targets.js"
+import { partialNameForFile } from "./partial-resolution.js"
 
-import type { PartialContext, PartialCallSite, TemplateRoots, SerializedRenderGraph, InferredSignature, AncestorChain, CallFrame, YieldSite } from "./render-graph-utils.js"
+import type { PartialContext, PartialCallSite, PossibleCallSite, TemplateRoots, SerializedRenderGraph, InferredSignature, AncestorChain, CallFrame, YieldSite } from "./render-graph-utils.js"
 
 function sameYield(left: PartialCallSite, right?: PartialCallSite): boolean {
   if (!right) return false
@@ -13,6 +15,15 @@ function sameYield(left: PartialCallSite, right?: PartialCallSite): boolean {
   )
 }
 
+interface PossibleTarget {
+  segments: string[]
+  tags: string[]
+}
+
+function sharedTags(tags: string[] | undefined, other: string[]): string[] {
+  return tags ? tags.filter(tag => other.includes(tag)) : other
+}
+
 const UNRESOLVED: PartialContext = Object.freeze({ chains: [], resolved: false })
 const DOCUMENT_ROOT: PartialContext = Object.freeze({ chains: [EMPTY_CHAIN], resolved: true })
 
@@ -22,7 +33,10 @@ export class RenderGraph {
   private readonly documentRoots: Set<string>
   private readonly unresolvedRenders: Map<string, number>
   private readonly skippedFiles: Set<string>
+  private readonly possibleCallSites: Map<string, PossibleCallSite[]>
   private readonly contexts: Map<string, PartialContext>
+  private readonly possibleCallerTags: Map<string, string[] | undefined>
+  private possibleTargets: PossibleTarget[] | null
 
   static from(data: SerializedRenderGraph): RenderGraph {
     return new RenderGraph(
@@ -30,17 +44,21 @@ export class RenderGraph {
       new Map(Object.entries(data.roots ?? {})),
       new Set(data.documentRoots ?? []),
       new Map(Object.entries(data.unresolvedRenders ?? {})),
-      new Set(data.skippedFiles ?? [])
+      new Set(data.skippedFiles ?? []),
+      new Map(Object.entries(data.possibleCallSites ?? {}))
     )
   }
 
-  constructor(callSites: Map<string, PartialCallSite[]>, roots: Map<string, TemplateRoots>, documentRoots: Set<string>, unresolvedRenders: Map<string, number>, skippedFiles: Set<string>) {
+  constructor(callSites: Map<string, PartialCallSite[]>, roots: Map<string, TemplateRoots>, documentRoots: Set<string>, unresolvedRenders: Map<string, number>, skippedFiles: Set<string>, possibleCallSites: Map<string, PossibleCallSite[]> = new Map()) {
     this.callSites = callSites
     this.roots = roots
     this.documentRoots = documentRoots
     this.contexts = new Map()
     this.unresolvedRenders = unresolvedRenders
     this.skippedFiles = skippedFiles
+    this.possibleCallSites = possibleCallSites
+    this.possibleCallerTags = new Map()
+    this.possibleTargets = null
   }
 
   get unresolvedRenderCount(): number {
@@ -73,8 +91,10 @@ export class RenderGraph {
     return this.callSites.get(partialFile) ?? []
   }
 
-  replaceCallsFrom(caller: string, sites: Map<string, PartialCallSite[]>, unresolved = 0): boolean {
+  replaceCallsFrom(caller: string, sites: Map<string, PartialCallSite[]>, unresolved = 0, possible: PossibleCallSite[] = []): boolean {
     let changed = this.replaceUnresolvedFrom(caller, unresolved)
+
+    if (this.replacePossibleCallSitesFrom(caller, possible)) changed = true
 
     if (this.dropCallsFrom(caller, callSite => (callSite.via ?? "render") === "render")) changed = true
 
@@ -86,7 +106,7 @@ export class RenderGraph {
       this.callSites.set(partialFile, [...this.callersOf(partialFile), ...callSites])
     }
 
-    if (changed) this.contexts.clear()
+    if (changed) this.clearContexts()
 
     return changed
   }
@@ -124,7 +144,7 @@ export class RenderGraph {
       }
     }
 
-    if (changed) this.contexts.clear()
+    if (changed) this.clearContexts()
 
     return changed
   }
@@ -132,9 +152,11 @@ export class RenderGraph {
   removeCallsFrom(caller: string): boolean {
     let changed = this.replaceUnresolvedFrom(caller, 0)
 
+    if (this.replacePossibleCallSitesFrom(caller, [])) changed = true
+
     if (this.dropCallsFrom(caller, () => true)) changed = true
 
-    if (changed) this.contexts.clear()
+    if (changed) this.clearContexts()
 
     return changed
   }
@@ -173,10 +195,24 @@ export class RenderGraph {
     return true
   }
 
+  private replacePossibleCallSitesFrom(caller: string, possible: PossibleCallSite[]): boolean {
+    const previous = this.possibleCallSites.get(caller) ?? []
+
+    if (JSON.stringify(previous) === JSON.stringify(possible)) return false
+
+    if (possible.length === 0) {
+      this.possibleCallSites.delete(caller)
+    } else {
+      this.possibleCallSites.set(caller, possible)
+    }
+
+    return true
+  }
+
   removeCallsTo(partialFile: string): boolean {
     if (!this.callSites.delete(partialFile)) return false
 
-    this.contexts.clear()
+    this.clearContexts()
 
     return true
   }
@@ -224,10 +260,15 @@ export class RenderGraph {
     const byKey = new Map<string, AncestorChain>()
 
     let resolved = true
+    let missingCallerTags = this.tagsAroundPossibleCallersOf(file)
 
     for (const callSite of callSites) {
       const parent = this.resolveContext(callSite.caller, visiting)
       if (!parent.resolved) resolved = false
+
+      if (parent.missingCallerTags) {
+        missingCallerTags = sharedTags(missingCallerTags, [...parent.missingCallerTags, ...callSite.ancestors])
+      }
 
       const frame = this.frameFor(callSite)
       const prefixes = parent.chains.length > 0 ? parent.chains : [EMPTY_CHAIN]
@@ -250,6 +291,7 @@ export class RenderGraph {
 
         if (chains.length >= MAX_ANCESTOR_CHAINS) {
           resolved = false
+          missingCallerTags = sharedTags(missingCallerTags, [...prefixes.map(({ tags }) => tags).reduce(sharedTags), ...callSite.ancestors])
 
           break
         }
@@ -268,7 +310,46 @@ export class RenderGraph {
 
     visiting.delete(file)
 
-    return { chains, resolved }
+    return { chains, resolved, ...(missingCallerTags ? { missingCallerTags } : {}) }
+  }
+
+  private tagsAroundPossibleCallersOf(file: string): string[] | undefined {
+    if (this.possibleCallerTags.has(file)) return this.possibleCallerTags.get(file)
+
+    const name = partialNameForFile(file, ".")
+
+    let tags: string[] | undefined
+
+    if (name !== null) {
+      this.possibleTargets ??= this.collectPossibleTargets()
+
+      for (const target of this.possibleTargets) {
+        if (tags?.length === 0) break
+        if (matchesTarget(target.segments, name)) tags = sharedTags(tags, target.tags)
+      }
+    }
+
+    this.possibleCallerTags.set(file, tags)
+
+    return tags
+  }
+
+  private collectPossibleTargets(): PossibleTarget[] {
+    const targets = new Map<string, string[]>()
+
+    for (const callSites of this.possibleCallSites.values()) {
+      for (const { path, ancestors } of callSites) {
+        targets.set(path, sharedTags(targets.get(path), ancestors))
+      }
+    }
+
+    return [...targets].map(([path, tags]) => ({ segments: path.split(WILDCARD), tags }))
+  }
+
+  private clearContexts(): void {
+    this.contexts.clear()
+    this.possibleCallerTags.clear()
+    this.possibleTargets = null
   }
 
   get size(): number {
@@ -281,7 +362,8 @@ export class RenderGraph {
       roots: Object.fromEntries(this.roots),
       documentRoots: [...this.documentRoots].sort(),
       unresolvedRenders: Object.fromEntries(this.unresolvedRenders),
-      skippedFiles: [...this.skippedFiles].sort()
+      skippedFiles: [...this.skippedFiles].sort(),
+      possibleCallSites: Object.fromEntries(this.possibleCallSites)
     }
   }
 

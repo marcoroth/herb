@@ -7,13 +7,14 @@ import { readFileSync } from "node:fs"
 import { getTagLocalName, isERBCaseNode, isERBIfNode, isERBOutputNode, isERBRenderNode, isERBUnlessNode, isHTMLElementNode, isPrismNodeType, isRubyRenderLocalNode } from "@herb-tools/core"
 import { layoutCandidatesForRoots, templateNameForRoots, isPartialPath, compareForCaller, formatCompatible, LAYOUTS_DIRECTORY } from "./partial-resolution"
 import { renderArgument, renderPartialExpression } from "./render-expression"
+import { pathsForTarget, possibleRenderTargets } from "./render-targets"
 import { staticAncestorAttributes } from "./ancestor-attributes"
 
 import { RenderGraph } from "./render-graph"
 
 import type { PartialIndex } from "./partial-index"
 import type { ERBRenderNode, ERBYieldNode, HerbBackend, Node } from "@herb-tools/core"
-import type { CallSiteLocation, PartialCallSite, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
+import type { CallSiteLocation, PartialCallSite, PossibleCallSite, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
 
 import { NO_ROOTS } from "./render-graph-utils"
 import { TEMPLATE_GLOB_PATTERN } from "./partial-resolution"
@@ -22,7 +23,7 @@ const RENDER_MARKER = "render"
 const YIELD_MARKER = "yield"
 const YIELD_KEYWORD = "yield"
 const PARSER_OPTIONS = { render_nodes: true, prism_nodes: true, action_view_helpers: true } as const
-const NOTHING_COLLECTED: CollectedCallSites = { unresolved: 0, isDocumentRoot: false, yields: [], roots: NO_ROOTS }
+const NOTHING_COLLECTED: CollectedCallSites = { unresolved: 0, possible: [], isDocumentRoot: false, yields: [], roots: NO_ROOTS }
 
 export interface RenderGraphOptions {
   include?: string[]
@@ -32,6 +33,7 @@ export interface RenderGraphOptions {
 
 export interface CollectedCallSites {
   unresolved: number
+  possible: PossibleCallSite[]
   isDocumentRoot: boolean
   yields: YieldSite[]
   roots: TemplateRoots
@@ -191,22 +193,21 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
 
   if (rendersNothing && !isPartialPath(file)) return NOTHING_COLLECTED
 
+  const possible: PossibleCallSite[] = []
+
   let unresolved = 0
 
   const { sites, yields, isDocumentRoot, roots } = scanTemplate(herb.parse(source, PARSER_OPTIONS).value)
 
   for (const { node, ancestors, ancestorAttributes } of sites) {
     const name = partialNameRenderedBy(node)
+    const declaration = name === null ? null : partials.lookup(name, file)
 
-    if (name === null) {
-      unresolved++
-
-      continue
+    for (const target of possibleRenderTargets(node.prismNode, declaration !== null)) {
+      possible.push(...pathsForTarget(target, partials.viewRoots).map(path => ({ path, ancestors })))
     }
 
-    const declaration = partials.lookup(name, file)
-
-    if (!declaration) {
+    if (name === null || !declaration) {
       unresolved++
 
       continue
@@ -232,7 +233,7 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
     }
   }
 
-  return { unresolved, isDocumentRoot, yields, roots: { ...roots, renders: rootRenders, resolved: rootsResolved } }
+  return { unresolved, possible, isDocumentRoot, yields, roots: { ...roots, renders: rootRenders, resolved: rootsResolved } }
 }
 
 function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoots: string[], callSites: Map<string, PartialCallSite[]>): void {
@@ -290,6 +291,7 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
 
   const unresolvedRenders = new Map<string, number>()
   const skippedFiles = new Set<string>()
+  const possibleCallSites = new Map<string, PossibleCallSite[]>()
 
   for (const file of files.sort()) {
     if (excluded?.(file)) {
@@ -313,6 +315,10 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
         unresolvedRenders.set(file, collected.unresolved)
       }
 
+      if (collected.possible.length > 0) {
+        possibleCallSites.set(file, collected.possible)
+      }
+
       scanned.push(file)
 
       if (collected.isDocumentRoot) {
@@ -333,7 +339,7 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
     addLayoutCallSites(scanned, layoutYields, searchRoots, callSites)
   }
 
-  return new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles)
+  return new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles, possibleCallSites)
 }
 
 export function renderGraphFrom(data: SerializedRenderGraph | undefined): RenderGraph | undefined {
