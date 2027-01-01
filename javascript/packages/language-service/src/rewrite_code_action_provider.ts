@@ -20,19 +20,26 @@ interface CollectedElement {
 class ElementCollector extends Visitor {
   public actionViewElements: CollectedElement[] = []
   public htmlElements: CollectedElement[] = []
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (node.element_source && node.element_source !== "HTML" && isERBOpenTagNode(node.open_tag)) {
       this.actionViewElements.push({
         node,
-        elementRange: nodeToRange(node),
-        openTagRange: nodeToRange(node.open_tag),
+        elementRange: nodeToRange(this.document, node),
+        openTagRange: nodeToRange(this.document, node.open_tag),
       })
     } else if (isHTMLOpenTagNode(node.open_tag) && node.open_tag.tag_name) {
       this.htmlElements.push({
         node,
-        elementRange: nodeToRange(node),
-        openTagRange: nodeToRange(node.open_tag),
+        elementRange: nodeToRange(this.document, node),
+        openTagRange: nodeToRange(this.document, node.open_tag),
       })
     }
 
@@ -58,7 +65,7 @@ export class RewriteCodeActionProvider {
       track_whitespace: true,
     }, document.uri)
 
-    const collector = new ElementCollector()
+    const collector = new ElementCollector(document)
     collector.visit(parseResult.value)
 
     const actions: CodeAction[] = []

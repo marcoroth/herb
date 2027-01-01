@@ -4,7 +4,7 @@ import { SourceOffsets, Visitor, RubyReferenceCollector } from "@herb-tools/core
 import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, CompletionList, InsertTextFormat, MarkupKind, Position, Range, TextEdit } from "vscode-languageserver-types"
 
 import { getBlockArgumentCompletions } from "./language-service"
-import { documentPosition, documentRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
+import { documentPosition, documentRange, isPositionInRange, rangeSize } from "./range_utils"
 import { attributesOf } from "./markup_vocabulary"
 import { locateWrittenKey, siblingHashKeys } from "./ruby_hash_keys"
 import { locateAttributeNamePosition, locateContentVocabulary, locateERBContent, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
@@ -512,7 +512,7 @@ export class CompletionProvider {
     const valueText = document.getText(Range.create(start.line === position.line ? start : lineStart, position))
 
     if (attribute === HERB_ATTRIBUTES.into) {
-      const names = collectHerbAttributes(root).slotNames.filter(group => group.declarations.length > 0)
+      const names = collectHerbAttributes(document, root).slotNames.filter(group => group.declarations.length > 0)
 
       return this.herbItems(names.map(group => group.name), valueText, position, CompletionItemKind.Reference, "collection")
     }
@@ -632,7 +632,7 @@ export class CompletionProvider {
     if (!node.content) return null
 
     const contentText = node.content.value
-    const contentStart = lspPosition(node.content.location.start)
+    const contentStart = documentPosition(document, node.content.location.start)
     const cursorOffset = document.offsetAt(position) - document.offsetAt(contentStart)
 
     if (cursorOffset < 0 || cursorOffset > contentText.length) return null
