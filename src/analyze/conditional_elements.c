@@ -162,11 +162,6 @@ static pm_location_t assigned_variable_location(pm_node_t* node) {
   }
 }
 
-// Returns the variable a condition assigns to, as a slice of the condition
-// itself, or HB_STRING_NULL when the condition is not a plain assignment.
-// This parses the condition with Prism, so callers that compare one open
-// condition against many close conditions must compute it once and reuse
-// the result instead of parsing again for every pair.
 static hb_string_T condition_assigned_variable(hb_string_T condition) {
   if (!condition.data || hb_string_is_empty(condition)) { return HB_STRING_NULL; }
   if (!memchr(condition.data, '=', condition.length)) { return HB_STRING_NULL; }
