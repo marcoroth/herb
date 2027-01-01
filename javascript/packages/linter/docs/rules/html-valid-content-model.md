@@ -23,17 +23,17 @@ Other mistakes stay in the DOM, but affect people who use assistive technologies
 
 ## How to fix it
 
-For common mistakes, the offense also says how to fix them. The rule only suggests changes that the content model allows.
+For common mistakes, the offense also says how to fix them. The rule only suggests a change when it leads to fewer offenses, so the same mistake can have a different suggestion in another place.
 
-**A `<div>` inside a `<span>`, `<button>`, `<label>` or heading.** These elements only allow phrasing content, which is text and the elements that can be part of a line of text, like `<span>`, `<strong>` and `<img>`. Use a `<span>` instead of the `<div>`. Neither of them has a meaning of its own, so the only difference is that a `<span>` is displayed inline. Add `display: block` if it should look like the `<div>` did, unless it already has another `display` value like `flex`. When the outer element is a `<span>`, it can also become a `<div>`.
+**A `<div>` inside a `<span>`, `<button>`, `<label>` or heading.** These elements only allow phrasing content, which is text and the elements that can be part of a line of text, like `<span>`, `<strong>` and `<img>`. Use a `<span>` instead of the `<div>`, as long as everything inside of it is phrasing content too. A `<div>` that contains a list can't become a `<span>`. Neither of them has a meaning of its own, so the only difference is that a `<span>` is displayed inline. Add `display: block` if it should look like the `<div>` did, unless it already has another `display` value like `flex`. When the outer element is a `<span>`, it can also become a `<div>`, but only where the element around it allows a `<div>`. Inside a `<button>`, the `<span>` has to stay.
 
 **A `<div>` or a list inside a `<p>`.** Browsers close the paragraph as soon as the inner element starts, so the rest of the content ends up outside of the `<p>`. Use a `<div>` instead of the `<p>` when it is only a wrapper. When it is a real paragraph, move the inner element out of it.
 
-**A heading inside a `<button>`.** Screen readers don't announce it as a heading. Put the `<button>` inside the heading.
+**A heading inside a `<button>`.** Screen readers don't announce it as a heading. Put the `<button>` inside the heading when the element around the `<button>` allows a heading, like a `<div>` does. Otherwise, use a `<span>` instead of the heading.
 
 **A `<button>` inside an `<a>`.** Use only the `<a>` for navigation and style it like a button, or move the `<button>` next to the link when it does something else.
 
-**Something other than a `<li>` inside a `<ul>` or `<ol>`.** Put it inside an `<li>`. A nested list belongs in the `<li>` that it expands on.
+**Something other than a `<li>` inside a `<ul>` or `<ol>`.** Put it inside an `<li>`. When it is a wrapper around the `<li>` elements, like a `<div>`, remove the wrapper instead, so that each `<li>` is directly inside the list. A nested list belongs in the `<li>` that it expands on.
 
 **Cells directly inside a `<thead>` or `<tbody>`.** Add a `<tr>` around them.
 

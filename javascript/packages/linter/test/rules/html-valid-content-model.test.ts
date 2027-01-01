@@ -524,7 +524,7 @@ describe("html-valid-content-model", () => {
 
     test("checks a conditional element and its content", () => {
       expectError("Element `<span>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content. Put the `<span>` inside an `<li>`.")
-      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the inner `<div>` to a `<span>`.")
 
       assertOffenses(dedent`
         <ul>
@@ -810,6 +810,8 @@ describe("html-valid-content-model", () => {
     const listItems = (child: string, parent: string) => `${disallowed(child, parent)} \`<${parent}>\` only allows \`<li>\` and script-supporting content.`
     const tableRows = (child: string, parent: string) => `${disallowed(child, parent)} \`<${parent}>\` only allows \`<tr>\` and script-supporting content.`
 
+    const descriptions = (child: string, parent: string) => `${disallowed(child, parent)} \`<${parent}>\` only allows \`<dt>\`, \`<dd>\`, \`<div>\` and script-supporting content.`
+
     test.each([
       [
         "a block inside a span",
@@ -931,11 +933,54 @@ describe("html-valid-content-model", () => {
         `${disallowed("p", "dl")} \`<dl>\` only allows \`<dt>\`, \`<dd>\`, \`<div>\` and script-supporting content. Put the \`<p>\` inside a \`<dt>\` or a \`<dd>\`.`,
         [`<dl><dt><p>Name</p></dt></dl>`, `<dl><dd><p>Name</p></dd></dl>`],
       ],
+      [
+        "a heading directly inside a description list",
+        `<dl><h1>Title</h1></dl>`,
+        `${descriptions("h1", "dl")} Put the \`<h1>\` inside a \`<dd>\`.`,
+        [`<dl><dd><h1>Title</h1></dd></dl>`],
+      ],
+      [
+        "a wrapper with a heading inside a description list",
+        `<dl><section><h1>Title</h1></section></dl>`,
+        `${descriptions("section", "dl")} Put the \`<section>\` inside a \`<dd>\`.`,
+        [`<dl><dd><section><h1>Title</h1></section></dd></dl>`],
+      ],
+      [
+        "a heading directly inside a table row",
+        `<table><tbody><tr><h2>Total</h2></tr></tbody></table>`,
+        `${disallowed("h2", "tr")} \`<tr>\` only allows \`<td>\`, \`<th>\` and script-supporting content. Put the \`<h2>\` inside a \`<td>\`.`,
+        [`<table><tbody><tr><td><h2>Total</h2></td></tr></tbody></table>`],
+      ],
     ])("suggests a valid alternative for %s", (_name, source, message, alternatives) => {
       expectError(message)
       assertOffenses(source)
 
       alternatives.forEach(alternative => expectNoOffenses(alternative))
+    })
+
+    test.each([
+      ["removing a wrapper with other content", `<ul><div><li>One</li><p>Help</p></div></ul>`, [listItems("div", "ul")]],
+      ["putting a link into one of several elements", `<ul><a href="/"><li>One</li><p>Help</p></a></ul>`, [listItems("a", "ul")]],
+      ["putting a link into a row", `<table><tbody><a href="/"><tr><td>One</td></tr></a></tbody></table>`, [tableRows("a", "tbody")]],
+      ["adding an item around an element with misplaced content", `<ul><div><td>One</td></div></ul>`, [listItems("div", "ul")]],
+      ["swapping a button with a heading that the parent forbids", `<dl><dt><button><h2>Title</h2></button></dt></dl>`, [phrasing("h2", "button")]],
+      ["swapping a button with a heading that the parent doesn't allow", `<span><button><h2>Title</h2></button></span>`, [phrasing("h2", "button")]],
+      ["moving a heading to a place that forbids it", `<dl><dt><ul><h2>Title</h2></ul></dt></dl>`, [listItems("h2", "ul")]],
+      ["moving a heading out of a misplaced list", `<h1><ul><h2>Title</h2></ul></h1>`, [`${phrasing("ul", "h1")} Move the \`<ul>\` out of the \`<h1>\`.`, listItems("h2", "ul")]],
+    ])("doesn't suggest %s", (_name, source, messages) => {
+      messages.forEach(message => expectError(message))
+      assertOffenses(source)
+    })
+
+    test("takes the elements around a misplaced element into account", () => {
+      expectError(`${listItems("p", "ul")} Remove the inner \`<p>\`, so that each \`<li>\` is directly inside the outer \`<ul>\`.`)
+      expectError(`${phrasing("li", "p")} Move the \`<li>\` out of the \`<p>\`.`)
+      assertOffenses(`<ul><p><li>One</li></p></ul>`)
+    })
+
+    test("only suggests moving a button out of a link when the surrounding element allows it", () => {
+      expectError(`${disallowed("button", "a")} \`<a>\` cannot contain interactive content at any depth. Remove the \`<button>\` and style the \`<a>\` like a button.`)
+      assertOffenses(`<button><a href="/"><span><button>Save</button></span></a></button>`)
     })
 
     test("doesn't suggest anything when there is no clear alternative", () => {
