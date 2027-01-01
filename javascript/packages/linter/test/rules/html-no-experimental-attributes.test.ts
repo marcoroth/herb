@@ -236,6 +236,37 @@ describe("html-no-experimental-attributes", () => {
         <% end %>
       `)
     })
+
+    test("fails for a tag that shares an opening conditional with the svg element", () => {
+      expectWarning(message("ping", "SVG `<a>`"), [1, 33])
+
+      assertOffenses(dedent`
+        <% if wrapped %><svg><a href="/" ping="/ping"><% end %>
+          Home
+        <% if wrapped %></a></svg><% end %>
+      `)
+    })
+
+    test("passes for HTML after a foreignObject element in a shared opening conditional", () => {
+      expectNoOffenses(dedent`
+        <% if wrapped %><svg><foreignObject><a href="/" ping="/ping"><% end %>
+          Home
+        <% if wrapped %></a></foreignObject></svg><% end %>
+      `)
+    })
+
+    test("fails for SVG after the inner elements of a shared opening conditional", () => {
+      expectWarning(message("ping", "SVG `<a>`"), [4, 14])
+
+      assertOffenses(dedent`
+        <% if wrapped %><svg><foreignObject><% end %>
+          <a href="/" ping="/ping">Home</a>
+        <% if wrapped %></foreignObject><% end %>
+          <a href="/" ping="/ping">Home</a>
+        <% if wrapped %></svg><% end %>
+        <a href="/" ping="/ping">Home</a>
+      `)
+    })
   })
 
   describe("MathML", () => {
@@ -257,6 +288,28 @@ describe("html-no-experimental-attributes", () => {
       expectWarning(message("interestfor", "`<button>`"))
 
       assertOffenses(`<math><annotation-xml encoding="text/html"><button interestfor="hint">Save</button></annotation-xml></math>`)
+    })
+
+    test("fails inside of a conditional annotation with HTML", () => {
+      expectWarning(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <math>
+          <% if wrapped %><annotation-xml encoding="text/html"><% end %>
+            <button interestfor="hint">Save</button>
+          <% if wrapped %></annotation-xml><% end %>
+        </math>
+      `)
+    })
+
+    test("passes inside of a conditional annotation without HTML", () => {
+      expectNoOffenses(dedent`
+        <math>
+          <% if wrapped %><annotation-xml encoding="MathML-Content"><% end %>
+            <button interestfor="hint">Save</button>
+          <% if wrapped %></annotation-xml><% end %>
+        </math>
+      `)
     })
   })
 })

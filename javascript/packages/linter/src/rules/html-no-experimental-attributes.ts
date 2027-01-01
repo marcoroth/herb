@@ -13,11 +13,14 @@ import {
   getSVGAttribute,
   getSVGElement,
   getStaticAttributeValue,
+  isHTMLOpenTagNode,
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type {
+  ERBIfNode,
   ERBOpenTagNode,
+  ERBUnlessNode,
   HTMLAttributeNode,
   HTMLConditionalElementNode,
   HTMLElementNode,
@@ -52,9 +55,9 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
     const surrounding = this.vocabulary
 
-    this.visit(node.open_conditional)
+    this.visitOpenConditional(node.open_conditional)
 
-    this.vocabulary = this.contentVocabulary(node, surrounding)
+    this.vocabulary = node.open_tag ? this.contentVocabulary(node.open_tag, surrounding) : surrounding
     this.visitAll(node.body)
 
     this.vocabulary = surrounding
@@ -71,6 +74,16 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
     this.checkAttribute(node)
     super.visitHTMLAttributeNode(node)
+  }
+
+  private visitOpenConditional(node: ERBIfNode | ERBUnlessNode | null): void {
+    for (const statement of node?.statements ?? []) {
+      this.visit(statement)
+
+      if (isHTMLOpenTagNode(statement)) {
+        this.vocabulary = this.contentVocabulary(statement, this.vocabulary)
+      }
+    }
   }
 
   private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
@@ -107,7 +120,7 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
     return surrounding
   }
 
-  private contentVocabulary(node: HTMLElementNode | HTMLConditionalElementNode, surrounding: Vocabulary): Vocabulary {
+  private contentVocabulary(node: HTMLElementNode | HTMLOpenTagNode, surrounding: Vocabulary): Vocabulary {
     const tagName = node.tag_name?.value.toLowerCase() ?? ""
     const vocabulary = this.elementVocabulary(tagName, surrounding)
 
@@ -117,14 +130,14 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
     return vocabulary
   }
 
-  private isMathMLIntegrationPoint(node: HTMLElementNode | HTMLConditionalElementNode, tagName: string): boolean {
+  private isMathMLIntegrationPoint(node: HTMLElementNode | HTMLOpenTagNode, tagName: string): boolean {
     if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return true
 
     const encodings = MATHML_HTML_INTEGRATION_POINT_ENCODINGS.get(tagName)
 
-    if (!encodings || node.type !== "AST_HTML_ELEMENT_NODE") return false
+    if (!encodings) return false
 
-    const encoding = getStaticAttributeValue(node as HTMLElementNode, "encoding")?.toLowerCase()
+    const encoding = getStaticAttributeValue(node, "encoding")?.toLowerCase()
 
     return encoding !== undefined && encodings.includes(encoding)
   }
