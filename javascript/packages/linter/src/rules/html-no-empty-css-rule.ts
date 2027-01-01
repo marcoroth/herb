@@ -3,7 +3,7 @@ import postcss from "postcss"
 import { getTagLocalName, getStaticBodyText, isLiteralNode, isHTMLTextNode } from "@herb-tools/core"
 
 import { Location } from "@herb-tools/core"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, locationFromContentRange } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
 
 import type { ParseResult, HTMLElementNode, Position } from "@herb-tools/core"
@@ -54,21 +54,7 @@ class NoEmptyCSSRuleVisitor extends BaseRuleVisitor {
   private locate(node: HTMLElementNode, base: Position | null, css: string, offset: number | null, length: number): Location {
     if (base === null || offset === null) return node.open_tag!.location
 
-    const start = this.position(base, css, offset)
-    const end = this.position(base, css, offset + length)
-
-    return Location.from(start.line, start.column, end.line, end.column)
-  }
-
-  private position(base: Position, css: string, offset: number): { line: number, column: number } {
-    const before = css.slice(0, offset)
-    const newlines = (before.match(/\n/g) || []).length
-
-    if (newlines === 0) {
-      return { line: base.line, column: base.column + offset }
-    }
-
-    return { line: base.line + newlines, column: offset - before.lastIndexOf("\n") - 1 }
+    return locationFromContentRange(base, css, offset, length)
   }
 
   private staticCSS(node: HTMLElementNode): string | null {

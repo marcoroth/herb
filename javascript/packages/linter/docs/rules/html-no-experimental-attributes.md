@@ -2,20 +2,6 @@
 
 **Rule:** `html-no-experimental-attributes`
 
-**Default:** Disabled (opt-in)
-
-Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
-
-::: code-group
-```shell [npx]
-npx @herb-tools/linter --enable html-no-experimental-attributes
-```
-
-```shell [herb]
-bundle exec herb lint --enable html-no-experimental-attributes
-```
-:::
-
 ## Description
 
 Disallow attributes that MDN marks as experimental, like `interestfor` on `<button>` and `credentialless` on `<iframe>`.
@@ -26,7 +12,7 @@ An attribute can be experimental on one element and not on another. For example,
 
 Experimental attributes often work in only one browser engine, and can still change or be removed. Browsers ignore attributes they don't support, so a feature can be missing for some visitors without any error.
 
-Some of these attributes are fine as progressive enhancement, like `loading` on `<video>`, where a browser without support loads the video right away. This is why the rule is disabled by default. To keep a single use of an attribute, add a `<%# herb:disable html-no-experimental-attributes %>` comment to its line.
+Some of these attributes are fine as progressive enhancement, like `loading` on `<video>`, where a browser without support loads the video right away. This is why the rule only reports them as `info`, which doesn't fail a run by default. To keep a single use of an attribute, add a `<%# herb:disable html-no-experimental-attributes %>` comment to its line.
 
 ::: tip The list changes over time
 The list of experimental attributes is based on MDN's browser compatibility data. Updating Herb can add or remove offenses when an attribute changes its status.

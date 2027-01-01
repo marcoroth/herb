@@ -146,11 +146,12 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
 export class HTMLNoExperimentalAttributesRule extends ParserRule {
   static ruleName = "html-no-experimental-attributes"
   static introducedIn = this.version("unreleased")
+  static defaultEnabledIn = this.version("unreleased")
 
   get defaultConfig(): FullRuleConfig {
     return {
-      enabled: false,
-      severity: "warning",
+      enabled: true,
+      severity: "info",
     }
   }
 
