@@ -74,6 +74,13 @@ describe("html-no-deprecated-attributes", () => {
       assertOffenses(`<table align="center"><tr><td align="right"><img src="/a.png" alt="A" align="left"></td></tr></table>`)
     })
 
+    test("fails without a hint for a nested table that has its own alignment", () => {
+      expectError("The `align` attribute is deprecated on `<div>`. Set `text-align: center` with CSS instead.")
+      expectError("The `align` attribute is deprecated on `<table>`. Set `float: left` with CSS instead.")
+
+      assertOffenses(`<div align="center"><table align="left"></table></div>`)
+    })
+
     test("fails for an attribute without a replacement", () => {
       expectError("The `aria-grabbed` attribute is deprecated on `<div>`. Remove it, it has no replacement.")
 
@@ -120,7 +127,10 @@ describe("html-no-deprecated-attributes", () => {
       [`<td align="char">Name</td>`, "align", "td", "Use the CSS `text-align` property instead."],
       [`<legend align="center">Name</legend>`, "align", "legend", "Set `justify-self: center` with CSS instead."],
       [`<table align="right"></table>`, "align", "table", "Set `float: right` with CSS instead."],
-      [`<img src="/a.png" alt="A" align="middle">`, "align", "img", "Use the CSS `float` or `vertical-align` property instead."],
+      [`<img src="/a.png" alt="A" align="middle">`, "align", "img", "Use `vertical-align: middle` with CSS for the closest match instead."],
+      [`<img src="/a.png" alt="A" align="absmiddle">`, "align", "img", "Set `vertical-align: middle` with CSS instead."],
+      [`<img src="/a.png" alt="A" align="texttop">`, "align", "img", "Set `vertical-align: text-top` with CSS instead."],
+      [`<img src="/a.png" alt="A" align="unknown">`, "align", "img", "Use the CSS `float` or `vertical-align` property instead."],
       [`<img src="/a.png" alt="A" align="bottom">`, "align", "img", "Set `vertical-align: bottom` with CSS instead."],
       [`<input type="IMAGE" src="/a.png" alt="A" align="left">`, "align", "input", "Set `float: left` with CSS instead."],
       [`<input type="text" align="left">`, "align", "input", "Use the CSS `float` or `vertical-align` property instead."],
@@ -139,7 +149,22 @@ describe("html-no-deprecated-attributes", () => {
       [`<iframe src="/a" allowfullscreen mozallowfullscreen></iframe>`, "mozallowfullscreen", "iframe", "Remove it, the `<iframe>` already has the `allowfullscreen` attribute."],
       [`<table cellspacing="0"></table>`, "cellspacing", "table", "Set `border-spacing: 0` with CSS instead."],
       [`<table border="0"></table>`, "border", "table", "Remove it, tables have no border by default."],
-      [`<table border="1"></table>`, "border", "table", "Use the CSS `border` property instead."],
+      [`<table border="1"></table>`, "border", "table", "Set the CSS `border` property on the table and its cells instead."],
+      [`<br clear="both">`, "clear", "br", "Set `clear: both` with CSS instead."],
+      [`<hr align="left">`, "align", "hr", "Set `margin-left: 0` with CSS instead."],
+      [`<hr align="center">`, "align", "hr", "Remove it, an `<hr>` is centered by default."],
+      [`<iframe src="/a" marginwidth="0"></iframe>`, "marginwidth", "iframe", "Set `margin-inline: 0` on the `<body>` of the page with CSS instead."],
+      [`<iframe src="/a" marginheight="10"></iframe>`, "marginheight", "iframe", "Set `margin-block: 10px` on the `<body>` of the page with CSS instead."],
+      [`<iframe src="/a" scrolling="no"></iframe>`, "scrolling", "iframe", "Set `overflow: hidden` with CSS in the embedded page instead, or remove it if the content fits."],
+      [`<iframe src="/a" scrolling="auto"></iframe>`, "scrolling", "iframe", "Remove it, an `<iframe>` scrolls by default."],
+      [`<iframe src="/a" scrolling="0"></iframe>`, "scrolling", "iframe", "Use the CSS `overflow` property in the embedded page instead."],
+      [`<svg xml:space="default"></svg>`, "xml:space", "svg", "Remove it, `default` has no effect."],
+      [`<div align="middle">Text</div>`, "align", "div", "Set `text-align: center` with CSS instead."],
+      [`<div align="center"><table></table></div>`, "align", "div", "Set `text-align: center` with CSS instead. Also set `margin-inline: auto` on the nested table."],
+      [`<div align="right"><% if items? %><section><table></table></section><% end %></div>`, "align", "div", "Set `text-align: right` with CSS instead. Also set `margin-left: auto` on the nested table."],
+      [`<div align="left"><table></table></div>`, "align", "div", "Set `text-align: left` with CSS instead."],
+      [`<% if wrapped %><div align="center"><% end %><table></table><% if wrapped %></div><% end %>`, "align", "div", "Set `text-align: center` with CSS instead. Also set `margin-inline: auto` on the nested table."],
+      [`<%= tag.div align: "center" do %><table></table><% end %>`, "align", "div", "Set `text-align: center` with CSS instead. Also set `margin-inline: auto` on the nested table."],
       [`<table bgcolor="fff"></table>`, "bgcolor", "table", "Use the CSS `background-color` property instead."],
       [`<svg><use href="#a" xlink:href="#a"></use></svg>`, "xlink:href", "use", "Remove it, the `<use>` already has the `href` attribute."],
       [`<svg><use xlink:href="<%= icon %>"></use></svg>`, "xlink:href", "use", "Use the `href` attribute instead."],
@@ -201,7 +226,7 @@ describe("html-no-deprecated-attributes", () => {
 
     test("fails for xlink:href, version and xml:space", () => {
       expectError("The `version` attribute is deprecated on `<svg>`. Remove it, it has no replacement.")
-      expectError("The `xml:space` attribute is deprecated on `<svg>`. Use the CSS `white-space` property instead.")
+      expectError("The `xml:space` attribute is deprecated on `<svg>`. Remove it, or set `white-space: pre` with CSS if the text depends on its whitespace.")
       expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
 
       assertOffenses(`<svg version="1.1" xml:space="preserve"><use xlink:href="#icon"></use></svg>`)

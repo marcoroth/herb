@@ -8,7 +8,7 @@ Disallows attributes that are deprecated in HTML, SVG and MathML, and names the 
 
 An attribute can be deprecated on one element and valid on another. For example, `width` is deprecated on `<table>` but not on `<img>`. Attributes passed to Action View helpers like `link_to` are checked too.
 
-When the value is static and has an exact replacement, the message suggests it, for example `vertical-align: top` for `valign="top"`.
+When the value is static, the message suggests a replacement for that value if there is one, for example `vertical-align: top` for `valign="top"`. It also points out what the replacement leaves out, such as the margin that a table needs inside of `<div align="center">`.
 
 ## Rationale
 

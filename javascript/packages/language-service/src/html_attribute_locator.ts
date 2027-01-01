@@ -7,7 +7,7 @@ import { documentPosition, documentRange, isPositionInRange } from "./range_util
 import type { Position } from "vscode-languageserver-types"
 import type { TextDocument } from "vscode-languageserver-textdocument"
 import type { MarkupElement, MarkupVocabulary, OpenTagNode } from "./markup_vocabulary"
-import type { ERBNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLOpenTagNode, Node, Token, WhitespaceNode } from "@herb-tools/core"
+import type { ERBNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLCloseTagNode, HTMLConditionalElementNode, HTMLElementNode, HTMLOpenTagNode, Node, Token, WhitespaceNode } from "@herb-tools/core"
 
 export interface LocatedHTMLAttribute {
   tagName: string
@@ -77,11 +77,22 @@ class HTMLAttributeLocator extends VocabularyVisitor {
   private openTag: OpenTagNode | null = null
   private tagName: string | null = null
   private tagVocabulary: MarkupVocabulary = HTML_VOCABULARY
+  private content: Node[] = []
 
   constructor(document: TextDocument, position: Position) {
     super()
     this.document = document
     this.position = position
+  }
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    this.content = node.body
+    super.visitHTMLElementNode(node)
+  }
+
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    this.content = node.body
+    super.visitHTMLConditionalElementNode(node)
   }
 
   protected visitOpenTag(node: OpenTagNode, vocabulary: MarkupVocabulary): void {
@@ -108,7 +119,7 @@ class HTMLAttributeLocator extends VocabularyVisitor {
     this.found = {
       tagName: this.tagName,
       attribute,
-      replacement: getAttributeReplacement(this.openTag, attribute, node),
+      replacement: getAttributeReplacement(this.openTag, attribute, node, this.content),
       nameRange: documentRange(this.document, node.name.location),
       valueRange: this.staticValueRange(node),
     }

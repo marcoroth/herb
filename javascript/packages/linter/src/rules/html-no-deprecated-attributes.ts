@@ -27,6 +27,7 @@ import type {
   HTMLConditionalOpenTagNode,
   HTMLElementNode,
   HTMLOpenTagNode,
+  Node,
   ParseResult,
   ParserOptions,
 } from "@herb-tools/core"
@@ -96,11 +97,13 @@ function enclosingElement(openTag: OpenTagNode): EnclosingElement {
 class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
   private openTag: { node: OpenTagNode, tagName: string, vocabularies: Vocabulary[] } | null = null
   private enclosingElements: EnclosingElement[] = []
+  private content: Node[] = []
   private conditionalEncodings: (string | null)[] | null = null
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     const surrounding = this.enclosingElements
 
+    this.content = node.body
     super.visitHTMLElementNode(node)
     this.enclosingElements = surrounding
   }
@@ -110,6 +113,8 @@ class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
    */
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
     const surrounding = this.enclosingElements
+
+    this.content = node.body
 
     for (const statement of node.open_conditional?.statements ?? []) {
       this.visit(statement)
@@ -204,7 +209,7 @@ class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
     if (!attributes.every(attribute => attribute?.isDeprecated)) return
     if (vocabularies.includes("html") && this.isScopedStyle(tagName, attributeName)) return
 
-    const replacements = new Set(attributes.map(attribute => attribute && getAttributeReplacement(openTag, attribute, node)))
+    const replacements = new Set(attributes.map(attribute => attribute && getAttributeReplacement(openTag, attribute, node, this.content)))
     const replacement = replacements.size === 1 ? [...replacements][0] : null
 
     this.addOffense(

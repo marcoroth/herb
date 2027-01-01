@@ -548,6 +548,11 @@ describe("HTML attributes", () => {
       ])
     })
 
+    it("shows a hint for the nested table of an obsolete alignment", () => {
+      expect(hover(`<div al|ign="center"><table></table></div>`)?.split("\n").find(line => line.startsWith("**Obsolete.**")))
+        .toBe("**Obsolete.** Set `text-align: center` with CSS instead. Also set `margin-inline: auto` on the nested table.")
+    })
+
     it("shows nothing for unknown attributes and values", () => {
       expect(hover(`<button fo|o="b"></button>`)).toBeNull()
       expect(hover(`<button type="sub|mit"></button>`)).toBeNull()
