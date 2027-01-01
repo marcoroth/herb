@@ -285,12 +285,6 @@ function forbiddenDescendantMessage(container: Container, element: HTMLElementIn
   return `Element \`<${element.name}>\` cannot be placed inside element \`<${container.tagName}>\`. \`<${container.tagName}>\` cannot contain ${reason} at any depth.`
 }
 
-function containerFromChain(chain: AncestorChain): Container | null {
-  if (chain.tags.some(tagName => UNRESTRICTED_CONTENT_TAGS.has(tagName))) return null
-
-  return chain.tags.reduce<Container | null>((parent, tagName) => ({ tagName, parent }), null)
-}
-
 function findForbiddingContainer(container: Container | null, element: HTMLElementInfo): Container | null {
   return findContainer(container, container => forbidsDescendant(container, element) && !isReportedByOtherRule(container, element))
 }
@@ -307,16 +301,37 @@ function namespaceOf(tagName: string | null, surrounding: Namespace): Namespace 
   return surrounding
 }
 
-function contentNamespaceOf(node: HTMLElementNode | HTMLOpenTagNode, tagName: string | null, namespace: Namespace): Namespace {
+function contentNamespaceOf(tagName: string | null, namespace: Namespace, encodingAttribute?: string | null): Namespace {
   if (!tagName) return namespace
   if (namespace === "svg") return SVG_HTML_INTEGRATION_POINTS.has(tagName) ? "html" : "svg"
   if (namespace === "html") return "html"
   if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return "html"
 
-  const encoding = getStaticAttributeValue(node, "encoding")?.toLowerCase()
+  const encoding = encodingAttribute?.toLowerCase()
   const isHTMLIntegrationPoint = encoding !== undefined && MATHML_HTML_INTEGRATION_POINT_ENCODINGS.get(tagName)?.includes(encoding)
 
   return isHTMLIntegrationPoint ? "html" : "mathml"
+}
+
+function isTextOnly(tagName: string): boolean {
+  return RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName)
+}
+
+function containerFromChain({ tags }: AncestorChain): Container | null {
+  let container: Container | null = null
+  let surroundingNamespace: Namespace = "html"
+
+  for (const tagName of tags) {
+    const namespace = namespaceOf(tagName, surroundingNamespace)
+    const isHTML = namespace === "html"
+
+    if (isHTML && isTextOnly(tagName)) return null
+
+    container = isHTML && tagName === "template" ? null : { tagName: isHTML ? tagName : null, parent: container }
+    surroundingNamespace = contentNamespaceOf(tagName, namespace)
+  }
+
+  return surroundingNamespace === "html" ? container : null
 }
 
 class ValidContentModelVisitor extends BaseRuleVisitor {
@@ -369,13 +384,13 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     const isHTML = namespace === "html"
     const isMisplaced = (isHTML || namespace !== this.namespace) && !this.checkElement(node, tagName, body)
 
-    if (isHTML && tagName && (RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName))) return
+    if (isHTML && tagName && isTextOnly(tagName)) return
 
     const isSeparateFragment = isHTML && tagName === "template"
     const parent = isMisplaced ? { tagName: null, parent: this.container } : this.container
     const container = isSeparateFragment ? null : { tagName: isHTML ? tagName : null, parent }
 
-    this.within(container, contentNamespaceOf(node, tagName, namespace), () => this.visitAll(body))
+    this.within(container, contentNamespaceOf(tagName, namespace, getStaticAttributeValue(node, "encoding")), () => this.visitAll(body))
   }
 
   private within(container: Container | null, namespace: Namespace, visitContent: () => void): void {

@@ -435,6 +435,28 @@ describe("html-valid-content-model across files", () => {
     expect(offenses).toEqual([])
   })
 
+  test.each([
+    ["an SVG integration point", `<a href="#"><svg><foreignObject><%= render "shared/button" %></foreignObject></svg></a>`],
+    ["a MathML text integration point", `<a href="#"><math><mtext><%= render "shared/button" %></mtext></math></a>`],
+    ["a link inside a template", `<template><a href="#"><%= render "shared/button" %></a></template>`],
+  ])("follows a call site inside %s", async (_name, caller) => {
+    const offenses = await lintInProject({ [partial]: button, "app/views/posts/index.html.erb": caller }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+  })
+
+  test.each([
+    ["an SVG", `<a href="#"><svg><%= render "shared/button" %></svg></a>`],
+    ["an SVG link", `<svg><a href="#"><foreignObject><%= render "shared/button" %></foreignObject></a></svg>`],
+    ["a template inside a link", `<a href="#"><div><template><div><%= render "shared/button" %></div></template></div></a>`],
+    ["a script", `<a href="#"><script type="text/template"><%= render "shared/button" %></script></a>`],
+    ["a textarea", `<label><textarea><%= render "shared/button" %></textarea></label>`],
+  ])("stays quiet for a call site inside %s", async (_name, caller) => {
+    const label = `<div><button>Save</button><label>Name</label></div>`
+
+    expect(await lintInProject({ [partial]: label, "app/views/posts/index.html.erb": caller }, HTMLValidContentModelRule, partial)).toEqual([])
+  })
+
   test("stays quiet when the partial is rendered into a template element", async () => {
     const offenses = await lintInProject({
       [partial]: button,
