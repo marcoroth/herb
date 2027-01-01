@@ -1,5 +1,5 @@
-import { BaseRuleVisitor, decodeAttributeValue, decodeCharacterReferences, attributeValueLocation, tagNameLocation, locationFromContentRange, locationSpansContent } from "../utils/rule-utils.js"
-import { getAttribute, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode, Location } from "@herb-tools/core"
+import { BaseRuleVisitor, attributeValueLocation, tagNameLocation, locationFromContentRange, locationSpansContent } from "../utils/rule-utils.js"
+import { decodeAttributeValue, decodeCharacterReferences, getAttribute, getStaticAttributeValue, getTagLocalName, hasDynamicOutput, isERBCommentNode, isERBContentNode, isERBEndNode, isERBNode, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isLiteralNode, Location } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"

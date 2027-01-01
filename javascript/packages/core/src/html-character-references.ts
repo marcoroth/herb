@@ -38,3 +38,24 @@ export function isValidCharacterReference(text: string): boolean {
 
   return isNamedCharacterReference(text.slice(1, -1))
 }
+
+function decodeCodePoint(codePoint: number): string {
+  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
+    return String.fromCodePoint(0xfffd)
+  }
+
+  return String.fromCodePoint(codePoint)
+}
+
+/**
+ * Replaces the character references in `text` with the characters they stand for.
+ * Unknown named references are kept as written.
+ */
+export function decodeCharacterReferences(text: string): string {
+  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
+    if (hex) return decodeCodePoint(parseInt(hex, 16))
+    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
+
+    return (name && getNamedCharacterReference(name)?.characters) ?? reference
+  })
+}

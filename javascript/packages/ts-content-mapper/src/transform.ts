@@ -1,4 +1,4 @@
-import { Visitor, HTML_ELEMENT_ATTRIBUTES, getHTMLAttribute, getTagLocalName, isDeprecatedElement, isERBOpenTagNode, isKnownHTMLElement, isLiteralNode } from "@herb-tools/core"
+import { Visitor, HTML_ELEMENT_ATTRIBUTES, decodeAttributeValue, getHTMLAttribute, getTagLocalName, isDeprecatedElement, isERBOpenTagNode, isKnownHTMLElement, isLiteralNode } from "@herb-tools/core"
 
 import { VirtualDocument } from "./virtual-document.js"
 
@@ -24,6 +24,13 @@ const HASH_OPTIONS = new Set(["aria", "data"])
 
 const FOREIGN_CONTENT_ELEMENTS = new Set(["svg", "math"])
 
+/**
+ * Standard attributes with a hyphen in their name, like `http-equiv`.
+ */
+const HYPHENATED_ATTRIBUTES = new Set(
+  [...HTML_ELEMENT_ATTRIBUTES.values()].flat().map(attribute => attribute.name).filter(name => name.includes("-")),
+)
+
 const PLAIN_ATTRIBUTE_NAME = /^[a-z]+$/i
 const ARIA_ATTRIBUTE_NAME = /^aria-/i
 const EVENT_HANDLER_NAME = /^on/i
@@ -37,10 +44,10 @@ function isTypedElement(tagName: string): boolean {
 
 /**
  * Frameworks like Alpine, Vue and htmx add their own attributes, and all of them
- * use characters that no standard attribute without a prefix has.
+ * use characters that only a few standard attributes without a prefix have.
  */
 function isTypedAttribute(name: string): boolean {
-  if (ARIA_ATTRIBUTE_NAME.test(name)) return true
+  if (ARIA_ATTRIBUTE_NAME.test(name) || HYPHENATED_ATTRIBUTES.has(name.toLowerCase())) return true
 
   return PLAIN_ATTRIBUTE_NAME.test(name) && !EVENT_HANDLER_NAME.test(name)
 }
@@ -139,7 +146,7 @@ class ElementTypeVisitor extends Visitor {
     const last = value.children[value.children.length - 1]
     const start = this.document.offsetAt(first?.location.start ?? value.open_quote?.location.end ?? value.location.start)
     const end = last ? this.document.offsetAt(last.location.end) : start
-    const text = value.children.map(child => child.content).join("")
+    const text = decodeAttributeValue(value.children.map(child => child.content).join(""), attribute)
     const normalized = this.normalizeKeyword(tagName, name, text)
 
     if (normalized !== text || text !== this.document.sourceBetween(start, end) || NEEDS_ESCAPING.test(text)) {

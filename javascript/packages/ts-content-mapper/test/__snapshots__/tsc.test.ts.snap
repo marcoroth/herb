@@ -14,5 +14,6 @@ app/views/invalid.html.erb(6,22): error TS2561: Object literal may only specify 
 app/views/invalid.html.erb(7,13): error TS2353: Object literal may only specify known properties, and 'type' does not exist in type 'DivAttributes'.
 app/views/invalid.html.erb(8,34): error TS2820: Type '"sumbit"' is not assignable to type '"button" | "reset" | "submit" | undefined'. Did you mean '"submit"'?
 app/views/invalid.html.erb(8,57): error TS2322: Type '"loud"' is not assignable to type '"assertive" | "off" | "polite" | undefined'.
+app/views/invalid.html.erb(9,6): error TS2353: Object literal may only specify known properties, and '"http-equiv"' does not exist in type 'DivAttributes'.
 "
 `;

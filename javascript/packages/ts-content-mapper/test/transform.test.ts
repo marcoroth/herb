@@ -117,6 +117,27 @@ describe("transform", () => {
     expect(checks(`<ol type="A"></ol>`)).toBe(`({ type: "A" }) satisfies HTMLElements["ol"];\n`)
   })
 
+  test("decodes character references the way a browser does", () => {
+    expect(checks(`<button type="subm&#105;t" title="a &amp; b"></button>`)).toBe(dedent`
+      ({ type: "submit" }) satisfies HTMLElements["button"];
+      ({ title: "a & b" }) satisfies HTMLElements["button"];
+    ` + "\n")
+    expect(checks(`<input maxlength="&#x31;0">`)).toBe(`({ maxlength: "10" }) satisfies HTMLElements["input"];\n`)
+    expect(checks(`<div title="&quot;"></div>`)).toBe(`({ title: "\\"" }) satisfies HTMLElements["div"];\n`)
+  })
+
+  test("keeps character references in tag helpers as written", () => {
+    expect(checks(`<%= tag.button type: "subm&#105;t" %>`)).toBe(`({ type: "subm&#105;t" }) satisfies HTMLElements["button"];\n`)
+    expect(checks(`<button <%= tag.attributes(type: "subm&#105;t") %>></button>`)).toBe(`({ type: "subm&#105;t" }) satisfies HTMLElements["button"];\n`)
+  })
+
+  test("checks standard attributes with a hyphen on every element", () => {
+    expect(checks(`<div http-equiv="refresh" Accept-Charset="utf-8" v-if="a"></div>`)).toBe(dedent`
+      ({ "http-equiv": "refresh" }) satisfies HTMLElements["div"];
+      ({ "accept-charset": "utf-8" }) satisfies HTMLElements["div"];
+    ` + "\n")
+  })
+
   test("skips framework attributes, event handlers and names with ERB", () => {
     expect(checks(`<div data-a="1" x-data @click="a" :class="b" hx-get="/" onclick="a()" <%= name %>="b"></div>`)).toBe("")
   })

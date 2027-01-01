@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest"
 
-import { isValidCharacterReference } from "../src/html-character-references.js"
+import { decodeCharacterReferences, isValidCharacterReference } from "../src/html-character-references.js"
 
 describe("isValidCharacterReference", () => {
   test.each([
@@ -27,5 +27,18 @@ describe("isValidCharacterReference", () => {
     "&#60a;",
   ])("rejects %s", (reference) => {
     expect(isValidCharacterReference(reference)).toBe(false)
+  })
+})
+
+describe("decodeCharacterReferences", () => {
+  test.each([
+    ["a &amp; b", "a & b"],
+    ["subm&#105;t", "submit"],
+    ["&#x31;0", "10"],
+    ["&#0;", "\ufffd"],
+    ["&#xD800;", "\ufffd"],
+    ["&notanentity; &amp", "&notanentity; &amp"],
+  ])("decodes %s", (text, decoded) => {
+    expect(decodeCharacterReferences(text)).toBe(decoded)
   })
 })
