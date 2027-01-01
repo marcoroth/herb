@@ -390,7 +390,13 @@ static void rewrite_conditional_elements(hb_array_T* nodes, hb_array_T** documen
     hb_array_pointer_set(nodes, node_index, NULL);
 
     rewritten = true;
-    hb_array_remove(&open_stack, matched_stack_index);
+
+    while (matched_stack_index < hb_array_size(&open_stack)) {
+      conditional_open_tag_T* entry = hb_array_get(&open_stack, matched_stack_index);
+      if (entry->open_index >= node_index) { break; }
+
+      hb_array_remove(&open_stack, matched_stack_index);
+    }
   }
 
   hb_array_deinit(&open_stack);

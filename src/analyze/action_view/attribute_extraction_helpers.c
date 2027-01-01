@@ -563,6 +563,7 @@ void resolve_nonce_attribute(hb_array_T* attributes, hb_allocator_T* allocator) 
 
     if (hb_string_equals(literal->content, hb_string("false"))) {
       hb_array_remove(attributes, index);
+      ast_node_free(node, allocator);
 
       return;
     }

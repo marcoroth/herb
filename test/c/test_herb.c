@@ -219,10 +219,62 @@ TEST(test_herb_frees_pretty_printed_strings_that_start_with_a_null_byte)
   }
 END
 
+TEST(test_herb_frees_overlapping_conditional_elements)
+  const char* sources[] = {
+    "<% if a %><div><% end %>1<% if b %><div><% end %>2<% if a %></div><% end %>3<% if b %></div><% end %>",
+    "<% if a %><div><% end %><% if b %><span><% end %><% if a %></div><% end %><% if b %></span><% end %>",
+    "<% if c %><p><% end %><% if a %><div><% end %>1<% if b %><div><% end %>2<% if a %></div><% end %>3<% if b %></div><% end %><% if c %></p><% end %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+    ck_assert_uint_eq(stats->untracked_deallocation_count, 0);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
 TEST(test_herb_frees_the_attributes_of_an_empty_tag_attributes_call)
   const char* sources[] = {
     "<div <%= tag.attributes(**options) %>></div>",
     "<div <%= tag.attributes(data: { \"#{controller}-target\": \"card\" }) %>></div>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.action_view_helpers = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
+TEST(test_herb_frees_the_nonce_attribute_of_a_tag_helper_with_nonce_false)
+  const char* sources[] = {
+    "<%= javascript_tag nonce: false %>",
+    "<%= javascript_tag nonce: false do %>x<% end %>",
+    "<%= javascript_include_tag \"a\", nonce: false %>",
+    "<%= javascript_include_tag \"a\", \"b\", nonce: false %>",
+    "<%= stylesheet_link_tag \"a\", nonce: false %>",
+    "<%= stylesheet_link_tag \"a\", \"b\", nonce: \"false\" %>",
   };
 
   for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
@@ -696,7 +748,9 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
   tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
   tcase_add_test(herb, test_herb_frees_pretty_printed_strings_that_start_with_a_null_byte);
+  tcase_add_test(herb, test_herb_frees_overlapping_conditional_elements);
   tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
+  tcase_add_test(herb, test_herb_frees_the_nonce_attribute_of_a_tag_helper_with_nonce_false);
   tcase_add_test(herb, test_herb_frees_the_keyword_partial_of_a_render_call_with_a_positional_partial);
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
