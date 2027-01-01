@@ -1908,10 +1908,13 @@ static void parser_build_elements_in_range(
   bool collected_all_names = collect_close_tag_names(nodes, from, to, &close_tag_names);
 
   for (size_t index = from; index < to; index++) {
-    if (parser_options_past_deadline(options)) { break; }
-
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
     if (node == NULL) { continue; }
+
+    if (parser_options_past_deadline(options)) {
+      hb_array_pointer_append(result, node);
+      continue;
+    }
 
     if (node->type == AST_HTML_OPEN_TAG_NODE) {
       AST_HTML_OPEN_TAG_NODE_T* open_tag = (AST_HTML_OPEN_TAG_NODE_T*) node;
