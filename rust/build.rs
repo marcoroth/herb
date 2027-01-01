@@ -103,6 +103,7 @@ fn main() {
     .header(include_dir.join("lib/hb_string.h").to_str().unwrap())
     .header(include_dir.join("lib/hb_array.h").to_str().unwrap())
     .header(include_dir.join("lib/hb_buffer.h").to_str().unwrap())
+    .header(include_dir.join("visitor.h").to_str().unwrap())
     .clang_arg(format!("-I{}", include_dir.display()))
     .clang_arg(format!("-I{}", prism_include.display()))
     .allowlist_function("herb_.*")

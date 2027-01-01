@@ -8,6 +8,7 @@
 #include "include/lexer/token_matchers.h"
 #include "include/lib/hb_array.h"
 #include "include/lib/hb_string.h"
+#include "include/macros.h"
 #include "include/parser/dot_notation.h"
 #include "include/parser/parser_helpers.h"
 #include "include/util/html_util.h"
@@ -1866,7 +1867,8 @@ static void parser_build_elements_in_range(
   hb_array_T* result,
   hb_array_T* errors,
   const parser_options_T* options,
-  hb_allocator_T* allocator
+  hb_allocator_T* allocator,
+  size_t depth
 );
 
 static bool has_close_tag_for_name(const hb_array_T* close_tag_names, hb_string_T tag_name) {
@@ -1900,8 +1902,17 @@ static void parser_build_elements_in_range(
   hb_array_T* result,
   hb_array_T* errors,
   const parser_options_T* options,
-  hb_allocator_T* allocator
+  hb_allocator_T* allocator,
+  size_t depth
 ) {
+  if (depth >= HERB_DEPTH_MAXIMUM) {
+    for (size_t index = from; index < to; index++) {
+      hb_array_pointer_append(result, hb_array_pointer_get(nodes, index));
+    }
+
+    return;
+  }
+
   bool strict = options ? options->strict : false;
   hb_array_T close_tag_names;
   hb_array_init(&close_tag_names, sizeof(hb_string_T), 0, allocator);
@@ -1938,7 +1949,8 @@ static void parser_build_elements_in_range(
             processed_body,
             errors,
             options,
-            allocator
+            allocator,
+            depth + 1
           );
 
           position_T end_position = open_tag->base.location.end;
@@ -2005,7 +2017,16 @@ static void parser_build_elements_in_range(
         AST_HTML_CLOSE_TAG_NODE_T* close_tag = (AST_HTML_CLOSE_TAG_NODE_T*) hb_array_pointer_get(nodes, close_index);
 
         hb_array_T* processed_body = hb_array_pointer_new(close_index - index - 1, allocator);
-        parser_build_elements_in_range(nodes, index + 1, close_index, processed_body, errors, options, allocator);
+        parser_build_elements_in_range(
+          nodes,
+          index + 1,
+          close_index,
+          processed_body,
+          errors,
+          options,
+          allocator,
+          depth + 1
+        );
 
         hb_array_T* element_errors = NULL;
 
@@ -2127,7 +2148,7 @@ static bool needs_element_building(hb_array_T* nodes) {
   return false;
 }
 
-void match_tags_in_node_array(
+void match_tags_build_elements(
   hb_array_T* nodes,
   hb_array_T* errors,
   const parser_options_T* options,
@@ -2137,7 +2158,7 @@ void match_tags_in_node_array(
 
   if (needs_element_building(nodes) || parser_options_past_deadline(options)) {
     hb_array_T* processed = hb_array_pointer_new(hb_array_size(nodes), allocator);
-    parser_build_elements_in_range(nodes, 0, hb_array_size(nodes), processed, errors, options, allocator);
+    parser_build_elements_in_range(nodes, 0, hb_array_size(nodes), processed, errors, options, allocator, 0);
 
     nodes->size = 0;
 
@@ -2147,6 +2168,17 @@ void match_tags_in_node_array(
 
     hb_array_free(&processed);
   }
+}
+
+void match_tags_in_node_array(
+  hb_array_T* nodes,
+  hb_array_T* errors,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  if (nodes == NULL || hb_array_size(nodes) == 0) { return; }
+
+  match_tags_build_elements(nodes, errors, options, allocator);
 
   match_tags_context_T context = { .errors = errors, .options = options, .allocator = allocator };
 
@@ -2154,7 +2186,7 @@ void match_tags_in_node_array(
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
     if (node == NULL) { continue; }
 
-    herb_visit_node(node, match_tags_visitor, &context);
+    herb_walk_node_with_children(node, match_tags_each_child_node, match_tags_visitor, NULL, &context);
   }
 }
 

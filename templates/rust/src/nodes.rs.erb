@@ -564,3 +564,61 @@ impl ERBNode for <%= node.name %> {
 
 <%- end -%>
 <%- end -%>
+
+<%- child_field_classes = [Herb::Template::ArrayField, Herb::Template::NodeField, Herb::Template::BorrowedNodeField] -%>
+<%- nodes_with_children = nodes.select { |node| node.fields.any? { |field| child_field_classes.include?(field.class) } } -%>
+<%- nodes_with_children.each do |node| -%>
+impl <%= node.name %> {
+  fn take_child_nodes(&mut self, out: &mut Vec<AnyNode>) {
+    <%- node.fields.each do |field| -%>
+    <%- case field -%>
+    <%- when Herb::Template::ArrayField -%>
+    out.extend(std::mem::take(&mut self.<%= field.name %>));
+    <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+    <%- if field.specific_kind && field.specific_kind != "Node" -%>
+    if let Some(child) = self.<%= field.name %>.take() {
+      out.push(AnyNode::<%= field.specific_kind %>(child));
+    }
+    <%- elsif field.union_kind -%>
+    if let Some(child) = self.<%= field.name %>.take() {
+      out.push(match child {
+        <%- field.union_kind.each do |kind| -%>
+        <%= field.union_type_name %>::<%= kind %>(node) => AnyNode::<%= kind %>(node),
+        <%- end -%>
+      });
+    }
+    <%- else -%>
+    if let Some(child) = self.<%= field.name %>.take() {
+      out.push(*child);
+    }
+    <%- end -%>
+    <%- end -%>
+    <%- end -%>
+  }
+}
+
+<%- end -%>
+impl AnyNode {
+  fn take_child_nodes(&mut self, out: &mut Vec<AnyNode>) {
+    match self {
+      <%- nodes.each do |node| -%>
+      <%- if nodes_with_children.include?(node) -%>
+      AnyNode::<%= node.name %>(node) => node.take_child_nodes(out),
+      <%- else -%>
+      AnyNode::<%= node.name %>(_) => {}
+      <%- end -%>
+      <%- end -%>
+    }
+  }
+}
+
+impl Drop for DocumentNode {
+  fn drop(&mut self) {
+    let mut stack = Vec::new();
+    self.take_child_nodes(&mut stack);
+
+    while let Some(mut node) = stack.pop() {
+      node.take_child_nodes(&mut stack);
+    }
+  }
+}
