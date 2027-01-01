@@ -1,8 +1,9 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
+import { RenderGraph } from "@herb-tools/analysis"
 import { HTMLNoDeprecatedAttributesRule } from "../../src/rules/html-no-deprecated-attributes.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
-import { renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
+import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(HTMLNoDeprecatedAttributesRule)
 
@@ -151,6 +152,22 @@ describe("html-no-deprecated-attributes", () => {
       assertOffenses(`<%= image_tag "logo.png", alt: "Logo", border: 0 %>`)
     })
 
+    test.each([
+      `<%= link_to "Home", root_path, name: '#{section}' %>`,
+      `<%= link_to "Home", root_path, name: '#@section' %>`,
+      `<%= link_to "Home", root_path, name: 'first\\second' %>`,
+    ])("fails with general advice for a value that differs in double quotes in %s", (template) => {
+      expectError("The `name` attribute is deprecated on `<a>`. Use the `id` attribute instead.")
+
+      assertOffenses(template)
+    })
+
+    test("fails with a suggestion for a value with a plain hash sign", () => {
+      expectError("The `name` attribute is deprecated on `<a>`. Use `id: \"#1\"` instead.")
+
+      assertOffenses(`<%= link_to "Home", root_path, name: "#1" %>`)
+    })
+
     test("passes for valid options", () => {
       expectNoOffenses(`<%= image_tag "logo.png", alt: "Logo", width: 100 %>`)
     })
@@ -185,6 +202,56 @@ describe("html-no-deprecated-attributes", () => {
       assertOffenses(`<svg><foreignObject requiredFeatures="x"></foreignObject></svg>`)
     })
 
+    test("fails inside of a conditional svg element", () => {
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.", [4, 7])
+
+      assertOffenses(dedent`
+        <% if icon? %>
+          <svg>
+        <% end %>
+          <use xlink:href="#icon"></use>
+        <% if icon? %>
+          </svg>
+        <% end %>
+        <use xlink:href="#icon"></use>
+      `)
+    })
+
+    test("fails once for each tag in a shared opening conditional", () => {
+      expectError("The `version` attribute is deprecated on `<svg>`. Remove it, it has no replacement.", [1, 21])
+      expectError("The `xlink:href` attribute is deprecated on `<a>`. Use `href=\"/\"` instead.", [1, 38])
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.", [2, 7])
+
+      assertOffenses(dedent`
+        <% if wrapped %><svg version="1.1"><a xlink:href="/"><% end %>
+          <use xlink:href="#icon"></use>
+        <% if wrapped %></a></svg><% end %>
+      `)
+    })
+
+    test("fails for HTML after svg elements whose open tag depends on a condition", () => {
+      expectError("The `name` attribute is deprecated on `<a>`. Use `id=\"top\"` instead.")
+
+      assertOffenses(dedent`
+        <% if large? %><svg class="large"><% else %><svg class="small"><% end %>
+          <path d="M0 0"></path>
+        </svg>
+        <a name="top">Top</a>
+      `)
+    })
+
+    test("fails for HTML in a conditional foreignObject element", () => {
+      expectError("The `align` attribute is deprecated on `<p>`. Set `text-align: center` with CSS instead.")
+
+      assertOffenses(dedent`
+        <svg>
+          <% if wrapped %><foreignObject><% end %>
+            <p align="center">Text</p>
+          <% if wrapped %></foreignObject><% end %>
+        </svg>
+      `)
+    })
+
     test("fails in a partial that is always rendered inside an svg", () => {
       expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
 
@@ -208,6 +275,54 @@ describe("html-no-deprecated-attributes", () => {
       expectError("The `clear` attribute is deprecated on `<br>`. Set `clear: both` with CSS instead.")
 
       assertOffenses(`<math><mtext><br clear="all"></mtext></math>`)
+    })
+  })
+
+  describe("MathML integration points", () => {
+    const mathcolor = "The `mathcolor` attribute is deprecated on `<mi>`. Use the CSS `color` property instead."
+    const align = "The `align` attribute is deprecated on `<p>`. Set `text-align: center` with CSS instead."
+
+    test("fails for MathML in an annotation without an HTML encoding", () => {
+      expectError(mathcolor)
+      expectError(mathcolor)
+
+      assertOffenses(dedent`
+        <math>
+          <annotation-xml><mi mathcolor="red">x</mi></annotation-xml>
+          <annotation-xml encoding="MathML-Content"><mi mathcolor="red">x</mi></annotation-xml>
+        </math>
+      `)
+    })
+
+    test("fails for HTML in an annotation with an HTML encoding", () => {
+      expectError(align)
+
+      assertOffenses(`<math><annotation-xml encoding="TEXT/html"><p align="center">Text</p></annotation-xml></math>`)
+    })
+
+    test("passes for obsolete MathML elements directly inside of a MathML text element", () => {
+      expectNoOffenses(`<math><mtext><mglyph aria-grabbed="true"></mglyph></mtext></math>`)
+    })
+
+    test("fails for HTML around the obsolete MathML elements of a MathML text element", () => {
+      expectError("The `aria-grabbed` attribute is deprecated on `<mglyph>`. Remove it, it has no replacement.")
+
+      assertOffenses(`<math><mtext><b><mglyph aria-grabbed="true"></mglyph></b></mtext></math>`)
+    })
+
+    test("depends on the encoding of the annotation that renders a partial", () => {
+      const annotation = (attributes: Record<string, string>) => ({
+        fileName: PARTIAL,
+        partialCallers: new RenderGraph(
+          new Map([[PARTIAL, [{ caller: LAYOUT, locals: [], ancestors: ["math", "annotation-xml"], ancestorAttributes: [{}, attributes] }]]]),
+          new Map(), new Set([LAYOUT]), new Map(), new Set(),
+        ),
+      })
+
+      expectNoOffenses(`<p align="center">Text</p>`, annotation({}))
+
+      expectError(align)
+      assertOffenses(`<p align="center">Text</p>`, annotation({ encoding: "text/html" }))
     })
   })
 

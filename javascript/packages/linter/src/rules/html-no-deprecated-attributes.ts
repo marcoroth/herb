@@ -3,6 +3,7 @@ import { ElementStackVisitor, attributeNameLocation } from "../utils/rule-utils.
 
 import {
   MATHML_HTML_INTEGRATION_POINT_ENCODINGS,
+  MATHML_IN_TEXT_ELEMENTS,
   MATHML_TEXT_INTEGRATION_POINTS,
   SVG_HTML_INTEGRATION_POINTS,
   getAttributeName,
@@ -13,12 +14,35 @@ import {
   getMathMLElement,
   getSVGAttribute,
   getSVGElement,
+  getStaticAttributeValue,
+  isHTMLOpenTagNode,
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ERBOpenTagNode, HTMLAttributeInfo, HTMLAttributeNode, HTMLOpenTagNode, ParseResult, ParserOptions } from "@herb-tools/core"
+import type {
+  ERBOpenTagNode,
+  HTMLAttributeInfo,
+  HTMLAttributeNode,
+  HTMLConditionalElementNode,
+  HTMLElementNode,
+  HTMLOpenTagNode,
+  ParseResult,
+  ParserOptions,
+} from "@herb-tools/core"
 
 type Vocabulary = "html" | "svg" | "mathml"
+
+/**
+ * The content of an element like `<mtext>` is HTML, except for a few elements that are still MathML.
+ */
+type ContentVocabulary = Vocabulary | "mathml_text"
+
+type OpenTagNode = HTMLOpenTagNode | ERBOpenTagNode
+
+interface EnclosingElement {
+  tagName: string
+  encoding: string | null
+}
 
 const ELEMENT_LOOKUPS = {
   html: getHTMLElement,
@@ -32,27 +56,63 @@ const ATTRIBUTE_LOOKUPS = {
   mathml: getMathMLAttribute,
 }
 
-function elementVocabulary(tagName: string, surrounding: Vocabulary): Vocabulary {
-  if (tagName === "svg") return "svg"
-  if (tagName === "math" && surrounding === "html") return "mathml"
+function elementVocabulary(tagName: string, surrounding: ContentVocabulary): Vocabulary {
+  if (surrounding === "svg" || tagName === "svg") return "svg"
+  if (surrounding === "mathml" || tagName === "math") return "mathml"
+  if (surrounding === "mathml_text" && MATHML_IN_TEXT_ELEMENTS.has(tagName)) return "mathml"
 
-  return surrounding
+  return "html"
 }
 
-function contentVocabulary(tagName: string, own: Vocabulary): Vocabulary {
+function contentVocabulary({ tagName, encoding }: EnclosingElement, own: Vocabulary): ContentVocabulary {
   if (own === "svg" && SVG_HTML_INTEGRATION_POINTS.has(tagName)) return "html"
-  if (own === "mathml" && MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return "html"
-  if (own === "mathml" && MATHML_HTML_INTEGRATION_POINT_ENCODINGS.has(tagName)) return "html"
+  if (own !== "mathml") return own
+  if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return "mathml_text"
 
-  return own
+  const encodings = MATHML_HTML_INTEGRATION_POINT_ENCODINGS.get(tagName)
+
+  return encoding !== null && encodings?.includes(encoding.toLowerCase()) ? "html" : own
 }
 
-function vocabularyInside(ancestors: string[]): Vocabulary {
-  return ancestors.reduce<Vocabulary>((surrounding, tagName) => contentVocabulary(tagName, elementVocabulary(tagName, surrounding)), "html")
+function vocabularyInside(elements: EnclosingElement[]): ContentVocabulary {
+  return elements.reduce<ContentVocabulary>((surrounding, element) => contentVocabulary(element, elementVocabulary(element.tagName, surrounding)), "html")
+}
+
+function enclosingElement(openTag: OpenTagNode): EnclosingElement {
+  return {
+    tagName: openTag.tag_name?.value.toLowerCase() ?? "",
+    encoding: getStaticAttributeValue(openTag, "encoding"),
+  }
 }
 
 class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
-  private openTag: { node: HTMLOpenTagNode | ERBOpenTagNode, tagName: string, vocabulary: Vocabulary } | null = null
+  private openTag: { node: OpenTagNode, tagName: string, vocabulary: Vocabulary } | null = null
+  private enclosingElements: EnclosingElement[] = []
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    const surrounding = this.enclosingElements
+
+    super.visitHTMLElementNode(node)
+    this.enclosingElements = surrounding
+  }
+
+  /**
+   * The opening conditional can hold the open tags of several elements, which are nested in each other.
+   */
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    const surrounding = this.enclosingElements
+
+    for (const statement of node.open_conditional?.statements ?? []) {
+      this.visit(statement)
+
+      if (isHTMLOpenTagNode(statement)) this.enclosingElements = [...this.enclosingElements, enclosingElement(statement)]
+    }
+
+    this.enclosingElements = node.open_tag ? [...surrounding, enclosingElement(node.open_tag)] : surrounding
+    this.visitAll(node.body)
+
+    this.enclosingElements = surrounding
+  }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     this.enterOpenTag(node, () => super.visitHTMLOpenTagNode(node))
@@ -67,33 +127,38 @@ class NoDeprecatedAttributesVisitor extends ElementStackVisitor {
     super.visitHTMLAttributeNode(node)
   }
 
-  private enterOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode, visitChildren: () => void): void {
-    const surroundingTag = this.openTag
+  private enterOpenTag(node: OpenTagNode, visitChildren: () => void): void {
     const tagName = node.tag_name?.value
     const vocabulary = tagName ? this.vocabularyOf(tagName.toLowerCase()) : null
 
     this.openTag = tagName && vocabulary && !ELEMENT_LOOKUPS[vocabulary](tagName)?.isDeprecated ? { node, tagName, vocabulary } : null
     visitChildren()
-    this.openTag = surroundingTag
+    this.openTag = null
+
+    if (this.currentElement?.open_tag === node) this.enclosingElements = [...this.enclosingElements, enclosingElement(node)]
   }
 
   /**
    * The vocabulary an element belongs to, or null when the places that render this file disagree.
    */
   private vocabularyOf(tagName: string): Vocabulary | null {
-    const isOnStack = this.currentTagName === tagName
-    const resolve = (ancestors: string[]) => elementVocabulary(tagName, vocabularyInside(isOnStack ? ancestors.slice(0, -1) : ancestors))
-
-    const local = resolve(this.ancestorTagNames)
+    const resolve = (callers: EnclosingElement[]) => elementVocabulary(tagName, vocabularyInside([...callers, ...this.enclosingElements]))
+    const localDepth = this.ancestorTagNames.length
 
     for (const vocabulary of ["html", "svg", "mathml"] as const) {
-      const { verdict } = this.placementAcrossCallers(ancestors => resolve(ancestors) === vocabulary)
+      const { verdict } = this.placementAcrossCallers((ancestors, attributes) => {
+        const callers = ancestors
+          .slice(0, ancestors.length - localDepth)
+          .map((ancestor, index) => ({ tagName: ancestor, encoding: attributes[index].encoding ?? null }))
+
+        return resolve(callers) === vocabulary
+      })
 
       if (verdict === "always") return vocabulary
       if (verdict === "mixed") return null
     }
 
-    return local
+    return resolve([])
   }
 
   private checkAttribute(node: HTMLAttributeNode): void {

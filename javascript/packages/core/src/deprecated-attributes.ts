@@ -10,6 +10,7 @@ const DIMENSION = /^(\d+(?:\.\d+)?)(px|%)?$/
 const PIXELS = /^(\d+)(?:px)?$/
 const COLOR = /^(?:#(?:[0-9a-f]{3}|[0-9a-f]{6})|aqua|black|blue|fuchsia|gray|green|lime|maroon|navy|olive|orange|purple|red|silver|teal|white|yellow)$/
 const QUOTABLE = /^[^\s"`]+$/
+const RUBY_ESCAPED = /\\|#[{$@]/
 
 const TEXT_ALIGNMENTS = ["left", "right", "center", "justify"]
 const VERTICAL_ALIGNMENTS = ["top", "middle", "bottom", "baseline"]
@@ -94,19 +95,23 @@ const SUGGESTIONS = new Map<string, Suggestion>([
   ...forElements(["table", "td", "th", "tr"], "height", dimension("height")),
 ])
 
+function isQuotable(openTag: HTMLOpenTagNode | ERBOpenTagNode, value: string): boolean {
+  return QUOTABLE.test(value) && !(isERBOpenTagNode(openTag) && RUBY_ESCAPED.test(value))
+}
+
 function attributeText(openTag: HTMLOpenTagNode | ERBOpenTagNode, name: string, value: string): string {
   return isERBOpenTagNode(openTag) ? `${name}: "${value}"` : `${name}="${value}"`
 }
 
 function suggestRename(openTag: HTMLOpenTagNode | ERBOpenTagNode, tagName: string, name: string, value: string | null): string | null {
   if (getAttribute(openTag, name)) return `Remove it, the \`<${tagName}>\` already has the \`${name}\` attribute.`
-  if (name === "allowfullscreen" || value === null || !QUOTABLE.test(value)) return null
+  if (name === "allowfullscreen" || value === null || !isQuotable(openTag, value)) return null
 
   return `Use \`${attributeText(openTag, name, value)}\` instead.`
 }
 
 function suggestId(openTag: HTMLOpenTagNode | ERBOpenTagNode, value: string | null): string | null {
-  if (value === null || !QUOTABLE.test(value)) return null
+  if (value === null || !isQuotable(openTag, value)) return null
 
   const id = getAttribute(openTag, "id")
   if (!id) return `Use \`${attributeText(openTag, "id", value)}\` instead.`
