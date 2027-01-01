@@ -2,7 +2,7 @@ import { Visitor, HTML_ELEMENT_ATTRIBUTES, decodeAttributeValue, getHTMLAttribut
 
 import { VirtualDocument } from "./virtual-document.js"
 
-import type { ERBOpenTagNode, HerbBackend, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LiteralNode, Node } from "@herb-tools/core"
+import type { ERBOpenTagNode, HerbBackend, HTMLAttributeNode, HTMLConditionalElementNode, HTMLElementNode, HTMLOpenTagNode, LiteralNode, Node } from "@herb-tools/core"
 import type { TransformResult } from "./protocol.js"
 
 const ELEMENTS_MODULE = "@herb-tools/ts-content-mapper/elements"
@@ -88,6 +88,13 @@ class ElementTypeVisitor extends Visitor {
     }
 
     super.visitHTMLElementNode(node)
+  }
+
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    if (FOREIGN_CONTENT_ELEMENTS.has(getTagLocalName(node.open_tag) ?? "")) return
+
+    this.visit(node.open_tag)
+    this.visitAll(node.body)
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {

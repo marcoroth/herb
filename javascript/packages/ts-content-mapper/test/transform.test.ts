@@ -123,6 +123,7 @@ describe("transform", () => {
       ({ title: "a & b" }) satisfies HTMLElements["button"];
     ` + "\n")
     expect(checks(`<input maxlength="&#x31;0">`)).toBe(`({ maxlength: "10" }) satisfies HTMLElements["input"];\n`)
+    expect(checks(`<button type="subm&#105t"></button>`)).toBe(`({ type: "submit" }) satisfies HTMLElements["button"];\n`)
     expect(checks(`<div title="&quot;"></div>`)).toBe(`({ title: "\\"" }) satisfies HTMLElements["div"];\n`)
   })
 
@@ -144,6 +145,48 @@ describe("transform", () => {
 
   test("skips SVG, MathML, custom, unknown and obsolete elements", () => {
     expect(checks(`<svg viewBox="0"><a foo="1"></a></svg><math foo="1"></math><my-tag foo="1"></my-tag><foo bar="1"></foo><blink foo="1"></blink>`)).toBe("")
+  })
+
+  test("skips conditional SVG and MathML elements", () => {
+    expect(checks(`<% if a %><svg class="a"><% end %><a foo="1"></a><% if a %></svg><% end %>`)).toBe("")
+    expect(checks(`<% unless a %><SVG><% end %><a foo="1"></a><% unless a %></SVG><% end %>`)).toBe("")
+    expect(checks(`<% if a %><math class="a"><% end %><a foo="1"></a><% if a %></math><% end %>`)).toBe("")
+    expect(checks(`<% if a %><svg class="a"><% else %><svg class="b"><% end %><a foo="1"></a></svg>`)).toBe("")
+    expect(checks(`<% if a %><svg><foreignObject><% end %><a foo="1"></a><% if a %></foreignObject></svg><% end %>`)).toBe("")
+  })
+
+  test("skips SVG and MathML elements that share a conditional with other elements", () => {
+    expect(checks(`<% if a %><svg><a foo="1"><% end %><a foo="2"></a><% if a %></a><% end %><a foo="3"></a><% if a %></svg><% end %>`)).toBe("")
+    expect(checks(`<% if a %><div id="a"><svg><a foo="1"><% end %><a foo="2"></a><% if a %></a></svg><% end %><p id="b"></p><% if a %></div><% end %>`)).toBe(dedent`
+      ({ id: "a" }) satisfies HTMLElements["div"];
+      ({ id: "b" }) satisfies HTMLElements["p"];
+    ` + "\n")
+  })
+
+  test("skips nested conditional elements in SVG and MathML", () => {
+    expect(checks(`<% if a %><svg><% end %><% if b %><a foo="1"><% end %><a foo="2"></a><% if b %></a><% end %><% if a %></svg><% end %>`)).toBe("")
+    expect(checks(`<% if a %><div id="a"><% end %><% if b %><math><% end %><a foo="1"></a><% if b %></math><% end %><p id="b"></p><% if a %></div><% end %>`)).toBe(dedent`
+      ({ id: "a" }) satisfies HTMLElements["div"];
+      ({ id: "b" }) satisfies HTMLElements["p"];
+    ` + "\n")
+  })
+
+  test("checks the elements around conditional SVG and MathML elements", () => {
+    expect(checks(`<p id="a"></p><div id="b"><% if a %><svg><% end %><a foo="1"></a><% if a %></svg><% end %><p id="c"></p></div><p id="d"></p>`)).toBe(dedent`
+      ({ id: "a" }) satisfies HTMLElements["p"];
+      ({ id: "b" }) satisfies HTMLElements["div"];
+      ({ id: "c" }) satisfies HTMLElements["p"];
+      ({ id: "d" }) satisfies HTMLElements["p"];
+    ` + "\n")
+  })
+
+  test("checks the attributes of conditional elements once", () => {
+    expect(checks(`<% if a %><div id="a"><p id="b" <% if b %>class="c"<% end %>><% end %><a id="d"></a><% if a %></p></div><% end %>`)).toBe(dedent`
+      ({ id: "a" }) satisfies HTMLElements["div"];
+      ({ id: "b" }) satisfies HTMLElements["p"];
+      ({ class: "c" }) satisfies HTMLElements["p"];
+      ({ id: "d" }) satisfies HTMLElements["a"];
+    ` + "\n")
   })
 
   test("maps names and values back to the template after an emoji", () => {
