@@ -5,6 +5,7 @@ import { ParserRule } from "../types.js"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
 
+// TODO: remove `task-lists` (https://github.com/github/task-lists-element) and make the allowed elements configurable once https://github.com/marcoroth/herb/issues/1204 lands
 const VALID_DISABLED_TAGS = new Set([...elementsWithAttribute("disabled"), "task-lists"])
 
 class DisabledAttributeVisitor extends BaseRuleVisitor {
