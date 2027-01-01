@@ -145,8 +145,11 @@ export class VocabularyVisitor extends Visitor {
     this.visitNode(node)
 
     const surrounding = this.vocabulary
+    const tagName = node.tag_name?.value.toLowerCase() ?? ""
 
     this.visit(node.open_conditional)
+
+    this.vocabulary = node.open_tag ? contentVocabulary(node.open_tag, tagName, vocabularyOf(tagName, surrounding)) : surrounding
     node.body.forEach(child => this.visit(child))
 
     this.vocabulary = surrounding
