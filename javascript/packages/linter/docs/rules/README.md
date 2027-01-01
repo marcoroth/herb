@@ -197,6 +197,11 @@ This page contains documentation for all Herb Linter rules.
 - [`html-tag-name-lowercase`](./html-tag-name-lowercase.md) - Enforces lowercase tag names in HTML
 
 
+#### MathML
+
+- [`mathml-no-deprecated-tags`](./mathml-no-deprecated-tags.md) - Disallow deprecated MathML elements
+
+
 #### Parser
 
 - [`parser-no-errors`](./parser-no-errors.md) - Disallow parser errors in HTML+ERB documents

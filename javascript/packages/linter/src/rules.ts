@@ -179,6 +179,8 @@ import { HTMLRequireClosingTagsRule } from "./rules/html-require-closing-tags.js
 import { HTMLRequireScriptNonceRule } from "./rules/html-require-script-nonce.js"
 import { HTMLTagNameLowercaseRule } from "./rules/html-tag-name-lowercase.js"
 
+import { MathMLNoDeprecatedTagsRule } from "./rules/mathml-no-deprecated-tags.js"
+
 import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 
 import { SourceIndentationRule } from "./rules/source-indentation.js"
@@ -373,6 +375,8 @@ export const rules: RuleClass[] = [
   HTMLRequireClosingTagsRule,
   HTMLRequireScriptNonceRule,
   HTMLTagNameLowercaseRule,
+
+  MathMLNoDeprecatedTagsRule,
 
   ParserNoErrorsRule,
 

@@ -180,6 +180,8 @@ export * from "./html-require-closing-tags.js"
 export * from "./html-require-script-nonce.js"
 export * from "./html-tag-name-lowercase.js"
 
+export * from "./mathml-no-deprecated-tags.js"
+
 export * from "./parser-no-errors.js"
 
 export * from "./source-indentation.js"
