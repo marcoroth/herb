@@ -11,7 +11,7 @@ import { Linter } from "../../src/linter.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
-const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(MathMLNoDeprecatedTagsRule)
+const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(MathMLNoDeprecatedTagsRule)
 
 const PARTIAL = "app/views/shared/_formula.html.erb"
 const MFENCED_MESSAGE = "MathML element `<mfenced>` is deprecated. Use `<mrow>` with an `<mo>` for each fence and separator instead."
@@ -36,7 +36,7 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("reports maction", () => {
-    expectWarning("MathML element `<maction>` is deprecated. Use JavaScript to make the formula interactive instead.", [2, 3])
+    expectError("MathML element `<maction>` is deprecated. Use JavaScript to make the formula interactive instead.", [2, 3])
 
     assertOffenses(dedent`
       <math>
@@ -46,13 +46,13 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("reports malignmark", () => {
-    expectWarning("MathML element `<malignmark>` is deprecated. Align the content with the columns of an `<mtable>` instead.")
+    expectError("MathML element `<malignmark>` is deprecated. Align the content with the columns of an `<mtable>` instead.")
 
     assertOffenses(`<math><mi><malignmark></malignmark>x</mi></math>`)
   })
 
   test("reports mfenced", () => {
-    expectWarning(MFENCED_MESSAGE, [2, 3])
+    expectError(MFENCED_MESSAGE, [2, 3])
 
     assertOffenses(dedent`
       <math>
@@ -62,13 +62,13 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("reports mglyph", () => {
-    expectWarning("MathML element `<mglyph>` is deprecated. Use an `<img>` inside `<mtext>` instead.")
+    expectError("MathML element `<mglyph>` is deprecated. Use an `<img>` inside `<mtext>` instead.")
 
     assertOffenses(`<math><mi><mglyph src="symbol.png" alt="symbol"></mglyph></mi></math>`)
   })
 
   test("reports mlabeledtr", () => {
-    expectWarning("MathML element `<mlabeledtr>` is deprecated. Use `<mtr>` with the label in its own `<mtd>` instead.")
+    expectError("MathML element `<mlabeledtr>` is deprecated. Use `<mtr>` with the label in its own `<mtd>` instead.")
 
     assertOffenses(dedent`
       <math>
@@ -80,20 +80,20 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("reports none", () => {
-    expectWarning("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.")
+    expectError("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.")
 
     assertOffenses(`<math><mmultiscripts><mi>X</mi><mi>a</mi><none></none></mmultiscripts></math>`)
   })
 
   test("reports self-closing elements", () => {
-    expectWarning("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.")
+    expectError("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.")
 
     assertOffenses(`<math><mmultiscripts><mi>X</mi><mi>a</mi><none /></mmultiscripts></math>`)
   })
 
   test("reports nested deprecated elements", () => {
-    expectWarning(MFENCED_MESSAGE, [2, 3])
-    expectWarning(MFENCED_MESSAGE, [3, 5])
+    expectError(MFENCED_MESSAGE, [2, 3])
+    expectError(MFENCED_MESSAGE, [3, 5])
 
     assertOffenses(dedent`
       <math>
@@ -105,7 +105,7 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("matches element names case-insensitively", () => {
-    expectWarning("MathML element `<MFENCED>` is deprecated. Use `<mrow>` with an `<mo>` for each fence and separator instead.")
+    expectError("MathML element `<MFENCED>` is deprecated. Use `<mrow>` with an `<mo>` for each fence and separator instead.")
 
     assertOffenses(`<MATH><MFENCED><mi>x</mi></MFENCED></MATH>`)
   })
@@ -132,8 +132,8 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("reports elements inside ERB control flow", () => {
-    expectWarning(MFENCED_MESSAGE, [3, 5])
-    expectWarning("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.", [5, 5])
+    expectError(MFENCED_MESSAGE, [3, 5])
+    expectError("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.", [5, 5])
 
     assertOffenses(dedent`
       <math>
@@ -147,8 +147,8 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("reports tag helpers inside math", () => {
-    expectWarning(MFENCED_MESSAGE)
-    expectWarning("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.")
+    expectError(MFENCED_MESSAGE)
+    expectError("MathML element `<none>` is deprecated. Use an empty `<mrow>` instead.")
 
     assertOffenses(dedent`
       <math>
@@ -159,7 +159,7 @@ describe("mathml-no-deprecated-tags", () => {
   })
 
   test("reports elements inside a math tag helper", () => {
-    expectWarning(MFENCED_MESSAGE)
+    expectError(MFENCED_MESSAGE)
 
     assertOffenses(dedent`
       <%= tag.math do %>
@@ -198,7 +198,7 @@ describe("mathml-no-deprecated-tags", () => {
 
   describe("across call sites", () => {
     test("reports deprecated tags when every call site renders the file inside math", () => {
-      expectWarning(MFENCED_MESSAGE)
+      expectError(MFENCED_MESSAGE)
 
       assertOffenses(`<mfenced></mfenced>`, renderedFrom(PARTIAL, ["html", "body", "math"]))
     })
