@@ -259,7 +259,7 @@ static void herb_walk(
     herb_visit_frame_T frame = stack.frames[--stack.size];
 
     if (frame.leaving) {
-      leave(frame.node, data);
+      if (leave != NULL) { leave(frame.node, data); }
       continue;
     }
 
