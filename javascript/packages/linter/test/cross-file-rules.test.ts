@@ -438,6 +438,7 @@ describe("html-valid-content-model across files", () => {
   test.each([
     ["an SVG integration point", `<a href="#"><svg><foreignObject><%= render "shared/button" %></foreignObject></svg></a>`],
     ["a MathML text integration point", `<a href="#"><math><mtext><%= render "shared/button" %></mtext></math></a>`],
+    ["a MathML annotation with HTML", `<a href="#"><math><semantics><annotation-xml encoding="text/html"><%= render "shared/button" %></annotation-xml></semantics></math></a>`],
     ["a link inside a template", `<template><a href="#"><%= render "shared/button" %></a></template>`],
   ])("follows a call site inside %s", async (_name, caller) => {
     const offenses = await lintInProject({ [partial]: button, "app/views/posts/index.html.erb": caller }, HTMLValidContentModelRule, partial)
@@ -446,6 +447,8 @@ describe("html-valid-content-model across files", () => {
   })
 
   test.each([
+    ["a MathML annotation", `<a href="#"><math><semantics><annotation-xml encoding="application/mathml-presentation+xml"><%= render "shared/button" %></annotation-xml></semantics></math></a>`],
+    ["a MathML annotation with a dynamic encoding", `<a href="#"><math><semantics><annotation-xml encoding="<%= encoding %>"><%= render "shared/button" %></annotation-xml></semantics></math></a>`],
     ["an SVG", `<a href="#"><svg><%= render "shared/button" %></svg></a>`],
     ["an SVG link", `<svg><a href="#"><foreignObject><%= render "shared/button" %></foreignObject></a></svg>`],
     ["a template inside a link", `<a href="#"><div><template><div><%= render "shared/button" %></div></template></div></a>`],

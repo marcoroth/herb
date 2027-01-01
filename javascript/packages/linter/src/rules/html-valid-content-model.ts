@@ -387,18 +387,18 @@ function isTextOnly(tagName: string): boolean {
   return RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName)
 }
 
-function containerFromChain({ tags }: AncestorChain): Container | null {
+function containerFromChain({ tags, attributes }: AncestorChain): Container | null {
   let container: Container | null = null
   let surroundingContent: MarkupContent = "html"
 
-  for (const tagName of tags) {
+  for (const [index, tagName] of tags.entries()) {
     const namespace = elementNamespace(tagName, surroundingContent)
     const isHTML = namespace === "html"
 
     if (isHTML && isTextOnly(tagName)) return null
 
     container = isHTML && tagName === "template" ? null : { tagName: isHTML ? tagName : null, parent: container }
-    surroundingContent = markupContent(tagName, namespace)
+    surroundingContent = markupContent(tagName, namespace, attributes?.[index].encoding)
   }
 
   return surroundingContent === "svg" || surroundingContent === "mathml" ? null : container
