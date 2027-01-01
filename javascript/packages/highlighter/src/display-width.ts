@@ -25,35 +25,31 @@ const WIDE_RANGES: readonly (readonly [number, number])[] = [
 ]
 
 const ASCII_ONLY = /^\p{ASCII}*$/u
-const ZERO_WIDTH_ONLY = /^[\p{Mark}\p{Default_Ignorable_Code_Point}]*$/u
-const EMOJI_PRESENTATION = /\uFE0F|^\p{Regional_Indicator}{2}$/u
 
 /**
- * The Thai and Lao vowel am and the halfwidth Japanese sound marks. They belong to the letter
- * before them, but take up a cell of their own.
+ * Hangul vowels and final consonants share the cells of the consonant in front of them.
  */
-const SPACING_EXTENDERS = /[\u0E33\u0EB3\uFF9E\uFF9F]/g
+const ZERO_WIDTH = /[\p{Nonspacing_Mark}\p{Enclosing_Mark}\p{Default_Ignorable_Code_Point}\u1160-\u11FF\uD7B0-\uD7FF]/u
+
+/**
+ * An emoji with an emoji style, with a skin tone, or joined to another emoji, and a flag.
+ */
+const EMOJI_SEQUENCE = /^\p{Emoji}\uFE0F|^\p{Emoji_Modifier_Base}\p{Emoji_Modifier}|^\p{Extended_Pictographic}.*\u200D\p{Extended_Pictographic}|^\p{Regional_Indicator}{2}/u
 
 const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" })
 
-function isWide(character: string): boolean {
+function characterWidth(character: string): number {
+  if (ZERO_WIDTH.test(character)) return 0
+
   const codePoint = character.codePointAt(0)!
 
-  return WIDE_RANGES.some(([first, last]) => codePoint >= first && codePoint <= last)
-}
-
-function letterWidth(letter: string): number {
-  if (ZERO_WIDTH_ONLY.test(letter)) return 0
-  if (EMOJI_PRESENTATION.test(letter) || isWide(letter)) return 2
-
-  return 1
+  return WIDE_RANGES.some(([first, last]) => codePoint >= first && codePoint <= last) ? 2 : 1
 }
 
 function graphemeWidth(grapheme: string): number {
-  const letter = grapheme.replace(SPACING_EXTENDERS, "")
-  const extenders = grapheme.length - letter.length
+  if (EMOJI_SEQUENCE.test(grapheme)) return 2
 
-  return letterWidth(letter) + extenders
+  return Array.from(grapheme).reduce((width, character) => width + characterWidth(character), 0)
 }
 
 /**
