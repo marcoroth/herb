@@ -571,6 +571,64 @@ describe("html-valid-content-model", () => {
       assertOffenses(`<p><%= tag.div if active? %></p>`)
     })
 
+    test.each([
+      ["tag with an argument", `<span><%= tag.div "Invalid" %></span>`],
+      ["tag with a block", `<span><%= tag.div do %>Invalid<% end %></span>`],
+      ["tag as the parent", `<%= tag.span do %><div>Invalid</div><% end %>`],
+      ["tag as the parent and the child", `<%= tag.span do %><%= tag.div "Invalid" %><% end %>`],
+      ["content_tag with a string", `<span><%= content_tag "div", "Invalid" %></span>`],
+      ["content_tag with an inline block", `<span><%= content_tag(:div) { "Invalid" } %></span>`],
+      ["content_tag as the parent", `<%= content_tag :span, class: "badge" do %><div>Invalid</div><% end %>`],
+      ["a ternary", `<span><%= active? ? tag.div("Invalid") : tag.b("Valid") %></span>`],
+      ["a postfix condition", `<span><%= tag.div("Invalid") if active? %></span>`],
+    ])("fails for a <div> inside a <span> from %s", (_name, source) => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      assertOffenses(source)
+    })
+
+    test("fails for helpers inside elements that only allow certain children", () => {
+      expectError("Element `<a>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      assertOffenses(`<ul><%= link_to "Home", "/" %></ul>`)
+
+      expectError("Element `<img>` cannot be placed inside element `<ul>`. `<ul>` only allows `<li>` and script-supporting content.")
+      assertOffenses(`<ul><%= image_tag "photo.png" %></ul>`)
+
+      expectError("Element `<th>` cannot be placed inside element `<thead>`. `<thead>` only allows `<tr>` and script-supporting content.")
+      assertOffenses(`<%= tag.table do %><%= tag.thead do %><%= tag.th "Name" %><% end %><% end %>`)
+    })
+
+    test("fails for content that link_to forbids at any depth", () => {
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<%= link_to "/" do %><span><%= tag.button "Save" %></span><% end %>`)
+    })
+
+    test("passes for valid nesting from helpers", () => {
+      expectNoOffenses(`<%= tag.ul do %><%= tag.li "Item" %><% end %>`)
+      expectNoOffenses(`<%= content_tag :ul do %><% @items.each do |item| %><%= content_tag :li, item.name %><% end %><% end %>`)
+      expectNoOffenses(`<div><%= link_to "/" do %><div>Card</div><% end %></div>`)
+      expectNoOffenses(`<button><%= image_tag "icon.png" %></button>`)
+      expectNoOffenses(`<span><%= tag.br %></span>`)
+      expectNoOffenses(`<ul><%= javascript_tag do %>start()<% end %></ul>`)
+    })
+
+    test("passes for helpers that render a custom element", () => {
+      expectNoOffenses(`<span><%= turbo_frame_tag "card" do %><div>Card</div><% end %></span>`)
+      expectNoOffenses(`<span><%= tag.my_card do %><div>Card</div><% end %></span>`)
+    })
+
+    test("passes for helpers without a known element", () => {
+      expectNoOffenses(`<p><%= form_with url: "/" do |form| %><div>Name</div><% end %></p>`)
+      expectNoOffenses(`<%= button_tag do %><h2>Save</h2><% end %>`)
+      expectNoOffenses(`<%= label_tag :name do %><div>Name</div><% end %>`)
+      expectNoOffenses(`<p><%= button_to "Save", "/" %></p>`)
+      expectNoOffenses(`<span><%= content_tag(:b, content_tag(:div, "Nested call")) %></span>`)
+    })
+
+    test("checks elements inside the block of a helper without a known element", () => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+      assertOffenses(`<%= form_with url: "/" do |form| %><span><div>Name</div></span><% end %>`)
+    })
+
     test("passes for the content of a helper with a dynamic tag name", () => {
       expectNoOffenses(`<ul><%= content_tag wrapper do %><div>Item</div><% end %></ul>`)
     })

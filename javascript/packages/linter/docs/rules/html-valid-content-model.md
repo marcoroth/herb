@@ -116,6 +116,7 @@ The rule stays silent when it can't know if an element is misplaced:
 
 - The parent of an element at the top level of a file, because that parent is in another file. This is common in partials, where a `<li>` or a `<tr>` is often the outermost element.
 - An element directly inside a block like `<%= render CardComponent.new do %>` or `<% cache @post do %>`, because the block could render a wrapper around it. Loops like `<% @items.each do |item| %>` are checked.
+- The element from a helper that Herb doesn't resolve yet, like `form_with`, `button_tag` or `label_tag`, or from a helper call inside the arguments of another helper. `tag`, `content_tag`, `link_to` and `image_tag` are checked.
 - An element inside a custom element, an unknown element, an obsolete element, a `<template>`, or an SVG or MathML element. HTML inside a `<foreignObject>` is checked again.
 - An element inside a condition like `<% if focusable %>`, when only some call sites of the file forbid it. The condition may exist for exactly those call sites.
 - An element that is only forbidden because of its attributes. An `<input>` isn't interactive when its `type` is `hidden`, and an `<a>` isn't interactive without an `href`, so the rule allows both inside a `<button>`.
