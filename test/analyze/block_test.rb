@@ -536,5 +536,29 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "stabby lambda with several parameter kinds" do
+      assert_parsed_snapshot(<<~HTML)
+        <% callback = ->(item, size = 1, *rest, label:, &block) do %>
+          Content
+        <% end %>
+      HTML
+    end
+
+    test "stabby lambda with a brace block and params" do
+      assert_parsed_snapshot(<<~HTML)
+        <% callback = ->(item) { %>
+          Content
+        <% } %>
+      HTML
+    end
+
+    test "stabby lambda with params as an argument" do
+      assert_parsed_snapshot(<<~HTML)
+        <%= render_list(items, ->(item) do %>
+          Content
+        <% end) %>
+      HTML
+    end
   end
 end

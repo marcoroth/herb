@@ -22,7 +22,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 );
 
 hb_array_T* extract_html_attributes_from_keyword_hash(
-  pm_keyword_hash_node_t* kw_hash,
+  pm_keyword_hash_node_t* keyword_hash,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,

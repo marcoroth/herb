@@ -20,7 +20,7 @@ const DOCUMENT_URI = "file:///playground.html.erb"
 const BASE_DIR = "/"
 const PARSE_CACHE_LIMIT = 12
 
-const TRIGGER_CHARACTERS = [".", ":", "<", "&", '"', "'", "/", ",", " ", "@"]
+const TRIGGER_CHARACTERS = [".", ":", "<", "&", '"', "'", "/", ",", " ", "@", "=", ">", "-"]
 const REWRITE_CODE_ACTION_KIND = "refactor.rewrite"
 
 function kindsByName(lspKind, monacoKind) {
@@ -117,6 +117,11 @@ function completionItemFor(item, fallbackRange) {
     filterText: item.filterText,
     sortText: item.sortText,
     range: edit ? monacoRange(edit.range ?? edit.replace) : fallbackRange,
+    command: item.command && {
+      id: item.command.command,
+      title: item.command.title,
+      arguments: item.command.arguments,
+    },
   }
 }
 

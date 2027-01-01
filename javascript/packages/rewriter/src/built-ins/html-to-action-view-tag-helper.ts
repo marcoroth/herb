@@ -1,4 +1,4 @@
-import { Visitor, ERBOpenTagNode, ERBEndNode, HTMLElementNode, HTMLVirtualCloseTagNode, Token, findPreferredHelperForTag, HELPER_REGISTRY } from "@herb-tools/core"
+import { Visitor, ERBOpenTagNode, ERBEndNode, HTMLElementNode, HTMLVirtualCloseTagNode, Token, findPreferredHelperForTag, ACTION_VIEW_BOOLEAN_ATTRIBUTES, HELPER_REGISTRY } from "@herb-tools/core"
 import { getStaticAttributeName, isLiteralNode, isHTMLOpenTagNode, isHTMLTextNode, isHTMLAttributeNode, isERBContentNode, isERBOutputNode, isWhitespaceNode } from "@herb-tools/core"
 
 import { ASTRewriter } from "../ast-rewriter.js"
@@ -14,9 +14,6 @@ const CLOSING_BRACKETS = new Set([")", "]", "}"])
 const WHITESPACE = new Set([" ", "\t", "\n", "\r", "\f", "\v"])
 
 const RUBY_LABEL = /^[a-z_][a-z0-9_]*$/
-
-// TODO: extract to config/
-const BOOLEAN_ATTRIBUTES = new Set(["allowfullscreen", "async", "autobuffer", "autofocus", "autoplay", "checked", "controls", "default", "defer", "disabled", "formnovalidate", "hidden", "inert", "ismap", "itemscope", "loop", "multiple", "muted", "novalidate", "open", "pubdate", "readonly", "required", "reversed", "scoped", "seamless", "selected", "sortable", "truespeed", "typemustmatch"])
 
 export interface SerializedAttributes {
   attributes: string
@@ -149,7 +146,7 @@ export function serializeTagHelperAttributes(children: Node[], options: { extrac
 
     seen.add(name)
 
-    if (!child.value && !BOOLEAN_ATTRIBUTES.has(name)) return null
+    if (!child.value && !ACTION_VIEW_BOOLEAN_ATTRIBUTES.has(name)) return null
 
     const value = child.value ? serializeAttributeValue(child.value) : "true"
 

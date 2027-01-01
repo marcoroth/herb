@@ -1,0 +1,44 @@
+---
+source: "Parser::AttributesTest#test_0173_ERB output tag as attribute name prefix without a value"
+input: "<div <%= name %>-suffix></div>"
+---
+@ DocumentNode (location: (1:0)-(1:30))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:30))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:24))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "div" (location: (1:1)-(1:4))
+        │       ├── tag_closing: ">" (location: (1:23)-(1:24))
+        │       ├── children: (1 item)
+        │       │   └── @ HTMLAttributeNode (location: (1:5)-(1:23))
+        │       │       ├── name:
+        │       │       │   └── @ HTMLAttributeNameNode (location: (1:5)-(1:23))
+        │       │       │       └── children: (2 items)
+        │       │       │           ├── @ ERBContentNode (location: (1:5)-(1:16))
+        │       │       │           │   ├── tag_opening: "<%=" (location: (1:5)-(1:8))
+        │       │       │           │   ├── content: " name " (location: (1:8)-(1:14))
+        │       │       │           │   ├── tag_closing: "%>" (location: (1:14)-(1:16))
+        │       │       │           │   ├── parsed: true
+        │       │       │           │   └── valid: true
+        │       │       │           │
+        │       │       │           └── @ LiteralNode (location: (1:16)-(1:23))
+        │       │       │               └── content: "-suffix"
+        │       │       │
+        │       │       │
+        │       │       ├── equals: ∅
+        │       │       └── value: ∅
+        │       │
+        │       └── is_void: false
+        │
+        ├── tag_name: "div" (location: (1:1)-(1:4))
+        ├── body: []
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:24)-(1:30))
+        │       ├── tag_opening: "</" (location: (1:24)-(1:26))
+        │       ├── tag_name: "div" (location: (1:26)-(1:29))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:29)-(1:30))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

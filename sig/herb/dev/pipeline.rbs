@@ -46,8 +46,17 @@ module Herb
       # : () { (untyped, Classifier::Classification?) -> void } -> void
       def on_classified: () { (untyped, Classifier::Classification?) -> void } -> void
 
+      # Returns the templates that don't parse.
+      #
       # : (Hash[String, String]) -> Array[String]
       def remember_broken: (Hash[String, String]) -> Array[String]
+
+      # Checks every template again with another configuration. The browsers hear about the
+      # templates that are no longer covered, the ones that parse now, and the ones with other
+      # parse errors than before.
+      #
+      # : (Herb::Configuration, Hash[String, String]) -> void
+      def reconfigure: (Herb::Configuration, Hash[String, String]) -> void
 
       # : () -> Array[String]
       def broken_files: () -> Array[String]
@@ -62,6 +71,24 @@ module Herb
       def handle_event: (Watcher::Event) -> void
 
       private
+
+      # : () -> Hash[String, Hash[Symbol, untyped]]
+      def parse_errors: () -> Hash[String, Hash[Symbol, untyped]]
+
+      # : (Hash[String, Hash[Symbol, untyped]]) -> void
+      def broadcast_changed_errors: (Hash[String, Hash[Symbol, untyped]]) -> void
+
+      # : (Array[String]) -> void
+      def forget_all_except: (Array[String]) -> void
+
+      # Nothing says how the template changed since it last compiled, so the slots it had then
+      # are dropped and can't be mapped to the new ones.
+      #
+      # : (String, String) -> void
+      def recover: (String, String) -> void
+
+      # : (String) -> void
+      def forget: (String) -> void
 
       # : (Watcher::Event) -> void
       def handle_removed: (Watcher::Event) -> void

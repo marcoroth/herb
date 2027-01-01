@@ -1,7 +1,7 @@
 ---
 BasedOnStyle: LLVM
 
-AlignAfterOpenBracket: BlockIndent
+AlignAfterOpenBracket: true
 AlignOperands: AlignAfterOperator
 AllowAllArgumentsOnNextLine: false
 AllowShortBlocksOnASingleLine: Always
@@ -12,10 +12,14 @@ AllowShortIfStatementsOnASingleLine: WithoutElse
 AllowAllParametersOfDeclarationOnNextLine: false
 BinPackArguments: false
 BinPackParameters: false
+BreakAfterOpenBracketBracedList: true
+BreakAfterOpenBracketFunction: true
 BreakAfterReturnType: Automatic
 BreakArrays: true
 BreakBeforeBinaryOperators: NonAssignment
 BreakBeforeBraces: Custom
+BreakBeforeCloseBracketBracedList: true
+BreakBeforeCloseBracketFunction: true
 ColumnLimit: 120
 ContinuationIndentWidth: 2
 Cpp11BracedListStyle: false
@@ -30,6 +34,7 @@ PenaltyReturnTypeOnItsOwnLine: 1000
 PointerAlignment: Left
 RemoveParentheses: MultipleParentheses
 SpaceAfterCStyleCast: true
+SpaceBeforeCpp11BracedList: true
 SpaceBeforeParens: ControlStatements
 SpacesInAngles: true
 

@@ -239,7 +239,7 @@ void pretty_print_string_property(
 ) {
   hb_string_T value = hb_string("∅");
   hb_string_T escaped = HB_STRING_NULL;
-  hb_string_T quoted;
+  hb_string_T quoted = HB_STRING_NULL;
 
   if (!hb_string_is_empty(string)) {
     escaped = escape_newlines(buffer->allocator, string);
@@ -249,10 +249,8 @@ void pretty_print_string_property(
 
   pretty_print_property(name, value, indent, relative_indent, last_property, buffer);
 
-  if (!hb_string_is_empty(string)) {
-    if (!hb_string_is_empty(escaped)) { hb_allocator_dealloc(buffer->allocator, escaped.data); }
-    if (!hb_string_is_empty(quoted)) { hb_allocator_dealloc(buffer->allocator, quoted.data); }
-  }
+  if (!hb_string_is_null(escaped)) { hb_allocator_dealloc(buffer->allocator, escaped.data); }
+  if (!hb_string_is_null(quoted)) { hb_allocator_dealloc(buffer->allocator, quoted.data); }
 }
 
 #endif

@@ -1,10 +1,8 @@
 #include "../include/ast/ast_node.h"
 #include "../include/ast/ast_nodes.h"
-#include "../include/errors.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_string.h"
 #include "../include/location/position.h"
-#include "../include/util/util.h"
 #include "../include/visitor.h"
 
 #include <prism.h>

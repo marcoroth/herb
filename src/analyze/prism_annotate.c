@@ -1,11 +1,9 @@
 #include "../include/analyze/prism_annotate.h"
-#include "../include/ast/ast_node.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/extract.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_buffer.h"
-#include "../include/parser/parser.h"
 #include "../include/prism/herb_prism_node.h"
 #include "../include/prism/prism_context.h"
 #include "../include/prism/prism_helpers.h"
@@ -228,24 +226,24 @@ static token_T* get_content_token(const AST_NODE_T* node) {
   }
 }
 
-static void set_prism_node(AST_NODE_T* node, herb_prism_node_T prism_ref) {
+static void set_prism_node(AST_NODE_T* node, herb_prism_node_T prism_reference) {
   switch (node->type) {
-    case AST_ERB_CONTENT_NODE: ((AST_ERB_CONTENT_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_RENDER_NODE: ((AST_ERB_RENDER_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_YIELD_NODE: ((AST_ERB_YIELD_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_IF_NODE: ((AST_ERB_IF_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_BLOCK_NODE: ((AST_ERB_BLOCK_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_ITERATION_BLOCK_NODE: ((AST_ERB_ITERATION_BLOCK_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_CASE_NODE: ((AST_ERB_CASE_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_CASE_MATCH_NODE: ((AST_ERB_CASE_MATCH_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_WHILE_NODE: ((AST_ERB_WHILE_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_UNTIL_NODE: ((AST_ERB_UNTIL_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_FOR_NODE: ((AST_ERB_FOR_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_BEGIN_NODE: ((AST_ERB_BEGIN_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_UNLESS_NODE: ((AST_ERB_UNLESS_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_WHEN_NODE: ((AST_ERB_WHEN_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_IN_NODE: ((AST_ERB_IN_NODE_T*) node)->prism_node = prism_ref; break;
-    case AST_ERB_RESCUE_NODE: ((AST_ERB_RESCUE_NODE_T*) node)->prism_node = prism_ref; break;
+    case AST_ERB_CONTENT_NODE: ((AST_ERB_CONTENT_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_RENDER_NODE: ((AST_ERB_RENDER_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_YIELD_NODE: ((AST_ERB_YIELD_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_IF_NODE: ((AST_ERB_IF_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_BLOCK_NODE: ((AST_ERB_BLOCK_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_ITERATION_BLOCK_NODE: ((AST_ERB_ITERATION_BLOCK_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_CASE_NODE: ((AST_ERB_CASE_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_CASE_MATCH_NODE: ((AST_ERB_CASE_MATCH_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_WHILE_NODE: ((AST_ERB_WHILE_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_UNTIL_NODE: ((AST_ERB_UNTIL_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_FOR_NODE: ((AST_ERB_FOR_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_BEGIN_NODE: ((AST_ERB_BEGIN_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_UNLESS_NODE: ((AST_ERB_UNLESS_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_WHEN_NODE: ((AST_ERB_WHEN_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_IN_NODE: ((AST_ERB_IN_NODE_T*) node)->prism_node = prism_reference; break;
+    case AST_ERB_RESCUE_NODE: ((AST_ERB_RESCUE_NODE_T*) node)->prism_node = prism_reference; break;
     default: break;
   }
 }
@@ -401,19 +399,19 @@ static bool annotate_visitor(const AST_NODE_T* node, void* data) {
   }
 
   if (is_synthetic_conditional(node)) {
-    herb_prism_node_T conditional_ref = find_prism_node_for_synthetic_conditional(parser, node_list, node);
+    herb_prism_node_T conditional_reference = find_prism_node_for_synthetic_conditional(parser, node_list, node);
 
-    if (conditional_ref.node) {
+    if (conditional_reference.node) {
       if (!context->prism_nodes_deep
           && hb_array_pointer_append_lazy(
             &context->prism_context->conditionals_without_bodies,
-            conditional_ref.node,
+            conditional_reference.node,
             context->prism_context->allocator
           )) {
-        remove_conditional_bodies(conditional_ref.node);
+        remove_conditional_bodies(conditional_reference.node);
       }
 
-      set_prism_node((AST_NODE_T*) node, conditional_ref);
+      set_prism_node((AST_NODE_T*) node, conditional_reference);
     }
 
     bool was_inside_synthetic_conditional = context->inside_synthetic_conditional;
@@ -425,11 +423,11 @@ static bool annotate_visitor(const AST_NODE_T* node, void* data) {
     return false;
   }
 
-  herb_prism_node_T prism_ref = context->inside_synthetic_conditional
-                                ? find_prism_node_within_content(parser, node_list, node)
-                                : find_prism_node_for_herb_node(parser, node_list, node);
+  herb_prism_node_T prism_reference = context->inside_synthetic_conditional
+                                      ? find_prism_node_within_content(parser, node_list, node)
+                                      : find_prism_node_for_herb_node(parser, node_list, node);
 
-  if (prism_ref.node) { set_prism_node((AST_NODE_T*) node, prism_ref); }
+  if (prism_reference.node) { set_prism_node((AST_NODE_T*) node, prism_reference); }
 
   return true;
 }
@@ -456,9 +454,9 @@ static pm_node_t* parse_ruby_buffer(herb_prism_context_T* context) {
   context->arena = pm_arena_new();
   context->parser = herb_prism_parser_new_with_options(
     context->arena,
-    (const uint8_t*) context->ruby_buf.value,
-    context->ruby_buf.length,
-    context->pm_opts
+    (const uint8_t*) context->ruby_buffer.value,
+    context->ruby_buffer.length,
+    context->pm_options
   );
 
   return pm_parse(context->parser);
@@ -472,12 +470,12 @@ static void end_tags_with_newlines(
   for (size_t index = 0; index < hb_array_size(tag_ranges); index++) {
     const herb_extract_tag_range_T* tag = hb_array_get(tag_ranges, index);
 
-    if (tag->to >= context->ruby_buf.length || tag->to <= tag->from) { continue; }
-    if (context->ruby_buf.value[tag->to] == '\n') { continue; }
-    if (!memchr(context->ruby_buf.value + tag->from, '#', tag->to - tag->from)) { continue; }
+    if (tag->to >= context->ruby_buffer.length || tag->to <= tag->from) { continue; }
+    if (context->ruby_buffer.value[tag->to] == '\n') { continue; }
+    if (!memchr(context->ruby_buffer.value + tag->from, '#', tag->to - tag->from)) { continue; }
 
     uint32_t tag_end = tag->to;
-    context->ruby_buf.value[tag_end] = '\n';
+    context->ruby_buffer.value[tag_end] = '\n';
     hb_array_push(injected_newlines, &tag_end);
   }
 }
@@ -527,7 +525,7 @@ static bool restore_unused_newlines(
     if (contains_offset(&comment_ends, offset)) {
       *(uint32_t*) hb_array_get(injected_newlines, kept++) = offset;
     } else {
-      context->ruby_buf.value[offset] = ' ';
+      context->ruby_buffer.value[offset] = ' ';
     }
   }
 
@@ -583,7 +581,7 @@ void herb_annotate_prism_nodes(
   const bool prism_nodes_deep = options->prism_nodes_deep;
   const bool prism_program = options->prism_program;
 
-  size_t source_len = strlen(source);
+  size_t source_length = strlen(source);
 
   herb_prism_context_T* context = hb_allocator_alloc(allocator, sizeof(herb_prism_context_T));
   if (!context) { return; }
@@ -593,7 +591,7 @@ void herb_annotate_prism_nodes(
   context->allocator = allocator;
   context->has_structural = false;
 
-  if (!hb_buffer_init(&context->ruby_buf, source_len, allocator)) {
+  if (!hb_buffer_init(&context->ruby_buffer, source_length, allocator)) {
     hb_allocator_dealloc(allocator, context);
     return;
   }
@@ -611,11 +609,11 @@ void herb_annotate_prism_nodes(
   hb_array_T tag_ranges;
   hb_array_init(&tag_ranges, sizeof(herb_extract_tag_range_T), 32, &scratch_allocator);
 
-  herb_extract_ruby_for_prism_program(source, &context->ruby_buf, &extract_options, &tag_ranges, allocator);
+  herb_extract_ruby_for_prism_program(source, &context->ruby_buffer, &extract_options, &tag_ranges, allocator);
 
-  if (!context->ruby_buf.value || context->ruby_buf.length == 0) {
+  if (!context->ruby_buffer.value || (context->ruby_buffer.length == 0 && source_length > 0)) {
     hb_array_deinit(&tag_ranges);
-    hb_buffer_free(&context->ruby_buf);
+    hb_buffer_free(&context->ruby_buffer);
     hb_allocator_dealloc(allocator, context);
     return;
   }
@@ -625,10 +623,10 @@ void herb_annotate_prism_nodes(
   end_tags_with_newlines(context, &tag_ranges, &injected_newlines);
   hb_array_deinit(&tag_ranges);
 
-  context->pm_opts = pm_options_new();
-  pm_options_line_set(context->pm_opts, 1);
-  pm_options_partial_script_set(context->pm_opts, true);
-  herb_prism_options_set_ruby_version(context->pm_opts, options);
+  context->pm_options = pm_options_new();
+  pm_options_line_set(context->pm_options, 1);
+  pm_options_partial_script_set(context->pm_options, true);
+  herb_prism_options_set_ruby_version(context->pm_options, options);
   context->root = parse_ruby_buffer(context);
 
   if (context->root && hb_array_size(&injected_newlines) > 0
@@ -646,10 +644,10 @@ void herb_annotate_prism_nodes(
 
     pm_parser_free(context->parser);
     pm_arena_free(context->arena);
-    pm_options_free(context->pm_opts);
+    pm_options_free(context->pm_options);
 
     hb_array_deinit(&injected_newlines);
-    hb_buffer_free(&context->ruby_buf);
+    hb_buffer_free(&context->ruby_buffer);
     hb_allocator_dealloc(allocator, context);
 
     return;
@@ -658,12 +656,12 @@ void herb_annotate_prism_nodes(
   document->prism_context = context;
 
   if (prism_program) {
-    herb_prism_node_T program_ref = {
+    herb_prism_node_T program_reference = {
       .node = context->root,
       .parser = context->parser,
     };
 
-    document->prism_node = program_ref;
+    document->prism_node = program_reference;
   }
 
   hb_array_T node_list;
@@ -681,29 +679,29 @@ void herb_annotate_prism_nodes(
       hb_array_init(&content_ranges, sizeof(content_range_T), 32, &scratch_allocator);
       herb_visit_node((AST_NODE_T*) document, collect_content_ranges_visitor, &content_ranges);
 
-      if (hb_buffer_init(&context->structural_buf, context->ruby_buf.length, allocator)) {
-        memcpy(context->structural_buf.value, context->ruby_buf.value, context->ruby_buf.length);
-        context->structural_buf.length = context->ruby_buf.length;
+      if (hb_buffer_init(&context->structural_buffer, context->ruby_buffer.length, allocator)) {
+        memcpy(context->structural_buffer.value, context->ruby_buffer.value, context->ruby_buffer.length);
+        context->structural_buffer.length = context->ruby_buffer.length;
 
         for (size_t i = 0; i < hb_array_size(&content_ranges); i++) {
           content_range_T* range = (content_range_T*) hb_array_get(&content_ranges, i);
 
-          for (uint32_t j = range->from; j < range->to && j < context->structural_buf.length; j++) {
-            context->structural_buf.value[j] = ' ';
+          for (uint32_t j = range->from; j < range->to && j < context->structural_buffer.length; j++) {
+            context->structural_buffer.value[j] = ' ';
           }
         }
 
         context->structural_arena = pm_arena_new();
-        context->structural_pm_opts = pm_options_new();
-        pm_options_line_set(context->structural_pm_opts, 1);
-        pm_options_partial_script_set(context->structural_pm_opts, true);
-        herb_prism_options_set_ruby_version(context->structural_pm_opts, options);
+        context->structural_pm_options = pm_options_new();
+        pm_options_line_set(context->structural_pm_options, 1);
+        pm_options_partial_script_set(context->structural_pm_options, true);
+        herb_prism_options_set_ruby_version(context->structural_pm_options, options);
 
         context->structural_parser = herb_prism_parser_new_with_options(
           context->structural_arena,
-          (const uint8_t*) context->structural_buf.value,
-          context->structural_buf.length,
-          context->structural_pm_opts
+          (const uint8_t*) context->structural_buffer.value,
+          context->structural_buffer.length,
+          context->structural_pm_options
         );
 
         context->structural_root = pm_parse(context->structural_parser);

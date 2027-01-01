@@ -1,6 +1,7 @@
 import { Printer, IdentityPrinter } from "@herb-tools/printer"
 import { TextFlowEngine } from "./text-flow-engine.js"
 import { AttributeRenderer } from "./attribute-renderer.js"
+import { reindentERBContentLines } from "./ruby-literal-lines.js"
 import { SpacingAnalyzer } from "./spacing-analyzer.js"
 import { HerbDisableCollector } from "./herb-disable-collector.js"
 import { HerbDisablePositions, type CapturedPosition } from "./herb-disable-positions.js"
@@ -52,6 +53,8 @@ import {
   isContentPreserving,
   endsWithWhitespace,
   endsWithHeredocTerminator,
+  ERB_BLOCK_COMMENT_DELIMITER,
+  startsWithRubyCommentLine,
   isFrontmatter,
   isInlineElement,
   isAsciiWhitespaceNode,
@@ -71,6 +74,7 @@ import {
   isMultilineERBComment,
   shouldPreserveUserSpacing,
   countBlankLines,
+  countTrailingBlankLines,
   normalizeBlankLineCount,
 } from "./format-helpers.js"
 
@@ -697,18 +701,69 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * rather than collapsing into the `<%%` literal escape sequence. Otherwise adds a
    * leading space and a trailing space, or a newline when the content ends on a heredoc
    * terminator or a Ruby comment, which needs the closing delimiter on a new line.
+   *
+   * Content written below the opening tag that starts or ends with a comment line keeps
+   * both delimiters on their own lines.
    */
   private formatERBContent(content: string): string {
     const trimmedContent = content.trim();
 
-    const endsWithComment = trimmedContent.includes("#") && this.herb?.parseRuby(trimmedContent).comments.some(comment => {
+    if (!trimmedContent) return " "
+
+    const endsWithComment = this.endsWithRubyComment(trimmedContent)
+
+    if (startsWithRubyCommentLine(content) || (endsWithComment && this.isExpandedWithCommentLastLine(content))) {
+      return this.expandERBContent(content)
+    }
+
+    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
+
+    return ` ${trimmedContent}${suffix}`
+  }
+
+  private endsWithRubyComment(trimmedContent: string): boolean {
+    if (!trimmedContent.includes("#") || !this.herb) return false
+
+    return this.herb.parseRuby(trimmedContent).comments.some(comment => {
       const { startOffset, length } = comment.location
 
       return comment.type === 0 && stringIndexFromByteOffset(trimmedContent, startOffset + length) === trimmedContent.length
     })
-    const suffix = endsWithHeredocTerminator(trimmedContent) || endsWithComment ? `\n${this.inlineMode ? "" : this.indent}` : " "
+  }
 
-    return trimmedContent ? ` ${trimmedContent}${suffix}` : " "
+  private isExpandedWithCommentLastLine(content: string): boolean {
+    return LEADING_LINE_BREAK.test(content) && /\n[ \t]*#[^\n]*$/.test(content.trim())
+  }
+
+  /**
+   * Put ERB content on its own lines, indented one level below the tag.
+   *
+   * `=begin` / `=end` have to stay in column 0, so content carrying them keeps its
+   * indentation. So does all content when there is no Ruby parser to find the literals.
+   */
+  private expandERBContent(content: string): string {
+    if (!this.herb || ERB_BLOCK_COMMENT_DELIMITER.test(content)) {
+      return `\n${content.replace(/^([ \t]*\r?\n)+/, "").trimEnd()}\n${this.indent}`
+    }
+
+    const lines = reindentERBContentLines(content, this.indent + " ".repeat(this.indentWidth), this.herb)
+
+    return `\n${lines.join("\n")}\n${this.indent}`
+  }
+
+  /**
+   * Check if an ERB tag inside this node changes meaning when its lines are joined, since a
+   * Ruby comment would swallow the code after it and a heredoc would lose its terminator.
+   */
+  dependsOnLineBreaks(node: Node): boolean {
+    if (isERBNode(node)) {
+      const content = node.content?.value ?? ""
+
+      if (endsWithHeredocTerminator(content)) return true
+      if (content.includes("\n") && content.includes("#") && this.herb?.parseRuby(content).comments.length) return true
+    }
+
+    return node.compactChildNodes().some(child => this.dependsOnLineBreaks(child))
   }
 
   /**
@@ -806,6 +861,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     }
 
     this.visitElementChildren(children, null)
+    this.removeTrailingBlankLines()
+  }
+
+  private removeTrailingBlankLines(): void {
+    while (this.lines.length > 0 && this.lines[this.lines.length - 1] === "") {
+      this.lines.pop()
+      this.stringLineCount--
+    }
   }
 
   visitHTMLElementNode(node: HTMLElementNode) {
@@ -1114,7 +1177,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.textFlow.visitTextFlowChildren(run.nodes)
 
     const lastRunNode = run.nodes[run.nodes.length - 1]
-    const blankLinesInTrailing = isNode(lastRunNode, HTMLTextNode) ? countBlankLines(lastRunNode.content) : 0
+    const blankLinesInTrailing = isNode(lastRunNode, HTMLTextNode) ? countTrailingBlankLines(lastRunNode.content) : 0
     const blankLinesAfter = normalizeBlankLineCount(Math.max(blankLinesInTrailing, this.spacingAnalyzer.blankLinesBetween(body, run.endIndex)))
 
     for (let blankLine = 0; blankLine < blankLinesAfter; blankLine++) {
@@ -1341,30 +1404,18 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    *   %>
    *
    * Content lines are dedented by their common leading whitespace, then
-   * re-indented one level below the tag.
+   * re-indented one level below the tag. Lines inside a Ruby literal keep the
+   * whitespace that is part of its value.
    */
   private printExpandedERBNode(node: ERBContentNode) {
     const open = node.tag_opening?.value ?? "<%"
     const close = node.tag_closing?.value ?? "%>"
     const content = node.content?.value ?? ""
 
-    const lines = content.replace(/\r\n/g, "\n").split("\n").map(line => line.trimEnd())
-
-    while (lines.length > 0 && lines[0] === "") lines.shift()
-    while (lines.length > 0 && lines[lines.length - 1] === "") lines.pop()
-
-    const commonIndent = lines
-      .filter(line => line !== "")
-      .reduce((minimum, line) => Math.min(minimum, line.match(/^[ \t]*/)![0].length), Infinity)
-
-    const dedentedLines = lines.map(line => line === "" ? "" : line.slice(commonIndent))
-
     this.pushWithIndent(open)
 
     this.withIndent(() => {
-      dedentedLines.forEach(line => {
-        this.push(line === "" ? "" : this.indent + line)
-      })
+      reindentERBContentLines(content, this.indent, this.herb).forEach(line => this.push(line))
     })
 
     this.pushWithIndent(close)
@@ -2091,6 +2142,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     return this.tryRenderInlineFull(element, tagName, filterNodes(getOpenTagChildren(element), HTMLAttributeNode), element.body)
   }
 
+  /**
+   * Render an inline element that touches its neighbours as one string, including when it or an element inside it is empty.
+   * Returns null when the element cannot be rendered on one line.
+   */
+  tryRenderGluedInlineElement(element: HTMLElementNode): string | null {
+    return this.tryRenderInlineElement(element) ??
+      this.tryRenderInlineFull(element, getTagName(element), filterNodes(getOpenTagChildren(element), HTMLAttributeNode), element.body, true)
+  }
 
   private renderInlineOpen(name: string, attributes: HTMLAttributeNode[], selfClose: boolean, inlineNodes: Node[] = [], allChildren: Node[] = []): string {
     this.attributeRenderer.indentLevel = this.indentLevel
@@ -2143,9 +2202,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   /**
    * Try to render a complete element inline including opening tag, children, and closing tag
    */
-  private tryRenderInlineFull(_node: HTMLElementNode, tagName: string, attributes: HTMLAttributeNode[], children: Node[]): string | null {
+  private tryRenderInlineFull(_node: HTMLElementNode, tagName: string, attributes: HTMLAttributeNode[], children: Node[], allowEmpty = false): string | null {
     if (isNode(_node.open_tag, ERBOpenTagNode)) {
-      return this.tryRenderInlineHelperElement(_node)
+      return this.tryRenderInlineHelperElement(_node, allowEmpty)
     }
 
     const openTagChildren = getOpenTagChildren(_node)
@@ -2153,9 +2212,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
 
     let result = this.renderInlineOpen(tagName, attributes, false, inlineNodes, openTagChildren) + this.openingTagSentinel(_node.open_tag)
 
-    const childrenContent = this.preservedBody(_node)?.placeholder ?? this.tryRenderChildrenInline(children, tagName, _node)
+    const childrenContent = this.preservedBody(_node)?.placeholder ?? this.tryRenderChildrenInline(children, tagName, _node, allowEmpty)
 
-    if (!childrenContent) return null
+    if (childrenContent === null || (!childrenContent && !allowEmpty)) return null
 
     result += childrenContent
     result += `</${tagName}>`
@@ -2168,7 +2227,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
    * Returns null when the call, the body or the end tag cannot be rendered on one line.
    * The body of a helper without a block comes from the call's arguments, so it is never rendered separately.
    */
-  private tryRenderInlineHelperElement(element: HTMLElementNode): string | null {
+  private tryRenderInlineHelperElement(element: HTMLElementNode, allowEmpty = false): string | null {
     const render = (node: Node) => this.withInlineMode(() => this.capture(() => this.visit(node))).join("\n")
     const call = render(element.open_tag!) + this.openingTagSentinel(element.open_tag)
 
@@ -2176,7 +2235,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       return call.includes("\n") ? null : call
     }
 
-    const body = this.tryRenderChildrenInline(element.body, getTagName(element), element)
+    const body = this.tryRenderChildrenInline(element.body, getTagName(element), element, allowEmpty)
 
     if (body === null) return null
 
@@ -2188,7 +2247,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
   /**
    * Try to render just the children inline (without tags)
    */
-  private tryRenderChildrenInline(children: Node[], tagName?: string, element?: Node): string | null {
+  private tryRenderChildrenInline(children: Node[], tagName?: string, element?: Node, allowEmpty = false): string | null {
     let result = ""
     let hasInternalWhitespace = false
 
@@ -2243,10 +2302,9 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           return null
         }
 
-        const childInline = this.tryRenderInlineFull(child, tagName,
-          filterNodes(getOpenTagChildren(child), HTMLAttributeNode),
-          child.body
-        )
+        const childInline = allowEmpty
+          ? this.tryRenderGluedInlineElement(child)
+          : this.tryRenderInlineFull(child, tagName, filterNodes(getOpenTagChildren(child), HTMLAttributeNode), child.body)
 
         if (!childInline) {
           return null

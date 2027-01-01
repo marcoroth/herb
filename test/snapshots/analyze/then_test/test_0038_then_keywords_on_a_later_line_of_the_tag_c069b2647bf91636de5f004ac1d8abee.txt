@@ -1,0 +1,175 @@
+---
+source: "Analyze::ThenTest#test_0038_then keywords on a later line of the tag"
+input: |2-
+<div>
+  <% if a ||
+        b then %>
+    A
+  <% elsif c ||
+        "😀" then %>
+    B
+  <% end %>
+
+  <% unless a ||
+        b then %>
+    C
+  <% end %>
+
+  <% case name %>
+  <% when 1,
+        2 then %>
+    D
+  <% end %>
+
+  <% case name %>
+  <% in 1 |
+        2 then %>
+    E
+  <% end %>
+</div>
+---
+@ DocumentNode (location: (1:0)-(27:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(26:6))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:5))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   │       ├── tag_closing: ">" (location: (1:4)-(1:5))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "div" (location: (1:1)-(1:4))
+    │   ├── body: (9 items)
+    │   │   ├── @ HTMLTextNode (location: (1:5)-(2:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ ERBIfNode (location: (2:2)-(8:11))
+    │   │   │   ├── tag_opening: "<%" (location: (2:2)-(2:4))
+    │   │   │   ├── content: " if a ||
+    │   │   │           b then " (location: (2:4)-(3:15))
+    │   │   │   ├── tag_closing: "%>" (location: (3:15)-(3:17))
+    │   │   │   ├── then_keyword: (location: (3:10)-(3:14))
+    │   │   │   ├── statements: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (3:17)-(5:2))
+    │   │   │   │       └── content: "\n    A\n  "
+    │   │   │   │
+    │   │   │   ├── subsequent:
+    │   │   │   │   └── @ ERBIfNode (location: (5:2)-(8:2))
+    │   │   │   │       ├── tag_opening: "<%" (location: (5:2)-(5:4))
+    │   │   │   │       ├── content: " elsif c ||
+    │   │   │   │               "😀" then " (location: (5:4)-(6:17))
+    │   │   │   │       ├── tag_closing: "%>" (location: (6:17)-(6:19))
+    │   │   │   │       ├── then_keyword: (location: (6:12)-(6:16))
+    │   │   │   │       ├── statements: (1 item)
+    │   │   │   │       │   └── @ HTMLTextNode (location: (6:19)-(8:2))
+    │   │   │   │       │       └── content: "\n    B\n  "
+    │   │   │   │       │
+    │   │   │   │       ├── subsequent: ∅
+    │   │   │   │       └── end_node: ∅
+    │   │   │   │
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (8:2)-(8:11))
+    │   │   │           ├── tag_opening: "<%" (location: (8:2)-(8:4))
+    │   │   │           ├── content: " end " (location: (8:4)-(8:9))
+    │   │   │           └── tag_closing: "%>" (location: (8:9)-(8:11))
+    │   │   │
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (8:11)-(10:2))
+    │   │   │   └── content: "\n\n  "
+    │   │   │
+    │   │   ├── @ ERBUnlessNode (location: (10:2)-(13:11))
+    │   │   │   ├── tag_opening: "<%" (location: (10:2)-(10:4))
+    │   │   │   ├── content: " unless a ||
+    │   │   │           b then " (location: (10:4)-(11:15))
+    │   │   │   ├── tag_closing: "%>" (location: (11:15)-(11:17))
+    │   │   │   ├── then_keyword: (location: (11:10)-(11:14))
+    │   │   │   ├── statements: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (11:17)-(13:2))
+    │   │   │   │       └── content: "\n    C\n  "
+    │   │   │   │
+    │   │   │   ├── else_clause: ∅
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (13:2)-(13:11))
+    │   │   │           ├── tag_opening: "<%" (location: (13:2)-(13:4))
+    │   │   │           ├── content: " end " (location: (13:4)-(13:9))
+    │   │   │           └── tag_closing: "%>" (location: (13:9)-(13:11))
+    │   │   │
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (13:11)-(15:2))
+    │   │   │   └── content: "\n\n  "
+    │   │   │
+    │   │   ├── @ ERBCaseNode (location: (15:2)-(19:11))
+    │   │   │   ├── tag_opening: "<%" (location: (15:2)-(15:4))
+    │   │   │   ├── content: " case name " (location: (15:4)-(15:15))
+    │   │   │   ├── tag_closing: "%>" (location: (15:15)-(15:17))
+    │   │   │   ├── children: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (15:17)-(16:2))
+    │   │   │   │       └── content: "\n  "
+    │   │   │   │
+    │   │   │   ├── conditions: (1 item)
+    │   │   │   │   └── @ ERBWhenNode (location: (16:2)-(17:17))
+    │   │   │   │       ├── tag_opening: "<%" (location: (16:2)-(16:4))
+    │   │   │   │       ├── content: " when 1,
+    │   │   │   │               2 then " (location: (16:4)-(17:15))
+    │   │   │   │       ├── tag_closing: "%>" (location: (17:15)-(17:17))
+    │   │   │   │       ├── then_keyword: (location: (17:10)-(17:14))
+    │   │   │   │       └── statements: (1 item)
+    │   │   │   │           └── @ HTMLTextNode (location: (17:17)-(19:2))
+    │   │   │   │               └── content: "\n    D\n  "
+    │   │   │   │
+    │   │   │   │
+    │   │   │   ├── else_clause: ∅
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (19:2)-(19:11))
+    │   │   │           ├── tag_opening: "<%" (location: (19:2)-(19:4))
+    │   │   │           ├── content: " end " (location: (19:4)-(19:9))
+    │   │   │           └── tag_closing: "%>" (location: (19:9)-(19:11))
+    │   │   │
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (19:11)-(21:2))
+    │   │   │   └── content: "\n\n  "
+    │   │   │
+    │   │   ├── @ ERBCaseMatchNode (location: (21:2)-(25:11))
+    │   │   │   ├── tag_opening: "<%" (location: (21:2)-(21:4))
+    │   │   │   ├── content: " case name " (location: (21:4)-(21:15))
+    │   │   │   ├── tag_closing: "%>" (location: (21:15)-(21:17))
+    │   │   │   ├── children: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (21:17)-(22:2))
+    │   │   │   │       └── content: "\n  "
+    │   │   │   │
+    │   │   │   ├── conditions: (1 item)
+    │   │   │   │   └── @ ERBInNode (location: (22:2)-(23:17))
+    │   │   │   │       ├── tag_opening: "<%" (location: (22:2)-(22:4))
+    │   │   │   │       ├── content: " in 1 |
+    │   │   │   │               2 then " (location: (22:4)-(23:15))
+    │   │   │   │       ├── tag_closing: "%>" (location: (23:15)-(23:17))
+    │   │   │   │       ├── then_keyword: (location: (23:10)-(23:14))
+    │   │   │   │       └── statements: (1 item)
+    │   │   │   │           └── @ HTMLTextNode (location: (23:17)-(25:2))
+    │   │   │   │               └── content: "\n    E\n  "
+    │   │   │   │
+    │   │   │   │
+    │   │   │   ├── else_clause: ∅
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (25:2)-(25:11))
+    │   │   │           ├── tag_opening: "<%" (location: (25:2)-(25:4))
+    │   │   │           ├── content: " end " (location: (25:4)-(25:9))
+    │   │   │           └── tag_closing: "%>" (location: (25:9)-(25:11))
+    │   │   │
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (25:11)-(26:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (26:0)-(26:6))
+    │   │       ├── tag_opening: "</" (location: (26:0)-(26:2))
+    │   │       ├── tag_name: "div" (location: (26:2)-(26:5))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (26:5)-(26:6))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (26:6)-(27:0))
+        └── content: "\n"

@@ -7,6 +7,7 @@
 #include "../include/lib/string.h"
 #include "../include/location/source_offsets.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 
 #include <ctype.h>
 #include <prism.h>
@@ -108,7 +109,7 @@ static void parse_erb_content_errors(
 
     if (error_start <= content_length && only_whitespace_between(content, error_start, content_length)) {
       missing_node_search_context_T context = { .content = content, .before = error_start, .found = false };
-      pm_visit_node(root, search_missing_node_before, &context);
+      herb_prism_walk(root, search_missing_node_before, &context);
 
       if (context.found) {
         error_start = context.location.start;

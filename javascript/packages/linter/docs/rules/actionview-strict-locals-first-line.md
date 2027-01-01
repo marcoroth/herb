@@ -43,6 +43,16 @@ Enforcing this placement ensures that locals are the first thing you see when op
 </div>
 ```
 
+A `herb:disable` comment can follow the declaration on the same line:
+
+```erb [app/views/users/_card.html.erb]
+<%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+
+<div class="user-card">
+  Content
+</div>
+```
+
 ### 🚫 Bad
 
 Strict locals not on the first line:

@@ -408,13 +408,12 @@ Herb serializes Prism nodes with the Prism it was built with, which `Herb.prism_
 
 The `prism` gem that ships with Ruby 3.4 and later works this way. Ruby 3.3 ships `prism` 0.19.0, which is too old to repeat the parse, so loading a node raises `Herb::PrismNodes::VersionMismatchError` with both versions in its message. Adding a newer `prism` to the bundle fixes it.
 
-The program on the `DocumentNode` has a second use. Ruby comments in ERB tags are not part of the program node. Prism keeps them on the `ParseResult`, and `Herb::PrismNodes.load_result` returns that result for any `prism` version:
+The program on the `DocumentNode` has a second use. Ruby comments in ERB tags are not part of the program node. Prism keeps them on the `ParseResult`, together with the Ruby syntax errors, and `deserialized_prism_result` returns that result for any `prism` version:
 
 ```ruby
-source = "<% total = 0 # running sum %><%= total %>"
-document = Herb.parse(source, prism_program: true).value
+document = Herb.parse("<% total = 0 # running sum %><%= total %>", prism_program: true).value
 
-result = Herb::PrismNodes.load_result(source, document.prism_node)
+result = document.deserialized_prism_result
 
 result.comments.map(&:slice)
 # => ["# running sum "]
@@ -423,7 +422,7 @@ result.value.statements.body.map(&:slice)
 # => ["total = 0", "total"]
 ```
 
-`load_result` only accepts the `prism_node` of a `DocumentNode`. A tag's serialized node only holds the comments inside that tag, so `load_result` raises an `ArgumentError` for it, and `deserialized_prism_node` is the way to read those.
+Only the `DocumentNode` has `deserialized_prism_result`, because a `ParseResult` describes all the Ruby in the template. It returns `nil` when the template was parsed without `prism_program`. The ERB nodes only have `deserialized_prism_node`. Herb 0.12.0 does not have this method yet, and `Herb::PrismNodes.load_result(document.source, document.prism_node)` returns the same result there for templates that are not empty.
 
 ## Inspecting the Options Used for a Parse
 

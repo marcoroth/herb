@@ -123,6 +123,11 @@ static void extract_delimited_locations(
     *out_opening = &symbol_node->opening_loc;
     *out_closing = &symbol_node->closing_loc;
     *out_content = &symbol_node->content_loc;
+  } else if (node->type == PM_INTERPOLATED_STRING_NODE) {
+    pm_interpolated_string_node_t* interpolated_node = (pm_interpolated_string_node_t*) node;
+    *out_opening = &interpolated_node->opening_loc;
+    *out_closing = &interpolated_node->closing_loc;
+    *out_content = NULL;
   } else {
     *out_opening = NULL;
     *out_closing = NULL;
@@ -219,9 +224,9 @@ static void fill_attribute_positions(
 static char* build_prefixed_key(const char* prefix, const char* raw_key, hb_allocator_T* allocator) {
   char* dashed_key = convert_underscores_to_dashes(raw_key);
   const char* key = dashed_key ? dashed_key : raw_key;
-  size_t prefix_len = strlen(prefix);
-  size_t key_len = strlen(key);
-  size_t total = prefix_len + 1 + key_len + 1;
+  size_t prefix_length = strlen(prefix);
+  size_t key_length = strlen(key);
+  size_t total = prefix_length + 1 + key_length + 1;
   char* result = hb_allocator_alloc(allocator, total);
 
   if (result) { snprintf(result, total, "%s-%s", prefix, key); }
@@ -293,13 +298,13 @@ static AST_NODE_T* create_attribute_from_value(
 
     return (AST_NODE_T*) attribute;
   } else if (value_node->type == PM_TRUE_NODE) {
-    if (is_boolean_attribute(hb_string((char*) name_string))) {
+    if (is_action_view_boolean_attribute(hb_string((char*) name_string))) {
       return (AST_NODE_T*) create_html_attribute_node_precise(name_string, NULL, positions, allocator);
     }
 
     return (AST_NODE_T*) create_html_attribute_node_precise(name_string, "true", positions, allocator);
   } else if (value_node->type == PM_FALSE_NODE) {
-    if (is_boolean_attribute(hb_string((char*) name_string))) { return NULL; }
+    if (is_action_view_boolean_attribute(hb_string((char*) name_string))) { return NULL; }
 
     return (AST_NODE_T*) create_html_attribute_node_precise(name_string, "false", positions, allocator);
   } else if (value_node->type == PM_INTEGER_NODE) {
@@ -329,7 +334,7 @@ static AST_NODE_T* create_attribute_from_value(
       hb_buffer_T wrapper;
       bool wrapped = false;
 
-      if (!is_nested && is_boolean_attribute(hb_string((char*) name_string))) {
+      if (!is_nested && is_action_view_boolean_attribute(hb_string((char*) name_string))) {
         AST_NODE_T* conditional_attribute =
           create_conditional_boolean_attribute(name_string, raw_content, positions, allocator);
 
@@ -563,6 +568,7 @@ void resolve_nonce_attribute(hb_array_T* attributes, hb_allocator_T* allocator) 
 
     if (hb_string_equals(literal->content, hb_string("false"))) {
       hb_array_remove(attributes, index);
+      ast_node_free(node, allocator);
 
       return;
     }
@@ -621,7 +627,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 
     AST_NODE_T* attribute;
 
-    if (is_boolean_attribute(hb_string(name_string))) {
+    if (is_action_view_boolean_attribute(hb_string(name_string))) {
       attribute_positions_T positions = {
         .name_start = name_start,
         .name_end = name_end,
@@ -649,10 +655,10 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 
   // Rails converts `method:` and `remote:` to `data-*` attributes
   if (strcmp(name_string, "method") == 0 || strcmp(name_string, "remote") == 0) {
-    size_t name_len = strlen(name_string);
-    size_t prefixed_len = 5 + name_len + 1;
-    char* prefixed = hb_allocator_alloc(allocator, prefixed_len);
-    snprintf(prefixed, prefixed_len, "data-%s", name_string);
+    size_t name_length = strlen(name_string);
+    size_t prefixed_length = 5 + name_length + 1;
+    char* prefixed = hb_allocator_alloc(allocator, prefixed_length);
+    snprintf(prefixed, prefixed_length, "data-%s", name_string);
     hb_allocator_dealloc(allocator, name_string);
     name_string = prefixed;
   }
@@ -674,19 +680,19 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 }
 
 hb_array_T* extract_html_attributes_from_keyword_hash(
-  pm_keyword_hash_node_t* kw_hash,
+  pm_keyword_hash_node_t* keyword_hash,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
   hb_allocator_T* allocator
 ) {
-  if (!kw_hash) { return NULL; }
+  if (!keyword_hash) { return NULL; }
 
   hb_array_T* attributes = hb_array_pointer_new(8, allocator);
   if (!attributes) { return NULL; }
 
-  for (size_t i = 0; i < kw_hash->elements.size; i++) {
-    pm_node_t* element = kw_hash->elements.nodes[i];
+  for (size_t i = 0; i < keyword_hash->elements.size; i++) {
+    pm_node_t* element = keyword_hash->elements.nodes[i];
 
     if (element->type == PM_ASSOC_SPLAT_NODE) {
       pm_assoc_splat_node_t* splat = (pm_assoc_splat_node_t*) element;

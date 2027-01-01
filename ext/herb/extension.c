@@ -28,67 +28,67 @@ typedef struct {
   const parser_options_T* parser_options;
   bool print_arena_stats;
   hb_allocator_T allocator;
-} parse_args_T;
+} parse_arguments_T;
 
 typedef struct {
   hb_array_T* tokens;
   VALUE source;
   hb_allocator_T allocator;
-} lex_args_T;
+} lex_arguments_T;
 
 typedef struct {
   char* buffer_value;
   hb_allocator_T allocator;
-} buffer_args_T;
+} buffer_arguments_T;
 
-static void* parse_without_gvl(void* arg) {
-  parse_args_T* args = (parse_args_T*) arg;
+static void* parse_without_gvl(void* argument) {
+  parse_arguments_T* arguments = (parse_arguments_T*) argument;
 
-  args->root = herb_parse(args->input, args->parser_options, &args->allocator);
+  arguments->root = herb_parse(arguments->input, arguments->parser_options, &arguments->allocator);
 
   return NULL;
 }
 
-static VALUE parse_body(VALUE arg) {
-  parse_args_T* args = (parse_args_T*) arg;
+static VALUE parse_body(VALUE argument) {
+  parse_arguments_T* arguments = (parse_arguments_T*) argument;
 
-  rb_thread_call_without_gvl(parse_without_gvl, (void*) arg, NULL, NULL);
+  rb_thread_call_without_gvl(parse_without_gvl, (void*) argument, NULL, NULL);
 
-  if (args->print_arena_stats) { hb_arena_print_stats((hb_arena_T*) args->allocator.context); }
+  if (arguments->print_arena_stats) { hb_arena_print_stats((hb_arena_T*) arguments->allocator.context); }
 
-  return create_parse_result(args->root, args->source, args->parser_options);
+  return create_parse_result(arguments->root, arguments->source, arguments->parser_options);
 }
 
-static VALUE parse_cleanup(VALUE arg) {
-  parse_args_T* args = (parse_args_T*) arg;
+static VALUE parse_cleanup(VALUE argument) {
+  parse_arguments_T* arguments = (parse_arguments_T*) argument;
 
-  if (args->root != NULL) { ast_node_free((AST_NODE_T*) args->root, &args->allocator); }
+  if (arguments->root != NULL) { ast_node_free((AST_NODE_T*) arguments->root, &arguments->allocator); }
 
-  hb_allocator_destroy(&args->allocator);
+  hb_allocator_destroy(&arguments->allocator);
 
   return Qnil;
 }
 
-static VALUE lex_convert_body(VALUE arg) {
-  lex_args_T* args = (lex_args_T*) arg;
+static VALUE lex_convert_body(VALUE argument) {
+  lex_arguments_T* arguments = (lex_arguments_T*) argument;
 
-  return create_lex_result(args->tokens, args->source);
+  return create_lex_result(arguments->tokens, arguments->source);
 }
 
-static VALUE lex_cleanup(VALUE arg) {
-  lex_args_T* args = (lex_args_T*) arg;
+static VALUE lex_cleanup(VALUE argument) {
+  lex_arguments_T* arguments = (lex_arguments_T*) argument;
 
-  if (args->tokens != NULL) { herb_free_tokens(&args->tokens, &args->allocator); }
+  if (arguments->tokens != NULL) { herb_free_tokens(&arguments->tokens, &arguments->allocator); }
 
-  hb_allocator_destroy(&args->allocator);
+  hb_allocator_destroy(&arguments->allocator);
 
   return Qnil;
 }
 
-static VALUE buffer_to_string_body(VALUE arg) {
-  buffer_args_T* args = (buffer_args_T*) arg;
+static VALUE buffer_to_string_body(VALUE argument) {
+  buffer_arguments_T* arguments = (buffer_arguments_T*) argument;
 
-  return rb_utf8_str_new_cstr(args->buffer_value);
+  return rb_utf8_str_new_cstr(arguments->buffer_value);
 }
 
 NORETURN(static void raise_source_too_large(size_t length));
@@ -102,11 +102,11 @@ static void raise_source_too_large(size_t length) {
   );
 }
 
-static VALUE buffer_cleanup(VALUE arg) {
-  buffer_args_T* args = (buffer_args_T*) arg;
+static VALUE buffer_cleanup(VALUE argument) {
+  buffer_arguments_T* arguments = (buffer_arguments_T*) argument;
 
-  hb_allocator_dealloc(&args->allocator, args->buffer_value);
-  hb_allocator_destroy(&args->allocator);
+  hb_allocator_dealloc(&arguments->allocator, arguments->buffer_value);
+  hb_allocator_destroy(&arguments->allocator);
 
   return Qnil;
 }
@@ -162,16 +162,16 @@ static VALUE Herb_lex(int argc, VALUE* argv, VALUE self) {
     }
   }
 
-  lex_args_T args = { 0 };
-  args.source = source;
+  lex_arguments_T arguments = { 0 };
+  arguments.source = source;
 
-  if (!hb_allocator_init(&args.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+  if (!hb_allocator_init(&arguments.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
 
-  args.tokens = herb_lex_with_options(string, &parser_options, &args.allocator);
+  arguments.tokens = herb_lex_with_options(string, &parser_options, &arguments.allocator);
 
-  if (print_arena_stats) { hb_arena_print_stats((hb_arena_T*) args.allocator.context); }
+  if (print_arena_stats) { hb_arena_print_stats((hb_arena_T*) arguments.allocator.context); }
 
-  return rb_ensure(lex_convert_body, (VALUE) &args, lex_cleanup, (VALUE) &args);
+  return rb_ensure(lex_convert_body, (VALUE) &arguments, lex_cleanup, (VALUE) &arguments);
 }
 
 static VALUE Herb_parse(int argc, VALUE* argv, VALUE self) {
@@ -202,23 +202,23 @@ static VALUE Herb_parse(int argc, VALUE* argv, VALUE self) {
   uint32_t error_count = 0;
   parser_options.error_count = &error_count;
 
-  parse_args_T args = { 0 };
-  args.source = source;
-  args.parser_options = &parser_options;
-  args.print_arena_stats = print_arena_stats;
+  parse_arguments_T arguments = { 0 };
+  arguments.source = source;
+  arguments.parser_options = &parser_options;
+  arguments.print_arena_stats = print_arena_stats;
 
-  if (!hb_allocator_init(&args.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+  if (!hb_allocator_init(&arguments.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
 
   if (string != NULL) {
-    args.input = hb_allocator_strndup(&args.allocator, string, (size_t) RSTRING_LEN(source));
+    arguments.input = hb_allocator_strndup(&arguments.allocator, string, (size_t) RSTRING_LEN(source));
 
-    if (args.input == NULL) {
-      hb_allocator_destroy(&args.allocator);
+    if (arguments.input == NULL) {
+      hb_allocator_destroy(&arguments.allocator);
       rb_raise(rb_eNoMemError, "failed to allocate a parser input buffer");
     }
   }
 
-  return rb_ensure(parse_body, (VALUE) &args, parse_cleanup, (VALUE) &args);
+  return rb_ensure(parse_body, (VALUE) &arguments, parse_cleanup, (VALUE) &arguments);
 }
 
 static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
@@ -274,9 +274,9 @@ static VALUE Herb_extract_ruby(int argc, VALUE* argv, VALUE self) {
     raise_source_too_large(length);
   }
 
-  buffer_args_T args = { .buffer_value = output.value, .allocator = allocator };
+  buffer_arguments_T arguments = { .buffer_value = output.value, .allocator = allocator };
 
-  return rb_ensure(buffer_to_string_body, (VALUE) &args, buffer_cleanup, (VALUE) &args);
+  return rb_ensure(buffer_to_string_body, (VALUE) &arguments, buffer_cleanup, (VALUE) &arguments);
 }
 
 static VALUE Herb_extract_html(VALUE self, VALUE source) {
@@ -299,9 +299,9 @@ static VALUE Herb_extract_html(VALUE self, VALUE source) {
     raise_source_too_large(length);
   }
 
-  buffer_args_T args = { .buffer_value = output.value, .allocator = allocator };
+  buffer_arguments_T arguments = { .buffer_value = output.value, .allocator = allocator };
 
-  return rb_ensure(buffer_to_string_body, (VALUE) &args, buffer_cleanup, (VALUE) &args);
+  return rb_ensure(buffer_to_string_body, (VALUE) &arguments, buffer_cleanup, (VALUE) &arguments);
 }
 
 static VALUE Herb_arena_stats(int argc, VALUE* argv, VALUE self) {
@@ -504,7 +504,7 @@ typedef struct {
   hb_allocator_T old_allocator;
   hb_allocator_T new_allocator;
   hb_allocator_T diff_allocator;
-} diff_args_T;
+} diff_arguments_T;
 
 static VALUE rb_create_diff_operation(const herb_diff_operation_T* operation) {
   VALUE mDiff = rb_const_get(mHerb, rb_intern("Diff"));
@@ -537,9 +537,9 @@ static VALUE rb_create_diff_operation(const herb_diff_operation_T* operation) {
   );
 }
 
-static VALUE diff_convert_body(VALUE arg) {
-  diff_args_T* args = (diff_args_T*) arg;
-  herb_diff_result_T* diff_result = args->diff_result;
+static VALUE diff_convert_body(VALUE argument) {
+  diff_arguments_T* arguments = (diff_arguments_T*) argument;
+  herb_diff_result_T* diff_result = arguments->diff_result;
 
   VALUE mDiff = rb_const_get(mHerb, rb_intern("Diff"));
   VALUE cDiffResult = rb_const_get(mDiff, rb_intern("Result"));
@@ -552,20 +552,20 @@ static VALUE diff_convert_body(VALUE arg) {
     rb_ary_push(operations_array, rb_create_diff_operation(operation));
   }
 
-  VALUE result_args[] = { diff_result->trees_identical ? Qtrue : Qfalse, operations_array };
+  VALUE result_arguments[] = { diff_result->trees_identical ? Qtrue : Qfalse, operations_array };
 
-  return rb_class_new_instance(2, result_args, cDiffResult);
+  return rb_class_new_instance(2, result_arguments, cDiffResult);
 }
 
-static VALUE diff_cleanup(VALUE arg) {
-  diff_args_T* args = (diff_args_T*) arg;
+static VALUE diff_cleanup(VALUE argument) {
+  diff_arguments_T* arguments = (diff_arguments_T*) argument;
 
-  if (args->old_root != NULL) { ast_node_free((AST_NODE_T*) args->old_root, &args->old_allocator); }
-  if (args->new_root != NULL) { ast_node_free((AST_NODE_T*) args->new_root, &args->new_allocator); }
+  if (arguments->old_root != NULL) { ast_node_free((AST_NODE_T*) arguments->old_root, &arguments->old_allocator); }
+  if (arguments->new_root != NULL) { ast_node_free((AST_NODE_T*) arguments->new_root, &arguments->new_allocator); }
 
-  hb_allocator_destroy(&args->diff_allocator);
-  hb_allocator_destroy(&args->old_allocator);
-  hb_allocator_destroy(&args->new_allocator);
+  hb_allocator_destroy(&arguments->diff_allocator);
+  hb_allocator_destroy(&arguments->old_allocator);
+  hb_allocator_destroy(&arguments->new_allocator);
 
   return Qnil;
 }
@@ -577,7 +577,7 @@ static VALUE Herb_diff(int argc, VALUE* argv, VALUE self) {
   char* old_string = (char*) check_string(old_source);
   char* new_string = (char*) check_string(new_source);
 
-  diff_args_T args = { 0 };
+  diff_arguments_T arguments = { 0 };
 
   parser_options_T parser_options = HERB_DEFAULT_PARSER_OPTIONS;
   herb_diff_options_T diff_options = HERB_DEFAULT_DIFF_OPTIONS;
@@ -592,33 +592,33 @@ static VALUE Herb_diff(int argc, VALUE* argv, VALUE self) {
     }
   }
 
-  if (!hb_allocator_init(&args.old_allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+  if (!hb_allocator_init(&arguments.old_allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
 
-  if (!hb_allocator_init(&args.new_allocator, HB_ALLOCATOR_ARENA)) {
-    hb_allocator_destroy(&args.old_allocator);
-
-    return Qnil;
-  }
-
-  if (!hb_allocator_init(&args.diff_allocator, HB_ALLOCATOR_ARENA)) {
-    hb_allocator_destroy(&args.old_allocator);
-    hb_allocator_destroy(&args.new_allocator);
+  if (!hb_allocator_init(&arguments.new_allocator, HB_ALLOCATOR_ARENA)) {
+    hb_allocator_destroy(&arguments.old_allocator);
 
     return Qnil;
   }
 
-  args.old_root = herb_parse(old_string, &parser_options, &args.old_allocator);
-  args.new_root = herb_parse(new_string, &parser_options, &args.new_allocator);
-
-  if (args.old_root == NULL || args.new_root == NULL) {
-    diff_cleanup((VALUE) &args);
+  if (!hb_allocator_init(&arguments.diff_allocator, HB_ALLOCATOR_ARENA)) {
+    hb_allocator_destroy(&arguments.old_allocator);
+    hb_allocator_destroy(&arguments.new_allocator);
 
     return Qnil;
   }
 
-  args.diff_result = herb_diff(args.old_root, args.new_root, &diff_options, &args.diff_allocator);
+  arguments.old_root = herb_parse(old_string, &parser_options, &arguments.old_allocator);
+  arguments.new_root = herb_parse(new_string, &parser_options, &arguments.new_allocator);
 
-  return rb_ensure(diff_convert_body, (VALUE) &args, diff_cleanup, (VALUE) &args);
+  if (arguments.old_root == NULL || arguments.new_root == NULL) {
+    diff_cleanup((VALUE) &arguments);
+
+    return Qnil;
+  }
+
+  arguments.diff_result = herb_diff(arguments.old_root, arguments.new_root, &diff_options, &arguments.diff_allocator);
+
+  return rb_ensure(diff_convert_body, (VALUE) &arguments, diff_cleanup, (VALUE) &arguments);
 }
 
 __attribute__((__visibility__("default"))) void Init_herb(void) {

@@ -25,12 +25,21 @@ const PARSED_DEFAULTS = parse(defaultsYaml) as Omit<HerbConfig, 'version'>
 
 const GLOB_CHARACTERS = /[*?[\]{}()|]/
 const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
+const PLAIN_TEMPLATE_NAME = /^[^.]+\.erb$/
+const PLAIN_TEMPLATE_PATTERN = "+([^.]).erb"
 const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
 const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
 
 export interface EnableRulesResult {
   enabled: string[]
   alreadyEnabled: string[]
+  aliasedTargets: string[]
+  created: boolean
+}
+
+export interface DisableRulesResult {
+  disabled: string[]
+  alreadyDisabled: string[]
   aliasedTargets: string[]
   created: boolean
 }
@@ -105,7 +114,7 @@ export type FilesConfig = {
 
 export type ParserConfig = {
   erb_openers?: string[]
-  ruby_version?: string
+  ruby_version?: string | number
 }
 
 import { resolveSeverity, ALL_RULES_KEY } from "./config-schema.js"
@@ -184,6 +193,13 @@ export type FromObjectOptions = {
 }
 
 export const ANCHOR_DEFINITION_PREFIX = "x-"
+
+/**
+ * YAML reads an unquoted version such as `3.4` as a number, and `4.0` as `4`.
+ */
+function normalizeRubyVersion(version: string | number): string {
+  return Number.isInteger(version) ? `${version}.0` : String(version)
+}
 
 /**
  * Remove top-level keys that only exist to hold YAML anchors.
@@ -276,7 +292,7 @@ export class Config {
     const rubyVersion = this.config.parser?.ruby_version
 
     if (erbOpeners) options.erb_openers = erbOpeners
-    if (rubyVersion) options.ruby_version = rubyVersion
+    if (rubyVersion) options.ruby_version = normalizeRubyVersion(rubyVersion)
 
     return options
   }
@@ -1009,6 +1025,45 @@ export class Config {
   }
 
   /**
+   * Check if a file is an ERB template without a format in its name, such as `template.erb`.
+   * @param filePath - The file path to check
+   * @returns true if the file name is a single word followed by `.erb`
+   */
+  public static isPlainTemplate(filePath: string): boolean {
+    return PLAIN_TEMPLATE_NAME.test(path.posix.basename(Config.toPosixPath(filePath)))
+  }
+
+  /**
+   * Build the include pattern that opts in the plain `.erb` templates among the given files, such as
+   * `views/**\/+([^.]).erb`. It covers their closest common directory and leaves out names with a format.
+   * @param filePaths - Absolute paths, or paths relative to the project
+   * @returns The pattern, or undefined if there are no plain templates or no such pattern would match all of them
+   */
+  public plainTemplatePatternFor(filePaths: string[]): string | undefined {
+    const plainTemplates = filePaths.filter(filePath => Config.isPlainTemplate(filePath))
+
+    if (plainTemplates.length === 0) return undefined
+
+    const directories = plainTemplates.map(filePath => {
+      const relativePath = path.relative(this.projectPath, path.resolve(this.projectPath, filePath))
+
+      return Config.toPosixPath(relativePath).split("/").slice(0, -1)
+    })
+
+    const commonDirectory = directories.reduce((common, directory) => {
+      const difference = common.findIndex((segment, index) => segment !== directory[index])
+
+      return difference === -1 ? common : common.slice(0, difference)
+    })
+
+    const literalSegments = commonDirectory.map(segment => Config.escapeGlob(segment))
+    const pattern = [...literalSegments, "**", PLAIN_TEMPLATE_PATTERN].join("/")
+    const matchesAll = plainTemplates.every(filePath => this.isPathIncluded(filePath, [pattern]) && this.isSingledOutByInclude(filePath, pattern))
+
+    return matchesAll ? pattern : undefined
+  }
+
+  /**
    * Check if an include pattern singles out a file, see {@link isSingledOutBy}.
    * An absolute pattern is compared with the absolute path. A relative one is compared with the path relative
    * to the project and to the working directory, so `../shared/*.text.erb` can reach outside of either. A file
@@ -1644,6 +1699,34 @@ export class Config {
     ruleNames: string[],
     version: string = DEFAULT_VERSION
   ): Promise<EnableRulesResult> {
+    const { changed, unchanged, ...result } = await this.setRulesEnabled(configPath, ruleNames, version, true)
+
+    return { enabled: changed, alreadyEnabled: unchanged, ...result }
+  }
+
+  /**
+   * Turn off linter rules by setting `enabled: false` for each of them in the
+   * given config file. A missing config file is created from the default template.
+   *
+   * Rules that already set `enabled: false` are left alone. A rule that is only
+   * disabled by default is still written.
+   *
+   * @param configPath - Path to the .herb.yml file
+   * @param ruleNames - Names of the rules to disable
+   * @param version - The version to write when the file has to be created (defaults to package version)
+   * @returns The rules that were disabled, the ones that already were, and the written paths that are aliased elsewhere
+   */
+  static async disableRules(
+    configPath: string,
+    ruleNames: string[],
+    version: string = DEFAULT_VERSION
+  ): Promise<DisableRulesResult> {
+    const { changed, unchanged, ...result } = await this.setRulesEnabled(configPath, ruleNames, version, false)
+
+    return { disabled: changed, alreadyDisabled: unchanged, ...result }
+  }
+
+  private static async setRulesEnabled(configPath: string, ruleNames: string[], version: string, enabled: boolean) {
     let existingRules: Record<string, RuleConfig> = {}
     const isMissing = !this.exists(configPath)
 
@@ -1652,14 +1735,14 @@ export class Config {
     }
 
     const requested = [...new Set(ruleNames)]
-    const alreadyEnabled = requested.filter(ruleName => existingRules[ruleName]?.enabled === true)
-    const enabled = requested.filter(ruleName => !alreadyEnabled.includes(ruleName))
+    const unchanged = requested.filter(ruleName => existingRules[ruleName]?.enabled === enabled)
+    const changed = requested.filter(ruleName => !unchanged.includes(ruleName))
     let aliasedTargets: string[] = []
 
-    if (enabled.length > 0) {
+    if (changed.length > 0) {
       const mutation: Partial<HerbConfigOptions> = {
         linter: {
-          rules: Object.fromEntries(enabled.map(ruleName => [ruleName, { enabled: true }]))
+          rules: Object.fromEntries(changed.map(ruleName => [ruleName, { enabled }]))
         }
       }
 
@@ -1670,7 +1753,7 @@ export class Config {
       }
     }
 
-    return { enabled, alreadyEnabled, aliasedTargets, created: isMissing && enabled.length > 0 }
+    return { changed, unchanged, aliasedTargets, created: isMissing && changed.length > 0 }
   }
 
   /**

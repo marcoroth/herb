@@ -2,7 +2,7 @@ import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 import { AttributeVisitorMixin, StaticAttributeStaticValueParams, StaticAttributeDynamicValueParams, isBooleanAttribute } from "../utils/rule-utils.js"
 import { StateScopeMap, declaredKind } from "../utils/state-directives-utils.js"
 import { bareReadName, classifyDerivedDefault } from "@herb-tools/client/directives"
-import { hasAttributeValue, getAttributeValueNodes, isERBContentNode } from "@herb-tools/core"
+import { getAttributeValueNodes, getHTMLAttribute, hasAttributeValue, isERBContentNode, isKnownHTMLElement } from "@herb-tools/core"
 import { IdentityPrinter } from "@herb-tools/printer"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -25,14 +25,14 @@ class BooleanAttributesNoValueVisitor extends AttributeVisitorMixin<BooleanAttri
     this.stack.pop()
   }
 
-  protected checkStaticAttributeStaticValue({ originalAttributeName, attributeNode }: StaticAttributeStaticValueParams) {
-    this.checkAttribute(originalAttributeName, attributeNode)
+  protected checkStaticAttributeStaticValue({ originalAttributeName, attributeNode, parentNode }: StaticAttributeStaticValueParams) {
+    this.checkAttribute(originalAttributeName, attributeNode, parentNode)
   }
 
-  protected checkStaticAttributeDynamicValue({ originalAttributeName, attributeNode }: StaticAttributeDynamicValueParams) {
+  protected checkStaticAttributeDynamicValue({ originalAttributeName, attributeNode, parentNode }: StaticAttributeDynamicValueParams) {
     if (this.bindsDeclaredState(attributeNode)) return
 
-    this.checkAttribute(originalAttributeName, attributeNode)
+    this.checkAttribute(originalAttributeName, attributeNode, parentNode)
   }
 
   private bindsDeclaredState(attributeNode: HTMLAttributeNode): boolean {
@@ -66,8 +66,9 @@ class BooleanAttributesNoValueVisitor extends AttributeVisitorMixin<BooleanAttri
     return classified !== null && classified !== "mixed"
   }
 
-  private checkAttribute(attributeName: string, attributeNode: HTMLAttributeNode) {
+  private checkAttribute(attributeName: string, attributeNode: HTMLAttributeNode, parentNode: StaticAttributeStaticValueParams["parentNode"]) {
     if (!isBooleanAttribute(attributeName)) return
+    if (!this.isDefinedByHTML(parentNode.tag_name?.value, attributeName)) return
     if (!hasAttributeValue(attributeNode)) return
 
     this.addOffense(
@@ -77,6 +78,12 @@ class BooleanAttributesNoValueVisitor extends AttributeVisitorMixin<BooleanAttri
         node: attributeNode
       }
     )
+  }
+
+  private isDefinedByHTML(tagName: string | undefined, attributeName: string): boolean {
+    if (!tagName) return true
+
+    return isKnownHTMLElement(tagName) || getHTMLAttribute(tagName, attributeName) !== null
   }
 }
 

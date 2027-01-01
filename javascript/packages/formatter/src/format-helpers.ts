@@ -349,6 +349,16 @@ export function isERBHeredoc(node: Node): boolean {
 }
 
 /**
+ * Check if ERB content puts a Ruby comment on the first line after the opening tag.
+ *
+ * Line-based markers such as `# :nocov:` only work on a line of their own, so a comment
+ * the author wrote below the `<%` line cannot move up onto it.
+ */
+export function startsWithRubyCommentLine(content: string): boolean {
+  return LEADING_LINE_BREAK.test(content) && /^(#|=begin\b)/.test(content.trim())
+}
+
+/**
  * Check if an ERB tag has to sit on a line of its own.
  *
  * Ruby only recognizes `=begin` / `=end` as block-comment delimiters at the start of a
@@ -412,18 +422,33 @@ export function shouldPreserveUserSpacing(child: Node, siblings: Node[], index: 
 }
 
 /**
- * Count the blank lines represented by a run of consecutive newlines.
- * The longest newline run in the content determines the count. Two
- * newlines separate two lines with one blank line between them.
+ * Count the blank lines represented by a run of whitespace.
+ * The run with the most newlines in the content determines the count. Two
+ * newlines separate two lines with one blank line between them, also when
+ * that line holds spaces, tabs or a carriage return.
  */
 export function countBlankLines(content: string): number {
-  let longestRun = 0
+  let mostNewlines = 0
 
-  for (const run of content.match(/\n+/g) || []) {
-    if (run.length > longestRun) longestRun = run.length
+  for (const run of content.match(ASCII_WHITESPACE) || []) {
+    mostNewlines = Math.max(mostNewlines, run.split("\n").length - 1)
   }
 
-  return Math.max(0, longestRun - 1)
+  return Math.max(0, mostNewlines - 1)
+}
+
+/**
+ * Count the blank lines in the whitespace before the first word of `content`
+ */
+export function countLeadingBlankLines(content: string): number {
+  return countBlankLines(content.match(LEADING_ASCII_WHITESPACE)?.[0] ?? "")
+}
+
+/**
+ * Count the blank lines in the whitespace after the last word of `content`
+ */
+export function countTrailingBlankLines(content: string): number {
+  return countBlankLines(content.slice(trimTrailingAsciiWhitespace(content).length))
 }
 
 /**

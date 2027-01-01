@@ -3,9 +3,11 @@ package org.herb;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.herb.ast.ErrorNode;
 import org.herb.ast.Node;
+import org.herb.ast.Visitor;
 
 import org.junit.jupiter.api.Test;
 
@@ -356,5 +358,23 @@ public class HerbTest {
     assertEquals(source, result.source);
     assertEquals("a?b", Herb.extractHTML(source));
     assertEquals(new Location(new Position(1, 0), new Position(1, 3)), result.value.getLocation());
+  }
+
+  @Test
+  void testTagsOfConditionalElementAreVisitedOnce() {
+    ParseResult result = Herb.parse("<% if x %><div <% invalid( %>><% end %>Content<% if x %></div><% end %>");
+    AtomicInteger openTags = new AtomicInteger();
+
+    result.value.accept(new Visitor<Void, Void>() {
+      @Override
+      public Void visitNode(Node node, Void context) {
+        if (node.getType().equals("HTMLOpenTagNode")) openTags.incrementAndGet();
+
+        return super.visitNode(node, context);
+      }
+    }, null);
+
+    assertEquals(1, openTags.get());
+    assertEquals(1, result.recursiveErrors().size());
   }
 }

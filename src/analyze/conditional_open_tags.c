@@ -455,8 +455,8 @@ static bool transform_conditional_open_tags_visitor(const AST_NODE_T* node, void
 
   switch (node->type) {
     case AST_DOCUMENT_NODE: {
-      AST_DOCUMENT_NODE_T* doc = (AST_DOCUMENT_NODE_T*) node;
-      transform_conditional_open_tags_in_array(doc->children, context);
+      AST_DOCUMENT_NODE_T* document = (AST_DOCUMENT_NODE_T*) node;
+      transform_conditional_open_tags_in_array(document->children, context);
       return false;
     }
 

@@ -375,15 +375,15 @@ describe("CLI Binary", () => {
     }
   })
 
-  it("should handle no files found in empty directory", async () => {
+  it("should fail for an empty directory", async () => {
     await mkdir("test-empty-dir", { recursive: true })
 
     try {
       const result = await execBinary(["test-empty-dir"])
 
-      expectExitCode(result, 0)
+      expectExitCode(result, 1)
       expect(result.stderr).toContain("⚠️  Experimental Preview")
-      expect(result.stdout).toContain("No files found matching pattern")
+      expect(result.stderr).toContain("No files found matching pattern")
     } finally {
       await rm("test-empty-dir", { recursive: true }).catch(() => {})
     }
@@ -427,14 +427,14 @@ describe("CLI Binary", () => {
     }
   })
 
-  it("should handle directory with no files", async () => {
+  it("should fail for a directory with no files", async () => {
     await mkdir("test-dir", { recursive: true })
 
     try {
       const result = await execBinary(["test-dir"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
     } finally {
       await rm("test-dir", { recursive: true }).catch(() => {})
     }
@@ -944,12 +944,12 @@ describe("CLI Binary", () => {
       expect(result.stdout).toContain("1 unformatted")
     })
 
-    it("should handle no files matching glob pattern", async () => {
+    it("should fail when no files match a glob pattern", async () => {
       const result = await execBinary(["test-fixtures/*.nonexistent"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
-      expect(result.stdout).toContain("test-fixtures/*.nonexistent")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
+      expect(result.stderr).toContain("test-fixtures/*.nonexistent")
     })
 
     it("should error for non-existent specific file", async () => {
@@ -1036,11 +1036,11 @@ describe("CLI Binary", () => {
       expect(result.stdout).toContain("1 formatted")
     })
 
-    it("should handle empty directory gracefully", async () => {
+    it("should fail for a directory with only empty directories", async () => {
       const result = await execBinary(["test-advanced/"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
     })
 
     it("should handle mixed file arguments", async () => {
@@ -1062,9 +1062,9 @@ describe("CLI Binary", () => {
     it("should preserve glob patterns in error messages", async () => {
       const result = await execBinary(["test-advanced/non-existent-*.xml.erb"])
 
-      expectExitCode(result, 0)
-      expect(result.stdout).toContain("No files found matching pattern")
-      expect(result.stdout).toContain("test-advanced/non-existent-*.xml.erb")
+      expectExitCode(result, 1)
+      expect(result.stderr).toContain("No files found matching pattern")
+      expect(result.stderr).toContain("test-advanced/non-existent-*.xml.erb")
     })
 
     it("should handle check mode with complex patterns", async () => {

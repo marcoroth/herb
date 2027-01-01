@@ -1,0 +1,72 @@
+<%-
+  literal = lambda do |value|
+    case value
+    when [] then "NONE"
+    when Array then "[#{value.map(&:inspect).join(", ")}].freeze"
+    else value.inspect
+    end
+  end
+
+  build = lambda do |attribute|
+    values = [attribute.name, attribute.description, attribute.docs, attribute.type.to_sym, attribute.value_type.to_sym, attribute.value_description, attribute.values, attribute.suggestions, attribute.deprecated?, attribute.experimental?]
+
+    "#{attribute.name.inspect} => Attribute.new(#{values.map(&literal).join(", ")}),"
+  end
+-%>
+module Herb
+  module HTML
+    module Attributes
+      Attribute = Data.define(
+        :name,              #: String
+        :description,       #: String
+        :docs,              #: String?
+        :type,              #: Symbol
+        :value_type,        #: Symbol
+        :value_description, #: String?
+        :values,            #: Array[String]
+        :suggestions,       #: Array[String]
+        :deprecated,        #: bool
+        :experimental       #: bool
+      )
+
+      class Attribute
+        #: () -> bool
+        def deprecated? = deprecated
+
+        #: () -> bool
+        def experimental? = experimental
+
+        #: () -> bool
+        def boolean? = type == :boolean
+      end
+
+      NONE = Array.new(0, "").freeze #: Array[String]
+
+      GLOBAL = {
+        <%- (global_attributes + aria_attributes).each do |attribute| -%>
+        <%= build.call(attribute) %>
+        <%- end -%>
+      }.freeze #: Hash[String, Attribute]
+
+      ELEMENTS = {
+        <%- element_attributes.each do |element, attributes| -%>
+        <%= element.inspect %> => {
+          <%- attributes.each do |attribute| -%>
+          <%= build.call(attribute) %>
+          <%- end -%>
+        }.freeze,
+        <%- end -%>
+      }.freeze #: Hash[String, Hash[String, Attribute]]
+
+      # Looks up an attribute as it applies to an element. Attributes specific to the
+      # element take precedence over global attributes with the same name.
+      #
+      #: (String, String) -> Attribute?
+      def self.find(tag_name, attribute_name)
+        name = attribute_name.downcase
+
+        ELEMENTS.fetch(tag_name.downcase, GLOBAL)[name] || GLOBAL[name]
+      end
+    end
+  end
+end

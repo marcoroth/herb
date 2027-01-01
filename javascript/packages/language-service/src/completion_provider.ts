@@ -1,10 +1,15 @@
 import { TextDocument } from "vscode-languageserver-textdocument"
 import { ParserService } from "./parser_service"
-import { Visitor, RubyReferenceCollector } from "@herb-tools/core"
+import { SourceOffsets, Visitor, RubyReferenceCollector } from "@herb-tools/core"
 import { Command, CompletionItem, CompletionItemKind, CompletionItemTag, CompletionList, InsertTextFormat, MarkupKind, Position, Range, TextEdit } from "vscode-languageserver-types"
 
 import { getBlockArgumentCompletions } from "./language-service"
-import { nodeToRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
+import { documentPosition, documentRange, isPositionInRange, rangeSize, lspPosition } from "./range_utils"
+import { attributesOf } from "./markup_vocabulary"
+import { locateWrittenKey, siblingHashKeys } from "./ruby_hash_keys"
+import { locateAttributeNamePosition, locateContentVocabulary, locateERBContent, locateHTMLAttribute, locateHelperAttributeKey } from "./html_attribute_locator"
+import { locateQuotedValue, locateRubyHash } from "./herb_attribute_position"
+import { htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { collectHerbAttributes, collectStateDirectives } from "./herb_attribute_links"
 import { HERB_ATTRIBUTES } from "@herb-tools/client/directives"
 
@@ -13,10 +18,13 @@ import { partialNameForRoots, strictLocalsDeclaration, templateNameForRoots } fr
 import { isERBContentNode, isERBOutputNode, isHTMLOpenTagNode, isHTMLTextNode, isValidLocalName, getHelperEntries } from "@herb-tools/core"
 
 import type { ProjectConfig } from "./types.js"
-import type { Node, ERBContentNode, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, RubyReference } from "@herb-tools/core"
+import type { MarkupElement } from "./markup_vocabulary"
+import type { AttributeNamePosition } from "./html_attribute_locator"
+import type { HerbAttributeValue, HerbHashKey } from "./herb_attribute_position"
+import type { Node, ERBContentNode, HTMLAttributeInfo, HTMLOpenTagNode, HTMLTextNode, HelperEntry, HelperOption, PrismNode, RubyReference } from "@herb-tools/core"
 import type { PartialIndex, PartialDeclaration } from "@herb-tools/analysis"
 
-import { HELPER_REGISTRY, HTML_NAMED_CHARACTER_REFERENCES, HTML_ELEMENTS } from "@herb-tools/core"
+import { HELPER_REGISTRY, HTML_NAMED_CHARACTER_REFERENCES } from "@herb-tools/core"
 
 const HTML_OPEN_TAG_PATTERN = /<(\w*)$/
 const AUTHORED_HERB_ATTRIBUTES = [
@@ -38,6 +46,10 @@ const HERB_VALUE_ATTRIBUTES = new Set<string>([
   HERB_ATTRIBUTES.decrement,
   HERB_ATTRIBUTES.reset,
 ])
+
+function herbAttributeName(key: string): string {
+  return `data-${key.replace(/_/g, "-")}`
+}
 
 const COMMON_ACTION_EVENTS = ["click", "change", "input", "submit", "focus", "blur", "focusin", "focusout", "mouseenter", "mouseleave", "keydown", "keyup"]
 
@@ -94,6 +106,10 @@ const OPTION_SNIPPETS: Record<string, string> = {
 }
 
 const SUGGESTS_AFTER_INSERT = new Set(["partial", "layout", SPACER_KEYWORD, LOCALS_KEYWORD])
+const ARIA_PREFIX = "aria-"
+const DATA_PREFIX = "data-"
+const HELPER_KEY_PLACEHOLDER = "herbattributekey"
+
 const TRIGGER_SUGGEST: Command = { title: "Suggest", command: "editor.action.triggerSuggest" }
 
 const APPLICATION_DIRECTORY = "application"
@@ -153,17 +169,62 @@ function preselectBest(items: CompletionItem[]): CompletionItem[] {
   return items
 }
 
+function attributeNameItem(tagName: string, attribute: HTMLAttributeInfo, index: number, label: string, textEdit: TextEdit): CompletionItem {
+  return {
+    label,
+    kind: CompletionItemKind.Property,
+    detail: `<${tagName}> attribute`,
+    documentation: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute) },
+    sortText: `${attribute.isDeprecated ? 1 : 0}${String(index).padStart(3, "0")}`,
+    textEdit,
+    ...(attribute.isDeprecated ? { tags: [CompletionItemTag.Deprecated] } : {}),
+  }
+}
+
+function hasKnownValues({ type, values, suggestions }: HTMLAttributeInfo): boolean {
+  return type !== "boolean" && (values.length > 0 || suggestions.length > 0)
+}
+
+function helperValueSnippet({ type }: HTMLAttributeInfo): string {
+  if (type === "boolean") return "true"
+  if (type === "number") return "$1"
+
+  return `"$1"`
+}
+
+/**
+ * The start of the characters around the offset that match the pattern.
+ */
+function runStart(source: string, offset: number, pattern: RegExp): number {
+  let start = offset
+
+  while (start > 0 && pattern.test(source[start - 1])) start--
+
+  return start
+}
+
+function runEnd(source: string, offset: number, pattern: RegExp): number {
+  let end = offset
+
+  while (end < source.length && pattern.test(source[end])) end++
+
+  return end
+}
+
 class NodeAtPositionCollector extends Visitor {
   public matches: { node: Node; range: Range }[] = []
+  private document: TextDocument
   private position: Position
 
-  constructor(position: Position) {
+  constructor(document: TextDocument, position: Position) {
     super()
+
+    this.document = document
     this.position = position
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    const range = nodeToRange(node)
+    const range = documentRange(this.document, node.location)
 
     if (isPositionInRange(this.position, range)) {
       this.matches.push({ node, range })
@@ -173,7 +234,7 @@ class NodeAtPositionCollector extends Visitor {
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    const range = nodeToRange(node)
+    const range = documentRange(this.document, node.location)
 
     if (isPositionInRange(this.position, range)) {
       this.matches.push({ node, range })
@@ -183,7 +244,7 @@ class NodeAtPositionCollector extends Visitor {
   }
 
   visitHTMLTextNode(node: HTMLTextNode): void {
-    const range = nodeToRange(node)
+    const range = documentRange(this.document, node.location)
 
     if (isPositionInRange(this.position, range)) {
       this.matches.push({ node, range })
@@ -216,11 +277,22 @@ export class CompletionProvider {
       track_whitespace: true,
     }, document.uri)
 
-    const herb = this.getHerbAttributeCompletions(document, position, parseResult.value as DocumentNode)
+    const erbContent = locateERBContent(parseResult.value, document, position)
+    const herb = this.getHerbAttributeCompletions(document, position, parseResult.value as DocumentNode, erbContent)
 
     if (herb) return herb
 
-    const collector = new NodeAtPositionCollector(position)
+    const attributeValues = this.getHTMLAttributeValueCompletions(document, position)
+
+    if (attributeValues) return attributeValues
+
+    const attributeNames = erbContent
+      ? this.getHelperAttributeNameCompletions(document, position)
+      : this.getHTMLAttributeNameCompletions(document, position)
+
+    if (attributeNames) return attributeNames
+
+    const collector = new NodeAtPositionCollector(document, position)
     collector.visit(parseResult.value)
 
     const node = this.findDeepestNode(collector.matches)
@@ -245,83 +317,200 @@ export class CompletionProvider {
     return this.getDocumentLevelCompletions(document, position)
   }
 
-  private getHerbAttributeCompletions(document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
-    const lineText = document.getText({
-      start: Position.create(position.line, 0),
-      end: position,
-    })
+  private getHerbAttributeCompletions(document: TextDocument, position: Position, root: DocumentNode, erbContent: Range | null): CompletionList | null {
+    if (erbContent) return this.getHerbHashCompletions(document, position, root, erbContent)
 
-    const valueMatch = lineText.match(/([\w-]+)="([^"]*)$/)
+    const value = locateQuotedValue(root, document, position)
 
-    if (valueMatch && HERB_VALUE_ATTRIBUTES.has(valueMatch[1])) {
-      return this.getHerbValueCompletions(valueMatch[1], valueMatch[2], position, root)
-    }
+    if (value) return this.getHerbValueCompletions(value, document, position, root)
 
-    const rubyValueMatch = lineText.match(/\bherb_([a-z]+):\s*["']([^"']*)$/)
+    const attributeName = locateAttributeNamePosition(root, document, position)
 
-    if (rubyValueMatch) {
-      const attribute = (HERB_ATTRIBUTES as Record<string, string>)[rubyValueMatch[1]]
-
-      if (attribute && HERB_VALUE_ATTRIBUTES.has(attribute)) {
-        return this.getHerbValueCompletions(attribute, rubyValueMatch[2], position, root)
-      }
-    }
-
-    const rubyKeyMatch = lineText.match(/\bdata:\s*\{[^{}]*?([a-z_]*)$/)
-
-    if (rubyKeyMatch) {
-      return this.getHerbHashKeyCompletions(rubyKeyMatch[1], position)
-    }
-
-    const nameMatch = lineText.match(/<[a-zA-Z][^<>]*\s(data-[\w-]*)$/)
-
-    if (nameMatch) {
-      return this.getHerbNameCompletions(nameMatch[1], position)
-    }
+    if (attributeName) return this.getHerbNameCompletions(attributeName, document, position)
 
     return null
   }
 
-  private getHerbHashKeyCompletions(prefix: string, position: Position): CompletionList | null {
+  private getHerbHashCompletions(document: TextDocument, position: Position, root: DocumentNode, erbContent: Range): CompletionList | null {
+    const { value, key } = locateRubyHash(this.parseRuby(document), document, position, erbContent)
+
+    if (value) return this.getHerbValueCompletions({ ...value, name: herbAttributeName(value.name) }, document, position, root)
+    if (key) return this.getHerbHashKeyCompletions(key, document, position)
+
+    return null
+  }
+
+  private parseRuby(document: TextDocument): PrismNode | null {
+    return this.parserService.parseContent(document.getText(), { track_whitespace: true, prism_program: true }, document.uri).value.prismNode
+  }
+
+  private parseWithHelpers(document: TextDocument): DocumentNode {
+    return this.parserService.parseContent(document.getText(), {
+      track_whitespace: true,
+      action_view_helpers: this.config?.framework === "actionview",
+    }, document.uri).value
+  }
+
+  private getHTMLAttributeNameCompletions(document: TextDocument, position: Position): CompletionList | null {
+    const root = this.parseWithHelpers(document)
+    const located = locateAttributeNamePosition(root, document, position)
+    if (!located) return null
+
+    const { vocabulary, tagName, range, hasValue, writtenNames } = located
+    const attributes = attributesOf(vocabulary, tagName).filter(attribute => !writtenNames.has(attribute.name.toLowerCase()))
+
+    const items = attributes.map((attribute, index) => {
+      const item = attributeNameItem(tagName, attribute, index, attribute.name, TextEdit.replace(range, attribute.name))
+
+      if (hasValue || attribute.type === "boolean") return item
+
+      item.textEdit = TextEdit.replace(range, `${attribute.name}="$1"`)
+      item.insertTextFormat = InsertTextFormat.Snippet
+
+      if (hasKnownValues(attribute)) item.command = TRIGGER_SUGGEST
+
+      return item
+    })
+
+    return { isIncomplete: false, items }
+  }
+
+  /**
+   * An unfinished key isn't an attribute in the syntax tree yet, so the document is parsed with a complete key in its place.
+   */
+  private getHelperAttributeNameCompletions(document: TextDocument, position: Position): CompletionList | null {
+    if (this.config?.framework !== "actionview") return null
+
+    const source = document.getText()
+    const offset = document.offsetAt(position)
+    const offsets = SourceOffsets.for(source)
+    const written = locateWrittenKey(this.parseRuby(document), offsets.byteOffsetFromStringIndex(offset))
+    const hasValue = written !== null
+
+    const start = written ? offsets.stringIndexFromByteOffset(written.location.startOffset) : runStart(source, offset, /\w/)
+    const end = written ? offsets.stringIndexFromByteOffset(written.location.startOffset + written.location.length) : runEnd(source, offset, /\w/)
+
+    const completed = source.slice(0, start) + HELPER_KEY_PLACEHOLDER + (hasValue ? "" : ": nil") + source.slice(end)
+    const parsed = this.parserService.parseContent(completed, { track_whitespace: true, action_view_helpers: true, prism_program: true }, document.uri)
+    const located = locateHelperAttributeKey(parsed.value, [HELPER_KEY_PLACEHOLDER, `${ARIA_PREFIX}${HELPER_KEY_PLACEHOLDER}`])
+
+    if (!located) return null
+
+    const { vocabulary, tagName, name, writtenNames } = located
+    const insideAria = name.startsWith(ARIA_PREFIX)
+    const range = Range.create(document.positionAt(start), document.positionAt(end))
+
+    const attributes = attributesOf(vocabulary, tagName)
+      .filter(attribute => attribute.name.startsWith(ARIA_PREFIX) === insideAria)
+      .filter(attribute => !writtenNames.has(attribute.name.toLowerCase()))
+
+    const items = attributes.map((attribute, index) => {
+      const key = insideAria ? attribute.name.slice(ARIA_PREFIX.length) : attribute.name
+      const spelled = written?.isQuoted || /^\w+$/.test(key) ? key : `"${key}"`
+      const item = attributeNameItem(tagName, attribute, index, key, TextEdit.replace(range, spelled))
+
+      if (hasValue) return item
+
+      item.textEdit = TextEdit.replace(range, `${spelled}: ${helperValueSnippet(attribute)}`)
+      item.insertTextFormat = InsertTextFormat.Snippet
+
+      if (hasKnownValues(attribute)) item.command = TRIGGER_SUGGEST
+
+      return item
+    })
+
+    if (!insideAria) {
+      const writtenKeys = siblingHashKeys(parsed.value.prismNode, HELPER_KEY_PLACEHOLDER)
+
+      items.push(...["aria", "data"].filter(key => !writtenKeys.has(key)).map(key => ({
+        label: key,
+        kind: CompletionItemKind.Property,
+        detail: `${key}-* attributes`,
+        sortText: `05${key}`,
+        textEdit: TextEdit.replace(range, hasValue ? key : `${key}: { $1 }`),
+        insertTextFormat: InsertTextFormat.Snippet,
+        command: hasValue ? undefined : TRIGGER_SUGGEST,
+      })))
+    }
+
+    return { isIncomplete: false, items }
+  }
+
+  private getHTMLAttributeValueCompletions(document: TextDocument, position: Position): CompletionList | null {
+    const located = locateHTMLAttribute(this.parseWithHelpers(document), document, position)
+
+    if (!located?.valueRange || !isPositionInRange(position, located.valueRange)) return null
+
+    const { attribute, tagName, valueRange } = located
+    const values = [...attribute.values, ...attribute.suggestions].filter(value => value !== "")
+
+    if (values.length === 0) return null
+
+    const source = document.getText()
+    const offset = document.offsetAt(position)
+    const start = Math.max(runStart(source, offset, /\S/), document.offsetAt(valueRange.start))
+    const end = Math.min(runEnd(source, offset, /\S/), document.offsetAt(valueRange.end))
+
+    if (CHARACTER_REFERENCE_PATTERN.test(source.slice(start, offset))) return null
+
+    const token = Range.create(document.positionAt(start), document.positionAt(end))
+
+    const items = values.map((value, index) => ({
+      label: value,
+      kind: CompletionItemKind.Value,
+      detail: `<${tagName} ${attribute.name}>`,
+      sortText: String(index).padStart(3, "0"),
+      textEdit: TextEdit.replace(token, value),
+    }))
+
+    return { isIncomplete: false, items }
+  }
+
+  private getHerbHashKeyCompletions({ range, hasValue }: HerbHashKey, document: TextDocument, position: Position): CompletionList | null {
+    const prefix = document.getText(Range.create(range.start, position))
     const keys = AUTHORED_HERB_ATTRIBUTES.map(attribute => attribute.replace("data-", "").replace(/-/g, "_"))
     const matching = keys.filter(key => key.startsWith(prefix))
 
     if (matching.length === 0) return null
 
-    const replaced = Range.create(Position.create(position.line, position.character - prefix.length), position)
-
     const items = matching.map(key => ({
       label: `${key}:`,
       kind: CompletionItemKind.Property,
       insertTextFormat: InsertTextFormat.Snippet,
-      textEdit: TextEdit.replace(replaced, `${key}: "$1"`),
+      textEdit: TextEdit.replace(range, hasValue ? key : `${key}: "$1"`),
       detail: "Herb",
-      command: HERB_VALUE_ATTRIBUTES.has(`data-${key.replace(/_/g, "-")}`) ? TRIGGER_SUGGEST : undefined,
+      command: !hasValue && HERB_VALUE_ATTRIBUTES.has(herbAttributeName(key)) ? TRIGGER_SUGGEST : undefined,
     }))
 
     return { isIncomplete: false, items }
   }
 
-  private getHerbNameCompletions(prefix: string, position: Position): CompletionList | null {
+  private getHerbNameCompletions({ range, hasValue }: AttributeNamePosition, document: TextDocument, position: Position): CompletionList | null {
+    const prefix = document.getText(Range.create(range.start, position))
+    if (!prefix.startsWith(DATA_PREFIX)) return null
+
     const matching = AUTHORED_HERB_ATTRIBUTES.filter(attribute => attribute.startsWith(prefix))
 
     if (matching.length === 0) return null
 
-    const replaced = Range.create(Position.create(position.line, position.character - prefix.length), position)
-
     const items = matching.map(attribute => ({
       label: attribute,
       kind: CompletionItemKind.Property,
-      textEdit: TextEdit.replace(replaced, `${attribute}="$1"`),
+      textEdit: TextEdit.replace(range, hasValue ? attribute : `${attribute}="$1"`),
       insertTextFormat: InsertTextFormat.Snippet,
       detail: "Herb",
-      command: HERB_VALUE_ATTRIBUTES.has(attribute) ? TRIGGER_SUGGEST : undefined,
+      command: !hasValue && HERB_VALUE_ATTRIBUTES.has(attribute) ? TRIGGER_SUGGEST : undefined,
     }))
 
     return { isIncomplete: false, items }
   }
 
-  private getHerbValueCompletions(attribute: string, valueText: string, position: Position, root: DocumentNode): CompletionList | null {
+  private getHerbValueCompletions({ name: attribute, start }: HerbAttributeValue, document: TextDocument, position: Position, root: DocumentNode): CompletionList | null {
+    if (!HERB_VALUE_ATTRIBUTES.has(attribute)) return null
+
+    const lineStart = Position.create(position.line, 0)
+    const valueText = document.getText(Range.create(start.line === position.line ? start : lineStart, position))
+
     if (attribute === HERB_ATTRIBUTES.into) {
       const names = collectHerbAttributes(root).slotNames.filter(group => group.declarations.length > 0)
 
@@ -329,7 +518,7 @@ export class CompletionProvider {
     }
 
     const states = collectStateDirectives(root)
-      .filter(entry => entry.scope === null || isPositionInRange(position, nodeToRange(entry.scope)))
+      .filter(entry => entry.scope === null || isPositionInRange(position, documentRange(document, entry.scope.location)))
       .flatMap(entry => entry.signature.declarations)
     const kinds = new Map(states.map(declaration => [declaration.name, declaration.kind]))
 
@@ -480,14 +669,14 @@ export class CompletionProvider {
 
     if (tagDotMatch) {
       const hasClosingERBTag = /^\s*%>/.test(textAfterCursor)
-      return this.getTagDotCompletions(tagDotMatch[1], hasClosingERBTag)
+      return this.getTagDotCompletions(this.elementsAt(document, position), tagDotMatch[1], hasClosingERBTag)
     }
 
     const contentTagMatch = textBeforeCursor.match(CONTENT_TAG_SYMBOL_PATTERN)
 
     if (contentTagMatch) {
       const hasSpaceAfterCursor = /^\s/.test(textAfterCursor)
-      return this.getContentTagCompletions(contentTagMatch[1], hasSpaceAfterCursor)
+      return this.getContentTagCompletions(this.elementsAt(document, position), contentTagMatch[1], hasSpaceAfterCursor)
     }
 
     const erbMatch = textBeforeCursor.match(ERB_EXPRESSION_PATTERN)
@@ -517,20 +706,18 @@ export class CompletionProvider {
       return this.getCharacterReferenceCompletions(entityMatch[1])
     }
 
-    const tagOpenEnd = node.tag_opening.location.end
-    const tagNameStart = node.tag_name?.location.start
-    const tagNameEnd = node.tag_name?.location.end
+    if (node.tag_name) {
+      const tagNameRange = documentRange(document, node.tag_name.location)
+      if (!isPositionInRange(position, tagNameRange)) return null
 
-    const isAfterOpenBracket = position.line === tagOpenEnd.line - 1 && position.character >= tagOpenEnd.column
-    const isInTagName = tagNameStart && tagNameEnd &&
-      position.line >= tagNameStart.line - 1 && position.line <= tagNameEnd.line - 1 &&
-      position.character >= tagNameStart.column && position.character <= tagNameEnd.column
+      return this.getHTMLTagCompletions(this.elementsAt(document, position), document.getText(Range.create(tagNameRange.start, position)))
+    }
 
-    if (!isAfterOpenBracket && !isInTagName) return null
+    const tagOpenEnd = documentPosition(document, node.tag_opening.location.end)
 
-    const prefix = node.tag_name ? node.tag_name.value.substring(0, position.character - node.tag_name.location.start.column) : ""
+    if (position.line !== tagOpenEnd.line || position.character < tagOpenEnd.character) return null
 
-    return this.getHTMLTagCompletions(prefix)
+    return this.getHTMLTagCompletions(this.elementsAt(document, position), "")
   }
 
   private getHTMLTextCompletions(document: TextDocument, position: Position): CompletionList | null {
@@ -542,7 +729,7 @@ export class CompletionProvider {
     const tagMatch = lineText.match(HTML_OPEN_TAG_PATTERN)
 
     if (tagMatch) {
-      return this.getHTMLTagCompletions(tagMatch[1])
+      return this.getHTMLTagCompletions(this.elementsAt(document, position), tagMatch[1])
     }
 
     const entityMatch = lineText.match(CHARACTER_REFERENCE_PATTERN)
@@ -554,8 +741,13 @@ export class CompletionProvider {
     return null
   }
 
-  private getTagDotCompletions(prefix: string, hasClosingERBTag: boolean): CompletionList {
-    const items: CompletionItem[] = HTML_ELEMENTS
+  private elementsAt(document: TextDocument, position: Position): readonly MarkupElement[] {
+    return locateContentVocabulary(this.parseWithHelpers(document), document, position).elements
+  }
+
+  private getTagDotCompletions(elements: readonly MarkupElement[], prefix: string, hasClosingERBTag: boolean): CompletionList {
+    const items: CompletionItem[] = elements
+      .map(tag => ({ ...tag, name: tag.name.replace(/-/g, "_") }))
       .filter(tag => tag.name.startsWith(prefix))
       .map((tag, index) => {
         const isCommon = COMMON_TAGS.has(tag.name)
@@ -584,8 +776,9 @@ export class CompletionProvider {
     return CompletionList.create(preselectBest(items), false)
   }
 
-  private getContentTagCompletions(prefix: string, hasSpaceAfterCursor: boolean): CompletionList {
-    const items: CompletionItem[] = HTML_ELEMENTS
+  private getContentTagCompletions(elements: readonly MarkupElement[], prefix: string, hasSpaceAfterCursor: boolean): CompletionList {
+    const items: CompletionItem[] = elements
+      .filter(tag => !tag.name.includes("-"))
       .filter(tag => tag.name.startsWith(prefix))
       .map((tag, index) => {
         const isCommon = COMMON_TAGS.has(tag.name)
@@ -605,8 +798,8 @@ export class CompletionProvider {
     return CompletionList.create(preselectBest(items), false)
   }
 
-  private getHTMLTagCompletions(prefix: string): CompletionList {
-    const items: CompletionItem[] = HTML_ELEMENTS
+  private getHTMLTagCompletions(elements: readonly MarkupElement[], prefix: string): CompletionList {
+    const items: CompletionItem[] = elements
       .filter(tag => tag.name.startsWith(prefix))
       .map((tag, index) => {
         const isCommon = COMMON_TAGS.has(tag.name)

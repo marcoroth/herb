@@ -234,7 +234,7 @@ pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &Convert
       <%= field.name %>: convert_children((*c_node_pointer).<%= field.name %>, context),
       <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
       <%- if field.specific_kind && field.specific_kind != "Node" -%>
-      <%- specific_node = nodes.find { |n| n.name == field.specific_kind } -%>
+      <%- specific_node = nodes.find { |node| node.name == field.specific_kind } -%>
       <%= field.name %>: convert_specific_node_field!((*c_node_pointer).<%= field.name %>, <%= specific_node.type %>, convert_<%= specific_node.human %>, <%= field.specific_kind %>, context),
       <%- elsif field.union_kind -%>
       <%- snake_name = Herb::Template.underscore(field.union_type_name).downcase -%>
@@ -262,7 +262,7 @@ pub(crate) unsafe fn convert_node(node_pointer: *const c_void, context: &Convert
     })
   }
 
-<%- end -%>
+  <%- end -%>
 <%- union_kinds.each do |kinds| -%>
 <%-
   enum_name = kinds.sort.join("Or")
@@ -279,7 +279,7 @@ unsafe fn convert_<%= snake_name %>_field(node_pointer: *mut c_void, context: &C
 
   match node_type {
     <%- kinds.each do |kind| -%>
-    <%- node = nodes.find { |n| n.name == kind } -%>
+    <%- node = nodes.find { |node| node.name == kind } -%>
     <%= node.type %> => {
       Some(<%= enum_name %>::<%= kind %>(Box::new(convert_<%= node.human %>(node_pointer as *const c_void, context)?)))
     }

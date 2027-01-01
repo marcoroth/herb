@@ -63,6 +63,51 @@ This will generate a configuration file with sensible defaults:
 
 <<< @/../../javascript/packages/config/src/config-template.yml{yaml}
 
+### Keeping the Configuration in Sync <Badge type="tip" text="^0.12.1" />
+
+Some settings describe your project and go out of date when the project or Herb changes. Run `upgrade` to update them:
+
+```bash
+bundle exec herb upgrade
+```
+
+The command first syncs the settings, and then upgrades the linter when the `version` in your `.herb.yml` is missing or older than the installed Herb. The linter checks the new rules against your templates, disables the ones that report offenses, and updates the `version`. That step needs Node.js. A new file, or one without any settings, gets the installed version during the sync, so the linter step is skipped. When you set `linter.enabled` to `false`, there are no rules to check, so the command updates the `version` itself.
+
+To only sync the settings, run `config sync`:
+
+```bash
+bundle exec herb config sync
+```
+
+It creates `.herb.yml` if there is none, and otherwise keeps your comments and every other setting as they are. It writes two settings:
+
+- `parser.ruby_version` is set to the version of the Ruby that runs the command, so run it with the Ruby your app uses. An outdated value is updated.
+- `framework` is added for Rails and Hanami applications. A value you already set is never changed.
+
+It does not update the `version` in a file that already has settings, because the version decides which linter rules are on.
+
+Both commands edit the settings with the [`yerba`](https://github.com/marcoroth/yerba) gem. ReActionView already depends on it. In any other application, add it to the development group of your Gemfile:
+
+```ruby [Gemfile]
+gem "yerba", group: :development
+```
+
+To see what is outdated without changing the file, run `config check`. It exits with status `1` when a setting is out of date:
+
+```bash
+bundle exec herb config check
+```
+
+`herb dev` runs the same check when it starts and tells you to run `herb upgrade`. It never changes the file itself. When `.herb.yml` changes while it is running, `herb dev` reloads the configuration on its own.
+
+A tool that runs inside your application can use the same check from Ruby. With `overwrite: false` it only adds missing settings and keeps every value that is already there:
+
+```ruby
+require "herb/configuration/sync"
+
+Herb::Configuration::Sync.new(Rails.root.to_s).apply(overwrite: false)
+```
+
 ## Framework Configuration <Badge type="info" text="^0.10.0" />
 
 The `framework` option tells Herb which framework renders your templates:
@@ -251,6 +296,16 @@ herb-lint --enable html-no-title-attribute,html-no-style-elements
 
 Each rule gets `enabled: true`, and the rest of the file, including your comments, is kept. If the project doesn't have a `.herb.yml` yet, Herb creates one.
 
+### Disabling Rules from the Command Line <Badge type="tip" text="^0.12.1" />
+
+Use `--disable` to set `enabled: false` for a comma-separated list of rules:
+
+```bash
+herb-lint --disable html-no-title-attribute,html-no-style-elements
+```
+
+Herb creates `.herb.yml` if needed. Use `--config-file` to choose a different config file, for example `config/custom.herb.yml`.
+
 ### Enabling Framework-Specific Rules
 
 Setting `enabled: true` on a rule runs it whatever `framework` is set to. Combined with `only`, this lets a project that renders most of its templates without Action View apply Action View rules to the directories that do use it:
@@ -407,7 +462,7 @@ parser:
   ruby_version: "3.4"
 ```
 
-Quote the version so YAML reads it as a string. The accepted values are `"3.3"`, `"3.4"`, `"4.0"` and `"4.1"`. See [Parser Options](/parser-options#ruby-version) for the full behavior.
+The version works with and without quotes. Herb versions before 0.12.1 need the quotes. The accepted values are `"3.3"`, `"3.4"`, `"4.0"` and `"4.1"`. See [Parser Options](/parser-options#ruby-version) for the full behavior.
 
 Unlike the `engine` section below, `parser` is read by every tool, since all of them have to agree on how a template is read.
 
@@ -625,7 +680,7 @@ linter:
 ```
 
 ::: warning Editing aliased values
-Commands that write to `.herb.yml`, such as the VS Code settings commands and `herb-lint --enable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
+Commands that write to `.herb.yml`, such as the VS Code settings commands, `herb-lint --enable`, and `herb-lint --disable`, change the value in place. If that value carries an anchor, every key aliasing it changes too. Herb reports the affected keys when this happens.
 :::
 
 Top-level keys that are not prefixed with `x-` are still validated, so a typo like `linterr:` is reported rather than silently ignored.

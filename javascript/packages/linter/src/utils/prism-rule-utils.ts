@@ -329,6 +329,72 @@ export function openedBlockCall(node: ERBBlockNode): PrismNode | null {
   return finder.call
 }
 
+// Methods that call their block for its side effects and never read what it returns.
+const BLOCK_VALUE_IGNORING_METHODS = new Set([
+  "cycle",
+  "downto",
+  "each",
+  "each_char",
+  "each_cons",
+  "each_entry",
+  "each_index",
+  "each_key",
+  "each_line",
+  "each_pair",
+  "each_slice",
+  "each_value",
+  "each_with_index",
+  "each_with_object",
+  "find_each",
+  "find_in_batches",
+  "in_batches",
+  "loop",
+  "reverse_each",
+  "step",
+  "tap",
+  "times",
+  "upto",
+])
+
+// Methods that return an enumerator without a block, and whose result depends on what the block returns.
+const BLOCK_VALUE_ENUMERATORS = new Set([
+  "collect",
+  "filter",
+  "filter_map",
+  "find_index",
+  "flat_map",
+  "group_by",
+  "map",
+  "max_by",
+  "min_by",
+  "partition",
+  "reject",
+  "select",
+  "sort_by",
+])
+
+// Methods that pass what their block returns on to the enumerator they are called on.
+const ENUMERATOR_FORWARDING_METHODS = new Set(["each", "each_with_index", "with_index"])
+
+/**
+ * Whether a call discards the return value of its block, as in `items.each do |item|`. A method called on an
+ * enumerator passes the value on to it: `each.with_index` discards it, `map.with_index` and `map.each` don't.
+ */
+export function ignoresBlockValue(call: PrismNode | null | undefined): boolean {
+  if (!isPrismNodeType(call, "CallNode")) return false
+  if (call.name === "with_index") return ignoresBlockValue(call.receiver)
+  if (ENUMERATOR_FORWARDING_METHODS.has(call.name) && isBlockValueEnumerator(call.receiver)) return false
+
+  return BLOCK_VALUE_IGNORING_METHODS.has(call.name)
+}
+
+function isBlockValueEnumerator(node: PrismNode | null | undefined): boolean {
+  if (!isPrismNodeType(node, "CallNode") || node.block) return false
+  if (ENUMERATOR_FORWARDING_METHODS.has(node.name)) return isBlockValueEnumerator(node.receiver)
+
+  return !node.arguments_ && BLOCK_VALUE_ENUMERATORS.has(node.name)
+}
+
 const STORED_BLOCK_METHODS = new Set(["content_for", "provide"])
 
 /**

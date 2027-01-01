@@ -8,11 +8,11 @@
 static const helper_implicit_attribute_T <%= helper.safe_name %>_implicit_attribute = {
   .name = "<%= helper.implicit_attribute.name %>",
   .source = "<%= helper.implicit_attribute.source %>",
-<%- if helper.implicit_attribute.source_with_block -%>
+  <%- if helper.implicit_attribute.source_with_block -%>
   .source_with_block = "<%= helper.implicit_attribute.source_with_block %>",
-<%- else -%>
+  <%- else -%>
   .source_with_block = NULL,
-<%- end -%>
+  <%- end -%>
   .wrapper = "<%= helper.implicit_attribute.wrapper %>",
 };
 
@@ -20,7 +20,7 @@ static const helper_implicit_attribute_T <%= helper.safe_name %>_implicit_attrib
 <%- if helper.content? -%>
 static const helper_content_T <%= helper.safe_name %>_content = {
   .source = "<%= helper.content.source %>",
-  .arg_position = <%= helper.content.arg_position || -1 %>,
+  .argument_position = <%= helper.content.arg_position || -1 %>,
   .skip_if_hash = <%= helper.content.skip_if_hash %>,
   .to_s_suffix_when_single = <%= helper.content.to_s_suffix_when_single %>,
   .positional_arguments_with_block = <%= helper.content.positional_arguments_with_block || -1 %>,
@@ -29,31 +29,31 @@ static const helper_content_T <%= helper.safe_name %>_content = {
 <%- end -%>
 <%- if helper.arguments.any? -%>
 static const helper_argument_T <%= helper.safe_name %>_arguments[] = {
-<%- helper.arguments.each do |arg| -%>
-  { .name = "<%= arg.name %>", .type = "<%= arg.type_display %>", .description = "<%= arg.escaped_description %>" },
-<%- end -%>
+  <%- helper.arguments.each do |argument| -%>
+  { .name = "<%= argument.name %>", .type = "<%= argument.type_display %>", .description = "<%= argument.escaped_description %>" },
+  <%- end -%>
 };
 
 <%- end -%>
 <%- if helper.options.any? -%>
 static const helper_option_T <%= helper.safe_name %>_options[] = {
-<%- helper.options.each do |opt| -%>
-  { .name = "<%= opt.name %>", .type = "<%= opt.type_display %>", .maps_to = <%= opt.maps_to ? "\"#{opt.maps_to}\"" : "NULL" %>, .description = "<%= opt.escaped_description %>" },
-<%- end -%>
+  <%- helper.options.each do |option| -%>
+  { .name = "<%= option.name %>", .type = "<%= option.type_display %>", .maps_to = <%= option.maps_to ? "\"#{option.maps_to}\"" : "NULL" %>, .description = "<%= option.escaped_description %>" },
+  <%- end -%>
 };
 
 <%- end -%>
 <%- if helper.block_arguments.any? -%>
 static const helper_block_argument_T <%= helper.safe_name %>_block_arguments[] = {
-<%- helper.block_arguments.each do |arg| -%>
-  { .name = "<%= arg.name %>", .type = "<%= arg.type_display %>", .optional = <%= arg.optional %>, .description = "<%= arg.escaped_description %>" },
-<%- end -%>
+  <%- helper.block_arguments.each do |argument| -%>
+  { .name = "<%= argument.name %>", .type = "<%= argument.type_display %>", .optional = <%= argument.optional %>, .description = "<%= argument.escaped_description %>" },
+  <%- end -%>
 };
 
 <%- end -%>
 <%- end -%>
 static const helper_registry_entry_T registry_entries[HELPER_COUNT] = {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   {
     .type = HELPER_<%= helper.constant_name %>,
     .name = "<%= helper.name %>",
@@ -81,7 +81,7 @@ static const helper_registry_entry_T registry_entries[HELPER_COUNT] = {
     .block_arguments = <%= helper.block_arguments.any? ? "#{helper.safe_name}_block_arguments" : "NULL" %>,
     .block_arguments_count = <%= helper.block_arguments.size %>,
   },
-<%- end -%>
+  <%- end -%>
 };
 
 const helper_registry_entry_T* helper_registry_get(helper_type_T type) {

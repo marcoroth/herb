@@ -42,6 +42,7 @@ export interface ParsedArguments {
   init: boolean
   upgrade: boolean
   enable?: string[]
+  disable?: string[]
   disableFailing: boolean
   loadCustomRules: boolean
   crossFile: boolean
@@ -68,6 +69,9 @@ export class ArgumentParser {
       --enable <rules>              enable the given rules in .herb.yml, creating the file if it doesn't exist
                                     accepts a comma-separated list and can be passed multiple times
                                     (e.g., herb-lint --enable html-no-title-attribute,html-no-style-elements)
+      --disable <rules>             disable the given rules in .herb.yml, creating the file if it doesn't exist
+                                    accepts a comma-separated list and can be passed multiple times
+                                    (e.g., herb-lint --disable html-no-title-attribute,html-no-style-elements)
       --disable-failing             lint the codebase and disable all rules that have offenses in .herb.yml
       -c, --config-file <path>      explicitly specify path to .herb.yml config file
       --force                       force linting even if disabled in .herb.yml
@@ -122,6 +126,7 @@ export class ArgumentParser {
         init: { type: "boolean" },
         upgrade: { type: "boolean" },
         enable: { type: "string", multiple: true },
+        disable: { type: "string", multiple: true },
         "disable-failing": { type: "boolean" },
         "config-file": { type: "string", short: "c" },
         force: { type: "boolean" },
@@ -230,13 +235,22 @@ export class ArgumentParser {
 
     const only = this.parseRuleNames(values.only, "--only")
     const enable = this.parseRuleNames(values.enable, "--enable")
+    const disable = this.parseRuleNames(values.disable, "--disable")
 
     if (only && allRules) {
       console.error(`Error: --only and --all-rules can't be combined.`)
       process.exit(1)
     }
 
-    if (enable) {
+    if (enable && disable) {
+      console.error("Error: --enable and --disable can't be combined.")
+      process.exit(1)
+    }
+
+    const ruleNames = enable ?? disable
+
+    if (ruleNames) {
+      const action = enable ? "enable" : "disable"
       const conflicting = [
         init && "--init",
         upgrade && "--upgrade",
@@ -249,14 +263,14 @@ export class ArgumentParser {
       ].find(Boolean)
 
       if (conflicting) {
-        console.error(`Error: --enable and ${conflicting} can't be combined.`)
+        console.error(`Error: --${action} and ${conflicting} can't be combined.`)
         process.exit(1)
       }
 
       const missingPath = patterns.find(pattern => !existsSync(pattern))
 
       if (missingPath) {
-        console.error(`Error: "${missingPath}" doesn't exist. To enable multiple rules, separate them with commas (e.g., --enable ${[...enable, missingPath].join(",")}).`)
+        console.error(`Error: "${missingPath}" doesn't exist. To ${action} multiple rules, separate them with commas (e.g., --${action} ${[...ruleNames, missingPath].join(",")}).`)
         process.exit(1)
       }
     }
@@ -277,7 +291,7 @@ export class ArgumentParser {
       jobs = parsed
     }
 
-    return { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff: values["show-fix-diff"] === true, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules }
+    return { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff: values["show-fix-diff"] === true, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules }
   }
 
   private parseOutputs(tokens: NonNullable<ReturnType<typeof parseArgs>["tokens"]>): OutputTarget[] {

@@ -5,7 +5,6 @@
 #include "include/ast/pretty_print.h"
 #include "include/lexer/token.h"
 #include "include/util/utf8.h"
-#include "include/util/util.h"
 #include "include/lib/hb_allocator.h"
 #include "include/lib/hb_array.h"
 #include "include/lib/hb_string.h"
@@ -121,7 +120,7 @@ hb_string_T error_human_type(ERROR_T* error) {
   return hb_string("Unknown error_type_T");
 }
 
-void error_free_base_error(ERROR_T* error, hb_allocator_T* allocator) {
+static void error_free_base_error(ERROR_T* error, hb_allocator_T* allocator) {
   if (error == NULL) { return; }
 
   if (!hb_string_is_null(error->message)) { hb_allocator_dealloc(allocator, error->message.data); }

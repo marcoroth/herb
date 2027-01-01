@@ -242,4 +242,10 @@ describe("@herb-tools/node", () => {
     expect(whenNode.then_keyword.end.line).toBe(2)
     expect(whenNode.then_keyword.end.column).toBe(19)
   })
+
+  test("diff() reports an element that was wrapped", () => {
+    const result = Herb.diff("<p>a</p>", "<div><p>a</p></div>")
+
+    expect(result.operations.map(operation => operation.type)).toEqual(["node_wrapped"])
+  })
 })

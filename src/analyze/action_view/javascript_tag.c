@@ -1,8 +1,8 @@
+#include "../../include/analyze/action_view/tag_helper_handler.h"
 #include "../../include/analyze/action_view/tag_helper_node_builders.h"
 #include "../../include/ast/ast_nodes.h"
 #include "../../include/lib/hb_array.h"
 #include "../../include/lib/hb_string.h"
-#include "../../include/visitor.h"
 
 #include <stdbool.h>
 #include <stdlib.h>

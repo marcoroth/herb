@@ -21,7 +21,7 @@ bool parser_check_matching_tag(const parser_T* parser, hb_string_T tag_name) {
   if (hb_array_size(parser->open_tags_stack) == 0) { return false; }
 
   token_T* top_token = hb_array_pointer_last(parser->open_tags_stack);
-  if (top_token == NULL || hb_string_is_empty(top_token->value)) { return false; };
+  if (top_token == NULL || hb_string_is_empty(top_token->value)) { return false; }
 
   return hb_string_equals_case_insensitive(top_token->value, tag_name);
 }
@@ -127,10 +127,10 @@ void parser_append_unexpected_error_impl(
 ) {
   token_T* token = parser_advance(parser);
 
-  va_list args;
-  va_start(args, first_token);
-  char* expected = token_types_to_friendly_string_valist(parser->allocator, first_token, args);
-  va_end(args);
+  va_list arguments;
+  va_start(arguments, first_token);
+  char* expected = token_types_to_friendly_string_valist(parser->allocator, first_token, arguments);
+  va_end(arguments);
 
   append_unexpected_error(
     hb_string(description),

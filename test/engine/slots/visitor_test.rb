@@ -520,6 +520,20 @@ module Engine
       test "gives a lowered helper's nil attribute no slot" do
         assert_slots_snapshot(%(<%= link_to "Static", "/p", class: nil, title: @title %>))
       end
+
+      test "records output in the tag of a conditional element once" do
+        template = <<~ERB
+          <% if @wrap %>
+            <div class="<%= @class %>">
+          <% end %>
+          <b><%= @name %></b>
+          <% if @wrap %>
+            </div>
+          <% end %>
+        ERB
+
+        assert_equal [[0, :conditional], [1, :attribute], [2, :child], [3, :conditional]], types_for(template)
+      end
     end
   end
 end

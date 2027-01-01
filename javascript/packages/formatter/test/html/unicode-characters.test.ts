@@ -281,7 +281,7 @@ describe("Unicode character handling", () => {
     ["the gap between ERB output tags", '<%= a %>\u00A0<%= b %>', '<%= a %>\u00A0<%= b %>'],
     ["an ERB block", '<% if a %>\n  \u00A0\n<% end %>', '<% if a %>\n  \u00A0\n<% end %>'],
     ["a full-width space body", '<span>\u3000</span>', '<span>\u3000</span>'],
-    ["the text after empty inline elements", '<span></span><span></span>\u00A0', '<span></span><span></span>\n\u00A0'],
+    ["the text after empty inline elements", '<span></span><span></span>\u00A0', '<span></span><span></span>\u00A0'],
     ["a block element after empty inline elements", '<div><span></span><span></span>\u00A0</div>', '<div><span></span><span></span>\u00A0</div>'],
   ])("Text holding only a non-ASCII space should be preserved in %s", (_name, source, expected) => {
     const result = formatter.format(source)

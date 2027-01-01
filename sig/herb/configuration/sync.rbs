@@ -1,0 +1,118 @@
+# Generated from lib/herb/configuration/sync.rb with RBS::Inline
+
+module Herb
+  class Configuration
+    # Compares the settings in `.herb.yml` with what the project itself says, and writes the
+    # ones that are missing or outdated. The rest of the file, comments included, is kept.
+    #
+    #     sync = Herb::Configuration::Sync.new(Rails.root.to_s)
+    #
+    #     sync.changes                 # what is missing or outdated
+    #     sync.apply(overwrite: false) # adds missing settings, keeps existing values
+    #     sync.apply                   # also updates existing values
+    class Sync
+      UPGRADE_COMMAND: String
+
+      class Error < StandardError
+      end
+
+      class Change < Data
+        attr_reader keys(): Array[String]
+
+        attr_reader current(): untyped
+
+        attr_reader expected(): String
+
+        attr_reader source(): String
+
+        def self.new: (Array[String] keys, untyped current, String expected, String source) -> instance
+                    | (keys: Array[String], current: untyped, expected: String, source: String) -> instance
+
+        def self.members: () -> [ :keys, :current, :expected, :source ]
+
+        def members: () -> [ :keys, :current, :expected, :source ]
+      end
+
+      class Change
+        # : () -> String
+        def name: () -> String
+
+        # : () -> bool
+        def missing?: () -> bool
+
+        # : () -> String
+        def to_s: () -> String
+      end
+
+      # : (?String?) -> void
+      def initialize: (?String?) -> void
+
+      # : () -> String
+      def path: () -> String
+
+      # : () -> Array[Change]
+      def changes: () -> Array[Change]
+
+      # : () -> String
+      def configured_version: () -> String
+
+      # The version decides which linter rules are on, so it is never synced. `herb upgrade`
+      # has the linter check the new rules against the project before the version changes.
+      #
+      # : () -> bool
+      def version_outdated?: () -> bool
+
+      # : () -> String?
+      def version_hint: () -> String?
+
+      # : () -> bool
+      def linter_enabled?: () -> bool
+
+      # Only for a project with the linter disabled, where no rule depends on the version.
+      #
+      # : () -> Array[Change]
+      def upgrade_version: () -> Array[Change]
+
+      # : (?overwrite: bool) -> Array[Change]
+      def apply: (?overwrite: bool) -> Array[Change]
+
+      private
+
+      # : () -> String
+      def read: () -> String
+
+      # : () -> Hash[String, untyped]
+      def config: () -> Hash[String, untyped]
+
+      # : (Hash[String, untyped]) -> Array[Change]
+      def changes_for: (Hash[String, untyped]) -> Array[Change]
+
+      # : (untyped) -> Change
+      def version_change: (untyped) -> Change
+
+      # : (String) -> void
+      def write: (String) -> void
+
+      # : (String) -> String
+      def start: (String) -> String
+
+      # : (String) -> Hash[String, untyped]
+      def load_config: (String) -> Hash[String, untyped]
+
+      # : (ParseError) -> bot
+      def raise_unloadable: (ParseError) -> bot
+
+      # : (Hash[String, untyped]) -> Change?
+      def framework_change: (Hash[String, untyped]) -> Change?
+
+      # : (Hash[String, untyped]) -> Change?
+      def ruby_version_change: (Hash[String, untyped]) -> Change?
+
+      # : (String, Change) -> String
+      def write_change: (String, Change) -> String
+
+      # : (Change) -> bot
+      def raise_unwritable: (Change) -> bot
+    end
+  end
+end
