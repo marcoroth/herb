@@ -178,6 +178,7 @@ This page contains documentation for all Herb Linter rules.
 - [`html-no-empty-css-rule`](./html-no-empty-css-rule.md) - No empty CSS rule in a `<style>` block.
 - [`html-no-empty-headings`](./html-no-empty-headings.md) - Disallow empty heading elements
 - [`html-no-event-handler-attributes`](./html-no-event-handler-attributes.md) - Disallow inline event handler attributes
+- [`html-no-experimental-attributes`](./html-no-experimental-attributes.md) - Disallow attributes that MDN marks as experimental
 - [`html-no-inline-script-elements`](./html-no-inline-script-elements.md) - Disallow inline script elements
 - [`html-no-literal-nbsp`](./html-no-literal-nbsp.md) - Disallow literal non-breaking spaces, prefer `&nbsp;`
 - [`html-no-nested-forms`](./html-no-nested-forms.md) - Prevents nested form elements, including Rails form helpers
@@ -196,6 +197,11 @@ This page contains documentation for all Herb Linter rules.
 - [`html-require-script-nonce`](./html-require-script-nonce.md) - Require a `nonce` attribute on inline scripts
 - [`html-tag-name-lowercase`](./html-tag-name-lowercase.md) - Enforces lowercase tag names in HTML
 - [`html-valid-content-model`](./html-valid-content-model.md) - Disallow elements that their parent or ancestor can't contain
+
+
+#### MathML
+
+- [`mathml-no-deprecated-tags`](./mathml-no-deprecated-tags.md) - Disallow deprecated MathML elements
 
 
 #### Parser

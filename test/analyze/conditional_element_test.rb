@@ -630,5 +630,63 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "nested conditional elements with different assignments in the opening conditions" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if (outer = count > 10) %><section><% end %>
+          <% if (inner = count > 20) %><div><% end %>
+            Content
+          <% if inner %></div><% end %>
+        <% if outer %></section><% end %>
+      HTML
+    end
+
+    test "conditional elements reusing the same assignment in the opening conditions" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if (open = first?) %><div><% end %>
+          First
+        <% if open %></div><% end %>
+        <% if (open = second?) %><div><% end %>
+          Second
+        <% if open %></div><% end %>
+      HTML
+    end
+
+    test "conditional element with the same assignment in the opening and closing condition" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if (open = count > 10) %><div><% end %>
+          Content
+        <% if (open = count > 10) %></div><% end %>
+      HTML
+    end
+
+    test "conditional element closed past an unclosed assignment in an opening condition" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if (outer = count > 10) %><div><% end %>
+          <% if (inner = count > 20) %><div><% end %>
+            Content
+        <% if outer %></div><% end %>
+      HTML
+    end
+
+    test "non-matching: several opening conditions assign different variables" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if (first = count > 10) %><div><% end %>
+        <% if (second = count > 20) %><div><% end %>
+        <% if (third = count > 30) %><div><% end %>
+          Content
+        <% if fourth %></div><% end %>
+        <% if fifth %></div><% end %>
+        <% if sixth %></div><% end %>
+      HTML
+    end
+
+    test "non-matching: only the closing condition is an assignment" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if open %><div><% end %>
+          Content
+        <% if (open = count > 10) %></div><% end %>
+      HTML
+    end
   end
 end

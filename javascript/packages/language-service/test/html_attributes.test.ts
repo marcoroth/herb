@@ -447,6 +447,18 @@ describe("HTML attributes", () => {
       expect(offered(conditional(`<circle |/>`), ["cx", "loading"])).toEqual(["cx"])
     })
 
+    it("tracks elements that share an opening conditional", () => {
+      const open = `<% if a? %><svg><foreignObject><% end %>`
+      const closeForeignObject = `<% if a? %></foreignObject><% end %>`
+      const closeSVG = `<% if a? %></svg><% end %>`
+
+      expect(offered(`${open}<img |>${closeForeignObject}${closeSVG}`, ["cx", "loading"])).toEqual(["loading"])
+      expect(offered(`${open}${closeForeignObject}<circle |/>${closeSVG}`, ["cx", "loading"])).toEqual(["cx"])
+      expect(offered(`${open}${closeForeignObject}${closeSVG}<img |>`, ["cx", "loading"])).toEqual(["loading"])
+      expect(offered(`<% if a? %><svg><g><circle |/><% end %><% if a? %></g></svg><% end %>`, ["cx", "loading"])).toEqual(["cx"])
+      expect(hover(`${open}${closeForeignObject}<cir|cle/>${closeSVG}`)).toBe(hover(`<svg><cir|cle/></svg>`))
+    })
+
     it("knows that a tag is inside of an Action View helper", () => {
       expect(offered(`<%= tag.svg do %><circle c|/><% end %>`, ["cx", "loading"], helperCompletions)).toEqual(["cx"])
       expect(acceptKey(`<%= tag.svg do %><circle c|/><% end %>`, "cx")).toBe(`<%= tag.svg do %><circle cx="$1"/><% end %>`)
