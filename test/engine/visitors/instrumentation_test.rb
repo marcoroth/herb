@@ -295,6 +295,9 @@ module Engine
         "a local assigned in a render with a condition" => %(<%= render "card", id: (id ||= 7) %><%= id %>),
         "locals assigned at once in a render" => %(<%= render "card", id: ((_, id = 6, 7)) %><%= id %>),
         "a local assigned in a call" => %(<%= String(id = 7) %><%= id %>),
+        "a render that reads a numbered parameter" => %(<% [1, 2].each do %><%= render "card", id: _1 %><% end %>),
+        "an output that reads a numbered parameter" => %(<% [1, 2].each do %><%= _1 %><% end %>),
+        "a render with a block that has a numbered parameter" => %(<%= render "card", id: [1, 2].map { _1 + 1 } %>),
       }.each do |name, source|
         test "renders #{name} the same as an uninstrumented template" do
           object = Object.new

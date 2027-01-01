@@ -35,9 +35,10 @@ module Herb
     # decided at render time rather than compiled in, adding a producer never means recompiling a
     # template, and Herb never has to ship a class per thing worth watching.
     #
-    # A tag that opens a block, or that assigns to a local, is framed from the outside rather than
-    # wrapped, because wrapping either one would change what the template means: a block would lose
-    # its body, and an assignment would bind inside the wrapper instead of the template.
+    # A tag that opens a block, that assigns to a local, or that reads `it` or `_1` is framed from
+    # the outside rather than wrapped, because wrapping any of them would change what the template
+    # means: a block would lose its body, an assignment would bind inside the wrapper instead of the
+    # template, and `it` would be the parameter of the wrapper.
     #
     class InstrumentationVisitor < Herb::Visitor
       extend Herb::Visitor::Experimental
@@ -61,6 +62,8 @@ module Herb
       ].freeze
 
       SCOPE_NODES = [:BlockNode, :LambdaNode, :DefNode, :ClassNode, :ModuleNode, :SingletonClassNode].freeze
+
+      IMPLICIT_PARAMETERS = [:it, *(1..9).map { |number| :"_#{number}" }].freeze
 
       #: () -> bool
       def self.rewrites_erb_source?
@@ -170,26 +173,33 @@ module Herb
       end
 
       def framed?(node)
-        block?(node) || (erb_outputs?(node) && assignment?(node))
+        block?(node) || (erb_outputs?(node) && scoped?(node))
       end
 
-      def assignment?(node)
+      # Whether the code means something else inside a block of its own.
+      def scoped?(node)
         return false unless Herb::Engine::Helpers.prism_available?
 
         parsed = ::Prism.parse(code(node))
 
-        parsed.success? && assigns?(parsed.value)
+        parsed.success? && uses_scope?(parsed.value)
       rescue StandardError
         false
       end
 
-      # Whether the code assigns to a local of the template, as in `render "card", id: (id = 1)`. A
-      # local of a block inside the code is not one.
-      def assigns?(parsed)
-        return true if prism_node?(parsed, ASSIGNMENT_NODES)
+      # Whether the code assigns to a local of the template, as in `render "card", id: (id = 1)`, or
+      # reads the implicit parameter of a block around the tag. Those of a block inside the code are
+      # not the template's.
+      def uses_scope?(parsed)
+        return true if prism_node?(parsed, ASSIGNMENT_NODES) || implicit_parameter?(parsed)
         return false if prism_node?(parsed, SCOPE_NODES)
 
-        parsed.compact_child_nodes.any? { |child| assigns?(child) }
+        parsed.compact_child_nodes.any? { |child| uses_scope?(child) }
+      end
+
+      # The code is parsed without the block around it, so `it` and `_1` look like calls.
+      def implicit_parameter?(parsed)
+        parsed.is_a?(::Prism::CallNode) && parsed.variable_call? && IMPLICIT_PARAMETERS.include?(parsed.name)
       end
 
       def prism_node?(parsed, names)
