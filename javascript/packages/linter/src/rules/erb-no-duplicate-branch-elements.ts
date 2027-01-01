@@ -45,9 +45,7 @@ function trimWhitespaceNodes(nodes: Node[]): Node[] {
 }
 
 function isContentPreserving(element: HTMLElementNode): boolean {
-  const tagName = getTagLocalName(element)
-
-  return tagName !== null && isWhitespacePreservingElement(tagName)
+  return isWhitespacePreservingElement(getTagLocalName(element))
 }
 
 function haveIdenticalBodies(elements: HTMLElementNode[]): boolean {

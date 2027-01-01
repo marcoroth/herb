@@ -1,6 +1,7 @@
 import { describe, test, expect } from "vitest"
 
 import { getHTMLElement } from "../src/html-elements.js"
+import { isWhitespacePreservingElement } from "../src/html-constants.js"
 
 describe("getHTMLElement", () => {
   test("returns the categories and the content of the element", () => {
@@ -35,5 +36,16 @@ describe("getHTMLElement", () => {
 
   test("returns null for elements that HTML doesn't define", () => {
     expect(getHTMLElement("my-element")).toBeNull()
+  })
+})
+
+describe("isWhitespacePreservingElement", () => {
+  test.each([
+    ["pre", true],
+    ["TEXTAREA", true],
+    ["div", false],
+    [null, false],
+  ])("returns the expected result for %s", (tagName, expected) => {
+    expect(isWhitespacePreservingElement(tagName)).toBe(expected)
   })
 })

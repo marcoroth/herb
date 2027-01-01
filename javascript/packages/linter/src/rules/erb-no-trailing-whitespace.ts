@@ -50,7 +50,7 @@ class SkipZoneCollector extends Visitor {
     if (isHTMLOpenTagNode(node.open_tag)) {
       const tagName = getTagLocalName(node.open_tag)
 
-      if (tagName && isWhitespacePreservingElement(tagName)) {
+      if (isWhitespacePreservingElement(tagName)) {
         this.skipZones.push({
           startLine: node.location.start.line,
           startColumn: node.location.start.column,

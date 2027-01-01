@@ -34,8 +34,8 @@ export const HTML_WHITESPACE_PRESERVING_ELEMENTS: ReadonlySet<string> = new Set(
   <%- end -%>
 ])
 
-export function isWhitespacePreservingElement(tagName: string): boolean {
-  return HTML_WHITESPACE_PRESERVING_ELEMENTS.has(tagName.toLowerCase())
+export function isWhitespacePreservingElement(tagName: string | null): boolean {
+  return tagName !== null && HTML_WHITESPACE_PRESERVING_ELEMENTS.has(tagName.toLowerCase())
 }
 
 // https://html.spec.whatwg.org/multipage/rendering.html#phrasing-content-3
