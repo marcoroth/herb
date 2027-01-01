@@ -978,6 +978,37 @@ describe("html-valid-content-model", () => {
       assertOffenses(`<ul><p><li>One</li></p></ul>`)
     })
 
+    test.each([
+      [
+        "the element would be misplaced in the changed container",
+        `<dl><span><div>Content</div></span></dl>`,
+        [`${descriptions("span", "dl")} Remove the inner \`<span>\`, so that each \`<div>\` is directly inside the outer \`<dl>\`.`, `${phrasing("div", "span")} Change the inner \`<div>\` to a \`<span>\`.`],
+      ],
+      [
+        "siblings would be misplaced in the changed container",
+        `<dl><span><dt>A</dt><span>B</span><span>C</span></span></dl>`,
+        [descriptions("span", "dl"), phrasing("dt", "span")],
+      ],
+      [
+        "only a sibling would be valid in the changed container",
+        `<span><li>One</li><dt>Name</dt></span>`,
+        [phrasing("li", "span"), `${phrasing("dt", "span")} Change the outer \`<span>\` to a \`<div>\`.`],
+      ],
+      [
+        "the element would still be misplaced outside of the paragraph",
+        `<div><p><a href="/"><li><label><label>Name</label></label></li></a></p></div>`,
+        [`${disallowed("li", "a")} Here, \`<a>\` allows the same content as \`<p>\`, which only allows phrasing content.`, `${disallowed("label", "a")} \`<a>\` cannot contain interactive content at any depth.`, `${disallowed("label", "label")} \`<label>\` cannot contain \`<label>\` elements at any depth.`],
+      ],
+    ])("doesn't suggest a change when %s", (_name, source, messages) => {
+      messages.forEach(message => expectError(message))
+      assertOffenses(source)
+    })
+
+    test("keeps the suggestions inside the block of a component", () => {
+      expectError(`${phrasing("div", "span")} Change the outer \`<span>\` to a \`<div>\`, or the inner \`<div>\` to a \`<span>\`.`)
+      assertOffenses(`<ul><%= render ListComponent.new do %><span><div>Title</div></span><% end %></ul>`)
+    })
+
     test("only suggests moving a button out of a link when the surrounding element allows it", () => {
       expectError(`${disallowed("button", "a")} \`<a>\` cannot contain interactive content at any depth. Remove the \`<button>\` and style the \`<a>\` like a button.`)
       assertOffenses(`<button><a href="/"><span><button>Save</button></span></a></button>`)

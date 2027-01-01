@@ -1,17 +1,19 @@
 import { BaseRuleVisitor, isBodyOnlyTag, isDocumentOnlyTag, isHeadOnlyTag, isHtmlOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
-import { RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, contentNamespace, elementNamespace, getHTMLElement, getStaticAttributeValue, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode } from "@herb-tools/core"
+import { RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, elementNamespace, getHTMLElement, getStaticAttributeValue, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode, markupContent } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { AncestorChain } from "@herb-tools/analysis"
-import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBUnlessNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupNamespace, Node, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBUnlessNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 
 type ConditionMatch = "always" | "never" | "unknown"
 
 interface Container {
   tagName: string | null
   parent: Container | null
+  content?: Node[]
+  isMisplaced?: boolean
 }
 
 interface ContentModelCandidate {
@@ -36,8 +38,11 @@ function findContainer(container: Container | null, predicate: (container: Conta
   return null
 }
 
-function nearestKnownContainer(container: Container | null): Container | null {
-  return findContainer(container, ({ tagName }) => tagName !== null)
+function actualContainer(container: Container | null): Container | null {
+  if (!container) return null
+  if (container.isMisplaced) return actualContainer(container.parent)
+
+  return { ...container, parent: actualContainer(container.parent) }
 }
 
 function findConditionContainer(condition: HTMLContentCondition, { parent }: Container): Container | null {
@@ -207,19 +212,21 @@ function isHeading(tagName: string | null): boolean {
 function replaceContainer(container: Container, target: Container, tagName: string): Container {
   if (container === target) return { tagName, parent: target.parent }
 
-  return { tagName: container.tagName, parent: container.parent && replaceContainer(container.parent, target, tagName) }
+  return { ...container, parent: container.parent && replaceContainer(container.parent, target, tagName) }
 }
 
 class ContentModelAdvisor {
+  private readonly container: Container
   private readonly offenseCount: number
 
   constructor(
-    private readonly container: Container,
+    container: Container,
     private readonly element: HTMLElementInfo,
     private readonly node: HTMLElementNode | HTMLOpenTagNode,
     private readonly body: Node[],
   ) {
-    this.offenseCount = PlacementSimulator.countElementOffenses(container, node, body)
+    this.container = { ...container, parent: actualContainer(container.parent) }
+    this.offenseCount = PlacementSimulator.countElementOffenses(this.container, node, body)
   }
 
   adviceForChild(): string {
@@ -241,7 +248,7 @@ class ContentModelAdvisor {
   adviceForDescendant(forbidding: Container): string {
     if (this.element.name !== "button" || forbidding.tagName !== "a") return ""
 
-    const canMoveOut = this.canMoveTo(forbidding.parent)
+    const canMoveOut = this.improvesInside(actualContainer(forbidding.parent))
     const canUnwrap = this.improvesWithoutElement()
 
     if (canMoveOut && canUnwrap) return " Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button."
@@ -251,16 +258,14 @@ class ContentModelAdvisor {
     return ""
   }
 
-  private improvesInside(container: Container | null, replacements?: ReadonlyMap<string, string>): boolean {
+  private improvesInside(container: Container | null, replacements: ReadonlyMap<string, string> = new Map()): boolean {
+    if (!acceptsTag(container, replacements.get(this.element.name) ?? this.element.name)) return false
+
     return PlacementSimulator.countElementOffenses(container, this.node, this.body, replacements) < this.offenseCount
   }
 
-  private canMoveTo(container: Container | null): boolean {
-    return this.improvesInside(nearestKnownContainer(container))
-  }
-
-  private improvesWithoutElement(container: Container | null = this.container): boolean {
-    return PlacementSimulator.countContentOffenses(container, this.body) < this.offenseCount
+  private improvesWithoutElement(): boolean {
+    return PlacementSimulator.countContentOffenses(this.container, this.body) < this.offenseCount
   }
 
   private adviseForPhrasingContent(limiting: Container): string | null {
@@ -273,7 +278,7 @@ class ContentModelAdvisor {
     }
 
     const changes = [this.changeContainer(limiting), this.changeElement()].filter(change => change !== null)
-    const canMoveOut = (tagName === "p" || isHeading(tagName)) && !GENERIC_TAGS.has(name) && this.canMoveTo(parent)
+    const canMoveOut = (tagName === "p" || isHeading(tagName)) && !GENERIC_TAGS.has(name) && this.improvesInside(parent)
 
     if (canMoveOut) {
       const change = changes.length > 0 ? `, or change ${changes.join(", or ")}` : ""
@@ -289,14 +294,15 @@ class ContentModelAdvisor {
 
     if (!accepts(button.parent, this.element) || !acceptsTag(heading, "button")) return false
 
-    return this.improvesWithoutElement(replaceContainer(this.container, button, "button"))
+    return this.improvesWithoutElement()
   }
 
   private changeContainer(limiting: Container): string | null {
-    const { tagName, parent } = limiting
+    const { tagName, parent, content = [] } = limiting
 
-    if (!tagName || !GENERIC_TAGS.has(tagName) || !acceptsTag(nearestKnownContainer(parent), "div")) return null
-    if (!this.improvesInside(replaceContainer(this.container, limiting, "div"))) return null
+    if (!tagName || !GENERIC_TAGS.has(tagName) || !acceptsTag(parent, "div")) return null
+    if (!accepts(replaceContainer(this.container, limiting, "div"), this.element)) return null
+    if (PlacementSimulator.countContentOffenses({ tagName: "div", parent }, content) >= PlacementSimulator.countContentOffenses(limiting, content)) return null
 
     return `the outer \`<${tagName}>\` to a \`<div>\``
   }
@@ -322,7 +328,7 @@ class ContentModelAdvisor {
     if (isList(containerName)) {
       if (isList(this.element.name)) return this.adviseForNestedList()
       if (SEPARATOR_TAGS.has(this.element.name)) return `Use CSS to separate the items instead of \`<${this.element.name}>\`.`
-      if (isHeading(this.element.name)) return this.canMoveTo(this.container.parent) ? `Move the \`<${this.element.name}>\` out of the \`<${containerName}>\`.` : null
+      if (isHeading(this.element.name)) return this.improvesInside(this.container.parent) ? `Move the \`<${this.element.name}>\` out of the \`<${containerName}>\`.` : null
     }
 
     const { children } = collectContentTags(this.body)
@@ -383,24 +389,24 @@ function isTextOnly(tagName: string): boolean {
 
 function containerFromChain({ tags }: AncestorChain): Container | null {
   let container: Container | null = null
-  let surroundingNamespace: MarkupNamespace = "html"
+  let surroundingContent: MarkupContent = "html"
 
   for (const tagName of tags) {
-    const namespace = elementNamespace(tagName, surroundingNamespace)
+    const namespace = elementNamespace(tagName, surroundingContent)
     const isHTML = namespace === "html"
 
     if (isHTML && isTextOnly(tagName)) return null
 
     container = isHTML && tagName === "template" ? null : { tagName: isHTML ? tagName : null, parent: container }
-    surroundingNamespace = contentNamespace(tagName, namespace)
+    surroundingContent = markupContent(tagName, namespace)
   }
 
-  return surroundingNamespace === "html" ? container : null
+  return surroundingContent === "svg" || surroundingContent === "mathml" ? null : container
 }
 
 class ValidContentModelVisitor extends BaseRuleVisitor {
   private container: Container | null = null
-  private namespace: MarkupNamespace = "html"
+  private content: MarkupContent = "html"
   private isDetached = false
   private isInsideConditional = false
 
@@ -415,7 +421,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   visitERBBlockNode(node: ERBBlockNode): void {
     const container = isERBOutputNode(node) ? { tagName: null, parent: this.container } : null
 
-    this.within(container, this.namespace, () => super.visitERBBlockNode(node))
+    this.within(container, this.content, () => super.visitERBBlockNode(node))
   }
 
   visitERBIfNode(node: ERBIfNode): void {
@@ -456,28 +462,28 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
 
   protected visitElement(node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): void {
     const tagName = this.tagNameOf(node)
-    const namespace = elementNamespace(tagName, this.namespace)
+    const namespace = elementNamespace(tagName, this.content)
     const isHTML = namespace === "html"
-    const isMisplaced = (isHTML || namespace !== this.namespace) && !this.checkElement(node, tagName, body)
+    const isMisplaced = (isHTML || namespace !== this.content) && !this.checkElement(node, tagName, body)
 
     if (isHTML && tagName && isTextOnly(tagName)) return
 
     const isSeparateFragment = isHTML && tagName === "template"
-    const parent = isMisplaced ? { tagName: null, parent: this.container } : this.container
-    const container = isSeparateFragment ? null : { tagName: isHTML ? tagName : null, parent }
+    const parent = isMisplaced ? { tagName: null, parent: this.container, isMisplaced: true } : this.container
+    const container = isSeparateFragment ? null : { tagName: isHTML ? tagName : null, parent, content: body }
 
-    this.within(container, contentNamespace(tagName, namespace, getStaticAttributeValue(node, "encoding")), () => this.visitAll(body))
+    this.within(container, markupContent(tagName, namespace, getStaticAttributeValue(node, "encoding")), () => this.visitAll(body))
   }
 
-  protected within(container: Container | null, namespace: MarkupNamespace, visitContent: () => void): void {
-    const { container: previousContainer, namespace: previousNamespace, isDetached: wasDetached } = this
+  protected within(container: Container | null, content: MarkupContent, visitContent: () => void): void {
+    const { container: previousContainer, content: previousContent, isDetached: wasDetached } = this
 
     this.container = container
-    this.namespace = namespace
+    this.content = content
     this.isDetached = wasDetached || container === null
     visitContent()
     this.container = previousContainer
-    this.namespace = previousNamespace
+    this.content = previousContent
     this.isDetached = wasDetached
   }
 
