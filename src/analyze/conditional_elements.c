@@ -162,39 +162,40 @@ static pm_location_t assigned_variable_location(pm_node_t* node) {
   }
 }
 
-static bool condition_assigns_variable(hb_string_T condition, hb_string_T variable) {
-  if (hb_string_is_empty(condition) || hb_string_is_empty(variable)) { return false; }
-  if (!memchr(condition.data, '=', condition.length)) { return false; }
+// Returns the variable a condition assigns to, as a slice of the condition
+// itself, or HB_STRING_NULL when the condition is not a plain assignment.
+// This parses the condition with Prism, so callers that compare one open
+// condition against many close conditions must compute it once and reuse
+// the result instead of parsing again for every pair.
+static hb_string_T condition_assigned_variable(hb_string_T condition) {
+  if (!condition.data || hb_string_is_empty(condition)) { return HB_STRING_NULL; }
+  if (!memchr(condition.data, '=', condition.length)) { return HB_STRING_NULL; }
 
   pm_arena_t* arena = pm_arena_new();
   pm_parser_t* parser = herb_prism_parser_new(arena, (const uint8_t*) condition.data, condition.length, NULL);
   pm_node_t* root = pm_parse(parser);
 
-  bool assigns_variable = false;
+  hb_string_T assigned_variable = HB_STRING_NULL;
 
   if (pm_parser_errors_size(parser) == 0 && root->type == PM_PROGRAM_NODE) {
     pm_location_t name = assigned_variable_location(single_statement(((pm_program_node_t*) root)->statements));
 
     if (herb_prism_location_present(name)) {
-      assigns_variable = hb_string_equals(hb_string_from_data(condition.data + name.start, name.length), variable);
+      assigned_variable = hb_string_from_data(condition.data + name.start, name.length);
     }
   }
 
   pm_parser_free(parser);
   pm_arena_free(arena);
 
-  return assigns_variable;
-}
-
-static bool close_condition_matches_open(hb_string_T open_condition, hb_string_T close_condition) {
-  return conditions_are_equivalent(open_condition, close_condition)
-      || condition_assigns_variable(open_condition, close_condition);
+  return assigned_variable;
 }
 
 typedef struct {
   size_t node_index;
   AST_NODE_T* conditional;
   hb_string_T condition;
+  hb_string_T assigned_variable;
   bool is_if;
   bool is_open;
   bool excluded;
@@ -240,6 +241,7 @@ static bool collect_conditional_tags(hb_array_T* nodes, hb_array_T* groups, hb_a
       .node_index = node_index,
       .conditional = node,
       .condition = condition,
+      .assigned_variable = is_open ? condition_assigned_variable(condition) : HB_STRING_NULL,
       .is_if = is_if,
       .is_open = is_open,
       .first_tag_index = hb_array_size(tags),
@@ -280,7 +282,9 @@ static void match_close_tag(hb_array_T* groups, hb_array_T* tags, hb_array_T* op
     if (!hb_string_equals_case_insensitive(open_tag->tag_name, close_tag->tag_name)) { continue; }
     if (open_group->is_if != close_group->is_if) { continue; }
 
-    if (!close_condition_matches_open(open_group->condition, close_group->condition)) {
+    if (!conditions_are_equivalent(open_group->condition, close_group->condition)
+        && (hb_string_is_empty(open_group->assigned_variable)
+            || !hb_string_equals(open_group->assigned_variable, close_group->condition))) {
       if (mismatched_open_tag_index == NO_TAG_INDEX) { mismatched_open_tag_index = open_tag_index; }
 
       continue;
