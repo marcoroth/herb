@@ -1,4 +1,5 @@
 #include "include/test.h"
+#include "../../src/include/ast/ast_pretty_print.h"
 #include "../../src/include/herb.h"
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_array.h"
@@ -176,6 +177,37 @@ TEST(test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case)
     hb_allocator_T allocator = hb_allocator_with_tracking();
 
     AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
+TEST(test_herb_frees_pretty_printed_strings_that_start_with_a_null_byte)
+  const char* sources[] = {
+    "<%= \"\\0\" if condition %>",
+    "<%= \"\\0text\" if condition %>",
+    "<%= condition ? \"\\0\" : \"\\0text\" %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.action_view_helpers = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+
+    hb_buffer_T output;
+    ck_assert(hb_buffer_init(&output, 4096, &allocator));
+    ast_pretty_print_node((AST_NODE_T*) document, 0, 0, &output);
+    hb_buffer_free(&output);
+
     ast_node_free((AST_NODE_T*) document, &allocator);
 
     hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
@@ -663,6 +695,7 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_reports_a_missing_value_for_an_erb_attribute_name);
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
   tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
+  tcase_add_test(herb, test_herb_frees_pretty_printed_strings_that_start_with_a_null_byte);
   tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
   tcase_add_test(herb, test_herb_frees_the_keyword_partial_of_a_render_call_with_a_positional_partial);
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
