@@ -95,6 +95,32 @@ npx tsc --runExternalCode
 
 If you include a directory with plain JavaScript files, TypeScript doesn't report type errors in them unless you enable `checkJs`.
 
+## Editors
+
+Editors that use the TypeScript 7.1 language server show the same errors while you edit a template. Hovering an attribute shows the values it allows, and they are suggested as completions.
+
+### Visual Studio Code
+
+Install the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and set up the `tsconfig.json` as described above. TypeScript only runs content mappers in a trusted workspace and after you allow them. The `js/ts.contentMappers.enabled` setting turns them on or off.
+
+The extension only starts once you open a TypeScript file. If your project only has templates, they might not be checked until then.
+
+### Other editors
+
+Start the language server that comes with TypeScript.
+
+```shell
+npx tsc --lsp --stdio
+```
+
+Content mappers are off by default. Set `runExternalCode` in the initialization options to allow them.
+
+```json
+{
+  "runExternalCode": true
+}
+```
+
 ## What is checked
 
 Attribute names are checked against the attributes the element supports, and values are checked where HTML only allows certain keywords or a number. Attributes and tags inside ERB control flow are checked like any other, in every branch.
