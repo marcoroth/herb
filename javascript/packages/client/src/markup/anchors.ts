@@ -3,7 +3,7 @@ import { CONTENT_SLOT_TYPES, DEFAULT_SLOT_TYPE } from "./markers"
 
 import { isMarker, parseMarker, slotCloseMarker, slotOpenIndex } from "./markers"
 
-import type { AnchorEntry, Bounds, Marker, Region, RegionRange, SlotAnchor, SlotType } from "../types"
+import type { AnchorEntry, Bounds, Marker, Region, RegionRange, Slot, SlotAnchor, SlotType } from "../types"
 
 export const ANCHOR_ATTRIBUTE = HERB_ATTRIBUTES.slot
 export const NAME_ATTRIBUTE = HERB_ATTRIBUTES.name
@@ -262,6 +262,12 @@ export function encloses(slot: { type: SlotType; anchor: SlotAnchor }, node: Nod
   }
 
   return holdsContent(slot) && slot.anchor.element !== node && slot.anchor.element.contains(node)
+}
+
+export function nests(outer: Slot, inner: Slot): boolean {
+  const node = anchorNodeOf(inner)
+
+  return encloses(outer, node) || (outer.type === "element" && inner.type !== "element" && holdsContent(inner) && anchorNodeOf(outer) === node)
 }
 
 export function withinRegionRange(range: RegionRange, node: Node): boolean {

@@ -1,7 +1,7 @@
 import { ancestorsOf, descendantsOf, link, unlink } from "./tree"
 import { asList, last, popMatching } from "../shared/arrays"
 import { numericBranch, parseMarker } from "../markup/markers"
-import { anchorEntries, anchorKind, anchorNodeOf, connected, encloses, holdsContent, markers, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
+import { anchorEntries, anchorKind, anchorNodeOf, connected, encloses, holdsContent, markers, nests, withinBounds, withinRegion, withinRegionRange } from "../markup/anchors"
 
 import type { Statics } from "./statics"
 import type { Manifests } from "./manifests"
@@ -41,15 +41,19 @@ export class RegionIndex {
 
     let state: ParseState | null = null
     let seeded = ""
+    let holder: Slot | null = null
 
     for (const root of list) {
       if (state) {
         this.leaveElements(state, root)
       }
 
-      if (!state || depth(state) === seeded) {
-        state = this.seed(context ?? this.locate(root) ?? {})
+      if (!state || depth(state) === seeded || (holder && left(holder, root))) {
+        const start: ScanContext = context ?? this.relocate(root) ?? {}
+
+        state = this.seed(start)
         seeded = depth(state)
+        holder = start.slot ?? null
       }
 
       this.scanMarkers(root, result, state)
@@ -65,6 +69,16 @@ export class RegionIndex {
 
   locate(node: Node): Placement | null {
     return this.placements(node)[0] ?? null
+  }
+
+  private relocate(node: Node): Placement | null {
+    const placement = this.locate(node)
+
+    for (let slot = placement?.slot ?? null; slot; slot = slot.parent) {
+      this.relink(slot)
+    }
+
+    return placement
   }
 
   placements(node: Node): Placement[] {
@@ -370,7 +384,6 @@ export class RegionIndex {
         const element = marker as Element
 
         if (this.visited.has(element)) {
-          this.relinkVisited(this.slotsOn(element, state), state)
           this.enterElement(element, state)
 
           continue
@@ -473,7 +486,7 @@ export class RegionIndex {
         const slot = this.holderAt(state)?.slots.get(marker.index)
 
         if (slot && slot.anchor.kind === "range" && slot.anchor.start === comment) {
-          this.relinkVisited([slot], state)
+          link(this.slotOpenIn(state, slot.region), slot)
           state.openSlots.push({ index: slot.index, slot })
 
           if (slot.type === "keyed") {
@@ -783,20 +796,21 @@ export class RegionIndex {
     return slots.filter((slot) => slot !== undefined).filter((slot) => anchorNodeOf(slot) === element)
   }
 
-  private relinkVisited(slots: Slot[], state: ParseState): void {
-    for (const slot of slots) {
+  private enterElement(element: Element, state: ParseState): void {
+    const slots = this.slotsOn(element, state).sort((slot, other) => Number(nests(other, slot)) - Number(nests(slot, other)))
+
+    for (const slot of slots.filter((candidate) => !holdsContent(candidate))) {
       link(this.slotOpenIn(state, slot.region), slot)
     }
-  }
 
-  private enterElement(element: Element, state: ParseState): void {
-    for (const slot of this.slotsOn(element, state).filter(holdsContent)) {
+    for (const slot of slots.filter(holdsContent)) {
+      link(this.slotOpenIn(state, slot.region), slot)
       state.openSlots.push({ index: slot.index, slot })
     }
   }
 
   private leaveElements(state: ParseState, node: Node): void {
-    state.openSlots = state.openSlots.filter(({ slot }) => slot.anchor.kind === "range" || encloses(slot, node))
+    state.openSlots = state.openSlots.filter(({ slot }) => !left(slot, node))
   }
 
   private popRange(state: ParseState, index: number): OpenSlot | null {
@@ -877,7 +891,7 @@ export class RegionIndex {
       return
     }
 
-    const { slot: parent, item } = this.placementIn(region, node)
+    const { slot: around, item } = this.placementIn(region, node)
 
     if (region !== slot.region || item !== slot.item) {
       const taken = (item?.slots ?? region.slots).get(slot.index)
@@ -896,6 +910,8 @@ export class RegionIndex {
       slot.item = item
       this.owner(slot).set(slot.index, slot)
     }
+
+    const parent = [...this.owner(slot).values()].find((candidate) => anchorNodeOf(candidate) === node && nests(candidate, slot)) ?? around
 
     if (parent === slot.parent) {
       return
@@ -966,7 +982,7 @@ export class RegionIndex {
           continue
         }
 
-        if (!inner || encloses(inner, anchorNodeOf(candidate))) {
+        if (!inner || nests(inner, candidate)) {
           inner = candidate
         }
 
@@ -1003,6 +1019,10 @@ export class RegionIndex {
   private slotConnected(slot: Slot): boolean {
     return connected(slot.anchor)
   }
+}
+
+function left(slot: Slot, node: Node): boolean {
+  return slot.anchor.kind !== "range" && !encloses(slot, node)
 }
 
 function sameRendering(region: Region, other: Region): boolean {

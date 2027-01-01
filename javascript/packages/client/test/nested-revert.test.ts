@@ -479,3 +479,117 @@ test("finds the slot around a partial that was scanned before the page", () => {
 
   expect(index.surrounding(index.slot(PARTIAL, 0)!)).toEqual([index.slot(FILE, 0)])
 })
+
+test("registers elements added to different partials with their own partial", () => {
+  const container = `<section data-herb-slot="0:child"></section>`
+
+  document.body.innerHTML = region(container) + region(container, INNER)
+
+  const index = new Slots()
+  index.scan(document.body)
+
+  const added = [...document.querySelectorAll("section")].map((section) => {
+    section.innerHTML = `<b data-herb-slot="1:child">added</b>`
+
+    return section.firstElementChild!
+  })
+
+  index.scan(added)
+
+  expect([PARTIAL, INNER].map((file) => index.slot(file, 1)?.anchor)).toEqual(added.map((element) => ({ kind: "content", element })))
+  expect([PARTIAL, INNER].map((file) => index.slot(file, 1)?.parent)).toEqual([index.slot(PARTIAL, 0), index.slot(INNER, 0)])
+})
+
+describe("an element that is a slot and holds the content of another", () => {
+  function shared(content: string): Slots {
+    return mounted(`<section data-herb-slot="0:element 1:child">${content}</section>`)
+  }
+
+  test("surrounds a partial with both slots", () => {
+    const index = shared(bare("first"))
+
+    expect(index.surrounding(index.slot(PARTIAL, 0)!)).toEqual([index.slot(FILE, 1), index.slot(FILE, 0)])
+  })
+
+  test("writes a queued change to its content before the partial inside", () => {
+    const index = shared(bare("first"))
+    const outer = index.slot(FILE, 1)!
+
+    onceWritten(index, () => {
+      index.update(outer, bare("outer"))
+      index.update(index.slot(PARTIAL, 0)!, "inner")
+    })
+
+    index.update(outer, bare("written"))
+
+    expect(text(index, outer)).toBe("inner")
+  })
+
+  test("links its content to the slot of the element", () => {
+    const index = shared("<!--herb-slot:2-->first<!--/herb-slot:2-->")
+
+    expect([0, 1, 2].map((slot) => parentOf(index, slot))).toEqual([null, 0, 1])
+  })
+
+  test("keeps those links when a slot is added to its content", () => {
+    const index = shared("")
+    const section = document.querySelector("section")!
+
+    section.innerHTML = "<!--herb-slot:2-->first<!--/herb-slot:2-->"
+    index.scan([...section.childNodes])
+
+    expect([0, 1, 2].map((slot) => parentOf(index, slot))).toEqual([null, 0, 1])
+  })
+})
+
+describe("the content of an element that was moved out of a slot, scanned on its own", () => {
+  function moved(html: string, target: string): Slots {
+    const index = mounted(html)
+    const section = document.querySelector("section")!
+    const [open, , close] = [...document.querySelector("div")!.childNodes]
+
+    document.querySelector(target)!.append(section)
+    section.replaceChildren(open, "second", close)
+    index.scan([...section.childNodes])
+
+    return index
+  }
+
+  const PAGE = `<div><!--herb-slot:0--><section data-herb-slot="1:child">first</section><!--/herb-slot:0--></div>`
+
+  test("links the slot to the element", () => {
+    const index = moved(PAGE, "div")
+    const inner = index.slot(FILE, 0)!
+    const outer = index.slot(FILE, 1)!
+
+    expect([outer.parent, inner.parent]).toEqual([null, outer])
+    expect([outer.children, inner.children]).toEqual([[inner], []])
+
+    index.update(outer, "third")
+
+    expect(text(index, outer)).toBe("third")
+  })
+
+  test("links the element to the slot it was moved to", () => {
+    const index = moved(`${PAGE}<p data-herb-slot="2:child"></p>`, "p")
+
+    expect([0, 1, 2].map((slot) => parentOf(index, slot))).toEqual([1, 2, null])
+  })
+})
+
+test("an update whose markup holds the slot that used to be around it links both the right way", () => {
+  const index = mounted(`<div><!--herb-slot:0--><section data-herb-slot="1:child">first</section><!--/herb-slot:0--></div>`)
+  const outer = index.slot(FILE, 1)!
+
+  document.querySelector("div")!.replaceChildren(document.querySelector("section")!)
+  index.update(outer, "<!--herb-slot:0-->second<!--/herb-slot:0-->")
+
+  const inner = index.slot(FILE, 0)!
+
+  expect([outer.parent, inner.parent]).toEqual([null, outer])
+  expect([outer.children, inner.children]).toEqual([[inner], []])
+
+  index.update(outer, "third")
+
+  expect(text(index, outer)).toBe("third")
+})

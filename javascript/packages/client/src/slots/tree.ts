@@ -9,6 +9,10 @@ export function link(parent: Slot | null, child: Slot): void {
     unlink(child)
   }
 
+  if (parent) {
+    release(parent, child)
+  }
+
   child.parent = parent
 
   if (parent && !parent.children.includes(child)) {
@@ -19,6 +23,15 @@ export function link(parent: Slot | null, child: Slot): void {
 export function unlink(child: Slot): void {
   if (child.parent) {
     child.parent.children = child.parent.children.filter((sibling) => sibling !== child)
+  }
+}
+
+function release(slot: Slot, from: Slot): void {
+  const below = [slot, ...ancestorsOf(slot)].find((candidate) => candidate.parent === from)
+
+  if (below) {
+    unlink(below)
+    below.parent = null
   }
 }
 
