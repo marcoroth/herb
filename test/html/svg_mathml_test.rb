@@ -21,6 +21,11 @@ module HTML
       assert_nil MathML.find_element("path")
     end
 
+    test "integration points are the elements that hold HTML" do
+      assert_equal ["desc", "foreignobject", "title"], SVG::HTML_INTEGRATION_POINTS
+      assert_equal ["mi", "mn", "mo", "ms", "mtext"], MathML::TEXT_INTEGRATION_POINTS
+    end
+
     test "elements know whether they are deprecated" do
       assert_predicate SVG.find_element("tref"), :deprecated?
       refute_predicate SVG.find_element("path"), :deprecated?

@@ -6,9 +6,13 @@ import {
   MATHML_ELEMENTS,
   MATHML_ELEMENT_ATTRIBUTES,
   MATHML_GLOBAL_ATTRIBUTES,
+  MATHML_HTML_INTEGRATION_POINT_ENCODINGS,
+  MATHML_IN_TEXT_ELEMENTS,
+  MATHML_TEXT_INTEGRATION_POINTS,
   SVG_ELEMENTS,
   SVG_ELEMENT_ATTRIBUTES,
   SVG_GLOBAL_ATTRIBUTES,
+  SVG_HTML_INTEGRATION_POINTS,
   Visitor,
   getHTMLAttribute,
   getHTMLElement,
@@ -63,11 +67,6 @@ export const MATHML_VOCABULARY: MarkupVocabulary = {
  */
 const MATHML_TEXT_VOCABULARY: MarkupVocabulary = { ...HTML_VOCABULARY }
 
-const MATHML_TEXT_ELEMENTS = new Set(["mglyph", "malignmark"])
-const SVG_HTML_INTEGRATION_POINTS = new Set(["foreignobject", "desc", "title"])
-const MATHML_TEXT_INTEGRATION_POINTS = new Set(["mi", "mo", "mn", "ms", "mtext"])
-const HTML_ANNOTATION_ENCODINGS = new Set(["text/html", "application/xhtml+xml"])
-
 export type OpenTagNode = HTMLOpenTagNode | ERBOpenTagNode
 
 /**
@@ -98,18 +97,20 @@ export function vocabularyOf(tagName: string, surrounding: MarkupVocabulary): Ma
   if (tagName === "math") return MATHML_VOCABULARY
   if (surrounding !== MATHML_TEXT_VOCABULARY) return surrounding
 
-  return MATHML_TEXT_ELEMENTS.has(tagName) ? MATHML_VOCABULARY : HTML_VOCABULARY
+  return MATHML_IN_TEXT_ELEMENTS.has(tagName) ? MATHML_VOCABULARY : HTML_VOCABULARY
 }
 
 function contentVocabulary(node: HTMLElementNode | OpenTagNode, tagName: string, own: MarkupVocabulary): MarkupVocabulary {
   if (own === SVG_VOCABULARY && SVG_HTML_INTEGRATION_POINTS.has(tagName)) return HTML_VOCABULARY
   if (own !== MATHML_VOCABULARY) return own
   if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return MATHML_TEXT_VOCABULARY
-  if (tagName !== "annotation-xml") return own
+
+  const encodings = MATHML_HTML_INTEGRATION_POINT_ENCODINGS.get(tagName)
+  if (!encodings) return own
 
   const encoding = getStaticAttributeValue(node, "encoding")?.toLowerCase()
 
-  return encoding && HTML_ANNOTATION_ENCODINGS.has(encoding) ? HTML_VOCABULARY : own
+  return encoding && encodings.includes(encoding) ? HTML_VOCABULARY : own
 }
 
 /**
