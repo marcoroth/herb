@@ -24,6 +24,16 @@ export interface PartialCallSite {
   location?: CallSiteLocation
 }
 
+/**
+ * A `render` call that could render a partial without being recorded as its
+ * caller. `path` is where that partial could be, relative to the project, with
+ * a `*` for every part that isn't known.
+ */
+export interface PossibleCallSite {
+  path: string
+  ancestors: string[]
+}
+
 export interface YieldSite {
   ancestors: string[]
   ancestorAttributes?: StaticAttributeMap[]
@@ -54,6 +64,11 @@ export interface AncestorChain {
 export interface PartialContext {
   chains: AncestorChain[]
   resolved: boolean
+  /**
+   * The tags known to surround every call site that might be missing from `chains`.
+   * Only set when a call site could be missing.
+   */
+  missingCallerTags?: string[]
 }
 
 export interface SerializedRenderGraph {
@@ -62,6 +77,7 @@ export interface SerializedRenderGraph {
   documentRoots: string[]
   unresolvedRenders: Record<string, number>
   skippedFiles: string[]
+  possibleCallSites?: Record<string, PossibleCallSite[]>
 }
 
 export interface TemplateRoots {
@@ -82,6 +98,13 @@ export function ancestorVerdict(context: PartialContext, localAncestors: string[
   if (matches > 0) return "mixed"
 
   return context.resolved ? "never" : "unknown"
+}
+
+export function isInsideForEveryCaller(context: PartialContext, localAncestors: string[], ...tagNames: string[]): boolean {
+  if (ancestorVerdict(context, localAncestors, ...tagNames) !== "always") return false
+  if (!context.missingCallerTags) return true
+
+  return [...localAncestors, ...context.missingCallerTags].some(tag => tagNames.includes(tag))
 }
 
 export function closestAncestor(context: PartialContext, localAncestors: string[], ...tagNames: string[]): string | null {

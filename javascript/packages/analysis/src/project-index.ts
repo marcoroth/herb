@@ -9,7 +9,8 @@ import { buildRenderGraph, collectCallSites } from "./render-graph-builder"
 import type { HerbBackend } from "@herb-tools/core"
 import type { PartialIndex } from "./partial-index"
 import type { RenderGraph } from "./render-graph"
-import type { PartialCallSite, YieldSite } from "./render-graph-utils"
+import type { CollectedCallSites } from "./render-graph-builder"
+import type { PartialCallSite } from "./render-graph-utils"
 
 const FILE_SCHEME = "file://"
 
@@ -189,7 +190,7 @@ export class ProjectIndex {
     const collected = this.callSitesIn(file, contents)
     if (!collected) return false
 
-    const changed = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
+    const changed = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved, collected.possible)
 
     if (!sourceChanged) return changed
 
@@ -220,7 +221,7 @@ export class ProjectIndex {
     return this.callerIndex.removeCallsTo(file) || stoppedCalling
   }
 
-  private callSitesIn(file: string, source: string): { sites: Map<string, PartialCallSite[]>, unresolved: number, yields: YieldSite[] } | null {
+  private callSitesIn(file: string, source: string): (CollectedCallSites & { sites: Map<string, PartialCallSite[]> }) | null {
     if (!this.partialIndex) return null
 
     const sites = new Map<string, PartialCallSite[]>()
@@ -228,7 +229,7 @@ export class ProjectIndex {
     try {
       const collected = collectCallSites(this.backend, this.partialIndex, file, source, sites)
 
-      return { sites, unresolved: collected.unresolved, yields: collected.yields }
+      return { ...collected, sites }
     } catch {
       return null
     }

@@ -112,6 +112,55 @@ describe("RenderGraph", () => {
     })
   })
 
+  describe("possible call sites", () => {
+    const ANY_POST_PARTIAL = { path: "app/views/posts/*", ancestors: ["div"] }
+
+    test("leaves the missing caller tags out when every caller is known", () => {
+      const callers = index({ [CARD]: [callSite(INDEX, ["main"])] }, [INDEX])
+
+      expect(callers.contextOf(CARD)).not.toHaveProperty("missingCallerTags")
+    })
+
+    test("reports the tags around a call site that might be missing", () => {
+      const callers = index({ [CARD]: [callSite(INDEX, ["main"])] }, [INDEX])
+
+      callers.replaceCallsFrom(SHOW, new Map(), 1, [ANY_POST_PARTIAL])
+
+      expect(callers.contextOf(CARD).missingCallerTags).toEqual(["div"])
+    })
+
+    test("keeps only the tags that all of them share", () => {
+      const callers = index({ [CARD]: [callSite(INDEX, ["main"])] }, [INDEX])
+
+      callers.replaceCallsFrom(SHOW, new Map(), 2, [ANY_POST_PARTIAL, { ...ANY_POST_PARTIAL, ancestors: ["section", "div"] }])
+
+      expect(callers.contextOf(CARD).missingCallerTags).toEqual(["div"])
+    })
+
+    test("forgets them once the caller changes or goes away", () => {
+      const callers = index({ [CARD]: [callSite(INDEX, ["main"])] }, [INDEX])
+
+      callers.replaceCallsFrom(SHOW, new Map(), 1, [ANY_POST_PARTIAL])
+      expect(callers.replaceCallsFrom(SHOW, new Map())).toBe(true)
+      expect(callers.contextOf(CARD)).not.toHaveProperty("missingCallerTags")
+
+      callers.replaceCallsFrom(SHOW, new Map(), 1, [ANY_POST_PARTIAL])
+      expect(callers.removeCallsFrom(SHOW)).toBe(true)
+      expect(callers.contextOf(CARD)).not.toHaveProperty("missingCallerTags")
+    })
+
+    test("survives serialization", () => {
+      const callers = index({ [CARD]: [callSite(INDEX, ["main"])] }, [INDEX])
+
+      callers.replaceCallsFrom(SHOW, new Map(), 1, [ANY_POST_PARTIAL])
+
+      const restored = RenderGraph.from(structuredClone(callers.toJSON()))
+
+      expect(restored.contextOf(CARD)).toEqual(callers.contextOf(CARD))
+      expect(restored.contextOf(CARD).missingCallerTags).toEqual(["div"])
+    })
+  })
+
   describe("removeCallsTo", () => {
     test("forgets every caller of a deleted partial", () => {
       const callers = index({ [CARD]: [callSite(INDEX)], [BADGE]: [callSite(SHOW)] })
