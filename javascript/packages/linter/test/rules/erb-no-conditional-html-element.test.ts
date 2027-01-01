@@ -164,6 +164,26 @@ describe("erb-no-conditional-html-element", () => {
     })
   })
 
+  describe("elements sharing a conditional", () => {
+    it("should report every element sharing an opening conditional", () => {
+      const html = dedent`
+        <% if collapsible %><details><summary><% end %>
+        <h3>Title</h3>
+        <% if collapsible %></summary><% end %>
+        <p>Content</p>
+        <% if collapsible %></details><% end %>
+      `
+
+      expectError(dedent`
+        Avoid opening and closing \`<details>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
+      `, { line: 1, column: 0, endLine: 1, endColumn: 20 })
+      expectError(dedent`
+        Avoid opening and closing \`<summary>\` tags in separate conditional blocks with the same condition. This pattern is difficult to read and maintain. Keep the opening and closing tag in the same branch, or build the content once and wrap it conditionally.
+      `, { line: 1, column: 29, endLine: 1, endColumn: 38 })
+      assertOffenses(html)
+    })
+  })
+
   describe("unless conditionals", () => {
     it("should report conditional element with unless blocks", () => {
       const html = dedent`

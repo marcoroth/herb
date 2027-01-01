@@ -127,7 +127,7 @@ module Analyze
       HTML
     end
 
-    test "non-matching: multiple nested open and close tags in same conditional" do
+    test "multiple nested open and close tags in same conditional" do
       assert_parsed_snapshot(<<~HTML)
         <% if @wrapped %>
           <div class="outer">
@@ -291,7 +291,7 @@ module Analyze
       HTML
     end
 
-    test "actual unmatched multiple tags in matching conditionals" do
+    test "multiple tags in matching conditionals" do
       assert_parsed_snapshot(<<~HTML)
         <% if condition %>
           <div>
@@ -387,6 +387,229 @@ module Analyze
             </div>
           <% end %>
         <% end %>
+      HTML
+    end
+
+    test "conditional element with assignment beside the opening tag" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <select>
+          <% options.each do |group_name, opts| %>
+            <% next if opts.empty? %>
+            <% if group_name %>
+              <% attributes = {"label" => group_name} %>
+              <optgroup <%== html_attrs(attributes) %>>
+            <% end %>
+            <% opts.each do |value, text| %>
+              <option value="<%= value %>"><%= text %></option>
+            <% end %>
+            <% if group_name %>
+              </optgroup>
+            <% end %>
+          <% end %>
+        </select>
+      HTML
+    end
+
+    test "conditional element with silent tags beside the opening and closing tag" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if wrapped %>
+          <%# Wrapper %>
+          <%- count += 1 -%>
+          <div>
+        <% end %>
+          Content
+        <% if wrapped %>
+          </div>
+          <% count -= 1 %>
+        <% end %>
+      HTML
+    end
+
+    test "conditional element with assignment in the opening condition" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if (collapsible = count > 10) %><details><% end %>
+          Content
+        <% if collapsible %></details><% end %>
+      HTML
+    end
+
+    test "conditional element with unparenthesized instance variable assignment in the opening condition" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% unless @flat = params[:flat] %><details><% end %>
+          Content
+        <% unless @flat %></details><% end %>
+      HTML
+    end
+
+    test "non-matching: assignment beside the opening tag with different conditions" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if first %>
+          <% attributes = {} %>
+          <div>
+        <% end %>
+          Content
+        <% if second %>
+          </div>
+        <% end %>
+      HTML
+    end
+
+    test "non-matching: output tag beside the opening tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if wrapped %>
+          <%= label %>
+          <div>
+        <% end %>
+          Content
+        <% if wrapped %>
+          </div>
+        <% end %>
+      HTML
+    end
+
+    test "non-matching: opening condition assigns a different variable" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if (collapsible = count > 10) %><details><% end %>
+          Content
+        <% if count %></details><% end %>
+      HTML
+    end
+
+    test "non-matching: opening condition is more than the assignment" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if (collapsible = count > 10) && enabled %><details><% end %>
+          Content
+        <% if collapsible %></details><% end %>
+      HTML
+    end
+
+    test "non-matching: opening condition compares the variable" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if collapsible == true %><details><% end %>
+          Content
+        <% if collapsible %></details><% end %>
+      HTML
+    end
+
+    test "elements sharing an opening conditional with separate closing conditionals" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <div>
+          <% if collapsible %><details><summary><% end %>
+          <h3>Title</h3>
+          <% if collapsible %></summary><% end %>
+          <p>Content</p>
+          <% if collapsible %></details><% end %>
+        </div>
+      HTML
+    end
+
+    test "elements sharing an opening conditional with an assignment in the condition" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if (collapsible = count > 10) %><details><summary><% end %>
+          <h3>Title</h3>
+        <% if collapsible %></summary><% end %>
+          <p>Content</p>
+        <% if collapsible %></details><% end %>
+      HTML
+    end
+
+    test "three elements sharing an opening conditional with separate closing conditionals" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if collapsible %><details><summary><span><% end %>
+          Title
+        <% if collapsible %></span><% end %>
+          Subtitle
+        <% if collapsible %></summary><% end %>
+          Content
+        <% if collapsible %></details><% end %>
+      HTML
+    end
+
+    test "three elements sharing an opening conditional with two sharing a closing conditional" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if collapsible %><details><summary><span><% end %>
+          Title
+        <% if collapsible %></span></summary><% end %>
+          Content
+        <% if collapsible %></details><% end %>
+      HTML
+    end
+
+    test "elements sharing a closing conditional with separate opening conditionals" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if wrapped %><section><% end %>
+          Title
+        <% if wrapped %><div><% end %>
+          Content
+        <% if wrapped %></div></section><% end %>
+      HTML
+    end
+
+    test "elements sharing conditionals that overlap" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if wrapped %><section><div><% end %>
+          Title
+        <% if wrapped %><span><% end %>
+          Content
+        <% if wrapped %></span></div><% end %>
+          Footer
+        <% if wrapped %></section><% end %>
+      HTML
+    end
+
+    test "elements sharing conditionals without a body" do
+      assert_parsed_snapshot(<<~HTML, strict: true)
+        <% if wrapped %><section><div><% end %><% if wrapped %></div></section><% end %>
+      HTML
+    end
+
+    test "non-matching: shared opening conditional with a different closing condition" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if first %><details><summary><% end %>
+          Title
+        <% if second %></summary><% end %>
+          Content
+        <% if first %></details><% end %>
+      HTML
+    end
+
+    test "non-matching: shared opening conditional closed in the wrong order" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if collapsible %><details><summary><% end %>
+          Title
+        <% if collapsible %></details><% end %>
+          Content
+        <% if collapsible %></summary><% end %>
+      HTML
+    end
+
+    test "non-matching: shared opening and closing conditional closed in the wrong order" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if wrapped %><section><div><% end %>
+          Content
+        <% if wrapped %></section></div><% end %>
+      HTML
+    end
+
+    test "non-matching: shared opening conditional with an element that is never closed" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if collapsible %><details><summary><span><% end %>
+          Title
+        <% if collapsible %></summary><% end %>
+          Content
+        <% if collapsible %></details><% end %>
+      HTML
+    end
+
+    test "non-matching: separate conditional elements closed in the wrong order" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if first %><div><% end %>
+          Title
+        <% if second %><span><% end %>
+          Content
+        <% if first %></div><% end %>
+          Footer
+        <% if second %></span><% end %>
       HTML
     end
 

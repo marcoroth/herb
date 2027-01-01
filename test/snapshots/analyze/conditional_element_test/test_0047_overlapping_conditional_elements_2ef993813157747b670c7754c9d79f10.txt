@@ -1,5 +1,5 @@
 ---
-source: "Analyze::ConditionalElementTest#test_0026_overlapping conditional elements"
+source: "Analyze::ConditionalElementTest#test_0047_overlapping conditional elements"
 input: |2-
 <% if first %>
   <div>
