@@ -91,6 +91,7 @@ export function replaceTextareaWithMonaco(textareaId, textareaElement = null, op
     fontSize: 14,
     suggestFontSize: 14,
     lineHeight: 21,
+    quickSuggestions: { other: true, comments: false, strings: true },
     fixedOverflowWidgets: true,
     overflowWidgetsDomNode: overflowWidgetsRoot(),
   }

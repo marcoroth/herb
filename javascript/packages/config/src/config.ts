@@ -4,13 +4,14 @@ import packageJson from "../package.json"
 import configTemplate from "./config-template.yml"
 import defaultsYaml from "../../../../lib/herb/defaults.yml"
 
-import { stringify, parse, parseDocument, isMap, isScalar, visit } from "yaml"
+import { stringify, parse, parseDocument, isAlias, isMap, isNode, isScalar, visit, Pair, Scalar, YAMLMap } from "yaml"
 import { semverGreaterThan } from "@herb-tools/core"
 
+import type { Document } from "yaml"
 import type { ParseOptions } from "@herb-tools/core"
 import { promises as fs, accessSync, readFileSync, readdirSync, realpathSync, statSync } from "fs"
 import { fromZodError } from "zod-validation-error"
-import { deepMerge } from "./merge.js"
+import { deepMerge, isObject } from "./merge.js"
 
 import { ZodError, z } from "zod"
 import { HerbConfigSchema } from "./config-schema.js"
@@ -24,8 +25,24 @@ const PARSED_DEFAULTS = parse(defaultsYaml) as Omit<HerbConfig, 'version'>
 
 const GLOB_CHARACTERS = /[*?[\]{}()|]/
 const TEMPLATE_FORMAT = /(?:\.(?!erb$)[^./]+)?(\.erb)?$/i
+const PLAIN_TEMPLATE_NAME = /^[^.]+\.erb$/
+const PLAIN_TEMPLATE_PATTERN = "+([^.]).erb"
 const UNKNOWN_TEMPLATE_FORMAT = ".herb-unknown-format"
 const XML_TEMPLATE_PATTERNS = ["**/*.xml.erb", "**/*.xml+*.erb"]
+
+export interface EnableRulesResult {
+  enabled: string[]
+  alreadyEnabled: string[]
+  aliasedTargets: string[]
+  created: boolean
+}
+
+export interface DisableRulesResult {
+  disabled: string[]
+  alreadyDisabled: string[]
+  aliasedTargets: string[]
+  created: boolean
+}
 
 /**
  * The preferences an editor owns rather than the project. Whether the linter
@@ -97,7 +114,7 @@ export type FilesConfig = {
 
 export type ParserConfig = {
   erb_openers?: string[]
-  ruby_version?: string
+  ruby_version?: string | number
 }
 
 import { resolveSeverity, ALL_RULES_KEY } from "./config-schema.js"
@@ -178,6 +195,13 @@ export type FromObjectOptions = {
 export const ANCHOR_DEFINITION_PREFIX = "x-"
 
 /**
+ * YAML reads an unquoted version such as `3.4` as a number, and `4.0` as `4`.
+ */
+function normalizeRubyVersion(version: string | number): string {
+  return Number.isInteger(version) ? `${version}.0` : String(version)
+}
+
+/**
  * Remove top-level keys that only exist to hold YAML anchors.
  *
  * Anchors have to be declared somewhere before they can be aliased. Keys
@@ -226,8 +250,8 @@ export class Config {
   public config: HerbConfig
   public readonly configVersion: string | undefined
 
-  constructor(projectPath: string, config: HerbConfig, configVersion?: string) {
-    this.path = Config.configPathFromProjectPath(projectPath)
+  constructor(projectPath: string, config: HerbConfig, configVersion?: string, configPath: string = Config.configPathFromProjectPath(projectPath)) {
+    this.path = configPath
     this.config = config
     this.configVersion = configVersion
   }
@@ -268,7 +292,7 @@ export class Config {
     const rubyVersion = this.config.parser?.ruby_version
 
     if (erbOpeners) options.erb_openers = erbOpeners
-    if (rubyVersion) options.ruby_version = rubyVersion
+    if (rubyVersion) options.ruby_version = normalizeRubyVersion(rubyVersion)
 
     return options
   }
@@ -1001,6 +1025,45 @@ export class Config {
   }
 
   /**
+   * Check if a file is an ERB template without a format in its name, such as `template.erb`.
+   * @param filePath - The file path to check
+   * @returns true if the file name is a single word followed by `.erb`
+   */
+  public static isPlainTemplate(filePath: string): boolean {
+    return PLAIN_TEMPLATE_NAME.test(path.posix.basename(Config.toPosixPath(filePath)))
+  }
+
+  /**
+   * Build the include pattern that opts in the plain `.erb` templates among the given files, such as
+   * `views/**\/+([^.]).erb`. It covers their closest common directory and leaves out names with a format.
+   * @param filePaths - Absolute paths, or paths relative to the project
+   * @returns The pattern, or undefined if there are no plain templates or no such pattern would match all of them
+   */
+  public plainTemplatePatternFor(filePaths: string[]): string | undefined {
+    const plainTemplates = filePaths.filter(filePath => Config.isPlainTemplate(filePath))
+
+    if (plainTemplates.length === 0) return undefined
+
+    const directories = plainTemplates.map(filePath => {
+      const relativePath = path.relative(this.projectPath, path.resolve(this.projectPath, filePath))
+
+      return Config.toPosixPath(relativePath).split("/").slice(0, -1)
+    })
+
+    const commonDirectory = directories.reduce((common, directory) => {
+      const difference = common.findIndex((segment, index) => segment !== directory[index])
+
+      return difference === -1 ? common : common.slice(0, difference)
+    })
+
+    const literalSegments = commonDirectory.map(segment => Config.escapeGlob(segment))
+    const pattern = [...literalSegments, "**", PLAIN_TEMPLATE_PATTERN].join("/")
+    const matchesAll = plainTemplates.every(filePath => this.isPathIncluded(filePath, [pattern]) && this.isSingledOutByInclude(filePath, pattern))
+
+    return matchesAll ? pattern : undefined
+  }
+
+  /**
    * Check if an include pattern singles out a file, see {@link isSingledOutBy}.
    * An absolute pattern is compared with the absolute path. A relative one is compared with the path relative
    * to the project and to the working directory, so `../shared/*.text.erb` can reach outside of either. A file
@@ -1351,6 +1414,12 @@ export class Config {
 
     try {
       if (pathOrFile.endsWith(this.configPath)) {
+        if (createIfMissing && !this.exists(pathOrFile)) {
+          const configPath = path.resolve(pathOrFile)
+
+          return await this.createDefaultConfig(path.dirname(configPath), silent, notify, version, configPath)
+        }
+
         return await this.loadFromExplicitPath(pathOrFile, silent, notify, version, exitOnError)
       }
 
@@ -1438,8 +1507,8 @@ export class Config {
    * })
    */
   /**
-   * Find mutation targets whose value carries a YAML anchor that is aliased
-   * elsewhere in the config.
+   * Find mutation targets where the value, or a block containing it, carries a
+   * YAML anchor that is aliased elsewhere in the config.
    *
    * Writing to such a value also changes every key aliasing it. That is what
    * the alias asks for, but it is easy to miss, so callers can surface it.
@@ -1472,11 +1541,12 @@ export class Config {
 
     const affected: string[] = []
 
-    const walk = (value: any, pathParts: string[]) => {
-      if (value === null || typeof value !== "object" || Array.isArray(value)) {
-        const node = document.getIn(pathParts, true)
+    const walk = (value: any, pathParts: string[], insideAliased: boolean) => {
+      const node = document.getIn(pathParts, true)
+      const isAliased = insideAliased || (isNode(node) && !isAlias(node) && !!node.anchor && aliased.has(node.anchor))
 
-        if (isScalar(node) && node.anchor && aliased.has(node.anchor)) {
+      if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        if (isAliased) {
           affected.push(pathParts.join("."))
         }
 
@@ -1484,11 +1554,11 @@ export class Config {
       }
 
       for (const [key, nested] of Object.entries(value)) {
-        walk(nested, [...pathParts, key])
+        walk(nested, [...pathParts, key], isAliased)
       }
     }
 
-    walk(mutation, [])
+    walk(mutation, [], false)
 
     return affected
   }
@@ -1508,20 +1578,17 @@ export class Config {
 
         const document = parseDocument(existingContent)
 
-        const validation = HerbConfigSchema.safeParse(document.toJSON())
+        const effective = parse(existingContent, { merge: true })
+        const parsed = stripAnchorDefinitions(effective) ?? {}
+        const validation = HerbConfigSchema.safeParse({ ...parsed, version: parsed.version || DEFAULT_VERSION })
 
         if (!validation.success) {
           const readableError = fromZodError(validation.error)
           throw new Error(`Invalid config file at ${configPath}: ${readableError.message}`)
         }
 
-        if (document.contents) {
-          this.applyMutationToDocument(document.contents, mutation)
-
-          if (!document.get('version')) {
-            document.set('version', DEFAULT_VERSION)
-          }
-        }
+        this.ensureRootMapping(document)
+        this.applyMutationToDocument(document, document.contents, mutation, effective)
 
         yamlContent = document.toString()
       } else {
@@ -1557,6 +1624,139 @@ export class Config {
   }
 
   /**
+   * Set the version of an existing config file, adding it at the top when there is
+   * none. The rest of the file is kept as it is.
+   *
+   * @param configPath - Path to the config file
+   * @param version - The version to write
+   */
+  static async updateConfigVersion(configPath: string, version: string): Promise<void> {
+    const content = await fs.readFile(configPath, "utf-8")
+    const document = parseDocument(content)
+    const current = document.get("version", true)
+
+    if (isNode(current) && current.range && current.range[1] > current.range[0]) {
+      const [start, end] = current.range
+
+      await fs.writeFile(configPath, content.slice(0, start) + version + content.slice(end), "utf-8")
+
+      return
+    }
+
+    this.ensureRootMapping(document)
+
+    if (isMap(document.contents)) {
+      document.delete("version")
+      document.contents.items.unshift(document.createPair("version", version))
+    }
+
+    await fs.writeFile(configPath, document.toString({ lineWidth: 0 }), "utf-8")
+  }
+
+  /**
+   * Create a config file from the default template. Unlike `load` with
+   * `createIfMissing`, this throws when the file can't be created or already exists.
+   *
+   * @param pathOrFile - Directory path or explicit config file path
+   * @param version - The version to write to the file (defaults to package version)
+   * @param mutation - Changes to apply to the default template
+   * @returns The path of the created file
+   */
+  static async createConfigFile(
+    pathOrFile: string,
+    version: string = DEFAULT_VERSION,
+    mutation: Partial<HerbConfigOptions> = {}
+  ): Promise<string> {
+    let configPath = path.resolve(pathOrFile)
+
+    if (!pathOrFile.endsWith(this.configPath)) {
+      const { projectRoot } = await this.findConfigFile(pathOrFile)
+
+      configPath = this.configPathFromProjectPath(projectRoot)
+    }
+
+    await this.warnAboutMisnamedConfigFiles(path.dirname(configPath), [pathOrFile])
+    await this.writeNewFile(configPath, this.createConfigYamlString(mutation, version))
+
+    return configPath
+  }
+
+  /**
+   * Opt in to linter rules by setting `enabled: true` for each of them in the
+   * given config file. A missing config file is created from the default template.
+   *
+   * Rules that already set `enabled: true` are left alone. A rule that is only
+   * enabled by default is still written, since the explicit value also opts it in
+   * regardless of the configured `version` and `framework`.
+   *
+   * @param configPath - Path to the .herb.yml file
+   * @param ruleNames - Names of the rules to enable
+   * @param version - The version to write when the file has to be created (defaults to package version)
+   * @returns The rules that were enabled, the ones that already were, and the written paths that are aliased elsewhere
+   */
+  static async enableRules(
+    configPath: string,
+    ruleNames: string[],
+    version: string = DEFAULT_VERSION
+  ): Promise<EnableRulesResult> {
+    const { changed, unchanged, ...result } = await this.setRulesEnabled(configPath, ruleNames, version, true)
+
+    return { enabled: changed, alreadyEnabled: unchanged, ...result }
+  }
+
+  /**
+   * Turn off linter rules by setting `enabled: false` for each of them in the
+   * given config file. A missing config file is created from the default template.
+   *
+   * Rules that already set `enabled: false` are left alone. A rule that is only
+   * disabled by default is still written.
+   *
+   * @param configPath - Path to the .herb.yml file
+   * @param ruleNames - Names of the rules to disable
+   * @param version - The version to write when the file has to be created (defaults to package version)
+   * @returns The rules that were disabled, the ones that already were, and the written paths that are aliased elsewhere
+   */
+  static async disableRules(
+    configPath: string,
+    ruleNames: string[],
+    version: string = DEFAULT_VERSION
+  ): Promise<DisableRulesResult> {
+    const { changed, unchanged, ...result } = await this.setRulesEnabled(configPath, ruleNames, version, false)
+
+    return { disabled: changed, alreadyDisabled: unchanged, ...result }
+  }
+
+  private static async setRulesEnabled(configPath: string, ruleNames: string[], version: string, enabled: boolean) {
+    let existingRules: Record<string, RuleConfig> = {}
+    const isMissing = !this.exists(configPath)
+
+    if (!isMissing) {
+      existingRules = parse(this.readRawYaml(configPath), { merge: true })?.linter?.rules ?? {}
+    }
+
+    const requested = [...new Set(ruleNames)]
+    const unchanged = requested.filter(ruleName => existingRules[ruleName]?.enabled === enabled)
+    const changed = requested.filter(ruleName => !unchanged.includes(ruleName))
+    let aliasedTargets: string[] = []
+
+    if (changed.length > 0) {
+      const mutation: Partial<HerbConfigOptions> = {
+        linter: {
+          rules: Object.fromEntries(changed.map(ruleName => [ruleName, { enabled }]))
+        }
+      }
+
+      if (isMissing) {
+        await this.writeNewFile(configPath, this.createConfigYamlString(mutation, version))
+      } else {
+        aliasedTargets = await this.mutateConfigFile(configPath, mutation)
+      }
+    }
+
+    return { changed, unchanged, aliasedTargets, created: isMissing && changed.length > 0 }
+  }
+
+  /**
    * Apply mutation to YAML content and return the mutated string (synchronous)
    * Useful for code actions and other scenarios where you need the mutated content
    * without writing to disk.
@@ -1571,9 +1771,8 @@ export class Config {
   ): string {
     const document = parseDocument(yamlContent)
 
-    if (document.contents) {
-      this.applyMutationToDocument(document.contents, mutation)
-    }
+    this.ensureRootMapping(document)
+    this.applyMutationToDocument(document, document.contents, mutation, parse(yamlContent, { merge: true }))
 
     return document.toString()
   }
@@ -1603,26 +1802,57 @@ export class Config {
   }
 
   /**
-   * Apply mutation to a YAML document while preserving comments
-   * Works recursively to handle nested objects
+   * Replace the content of an empty or null document with a mapping, keeping its comments
    */
-  private static applyMutationToDocument(node: any, mutation: any): void {
+  private static ensureRootMapping(document: Document): void {
+    const contents = document.contents
+
+    if (contents !== null && !(isScalar(contents) && contents.value === null)) return
+
+    const mapping = new YAMLMap()
+
+    if (contents) {
+      mapping.commentBefore = contents.commentBefore
+      mapping.comment = contents.comment
+    }
+
+    document.contents = mapping
+  }
+
+  /**
+   * Apply mutation to a YAML document while preserving comments
+   * Works recursively to handle nested objects. A mapping that is an alias is
+   * turned into one that merges the aliased mapping, so its values are kept.
+   * A mapping that is only inherited through a merge key is written out first,
+   * since a new key would hide everything it inherits.
+   *
+   * @param effective - The values of the node with merge keys resolved
+   */
+  private static applyMutationToDocument(document: Document, node: any, mutation: any, effective: any): void {
     for (const key in mutation) {
       const value = mutation[key]
 
       if (value && typeof value === 'object' && !Array.isArray(value)) {
-        let nestedNode = node.get(key)
+        let nestedNode = node.get(key, true)
 
-        if (!nestedNode || !isMap(nestedNode)) {
-          node.set(key, {})
-          nestedNode = node.get(key)
+        if (isAlias(nestedNode) && isMap(nestedNode.resolve(document))) {
+          const mergedNode = new YAMLMap()
+          mergedNode.items.push(new Pair(new Scalar("<<"), nestedNode))
+
+          node.set(key, mergedNode)
+          nestedNode = mergedNode
         }
 
-        if (isMap(nestedNode)) {
-          this.applyMutationToDocument(nestedNode, value)
-        } else {
-          node.set(key, value)
+        const nestedValues = effective?.[key]
+
+        if (!isMap(nestedNode)) {
+          const isInherited = nestedNode === undefined && isObject(nestedValues)
+
+          nestedNode = document.createNode(isInherited ? nestedValues : {}, { aliasDuplicateObjects: false })
+          node.set(key, nestedNode)
         }
+
+        this.applyMutationToDocument(document, nestedNode, value, nestedValues)
       } else {
         node.set(key, value)
       }
@@ -1881,12 +2111,11 @@ export class Config {
     projectRoot: string,
     silent: boolean,
     notify: boolean,
-    version: string
+    version: string,
+    configPath: string = this.configPathFromProjectPath(projectRoot)
   ): Promise<Config> {
-    const configPath = this.configPathFromProjectPath(projectRoot)
-
     try {
-      await this.mutateConfigFile(configPath, {})
+      await this.writeNewFile(configPath, this.createConfigYamlString({}, version))
 
       if (notify) {
         console.error(`✓ Created default configuration at ${configPath}`)
@@ -1899,7 +2128,26 @@ export class Config {
 
     const defaults = this.getDefaultConfig(version)
 
-    return new Config(projectRoot, defaults)
+    return new Config(projectRoot, defaults, undefined, configPath)
+  }
+
+  /**
+   * Write a file that must not exist yet, creating its directory when needed.
+   * A file that could only be written in part is removed again.
+   */
+  private static async writeNewFile(filePath: string, content: string): Promise<void> {
+    await fs.mkdir(path.dirname(filePath), { recursive: true })
+
+    const file = await fs.open(filePath, "wx")
+
+    try {
+      await file.writeFile(content, "utf-8")
+    } catch (error) {
+      await fs.rm(filePath, { force: true })
+      throw error
+    } finally {
+      await file.close()
+    }
   }
 
   /**
@@ -2059,7 +2307,7 @@ export class Config {
 
     resolved.version = version
 
-    return new Config(projectRoot, resolved, declaredVersion)
+    return new Config(projectRoot, resolved, declaredVersion, configPath)
   }
 
   /**

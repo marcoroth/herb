@@ -1,0 +1,11 @@
+name: Set up Emscripten
+description: Installs the Emscripten version that Herb is built with
+
+runs:
+  using: composite
+  steps:
+    - name: Install Emscripten
+      uses: emscripten-core/setup-emsdk@v16
+      with:
+        version: 5.0.2
+        no-cache: true

@@ -1,7 +1,7 @@
 import { Node, HTMLTextNode, HTMLElementNode, HTMLDoctypeNode, ERBContentNode, WhitespaceNode, XMLDeclarationNode } from "@herb-tools/core"
 import { isNode, getTagName, isERBNode, isERBOutputNode, isERBCommentNode,
   isInlineRubyCommentNode, isCommentNode, isERBControlFlowNode } from "@herb-tools/core"
-import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode, isAsciiWhitespaceOnly, countBlankLines, isERBTagNode } from "./format-helpers.js"
+import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode, isAsciiWhitespaceOnly, countLeadingBlankLines, countTrailingBlankLines, isERBTagNode } from "./format-helpers.js"
 
 import { isInlineElement, SPACEABLE_CONTAINERS } from "./format-helpers.js"
 
@@ -139,7 +139,7 @@ export class SpacingAnalyzer {
       const node = body[lookbackIndex]
 
       if (isNode(node, HTMLTextNode)) {
-        count = Math.max(count, countBlankLines(node.content))
+        count = Math.max(count, countTrailingBlankLines(node.content))
 
         break
       }
@@ -155,7 +155,7 @@ export class SpacingAnalyzer {
       const node = body[lookaheadIndex]
 
       if (isNode(node, HTMLTextNode)) {
-        count = Math.max(count, countBlankLines(node.content))
+        count = Math.max(count, countLeadingBlankLines(node.content))
 
         break
       }
@@ -175,7 +175,7 @@ export class SpacingAnalyzer {
    */
   private isMultilineElement(node: Node): boolean {
     if (isERBTagNode(node)) {
-      return (node.content?.value || "").includes("\n")
+      return (node.content?.value ?? "").trim().includes("\n")
     }
 
     if (isNode(node, HTMLElementNode) && isContentPreserving(node)) {

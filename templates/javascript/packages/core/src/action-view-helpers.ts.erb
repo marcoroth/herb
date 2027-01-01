@@ -1,7 +1,7 @@
 export enum HelperType {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   <%= helper.camel_case_name %> = "<%= helper.name %>",
-<%- end -%>
+  <%- end -%>
 }
 
 export type HelperDetectStyle = "call_name" | "receiver_call"
@@ -101,7 +101,7 @@ const <%= helper.lower_camel_case_name %>Entry: HelperEntry = {
     source: "<%= helper.implicit_attribute.source %>",
     sourceWithBlock: <%= helper.implicit_attribute.source_with_block ? "\"#{helper.implicit_attribute.source_with_block}\"" : "null" %>,
     wrapper: "<%= helper.implicit_attribute.wrapper %>",
-    skipWrappingFor: [<%= helper.implicit_attribute.skip_wrapping_for.map { |s| "\"#{s}\"" }.join(", ") %>],
+    skipWrappingFor: [<%= helper.implicit_attribute.skip_wrapping_for.map { |tag_name| "\"#{tag_name}\"" }.join(", ") %>],
   },
   <%- else -%>
   implicitAttribute: null,
@@ -118,45 +118,45 @@ const <%= helper.lower_camel_case_name %>Entry: HelperEntry = {
   content: null,
   <%- end -%>
   arguments: [
-  <%- helper.arguments.each do |arg| -%>
-    { name: "<%= arg.name %>", position: <%= arg.position %>, type: "<%= arg.type_display %>", optional: <%= arg.optional %>, default: <%= arg.default ? "\"#{arg.escaped_default}\"" : "null" %>, splat: <%= arg.splat %>, description: "<%= arg.escaped_description %>" },
+  <%- helper.arguments.each do |argument| -%>
+    { name: "<%= argument.name %>", position: <%= argument.position %>, type: "<%= argument.type_display %>", optional: <%= argument.optional %>, default: <%= argument.default ? "\"#{argument.escaped_default}\"" : "null" %>, splat: <%= argument.splat %>, description: "<%= argument.escaped_description %>" },
   <%- end -%>
   ],
   options: [
-  <%- helper.options.each do |opt| -%>
-    { name: "<%= opt.name %>", type: "<%= opt.type_display %>", mapsTo: <%= opt.maps_to ? "\"#{opt.maps_to}\"" : "null" %>, description: "<%= opt.escaped_description %>" },
+  <%- helper.options.each do |option| -%>
+    { name: "<%= option.name %>", type: "<%= option.type_display %>", mapsTo: <%= option.maps_to ? "\"#{option.maps_to}\"" : "null" %>, description: "<%= option.escaped_description %>" },
   <%- end -%>
   ],
   blockArguments: [
-  <%- helper.block_arguments.each do |arg| -%>
-    { name: "<%= arg.name %>", position: <%= arg.position %>, type: "<%= arg.type_display %>", optional: <%= arg.optional %>, description: "<%= arg.escaped_description %>" },
+  <%- helper.block_arguments.each do |argument| -%>
+    { name: "<%= argument.name %>", position: <%= argument.position %>, type: "<%= argument.type_display %>", optional: <%= argument.optional %>, description: "<%= argument.escaped_description %>" },
   <%- end -%>
   ],
   specialBehaviors: [<%= helper.special_behaviors.map { |b| "\"#{b}\"" }.join(", ") %>],
-  aliases: [<%= helper.aliases.map { |a| "\"#{a}\"" }.join(", ") %>],
+  aliases: [<%= helper.aliases.map { |alias_name| "\"#{alias_name}\"" }.join(", ") %>],
 }
 
 <%- end -%>
 export const HELPER_REGISTRY: Record<string, HelperEntry> = {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   "<%= helper.name %>": <%= helper.lower_camel_case_name %>Entry,
-<%- helper.aliases.each do |alias_name| -%>
+  <%- helper.aliases.each do |alias_name| -%>
   "<%= alias_name %>": <%= helper.lower_camel_case_name %>Entry,
-<%- end -%>
-<%- end -%>
+  <%- end -%>
+  <%- end -%>
 }
 
 export const HELPER_BY_SOURCE: Record<string, HelperEntry> = {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   "<%= helper.source %>": <%= helper.lower_camel_case_name %>Entry,
-<%- end -%>
+  <%- end -%>
 }
 
 <%- helpers_by_tag = helpers.select(&:static_tag_name?).group_by(&:tag_name) -%>
 export const HELPERS_BY_TAG_NAME: Record<string, HelperEntry[]> = {
-<%- helpers_by_tag.each do |tag_name, helpers| -%>
-  "<%= tag_name %>": [<%= helpers.map { |h| "#{h.lower_camel_case_name}Entry" }.join(", ") %>],
-<%- end -%>
+  <%- helpers_by_tag.each do |tag_name, helpers| -%>
+  "<%= tag_name %>": [<%= helpers.map { |helper| "#{helper.lower_camel_case_name}Entry" }.join(", ") %>],
+  <%- end -%>
 }
 
 export function getHelper(name: string): HelperEntry | undefined {

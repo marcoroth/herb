@@ -37,8 +37,8 @@ module Herb
         new(<%= ["type", "location", "errors", *node.fields.map(&:name)].join(", ") %>)
       end
 
-      <%- if node.fields.any? { |f| f.is_a?(Herb::Template::PrismSerializedField) || f.is_a?(Herb::Template::PrismNodeField) } -%>
-      <%- prism_field = node.fields.find { |f| f.is_a?(Herb::Template::PrismSerializedField) || f.is_a?(Herb::Template::PrismNodeField) } -%>
+      <%- if node.fields.any? { |field| field.is_a?(Herb::Template::PrismSerializedField) || field.is_a?(Herb::Template::PrismNodeField) } -%>
+      <%- prism_field = node.fields.find { |field| field.is_a?(Herb::Template::PrismSerializedField) || field.is_a?(Herb::Template::PrismNodeField) } -%>
       #: () -> Prism::node?
       def deserialized_prism_node
         prism_node = @<%= prism_field.name %>
@@ -65,6 +65,17 @@ module Herb
         }) #: Herb::serialized_<%= node.human %>
       end
 
+      <%- if node.borrowed_fields.any? -%>
+      #: (String?) -> void
+      def source=(source)
+        super
+
+        <%- node.borrowed_fields.each do |field| -%>
+        <%= field.name %>&.source = source
+        <%- end -%>
+      end
+
+      <%- end -%>
       #: (Visitor) -> void
       def accept(visitor)
         visitor.visit_<%= node.human %>(self)
@@ -72,10 +83,10 @@ module Herb
 
       #: () -> Array[Herb::AST::Node?]
       def child_nodes
-        [<%= node.fields.map { |field|
-          if field.is_a?(Herb::Template::NodeField) || field.is_a?(Herb::Template::BorrowedNodeField)
+        [<%= node.child_fields.map { |field|
+          if field.is_a?(Herb::Template::NodeField)
             field.name
-          elsif field.is_a?(Herb::Template::ArrayField) && (field.specific_kind&.end_with?("Node") || field.union_kind&.all? { |k| k.end_with?("Node") })
+          elsif field.is_a?(Herb::Template::ArrayField) && (field.specific_kind&.end_with?("Node") || field.union_kind&.all? { |kind| kind.end_with?("Node") })
             "*(#{field.name} || [])"
           else
             nil

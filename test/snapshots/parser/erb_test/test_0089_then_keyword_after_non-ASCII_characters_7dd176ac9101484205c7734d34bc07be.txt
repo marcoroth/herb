@@ -1,5 +1,5 @@
 ---
-source: "Parser::ERBTest#test_0088_then keyword after non-ASCII characters"
+source: "Parser::ERBTest#test_0089_then keyword after non-ASCII characters"
 input: "<% if \"éééé\" then %>x<% end %>"
 ---
 @ DocumentNode (location: (1:0)-(1:30))

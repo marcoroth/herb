@@ -8,7 +8,6 @@
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
 #include "../include/lexer/token.h"
-#include "../include/util/util.h"
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_string.h"
@@ -79,7 +78,7 @@ hb_string_T ast_node_human_type(AST_NODE_T* node) {
   return hb_string("Unknown ast_node_type_T");
 }
 
-void ast_free_base_node(AST_NODE_T* node, hb_allocator_T* allocator) {
+static void ast_free_base_node(AST_NODE_T* node, hb_allocator_T* allocator) {
   if (node == NULL) { return; }
 
   if (node->errors) {
@@ -156,7 +155,7 @@ void ast_node_rebase_tokens(AST_NODE_T* node, const char* from, const char* to, 
   switch (node->type) {
     <%- nodes.each do |node| -%>
     case <%= node.type %>: {
-      <%- if node.fields.none? { |f| [Herb::Template::TokenField, Herb::Template::NodeField, Herb::Template::ArrayField].include?(f.class) } -%>
+      <%- if node.fields.none? { |field| [Herb::Template::TokenField, Herb::Template::NodeField, Herb::Template::ArrayField].include?(field.class) } -%>
       break;
       <%- else -%>
       <%= node.struct_type %>* typed = (<%= node.struct_type %>*) node;

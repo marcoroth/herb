@@ -17,6 +17,9 @@ module Herb
       # : (String) -> Symbol
       def self.kind_for: (String) -> Symbol
 
+      # : (String) -> Array[String]
+      def self.paths: (String) -> Array[String]
+
       # : (String) -> void
       def index: (String) -> void
 

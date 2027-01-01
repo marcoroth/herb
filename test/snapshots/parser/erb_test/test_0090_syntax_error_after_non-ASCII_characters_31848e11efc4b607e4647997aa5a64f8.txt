@@ -1,5 +1,5 @@
 ---
-source: "Parser::ERBTest#test_0089_syntax error after non-ASCII characters"
+source: "Parser::ERBTest#test_0090_syntax error after non-ASCII characters"
 input: "<%= \"éééé\" + ) %>"
 ---
 @ DocumentNode (location: (1:0)-(1:17))

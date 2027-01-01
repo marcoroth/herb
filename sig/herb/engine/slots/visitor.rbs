@@ -45,6 +45,8 @@ module Herb
 
         attr_reader slot_nodes: Array[untyped]
 
+        attr_reader region_key: String?
+
         SLOTS_DIRECTIVE: Regexp
 
         MODE_OPTION: Regexp
@@ -352,6 +354,9 @@ module Herb
         # : () -> Hash[String, Hash[String, untyped]]
         def manifest_bindings: () -> Hash[String, Hash[String, untyped]]
 
+        # : (untyped) -> Hash[String, untyped]?
+        def binding_entry: (untyped) -> Hash[String, untyped]?
+
         # : (String) -> bool
         def counted_state?: (String) -> bool
 
@@ -376,6 +381,12 @@ module Herb
         # : () -> String
         def occurrence_expression: () -> String
 
+        # : () -> String
+        def region_enter_code: () -> String
+
+        # : () -> String
+        def region_leave_code: () -> String
+
         # : (Herb::Location?) -> Herb::RubyProgram::Resolved?
         def ruby_at: (Herb::Location?) -> Herb::RubyProgram::Resolved?
 
@@ -389,6 +400,9 @@ module Herb
 
         # : (untyped) -> void
         def finish: (untyped) -> void
+
+        # : (Herb::AST::DocumentNode) -> void
+        def mark_document: (Herb::AST::DocumentNode) -> void
 
         # : () -> void
         def follow_replacements: () -> void
@@ -692,6 +706,9 @@ module Herb
 
         # : (Herb::AST::DocumentNode) -> void
         def wrap_region: (Herb::AST::DocumentNode) -> void
+
+        # : (Herb::AST::DocumentNode) -> void
+        def scope_region: (Herb::AST::DocumentNode) -> void
 
         # : () -> void
         def wrap_displaced: () -> void

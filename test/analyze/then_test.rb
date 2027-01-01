@@ -340,5 +340,60 @@ module Analyze
         <% end %>
       HTML
     end
+
+    test "then keywords after non-ASCII characters" do
+      assert_parsed_snapshot(<<~HTML)
+        <% if name == "é" then %>
+          A
+        <% elsif name == "😀" then %>
+          B
+        <% end %>
+
+        <% unless name == "漢" then %>
+          C
+        <% end %>
+
+        <% case name %>
+        <% when "😀" then %>
+          D
+        <% end %>
+
+        <% case name %>
+        <% in "é😀" then %>
+          E
+        <% end %>
+      HTML
+    end
+
+    test "then keywords on a later line of the tag" do
+      assert_parsed_snapshot(<<~HTML)
+        <div>
+          <% if a ||
+                b then %>
+            A
+          <% elsif c ||
+                "😀" then %>
+            B
+          <% end %>
+
+          <% unless a ||
+                b then %>
+            C
+          <% end %>
+
+          <% case name %>
+          <% when 1,
+                2 then %>
+            D
+          <% end %>
+
+          <% case name %>
+          <% in 1 |
+                2 then %>
+            E
+          <% end %>
+        </div>
+      HTML
+    end
   end
 end

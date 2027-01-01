@@ -217,6 +217,20 @@ describe("ERBNoThenInControlFlowRule", () => {
     })
   })
 
+  test("locates then after non-ASCII characters and on a later line of the tag", () => {
+    const message = "Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead."
+
+    expectWarning(message, { line: 1, column: 16, endLine: 1, endColumn: 20 })
+    expectWarning(message, { line: 2, column: 6, endLine: 2, endColumn: 10 })
+
+    assertOffenses(dedent`
+      <% if "é😀" == a then %>yes<% end %><% if a ||
+          b then %>
+        yes
+      <% end %>
+    `)
+  })
+
   describe("escaped ERB tags", () => {
     test("reports then in escaped if", () => {
       expectWarning("Avoid using `then` in `if` expressions inside ERB templates. Use the multiline block form instead.")

@@ -109,12 +109,9 @@ class ERBNoSilentStatementVisitor extends BaseRuleVisitor {
     const content = value.trim()
     if (!content) return
 
-    const opening = node.tag_opening?.location
-    const statementLocation = locationFromContentRange(location.start, value, value.indexOf(content), content.length)
-
     this.addOffense(
       `Avoid using silent ERB tags for statements. Move \`${content}\` to a controller, helper, or presenter.`,
-      opening && opening.start.line < statementLocation.start.line ? opening : statementLocation,
+      locationFromContentRange(location.start, value, value.indexOf(content), content.length),
     )
   }
 }

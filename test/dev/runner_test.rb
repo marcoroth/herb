@@ -171,7 +171,7 @@ module Dev
     end
 
     test "indexing writes no cursor escapes when stdout is not a terminal" do
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
 
       File.write(File.join(directory, "index.html.erb"), "<div>Hello</div>\n")
 
@@ -197,7 +197,7 @@ module Dev
     end
 
     def index_on_terminal(process_name)
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
 
       File.write(File.join(directory, "index.html.erb"), "<div>Hello</div>\n")
 
@@ -291,7 +291,7 @@ module Dev
     end
 
     test "indexing counts the templates that do not parse" do
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
 
       File.write(File.join(directory, "good.html.erb"), "<div>Hello</div>\n")
       File.write(File.join(directory, "broken.html.erb"), BROKEN)
@@ -383,8 +383,81 @@ module Dev
       assert_equal [], pipeline.broken_files
     end
 
+    test "a changed .herb.yml is reloaded, and one that can't be loaded keeps the previous configuration" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        config_path = File.join(root, ".herb.yml")
+        runner = Herb::Dev::Runner.new(path: root)
+        config = Herb::Configuration.load(root)
+        pipeline = Herb::Dev::Pipeline.new(server: FakeWebSocket.new, configuration: config, compiler: -> {})
+        watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| runner.send(:reload_config, event, watcher, pipeline) }
+        change = Struct.new(:kind, :path).new("modified", config_path)
+
+        File.write(File.join(root, "a.html.erb"), "<% x = 1\n&& true %>")
+        watcher.index
+
+        output, = capture_io do
+          ["parser:\n  ruby_version: \"3.4\"\n", "parser:\n  ruby_version: \"9.9\"\n", "- a\n", "false\n", "files:\n  exclude: \"tmp/**\"\n", "parser:\n  ruby_version: \"4.0\"\n"].each do |content|
+            File.write(config_path, content)
+            watcher.send(:handle, change)
+          end
+        end
+
+        assert_equal <<-OUTPUT, output.gsub(/\d\d:\d\d:\d\d\.\d+/, "TIME")
+    TIME ↻ config  .herb.yml (reloaded, 1 template, 1 doesn't parse)
+    TIME ✗ config  .herb.yml (not reloaded: ruby_version "9.9" is not supported)
+    TIME ✗ config  .herb.yml (not reloaded: expected a mapping, but got ["a"])
+    TIME ✗ config  .herb.yml (not reloaded: expected a mapping, but got false)
+    TIME ✗ config  .herb.yml (not reloaded: `files.exclude` must be a list of patterns, but got "tmp/**")
+    TIME ↻ config  .herb.yml (reloaded, 1 template)
+        OUTPUT
+      end
+    end
+
+    test "a .herb.yml that breaks right before it is reloaded keeps the previous configuration" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        config_path = File.join(root, ".herb.yml")
+        runner = Herb::Dev::Runner.new(path: root)
+        config = Herb::Configuration.load(root)
+        pipeline = Herb::Dev::Pipeline.new(server: FakeWebSocket.new, configuration: config, compiler: -> {})
+        watcher = Herb::Dev::Watcher.new(config: config, root: root) { nil }
+        event = Herb::Dev::Watcher::Event.new(kind: :config, path: config_path, relative_path: ".herb.yml", previous: nil, current: "framework: ruby\n")
+
+        File.write(config_path, "- a\n")
+
+        output, error = capture_io { runner.send(:reload_config, event, watcher, pipeline) }
+
+        assert_equal "    TIME ✗ config  .herb.yml (not reloaded: expected a mapping, but got [\"a\"])\n", output.gsub(/\d\d:\d\d:\d\d\.\d+/, "TIME")
+        assert_equal "", error
+      end
+    end
+
+    test "a .herb.yml replaced by a named pipe keeps the previous configuration" do
+      Dir.mktmpdir do |directory|
+        root = File.realpath(directory)
+        config_path = File.join(root, ".herb.yml")
+        File.write(config_path, "framework: ruby\n")
+
+        runner = Herb::Dev::Runner.new(path: root)
+        config = Herb::Configuration.load(root)
+        pipeline = Herb::Dev::Pipeline.new(server: FakeWebSocket.new, configuration: config, compiler: -> {})
+        watcher = Herb::Dev::Watcher.new(config: config, root: root) { |event| runner.send(:reload_config, event, watcher, pipeline) }
+
+        File.delete(config_path)
+        File.mkfifo(config_path)
+
+        output, = capture_io do
+          handling = Thread.new { watcher.send(:handle, Struct.new(:kind, :path).new("created", config_path)) }
+          handling.join(2) || handling.kill
+        end
+
+        assert_equal "    TIME ✗ config  .herb.yml (not reloaded: expected a regular file)\n", output.gsub(/\d\d:\d\d:\d\d\.\d+/, "TIME")
+      end
+    end
+
     test "a repeated event for unchanged content emits nothing from the watcher" do
-      directory = Dir.mktmpdir("herb_dev_runner_test")
+      directory = File.realpath(Dir.mktmpdir("herb_dev_runner_test"))
       path = File.join(directory, "index.html.erb")
 
       File.write(path, BROKEN)
@@ -547,13 +620,16 @@ module Dev
 
     test "aborts with install instructions when the cruise gem cannot be loaded in a bundle" do
       expected = <<~MESSAGE
-        The 'cruise' gem is required for the Herb Dev Server.
+        The 'cruise' gem (>= 0.5.1) is required for the Herb Dev Server.
 
         Install it:
           gem install cruise
 
         or add to your Gemfile:
           bundle add cruise
+
+        or update it:
+          bundle update cruise
       MESSAGE
 
       assert_output("", expected) do

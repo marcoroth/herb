@@ -18,24 +18,24 @@ options: {action_view_helpers: true}
     │   │       └── children: (2 items)
     │   │           ├── @ HTMLAttributeNode (location: (1:35)-(1:57))
     │   │           │   ├── name:
-    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:35)-(1:57))
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:35)-(1:40))
     │   │           │   │       └── children: (1 item)
-    │   │           │   │           └── @ LiteralNode (location: (1:35)-(1:57))
+    │   │           │   │           └── @ LiteralNode (location: (1:35)-(1:40))
     │   │           │   │               └── content: "class"
     │   │           │   │
     │   │           │   │
     │   │           │   ├── equals: ": " (location: (1:40)-(1:42))
     │   │           │   └── value:
-    │   │           │       └── @ HTMLAttributeValueNode (location: (1:35)-(1:57))
-    │   │           │           ├── open_quote: """ (location: (1:35)-(1:35))
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:42)-(1:57))
+    │   │           │           ├── open_quote: """ (location: (1:42)-(1:43))
     │   │           │           ├── children: (2 items)
-    │   │           │           │   ├── @ LiteralNode (location: (1:35)-(1:57))
+    │   │           │           │   ├── @ LiteralNode (location: (1:43)-(1:56))
     │   │           │           │   │   └── content: "base "
     │   │           │           │   │
-    │   │           │           │   └── @ RubyLiteralNode (location: (1:35)-(1:57))
+    │   │           │           │   └── @ RubyLiteralNode (location: (1:43)-(1:56))
     │   │           │           │       └── content: "extra"
     │   │           │           │
-    │   │           │           ├── close_quote: """ (location: (1:57)-(1:57))
+    │   │           │           ├── close_quote: """ (location: (1:56)-(1:57))
     │   │           │           └── quoted: true
     │   │           │
     │   │           │

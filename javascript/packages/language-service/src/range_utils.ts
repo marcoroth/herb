@@ -1,6 +1,8 @@
+import { SourceOffsets } from "@herb-tools/core"
 import { Position, Range } from "vscode-languageserver-types"
+
 import type { TextDocument } from "vscode-languageserver-textdocument"
-import type { SerializedPosition, SerializedLocation, Node, Token, ERBNode, HTMLOpenTagNode } from "@herb-tools/core"
+import type { Location, Position as HerbPosition, SerializedPosition, SerializedLocation, Node, Token, ERBNode, HTMLOpenTagNode } from "@herb-tools/core"
 
 export function lspPosition(herbPosition: SerializedPosition): Position {
   return Position.create(herbPosition.line - 1, herbPosition.column)
@@ -16,6 +18,20 @@ export function hasSourceLocation(herbLocation: { start: { line: number } } | nu
 
 export function lspRangeFromLocation(herbLocation: SerializedLocation): Range {
   return Range.create(lspPosition(herbLocation.start), lspPosition(herbLocation.end))
+}
+
+/**
+ * Herb counts columns in characters, while the language server protocol counts UTF-16 code units.
+ * The two differ after characters like emoji, so the conversion needs the document.
+ */
+export function documentPosition(document: TextDocument, herbPosition: HerbPosition): Position {
+  const index = SourceOffsets.for(document.getText()).stringIndexFromCharacterPosition(herbPosition)
+
+  return index === null ? lspPosition(herbPosition) : document.positionAt(index)
+}
+
+export function documentRange(document: TextDocument, { start, end }: Location): Range {
+  return Range.create(documentPosition(document, start), documentPosition(document, end))
 }
 
 export function erbTagToRange(node: ERBNode): Range | null {

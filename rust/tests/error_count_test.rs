@@ -13,7 +13,13 @@ fn error_count_is_exposed_and_short_circuits() {
 
 #[test]
 fn error_count_matches_the_tree_across_error_paths() {
-  for source in ["<div>", "<div><span>hello</div>", "<% if condition without end %>", "<% if x %>"] {
+  for source in [
+    "<div>",
+    "<div><span>hello</div>",
+    "<% if condition without end %>",
+    "<% if x %>",
+    "<% if x %><div <% invalid( %>><% end %>Content<% if x %></div><% end %>",
+  ] {
     let result = herb::parse(source).unwrap();
 
     assert_eq!(
@@ -22,4 +28,11 @@ fn error_count_matches_the_tree_across_error_paths() {
       "count mismatch for {source:?}"
     );
   }
+}
+
+#[test]
+fn errors_in_the_tags_of_a_conditional_element_are_collected_once() {
+  let result = herb::parse("<% if x %><div <% invalid( %>><% end %>Content<% if x %></div><% end %>").unwrap();
+
+  assert_eq!(result.recursive_errors().len(), 1);
 }

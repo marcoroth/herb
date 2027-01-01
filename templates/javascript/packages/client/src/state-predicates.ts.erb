@@ -7,21 +7,21 @@ export interface StatePredicate {
 }
 
 export const STATE_PREDICATES: Record<string, StatePredicate> = {
-<%- state_predicates.each do |predicate| -%>
+  <%- state_predicates.each do |predicate| -%>
   <%= predicate.literal(predicate.name) %>: {
-<%- if predicate.comparand -%>
+    <%- if predicate.comparand -%>
     comparand: <%= predicate.literal(predicate.comparand) %>,
-<%- end -%>
-<%- if predicate.operator -%>
+    <%- end -%>
+    <%- if predicate.operator -%>
     operator: <%= predicate.literal(predicate.operator) %>,
-<%- end -%>
+    <%- end -%>
     kinds: <%= predicate.typescript_kinds %>,
     only: <%= predicate.literal(predicate.only) %>,
-<%- if predicate.rewrite -%>
+    <%- if predicate.rewrite -%>
     rewrite: <%= predicate.literal(predicate.rewrite) %>,
-<%- end -%>
+    <%- end -%>
   },
-<%- end -%>
+  <%- end -%>
 }
 
 export const STATE_PREDICATE_NAMES = Object.keys(STATE_PREDICATES)

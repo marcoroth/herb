@@ -139,4 +139,91 @@ describe("actionview-strict-locals-first-line autofix", () => {
     expect(result.fixed).toHaveLength(1)
     expect(result.unfixed).toHaveLength(0)
   })
+
+  test("adds the blank line after a trailing herb:disable comment", () => {
+    const input = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+      <div>Content</div>
+    `
+    const expected = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+
+      <div>Content</div>
+    `
+
+    const linter = new Linter(Herb, [ActionViewStrictLocalsFirstLineRule])
+    const result = linter.autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("adds the blank line between a trailing herb:disable comment and an ERB tag", () => {
+    const input = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %><%= user.name %>
+    `
+    const expected = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+
+      <%= user.name %>
+    `
+
+    const linter = new Linter(Herb, [ActionViewStrictLocalsFirstLineRule])
+    const result = linter.autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("keeps text after a trailing herb:disable comment", () => {
+    const input = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+      Hello <b>World</b>
+    `
+    const expected = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+
+      Hello <b>World</b>
+    `
+
+    const linter = new Linter(Herb, [ActionViewStrictLocalsFirstLineRule])
+    const result = linter.autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("moves a trailing herb:disable comment to the first line with the declaration", () => {
+    const input = "\n<%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>\n\n<div>Content</div>\n"
+    const expected = "<%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>\n\n<div>Content</div>\n"
+
+    const linter = new Linter(Herb, [ActionViewStrictLocalsFirstLineRule])
+    const result = linter.autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
+
+  test("adds the blank line before a text-only body", () => {
+    const input = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+      Hello
+    `
+    const expected = dedent`
+      <%# locals: (user:) %> <%# herb:disable actionview-no-unused-strict-locals %>
+
+      Hello
+    `
+
+    const linter = new Linter(Herb, [ActionViewStrictLocalsFirstLineRule])
+    const result = linter.autofix(input, { fileName: "_partial.html.erb", framework: "actionview" })
+
+    expect(result.source).toBe(expected)
+    expect(result.fixed).toHaveLength(1)
+    expect(result.unfixed).toHaveLength(0)
+  })
 })

@@ -1,3 +1,4 @@
+#include "../../include/analyze/action_view/tag_helper_sources.h"
 #include "../../include/lib/hb_allocator.h"
 #include "../../include/lib/hb_buffer.h"
 

@@ -8,7 +8,7 @@ module Herb
 
         BRANCH_CONTINUATION_PROPERTIES: Array[Symbol]
 
-        ASSIGNMENT_NODES: Array[untyped]
+        ASSIGNMENT_NODES: Array[Symbol]
 
         attr_reader affected: untyped
 

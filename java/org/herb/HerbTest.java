@@ -2,6 +2,13 @@ package org.herb;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import org.herb.ast.ErrorNode;
+import org.herb.ast.Node;
+import org.herb.ast.Visitor;
+
 import org.junit.jupiter.api.Test;
 
 public class HerbTest {
@@ -229,5 +236,145 @@ public class HerbTest {
 
     assertTrue(inspectWith.contains("ERBIfNode"));
     assertFalse(inspectWithout.contains("ERBIfNode"));
+  }
+
+  @Test
+  void testLexEmojiText() {
+    LexResult result = Herb.lex("🌿<b>");
+
+    Token emoji = result.tokens.get(0);
+    Token tagStart = result.tokens.get(1);
+
+    assertEquals("TOKEN_CHARACTER", emoji.getType());
+    assertEquals("🌿", emoji.getValue());
+    assertEquals(new Range(0, 4), emoji.getRange());
+    assertEquals(new Location(new Position(1, 0), new Position(1, 1)), emoji.getLocation());
+
+    assertEquals("TOKEN_HTML_TAG_START", tagStart.getType());
+    assertEquals(new Range(4, 5), tagStart.getRange());
+    assertEquals(new Location(new Position(1, 1), new Position(1, 2)), tagStart.getLocation());
+  }
+
+  @Test
+  void testLexEmojiInERBContent() {
+    LexResult result = Herb.lex("<%= \"é🌿\" %>");
+
+    Token content = result.tokens.get(1);
+
+    assertEquals("TOKEN_ERB_CONTENT", content.getType());
+    assertEquals(" \"é🌿\" ", content.getValue());
+    assertEquals(new Range(3, 13), content.getRange());
+    assertEquals(new Location(new Position(1, 3), new Position(1, 9)), content.getLocation());
+  }
+
+  @Test
+  void testParseEmojiInRubyCode() {
+    ParseResult result = Herb.parse("<p title=\"🌿\">🌿</p><%= \"🌿\" %>");
+
+    assertEquals(0, result.recursiveErrors().size());
+    assertEquals(new Location(new Position(1, 0), new Position(1, 28)), result.value.getLocation());
+  }
+
+  @Test
+  void testEmojiInTruncatedErrorMessage() {
+    ParserOptions options = ParserOptions.create().strictLocals(true);
+
+    for (int count = 120; count <= 128; count++) {
+      String prefix = "a".repeat(count);
+      ParseResult result = Herb.parse("<%# locals: " + prefix + "🌿" + "b".repeat(20) + " %>", options);
+      ErrorNode error = (ErrorNode) result.recursiveErrors().get(0);
+
+      String quoted = count <= 124 ? prefix + "🌿" + "b".repeat(124 - count) : prefix;
+
+      assertEquals(
+        "Strict locals declaration requires parentheses. Expected `locals: (...)` but got `locals: " + quoted + "`.",
+        error.errorMessage
+      );
+    }
+  }
+
+  @Test
+  void testExtractEmoji() {
+    String source = "🌿<%= \"🌿\" %>";
+
+    assertEquals("        \"🌿\"  ;", Herb.extractRuby(source));
+    assertEquals("🌿" + " ".repeat(13), Herb.extractHTML(source));
+  }
+
+  @Test
+  void testParseRubyEmoji() {
+    String serialized = new String(Herb.parseRuby("x = \"🌿\""), StandardCharsets.UTF_8);
+
+    assertTrue(serialized.contains("🌿"));
+    assertFalse(serialized.contains("invalid multibyte character"));
+  }
+
+  @Test
+  void testDiffEmoji() {
+    DiffResult result = Herb.diff("<p>🌿</p>", "<p>🌱</p>");
+    DiffOperation operation = result.getOperations().get(0);
+
+    Location location = new Location(new Position(1, 3), new Position(1, 4));
+
+    assertEquals(location, ((Node) operation.getOldNode()).getLocation());
+    assertEquals(location, ((Node) operation.getNewNode()).getLocation());
+    assertTrue(((Node) operation.getOldNode()).inspect().contains("content: \"🌿\""));
+    assertTrue(((Node) operation.getNewNode()).inspect().contains("content: \"🌱\""));
+  }
+
+  @Test
+  void testParserOptionsUnsupportedRubyVersionWithEmoji() {
+    ParserOptions options = ParserOptions.create().rubyVersion("a" + "🌿".repeat(12));
+
+    IllegalArgumentException error = assertThrows(IllegalArgumentException.class, () -> Herb.parse("", options));
+
+    assertEquals("ruby_version \"a" + "🌿".repeat(7) + "\" is not supported", error.getMessage());
+  }
+
+  @Test
+  void testSourceStopsAtNullCharacter() {
+    String source = "a\0<b>";
+    LexResult lexed = Herb.lex(source);
+    ParseResult parsed = Herb.parse(source);
+
+    assertEquals(2, lexed.tokens.size());
+    assertEquals("a", lexed.tokens.get(0).getValue());
+    assertEquals("TOKEN_EOF", lexed.tokens.get(1).getType());
+
+    assertEquals(source, parsed.source);
+    assertEquals(0, parsed.recursiveErrors().size());
+    assertEquals(new Location(new Position(1, 0), new Position(1, 1)), parsed.value.getLocation());
+
+    assertEquals("a", Herb.extractHTML(source));
+    assertEquals(" ", Herb.extractRuby(source));
+    assertTrue(Herb.diff(source, "a").isIdentical());
+  }
+
+  @Test
+  void testSourceWithLoneSurrogate() {
+    String source = "a\uD83Cb";
+    ParseResult result = Herb.parse(source);
+
+    assertEquals(source, result.source);
+    assertEquals("a?b", Herb.extractHTML(source));
+    assertEquals(new Location(new Position(1, 0), new Position(1, 3)), result.value.getLocation());
+  }
+
+  @Test
+  void testTagsOfConditionalElementAreVisitedOnce() {
+    ParseResult result = Herb.parse("<% if x %><div <% invalid( %>><% end %>Content<% if x %></div><% end %>");
+    AtomicInteger openTags = new AtomicInteger();
+
+    result.value.accept(new Visitor<Void, Void>() {
+      @Override
+      public Void visitNode(Node node, Void context) {
+        if (node.getType().equals("HTMLOpenTagNode")) openTags.incrementAndGet();
+
+        return super.visitNode(node, context);
+      }
+    }, null);
+
+    assertEquals(1, openTags.get());
+    assertEquals(1, result.recursiveErrors().size());
   }
 }

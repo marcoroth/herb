@@ -202,6 +202,10 @@ npx @herb-tools/linter template.html.erb --format=simple --github
 npx @herb-tools/linter template.html.erb --no-github
 ```
 
+**Skipped Files:**
+
+`herb-lint` skips files that don't match the configured file patterns. It exits with `1` when a glob matches only such files, for example `herb-lint 'views/**/*.erb'` in a project with plain `.erb` files and no matching `include` pattern. It also exits with `1` when any glob or directory you name has no matching files. Running `herb-lint` without arguments in a project without any templates exits with `0`. Naming only skipped files by their path exits with `0`, because [git hooks](https://herb-tools.dev/integrations/git-hooks) pass the paths of all staged files.
+
 **Exit Behavior:** <Badge type="info" text="v0.8.7+" />
 
 By default, the linter exits with code `1` only when errors are present. The `--fail-level` option allows you to control this behavior for CI/CD pipelines where you want stricter enforcement. Valid values are: `error` (default), `warning`, `info`, `hint`.
@@ -324,6 +328,30 @@ Without the flag, Herb still only builds the indexes when an enabled rule needs 
 
 When combined with `--fix-unsafely`, the `erb-strict-locals-required` fix can only infer locals from the partial itself. Review the declaration for any additional locals passed by callers.
 
+**Enabling Rules**
+
+Some rules are disabled by default. Use `--enable` to turn them on in your `.herb.yml`:
+
+```bash
+# Enable a single rule
+npx @herb-tools/linter --enable html-no-title-attribute
+
+# Enable multiple rules
+npx @herb-tools/linter --enable html-no-title-attribute,html-no-style-elements
+```
+
+This writes `enabled: true` for each rule and keeps the rest of the file as it is, including comments. If your project doesn't have a `.herb.yml` yet, Herb creates one, like `--init` does. The command only updates the configuration and doesn't lint any files. If a rule name isn't recognized, Herb lists the rules that are currently disabled in your project.
+
+**Disabling Rules**
+
+Use `--disable` to write `enabled: false` for one or more rules in `.herb.yml`:
+
+```bash
+npx @herb-tools/linter --disable html-no-title-attribute,html-no-style-elements
+```
+
+Like `--enable`, it accepts comma-separated names and can be passed multiple times. Use `--config-file` to choose the config file. Herb creates it if it is missing.
+
 **Autofix:**
 
 Automatically fix auto-correctable offenses:
@@ -398,7 +426,7 @@ npx @herb-tools/linter --format=simple --github
 
 **Example: `--github` (GitHub annotations + detailed format)**
 ```
-::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.11.3::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
+::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
 
 [error] Missing required `alt` attribute on `<img>` tag [html-img-require-alt]
 
@@ -413,7 +441,7 @@ template.html.erb:3:3
 
 **Example: `--format=simple --github` (GitHub annotations + simple format)**
 ```
-::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.11.3::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
+::error file=template.html.erb,line=3,col=3,title=html-img-require-alt • @herb-tools/linter@0.12.0::Missing required `alt` attribute on `<img>` tag [html-img-require-alt]%0A%0A%0Atemplate.html.erb:3:3%0A%0A      1 │ <div>%0A      2 │   <span>Test content</span>%0A  →   3 │   <img src="test.jpg">%0A        │    ~~~%0A      4 │ </div>%0A
 
 template.html.erb:
   3:3 ✗ Missing required `alt` attribute on `<img>` tag [html-img-require-alt]
@@ -589,8 +617,28 @@ To disable all linting rules for a specific line, use `all`:
 ```
 
 ::: warning Important
-Inline disable comments only affect the line they appear on. Each line that needs linting disabled must have its own disable comment.
+Inline disable comments only affect the line they appear on, except in tags that span several lines. Otherwise, each line that needs linting disabled must have its own disable comment.
 :::
+
+#### Disabling Rules in Multi-Line Tags
+
+You can't place a comment on a line inside a multi-line ERB tag. For an offense inside an ERB tag or an HTML open tag that spans several lines, you can also put the comment on the first or last line of that tag:
+
+```erb
+<%= text_field_tag :query, nil,
+  class: "search",
+  autofocus: true
+%> <%# herb:disable a11y-no-autofocus-attribute %>
+
+<div <%# herb:disable html-no-title-attribute %>
+  class="card"
+  title="Details"
+>
+  Content
+</div>
+```
+
+The comment then covers every offense of the listed rules inside that tag. It doesn't cover the content of the element.
 
 ### Disabling Linting for Entire Files <Badge type="info" text="v0.8.2+" />
 

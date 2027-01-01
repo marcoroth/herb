@@ -1,0 +1,49 @@
+name: Prepare the corpus baseline
+description: Builds the base branch into `base` on pull requests, and installs the last released gem otherwise
+
+outputs:
+  version:
+    description: The last released version, empty on pull requests
+    value: ${{ steps.release.outputs.version }}
+  sha:
+    description: The commit of the base branch, empty outside of pull requests
+    value: ${{ steps.base.outputs.sha }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install the last released gem
+      id: release
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |-
+        version=$(gem search '^herb$' --remote --no-prerelease | sed -n 's/^herb (\([0-9][0-9.]*\).*/\1/p')
+
+        if [ -z "$version" ]; then
+          echo "Could not resolve the latest released herb version" >&2
+          exit 1
+        fi
+
+        gem install herb -v "$version" --no-document
+
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "Comparing against herb $version"
+
+    - name: Check out the base branch
+      id: base
+      if: github.event_name == 'pull_request'
+      uses: $/.github/actions/checkout-base-branch
+      with:
+        path: base
+
+    - name: Build the base branch
+      if: github.event_name == 'pull_request'
+      shell: bash
+      working-directory: base
+      run: |-
+        compiler=$(grep -E '^clang-[0-9]+$' ../Aptfile)
+
+        bundle install --jobs 4
+        bundle exec rake templates
+        make native cc="$compiler"
+        bundle exec rake compile

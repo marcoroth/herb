@@ -14,6 +14,8 @@ For example, `<%= raw unsafe.to_json %>` is flagged because `raw()` disables esc
 
 Calling `.html_safe` directly on a String literal, like `<%= "<strong>Sale</strong>".html_safe %>`, is not flagged by this rule. The content is static, so there is no value that could ever carry injected input. Those cases are reported by [`actionview-no-unnecessary-html-safe`](./actionview-no-unnecessary-html-safe.md) instead, which points out that the content belongs in the template directly. Anything else, including an interpolated String like `<%= "<strong>#{name}</strong>".html_safe %>`, stays flagged here.
 
+Output inside a `<script>` tag or a `javascript_tag` block is not checked by this rule, since HTML escaping doesn't make a value safe in JavaScript. [`erb-no-unsafe-script-interpolation`](./erb-no-unsafe-script-interpolation.md) checks the output there, so keep both rules enabled. A `javascript_tag` block with `type: "text/html"` contains HTML and is still checked here.
+
 ## Examples
 
 ### ✅ Good

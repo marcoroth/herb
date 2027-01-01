@@ -92,7 +92,7 @@ describe("CLI call chain output", () => {
       <%= render "posts/card" %> <%# herb:disable actionview-no-strict-locals-error %>
     ` + "\n"
     const root = project({
-      ".herb.yml": 'version: "0.11.3"\nframework: actionview\n',
+      ".herb.yml": 'version: "0.12.0"\nframework: actionview\n',
       "app/views/posts/_card.html.erb": `<%# locals: (title:) %>\n<h2><%= title %></h2>\n`,
       [index]: source,
     })
@@ -186,7 +186,7 @@ describe("CLI call chain output", () => {
 
   test.each(["--upgrade", "--disable-failing", "--update-disable-counts"])("--no-cross-file can't be combined with %s", (flag) => {
     const index = "app/views/posts/index.html.erb"
-    const config = 'version: "0.11.3"\nframework: actionview\n'
+    const config = 'version: "0.12.0"\nframework: actionview\n'
     const source = `<%# herb:disable actionview-no-strict-locals-error 1 %>\n<%= render "posts/card" %>\n<%= render "posts/card" %>\n`
     const root = project({
       ".herb.yml": config,

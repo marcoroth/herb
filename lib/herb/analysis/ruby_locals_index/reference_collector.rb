@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "prism"
-
 require_relative "named_reference"
 
 module Herb

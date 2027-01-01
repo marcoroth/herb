@@ -1,0 +1,10 @@
+# Generated from lib/herb/ast/document_node.rb with RBS::Inline
+
+module Herb
+  module AST
+    class DocumentNode < Node
+      # : () -> Prism::ParseResult?
+      def deserialized_prism_result: () -> Prism::ParseResult?
+    end
+  end
+end

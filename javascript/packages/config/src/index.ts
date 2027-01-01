@@ -4,6 +4,8 @@ export { ENVIRONMENT_NAMES } from "./config-schema.js"
 export { addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from "./vscode.js"
 
 export type {
+  EnableRulesResult,
+  DisableRulesResult,
   Framework,
   TemplateEngine,
   HerbConfig,

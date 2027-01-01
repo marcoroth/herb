@@ -18,7 +18,7 @@ describe("@herb-tools/node", () => {
   test("version() returns a string", async () => {
     const version = Herb.version
     expect(typeof version).toBe("string")
-    expect(version).toBe("@herb-tools/node@0.11.3, @herb-tools/core@0.11.3, libprism@2.3.0, libherb@0.11.3 (Node.js C++ native extension)")
+    expect(version).toBe("@herb-tools/node@0.12.0, @herb-tools/core@0.12.0, libprism@2.3.0, libherb@0.12.0 (Node.js C++ native extension)")
   })
 
   test("parse() can process a simple template", async () => {
@@ -241,5 +241,11 @@ describe("@herb-tools/node", () => {
     expect(whenNode.then_keyword.start.column).toBe(15)
     expect(whenNode.then_keyword.end.line).toBe(2)
     expect(whenNode.then_keyword.end.column).toBe(19)
+  })
+
+  test("diff() reports an element that was wrapped", () => {
+    const result = Herb.diff("<p>a</p>", "<div><p>a</p></div>")
+
+    expect(result.operations.map(operation => operation.type)).toEqual(["node_wrapped"])
   })
 })

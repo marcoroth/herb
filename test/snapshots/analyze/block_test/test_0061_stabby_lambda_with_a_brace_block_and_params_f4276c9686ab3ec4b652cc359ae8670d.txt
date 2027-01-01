@@ -1,0 +1,36 @@
+---
+source: "Analyze::BlockTest#test_0061_stabby lambda with a brace block and params"
+input: |2-
+<% callback = ->(item) { %>
+  Content
+<% } %>
+---
+@ DocumentNode (location: (1:0)-(4:0))
+└── children: (2 items)
+    ├── @ ERBBlockNode (location: (1:0)-(3:7))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " callback = ->(item) { " (location: (1:2)-(1:25))
+    │   ├── tag_closing: "%>" (location: (1:25)-(1:27))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:27)-(3:0))
+    │   │       └── content: "\n  Content\n"
+    │   │
+    │   ├── block_arguments: (1 item)
+    │   │   └── @ RubyParameterNode (location: (1:17)-(1:21))
+    │   │       ├── name: "item" (location: (1:17)-(1:21))
+    │   │       ├── default_value: ∅
+    │   │       ├── kind: "positional"
+    │   │       └── required: true
+    │   │
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (3:0)-(3:7))
+    │           ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │           ├── content: " } " (location: (3:2)-(3:5))
+    │           └── tag_closing: "%>" (location: (3:5)-(3:7))
+    │
+    │
+    └── @ HTMLTextNode (location: (3:7)-(4:0))
+        └── content: "\n"

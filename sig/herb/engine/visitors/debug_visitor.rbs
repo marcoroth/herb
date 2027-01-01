@@ -58,6 +58,9 @@ module Herb
 
       def add_debug_attributes_to_element: (untyped open_tag_node) -> untyped
 
+      # : () -> Array[Herb::AST::HTMLAttributeNode]
+      def debug_attributes_for_element: () -> Array[Herb::AST::HTMLAttributeNode]
+
       def create_debug_node_attribute: () -> untyped
 
       def current_node_erb: () -> untyped

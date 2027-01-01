@@ -1,0 +1,90 @@
+<%-
+  literal = lambda do |value|
+    case value
+    when [] then "Attributes::NONE"
+    when Array then "[#{value.map(&:inspect).join(", ")}].freeze"
+    else value.inspect
+    end
+  end
+
+  build = lambda do |attribute|
+    values = [attribute.name, attribute.description, attribute.docs, attribute.type.to_sym, attribute.value_type.to_sym, attribute.value_description, attribute.values, attribute.suggestions, attribute.deprecated?, attribute.experimental?]
+
+    "Attributes::Attribute.new(#{values.map(&literal).join(", ")})"
+  end
+-%>
+require_relative "attributes"
+
+module Herb
+  module HTML
+    # An element of SVG or MathML.
+    ForeignElement = Data.define(
+      :name,        #: String
+      :description, #: String
+      :docs,        #: String?
+      :deprecated   #: bool
+    )
+
+    class ForeignElement
+      #: () -> bool
+      def deprecated? = deprecated
+    end
+
+    #: (Array[[Array[String], Attributes::Attribute]]) -> Hash[String, Hash[String, Attributes::Attribute]]
+    def self.group_by_element(attributes)
+      result = {} #: Hash[String, Hash[String, Attributes::Attribute]]
+
+      attributes.each do |elements, attribute|
+        elements.each { |element| (result[element] ||= {})[attribute.name] = attribute }
+      end
+
+      result.each_value(&:freeze).freeze
+    end
+    <%- [["SVG", svg], ["MathML", mathml]].each do |name, vocabulary| -%>
+
+    module <%= name %>
+      ELEMENTS = {
+        <%- vocabulary.elements.each do |element| -%>
+        <%= element.name.inspect %> => ForeignElement.new(<%= element.name.inspect %>, <%= element.description.inspect %>, <%= element.docs.inspect %>, <%= element.deprecated? %>),
+        <%- end -%>
+      }.freeze #: Hash[String, ForeignElement]
+
+      GLOBAL_ATTRIBUTES = {
+        <%- (vocabulary.global_attributes + aria_attributes).each do |attribute| -%>
+        <%= attribute.name.inspect %> => <%= build.call(attribute) %>,
+        <%- end -%>
+      }.freeze #: Hash[String, Attributes::Attribute]
+
+      ELEMENT_ATTRIBUTES = HTML.group_by_element(
+        [
+          <%= vocabulary.element_attributes.map { |attribute| "[#{attribute.elements.inspect}, #{build.call(attribute)}]" }.join(",\n          ") %>
+        ]
+      ) #: Hash[String, Hash[String, Attributes::Attribute]]
+
+      # Looks up an element in any case, the way the HTML parser does. The name of the result
+      # is written the way it is in the DOM.
+      #
+      #: (String) -> ForeignElement?
+      def self.find_element(tag_name)
+        ELEMENTS[tag_name] || ELEMENTS.each_value.find { |element| element.name.casecmp?(tag_name) }
+      end
+
+      # Looks up an attribute as it applies to an element, in any case. Attributes specific to
+      # the element take precedence over global attributes with the same name.
+      #
+      #: (String, String) -> Attributes::Attribute?
+      def self.find_attribute(tag_name, attribute_name)
+        element = find_element(tag_name)
+
+        [ELEMENT_ATTRIBUTES[element&.name], GLOBAL_ATTRIBUTES].compact.each do |attributes|
+          attribute = attributes[attribute_name] || attributes.each_value.find { |candidate| candidate.name.casecmp?(attribute_name) }
+
+          return attribute if attribute
+        end
+
+        nil
+      end
+    end
+    <%- end -%>
+  end
+end

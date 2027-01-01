@@ -2,6 +2,20 @@
 
 **Rule:** `html-no-event-handler-attributes`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable html-no-event-handler-attributes
+```
+
+```shell [herb]
+bundle exec herb lint --enable html-no-event-handler-attributes
+```
+:::
+
 ## Description
 
 Disallow the use of inline JavaScript event handler attributes (e.g. `onclick`, `onload`) in HTML templates.

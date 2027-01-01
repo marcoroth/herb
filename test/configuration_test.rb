@@ -36,7 +36,7 @@ class ConfigurationTest < Minitest::Spec
 
   test "loads configuration from .herb.yml" do
     write_config(<<~YAML)
-      version: "0.11.3"
+      version: "0.12.0"
       files:
         include:
           - "**/*.custom.erb"
@@ -45,7 +45,7 @@ class ConfigurationTest < Minitest::Spec
     config = Herb::Configuration.load(@temp_dir)
 
     assert_equal File.join(@temp_dir, ".herb.yml"), config.config_path.to_s
-    assert_equal "0.11.3", config.version
+    assert_equal "0.12.0", config.version
 
     assert_equal ["**/*.herb", "**/*.html.erb", "**/*.html.herb", "**/*.html", "**/*.html+*.erb", "**/*.rhtml", "**/*.turbo_stream.erb", "**/*.custom.erb"], config.file_include_patterns
   end
@@ -72,7 +72,7 @@ class ConfigurationTest < Minitest::Spec
     FileUtils.mkdir_p(subdir)
 
     write_config(<<~YAML)
-      version: "0.11.3"
+      version: "0.12.0"
       files:
         include:
           - "**/*.custom.erb"
@@ -801,6 +801,30 @@ class ConfigurationTest < Minitest::Spec
     assert_equal true, config.engine_option("strict", true)
   end
 
+  test "a config file that is a named pipe or a directory is not read" do
+    path = File.join(@temp_dir, ".herb.yml")
+
+    [-> { File.mkfifo(path) }, -> { FileUtils.rm(path) && FileUtils.mkdir(path) }].each do |create|
+      create.call
+
+      config = nil
+      error = nil
+
+      _output, warning = capture_io do
+        loading = Thread.new do
+          config = Herb::Configuration.load(@temp_dir)
+          error = assert_raises(Herb::Configuration::ParseError) { Herb::Configuration.load!(@temp_dir) }
+        end
+
+        loading.join(2) || loading.kill
+      end
+
+      assert_equal "Warning: Could not load #{path}: expected a regular file\n", warning
+      assert_equal "expected a regular file", error&.message
+      assert_equal "ruby", config&.framework
+    end
+  end
+
   test "parser_options is empty without a parser section" do
     config = Herb::Configuration.load(@temp_dir)
 
@@ -817,6 +841,17 @@ class ConfigurationTest < Minitest::Spec
 
     assert_equal "3.4", config.ruby_version
     assert_equal({ ruby_version: "3.4" }, config.parser_options)
+  end
+
+  test "parser_options accepts an unquoted ruby_version" do
+    versions = ["3.4", "4.0", "4", "3.4.2"].map do |version|
+      write_config("parser:\n  ruby_version: #{version}\n")
+
+      Herb::Configuration.load(@temp_dir).parser_options
+    end
+
+    assert_equal [{ ruby_version: "3.4" }, { ruby_version: "4.0" }, { ruby_version: "4.0" }, { ruby_version: "3.4.2" }], versions
+    assert_equal(["3.4", "4.0", "4.0", "3.4.2"], versions.map { |options| Herb.parse("", **options).options.ruby_version })
   end
 
   test "engine parser_options defaults to empty hash" do

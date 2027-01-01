@@ -514,6 +514,18 @@ module Parser
       assert_parsed_snapshot("<p>\r</p>\r\n\r<%= 1 + %>")
     end
 
+    test "Ruby syntax errors after non-ASCII characters" do
+      assert_parsed_snapshot(<<~HTML)
+        <p>é</p><% if ("é" %>
+          A
+        <% end %>
+
+        <p>😀</p><% if ("😀" %>
+          B
+        <% end %>
+      HTML
+    end
+
     test "then keyword after non-ASCII characters" do
       assert_parsed_snapshot(%(<% if "éééé" then %>x<% end %>))
     end

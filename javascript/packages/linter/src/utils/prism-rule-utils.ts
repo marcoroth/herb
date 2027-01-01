@@ -1,5 +1,5 @@
 import { PrismVisitor, isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
-import type { Node, PrismNode } from "@herb-tools/core"
+import type { ERBBlockNode, Node, PrismNode } from "@herb-tools/core"
 
 export const BINDING_DEBUGGER_METHODS = new Set(["pry", "irb"])
 export const CONTROL_FLOW_METHODS = new Set(["raise", "throw", "fail"])
@@ -284,6 +284,131 @@ export function unwrapBlockAssignment(node: PrismNode | null | undefined): { cal
   }
 
   return { call: node, targetNames: [] }
+}
+
+class OpenedBlockCallFinder extends PrismVisitor {
+  public call: PrismNode | null = null
+
+  constructor(private readonly tagEndOffset: number) {
+    super()
+  }
+
+  override visit(node: PrismNode): void {
+    if (!node || node.location.startOffset >= this.tagEndOffset) return
+
+    super.visit(node)
+  }
+
+  visitCallNode(node: PrismNode): void {
+    if (this.hasBlockOpenAtTagEnd(node)) this.call = node
+
+    this.visitChildNodes(node)
+  }
+
+  private hasBlockOpenAtTagEnd(node: PrismNode): boolean {
+    if (!isPrismNodeType(node.block, "BlockNode")) return false
+
+    const { openingLoc, closingLoc } = node.block
+
+    return openingLoc.startOffset < this.tagEndOffset && closingLoc.startOffset >= this.tagEndOffset
+  }
+}
+
+/**
+ * The call that an ERB block tag opens a block for, as in `capture` for `<% body = capture do %>`. The
+ * Prism node of the tag covers everything up to the closing tag, so an assignment before the call or Ruby
+ * after `end`, such as `end.html_safe` or `end || fallback`, makes the outer node a different one. The call
+ * is found by its block, which is still open where the tag ends.
+ */
+export function openedBlockCall(node: ERBBlockNode): PrismNode | null {
+  if (!node.prismNode || !node.tag_closing) return null
+
+  const finder = new OpenedBlockCallFinder(node.tag_closing.range.from)
+  finder.visit(node.prismNode)
+
+  return finder.call
+}
+
+// Methods that call their block for its side effects and never read what it returns.
+const BLOCK_VALUE_IGNORING_METHODS = new Set([
+  "cycle",
+  "downto",
+  "each",
+  "each_char",
+  "each_cons",
+  "each_entry",
+  "each_index",
+  "each_key",
+  "each_line",
+  "each_pair",
+  "each_slice",
+  "each_value",
+  "each_with_index",
+  "each_with_object",
+  "find_each",
+  "find_in_batches",
+  "in_batches",
+  "loop",
+  "reverse_each",
+  "step",
+  "tap",
+  "times",
+  "upto",
+])
+
+// Methods that return an enumerator without a block, and whose result depends on what the block returns.
+const BLOCK_VALUE_ENUMERATORS = new Set([
+  "collect",
+  "filter",
+  "filter_map",
+  "find_index",
+  "flat_map",
+  "group_by",
+  "map",
+  "max_by",
+  "min_by",
+  "partition",
+  "reject",
+  "select",
+  "sort_by",
+])
+
+// Methods that pass what their block returns on to the enumerator they are called on.
+const ENUMERATOR_FORWARDING_METHODS = new Set(["each", "each_with_index", "with_index"])
+
+/**
+ * Whether a call discards the return value of its block, as in `items.each do |item|`. A method called on an
+ * enumerator passes the value on to it: `each.with_index` discards it, `map.with_index` and `map.each` don't.
+ */
+export function ignoresBlockValue(call: PrismNode | null | undefined): boolean {
+  if (!isPrismNodeType(call, "CallNode")) return false
+  if (call.name === "with_index") return ignoresBlockValue(call.receiver)
+  if (ENUMERATOR_FORWARDING_METHODS.has(call.name) && isBlockValueEnumerator(call.receiver)) return false
+
+  return BLOCK_VALUE_IGNORING_METHODS.has(call.name)
+}
+
+function isBlockValueEnumerator(node: PrismNode | null | undefined): boolean {
+  if (!isPrismNodeType(node, "CallNode") || node.block) return false
+  if (ENUMERATOR_FORWARDING_METHODS.has(node.name)) return isBlockValueEnumerator(node.receiver)
+
+  return !node.arguments_ && BLOCK_VALUE_ENUMERATORS.has(node.name)
+}
+
+const STORED_BLOCK_METHODS = new Set(["content_for", "provide"])
+
+/**
+ * Whether a block call stores what its block renders, as in `content_for :head do`, so that the
+ * content doesn't appear where the block is written. A `capture` returns its content, so it only
+ * counts when the ERB tag doesn't output the result.
+ */
+export function isStoredBlockCall(node: PrismNode | null | undefined, isOutput: boolean): boolean {
+  const { call } = unwrapBlockAssignment(node)
+
+  if (!isPrismNodeType(call, "CallNode") || call.receiver) return false
+  if (call.name === "capture") return !isOutput
+
+  return STORED_BLOCK_METHODS.has(call.name)
 }
 
 export function isStaticPartialPath(node: PrismNode): boolean {

@@ -10,7 +10,7 @@ fuzz
 │   └── Dockerfile        container with the AFL++ toolchain and debug utilities
 ├── fuzz.c                shared libFuzzer entry point
 ├── fuzz.mk               make targets, included from the top-level Makefile
-├── lex.c                 herb_lex
+├── lex.c                 herb_lex, then prints the tokens
 ├── parse.c               herb_parse with the default options
 ├── parse_options.c       herb_parse with options taken from the first two input bytes, then pretty prints the AST
 ├── extract.c             Ruby and HTML extraction

@@ -382,6 +382,9 @@ module Herb
       # : () -> serialized_html_conditional_element_node
       def to_hash: () -> serialized_html_conditional_element_node
 
+      # : (String?) -> void
+      def source=: (String?) -> void
+
       # : (Visitor) -> void
       def accept: (Visitor) -> void
 

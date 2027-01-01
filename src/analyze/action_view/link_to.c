@@ -1,4 +1,5 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
+#include "../../include/analyze/action_view/tag_helper_sources.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -9,14 +10,14 @@
 char* wrap_in_url_for(const char* source, size_t source_length, hb_allocator_T* allocator) {
   const char* prefix = "url_for(";
   const char* suffix = ")";
-  size_t prefix_len = strlen(prefix);
-  size_t suffix_len = strlen(suffix);
-  size_t total_length = prefix_len + source_length + suffix_len;
+  size_t prefix_length = strlen(prefix);
+  size_t suffix_length = strlen(suffix);
+  size_t total_length = prefix_length + source_length + suffix_length;
   char* result = hb_allocator_alloc(allocator, total_length + 1);
 
-  memcpy(result, prefix, prefix_len);
-  memcpy(result + prefix_len, source, source_length);
-  memcpy(result + prefix_len + source_length, suffix, suffix_len);
+  memcpy(result, prefix, prefix_length);
+  memcpy(result + prefix_length, source, source_length);
+  memcpy(result + prefix_length + source_length, suffix, suffix_length);
   result[total_length] = '\0';
 
   return result;
@@ -47,14 +48,14 @@ bool is_route_helper_node(pm_node_t* node, pm_parser_t* parser) {
       || (length >= 4 && strncmp(name + length - 4, "_url", 4) == 0);
 }
 
-char* extract_link_to_tag_name(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
+static char* extract_link_to_tag_name(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
   (void) call_node;
   (void) parser;
 
   return hb_allocator_strdup(allocator, "a");
 }
 
-char* extract_link_to_content(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
+static char* extract_link_to_content(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
   if (!call_node) { return NULL; }
 
   char* block_content = extract_inline_block_content(call_node, parser, allocator);
@@ -81,12 +82,12 @@ char* extract_link_to_content(pm_call_node_t* call_node, pm_parser_t* parser, hb
   // Format: "<expression>.to_s"
   if (arguments->arguments.size == 1) {
     const char* suffix = ".to_s";
-    size_t suffix_len = strlen(suffix);
-    size_t total_length = source_length + suffix_len;
+    size_t suffix_length = strlen(suffix);
+    size_t total_length = source_length + suffix_length;
     char* ruby_expression = hb_allocator_alloc(allocator, total_length + 1);
 
     memcpy(ruby_expression, (const char*) (source + first_argument->location.start), source_length);
-    memcpy(ruby_expression + source_length, suffix, suffix_len);
+    memcpy(ruby_expression + source_length, suffix, suffix_length);
     ruby_expression[total_length] = '\0';
 
     return ruby_expression;
@@ -155,7 +156,7 @@ char* extract_link_to_href(pm_call_node_t* call_node, pm_parser_t* parser, hb_al
   return hb_allocator_strndup(allocator, (const char*) (source + second_argument->location.start), source_length);
 }
 
-bool link_to_supports_block(void) {
+static bool link_to_supports_block(void) {
   return true;
 }
 

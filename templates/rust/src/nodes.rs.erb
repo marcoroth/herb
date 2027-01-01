@@ -379,11 +379,11 @@ impl Node for <%= node.name %> {
   }
 
   fn child_nodes(&self) -> Vec<&dyn Node> {
-    <%- has_children = node.fields.any? { |field|
+    <%- has_children = node.child_fields.any? { |field|
       case field
       when Herb::Template::ArrayField
         true
-      when Herb::Template::BorrowedNodeField, Herb::Template::NodeField
+      when Herb::Template::NodeField
         true
       else
         false
@@ -391,11 +391,11 @@ impl Node for <%= node.name %> {
     } -%>
     <%- if has_children -%>
     let mut children: Vec<&dyn Node> = Vec::new();
-    <%- node.fields.each do |field| -%>
+    <%- node.child_fields.each do |field| -%>
     <%- case field -%>
     <%- when Herb::Template::ArrayField -%>
     children.extend(self.<%= field.name %>.iter().map(|n| n as &dyn Node));
-    <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+    <%- when Herb::Template::NodeField -%>
     if let Some(ref node) = self.<%= field.name %> {
       <%- if field.specific_kind && field.specific_kind != "Node" -%>
       children.push(node.as_ref() as &dyn Node);
@@ -421,13 +421,13 @@ impl Node for <%= node.name %> {
 
   fn collect_errors<'a>(&'a self, accumulator: &mut Vec<&'a dyn ErrorNode>) {
     accumulator.extend(self.errors.iter().map(|e| e as &dyn ErrorNode));
-    <%- node.fields.each do |field| -%>
+    <%- node.child_fields.each do |field| -%>
     <%- case field -%>
     <%- when Herb::Template::ArrayField -%>
     for child in &self.<%= field.name %> {
       child.collect_errors(accumulator);
     }
-    <%- when Herb::Template::NodeField, Herb::Template::BorrowedNodeField -%>
+    <%- when Herb::Template::NodeField -%>
     if let Some(ref node) = self.<%= field.name %> {
       node.collect_errors(accumulator);
     }

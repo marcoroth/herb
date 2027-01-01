@@ -439,6 +439,10 @@ impl Config {
     let version = options.version.unwrap_or(DEFAULT_VERSION);
 
     if path_or_file.ends_with(CONFIG_PATH) {
+      if options.create_if_missing && !path_or_file.exists() {
+        return Self::create_default_config(path_or_file.parent().unwrap_or(Path::new(".")), options.silent, version);
+      }
+
       if !options.silent {
         Self::warn_about_misnamed_config_files(path_or_file.parent().unwrap_or(Path::new(".")), &[]);
       }
@@ -526,9 +530,7 @@ impl Config {
     let mut parsed: serde_yaml::Value =
       serde_yaml::from_str(&content).map_err(|error| format!("Invalid YAML syntax in {}: {}", config_path.display(), error))?;
 
-    parsed
-      .apply_merge()
-      .map_err(|error| format!("Invalid merge key in {}: {}", config_path.display(), error))?;
+    crate::merge::resolve_merge_keys(&mut parsed).map_err(|error| format!("Invalid merge key in {}: {}", config_path.display(), error))?;
 
     crate::merge::strip_anchor_definitions(&mut parsed);
 

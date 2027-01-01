@@ -9,6 +9,9 @@
 #  endif
 #endif
 
+#define HERB_PRINTF_FUNCTION(format_position, arguments_position)                                                      \
+  __attribute__((format(printf, format_position, arguments_position)))
+
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))

@@ -230,7 +230,7 @@ public final class HelperRegistry {
     Map<String, HelperEntry> byName = new LinkedHashMap<>();
     Map<String, HelperEntry> bySource = new LinkedHashMap<>();
 
-<%- helpers.each do |helper| -%>
+    <%- helpers.each do |helper| -%>
     {
       HelperEntry entry = new HelperEntry(
         "<%= helper.name %>",
@@ -249,27 +249,27 @@ public final class HelperRegistry {
         "<%= helper.escaped_description %>",
         "<%= helper.escaped_signature %>",
         "<%= helper.documentation_url %>",
-<%- if helper.implicit_attribute? -%>
+        <%- if helper.implicit_attribute? -%>
         new HelperImplicitAttribute("<%= helper.implicit_attribute.name %>", "<%= helper.implicit_attribute.source %>", <%= helper.implicit_attribute.source_with_block ? "\"#{helper.implicit_attribute.source_with_block}\"" : "null" %>, "<%= helper.implicit_attribute.wrapper %>"),
-<%- else -%>
+        <%- else -%>
         null,
-<%- end -%>
-<%- if helper.content? -%>
+        <%- end -%>
+        <%- if helper.content? -%>
         new HelperContent("<%= helper.content.source %>", <%= helper.content.arg_position || "null" %>, <%= helper.content.skip_if_hash %>, <%= helper.content.to_s_suffix_when_single %>, <%= helper.content.positional_arguments_with_block || "null" %>),
-<%- else -%>
+        <%- else -%>
         null,
-<%- end -%>
-        List.of(<%= helper.arguments.map { |arg| "new HelperArgument(\"#{arg.name}\", #{arg.position}, \"#{arg.type_display}\", #{arg.optional}, #{arg.default ? "\"#{arg.escaped_default}\"" : "null"}, #{arg.splat}, \"#{arg.escaped_description}\")" }.join(", ") %>),
-        List.of(<%= helper.options.map { |opt| "new HelperOption(\"#{opt.name}\", \"#{opt.type_display}\", #{opt.maps_to ? "\"#{opt.maps_to}\"" : "null"}, \"#{opt.escaped_description}\")" }.join(", ") %>),
-        List.of(<%= helper.block_arguments.map { |arg| "new HelperBlockArgument(\"#{arg.name}\", #{arg.position}, \"#{arg.type_display}\", #{arg.optional}, \"#{arg.escaped_description}\")" }.join(", ") %>),
+        <%- end -%>
+        List.of(<%= helper.arguments.map { |argument| "new HelperArgument(\"#{argument.name}\", #{argument.position}, \"#{argument.type_display}\", #{argument.optional}, #{argument.default ? "\"#{argument.escaped_default}\"" : "null"}, #{argument.splat}, \"#{argument.escaped_description}\")" }.join(", ") %>),
+        List.of(<%= helper.options.map { |option| "new HelperOption(\"#{option.name}\", \"#{option.type_display}\", #{option.maps_to ? "\"#{option.maps_to}\"" : "null"}, \"#{option.escaped_description}\")" }.join(", ") %>),
+        List.of(<%= helper.block_arguments.map { |argument| "new HelperBlockArgument(\"#{argument.name}\", #{argument.position}, \"#{argument.type_display}\", #{argument.optional}, \"#{argument.escaped_description}\")" }.join(", ") %>),
         List.of(<%= helper.special_behaviors.map { |b| "\"#{b}\"" }.join(", ") %>),
-        List.of(<%= helper.aliases.map { |a| "\"#{a}\"" }.join(", ") %>)
+        List.of(<%= helper.aliases.map { |alias_name| "\"#{alias_name}\"" }.join(", ") %>)
       );
       byName.put("<%= helper.name %>", entry);
       bySource.put("<%= helper.source %>", entry);
     }
 
-<%- end -%>
+    <%- end -%>
     BY_NAME = Collections.unmodifiableMap(byName);
     BY_SOURCE = Collections.unmodifiableMap(bySource);
   }

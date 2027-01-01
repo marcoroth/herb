@@ -20,8 +20,8 @@ class StringEvalCallCollector extends PrismVisitor {
 
 export class ERBNoEvalRule extends ParserRule {
   static ruleName = "erb-no-eval"
-  static introducedIn = this.version("unreleased")
-  static defaultEnabledIn = this.version("unreleased")
+  static introducedIn = this.version("0.12.0")
+  static defaultEnabledIn = this.version("0.12.0")
 
   get defaultConfig(): FullRuleConfig {
     return {

@@ -257,8 +257,10 @@ void herb_diff_children(
       }
     }
 
-    if (new_index > 0
-        && (old_index == 0 || lcs_table[old_index * table_width + (new_index - 1)] >= lcs_table[(old_index - 1) * table_width + new_index])) {
+    const size_t* row = lcs_table + old_index * table_width;
+    const size_t* previous_row = old_index > 0 ? row - table_width : row;
+
+    if (new_index > 0 && (old_index == 0 || row[new_index - 1] >= previous_row[new_index])) {
       edit_script[edit_count].type = EDIT_INSERT;
       edit_script[edit_count].old_index = 0;
       edit_script[edit_count].new_index = new_index - 1;
