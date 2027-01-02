@@ -33,15 +33,85 @@ describe("erb-no-unused-block-argument", () => {
     `)
   })
 
-  it("flags an unused lambda argument", () => {
-    expectError(
-      'Block argument `item` is never used. Remove it, or prefix it with an underscore as `_item` to show it is intentionally unused.',
-      [1, 17]
-    )
+  it("does not suggest removing an unused lambda argument", () => {
+    expectError('Block argument `item` is never used. Prefix it with an underscore as `_item` to show it is intentionally unused.', [1, 17])
 
     assertOffenses(dedent`
       <% callback = ->(item) do %>
         <p>Hello</p>
+      <% end %>
+    `)
+  })
+
+  it("does not suggest removing an unused argument of a `lambda` call", () => {
+    expectError('Block argument `item` is never used. Prefix it with an underscore as `_item` to show it is intentionally unused.')
+
+    assertOffenses(dedent`
+      <% callback = lambda do |item| %>
+        <p>Hello</p>
+      <% end %>
+    `)
+  })
+
+  it("does not suggest removing an unused argument of a lambda passed to a call", () => {
+    expectError('Block argument `item` is never used. Prefix it with an underscore as `_item` to show it is intentionally unused.')
+
+    assertOffenses(dedent`
+      <%= render_list(items, ->(item) do %>
+        <p>Hello</p>
+      <% end) %>
+    `)
+  })
+
+  it("does not suggest removing an unused lambda argument after another statement", () => {
+    expectError('Block argument `item` is never used. Prefix it with an underscore as `_item` to show it is intentionally unused.')
+
+    assertOffenses(dedent`
+      <% count = 1
+         callback = ->(item) { %>
+        <p>Hello</p>
+      <% } %>
+    `)
+  })
+
+  it("does not suggest removing an unused lambda argument after an emoji", () => {
+    expectError('Block argument `item` is never used. Prefix it with an underscore as `_item` to show it is intentionally unused.')
+
+    assertOffenses(dedent`
+      <p>🎉 é</p><% callback = ->(item) do %>
+        <p>Hello</p>
+      <% end %>
+    `)
+  })
+
+  it("suggests removing an unused `proc` argument", () => {
+    expectError('Block argument `item` is never used. Remove it, or prefix it with an underscore as `_item` to show it is intentionally unused.')
+
+    assertOffenses(dedent`
+      <% callback = proc do |item| %>
+        <p>Hello</p>
+      <% end %>
+    `)
+  })
+
+  it("does not suggest the tag of a complete block before the open block", () => {
+    expectError('Block argument `item` is never used. Remove it, or prefix it with an underscore as `_item` to show it is intentionally unused.')
+
+    assertOffenses(dedent`
+      <% groups.each do |group| group.load end
+         items.each do |item| %>
+        <p>Hello</p>
+      <% end %>
+    `)
+  })
+
+  it("does not suggest `each` for a complete `each_with_index` before the open block", () => {
+    expectError('Block argument `index` is never used. Prefix it with an underscore as `_index` to show it is intentionally unused.')
+
+    assertOffenses(dedent`
+      <% groups.each_with_index do |group, index| group.load(index) end
+         items.each do |item, index| %>
+        <%= item %>
       <% end %>
     `)
   })
