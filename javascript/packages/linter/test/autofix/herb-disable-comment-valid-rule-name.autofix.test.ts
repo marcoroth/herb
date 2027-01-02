@@ -38,6 +38,27 @@ describe("herb-disable-comment-valid-rule-name autofix", () => {
     `)
   })
 
+  test("replaces the occurrence that the offense points to", () => {
+    const linter = new Linter(Herb, [HerbDisableCommentValidRuleNameRule], undefined, [HerbDisableCommentValidRuleNameRule, ERBRequireTrailingNewlineRule])
+    const source = `<div></div> <%# herb:disable erb-requires-trailing-newline 2, erb-requires-trailing-newline, erb-requires-trailing-newline %>`
+
+    const sources = linter.lint(source).offenses
+      .sort((first, second) => first.location.start.column - second.location.start.column)
+      .map(offense => linter.autofix(source, { fileName: "test.html.erb" }, [offense]).source)
+
+    expect(sources).toEqual([
+      `<div></div> <%# herb:disable erb-require-trailing-newline 2, erb-requires-trailing-newline, erb-requires-trailing-newline %>`,
+      `<div></div> <%# herb:disable erb-requires-trailing-newline 2, erb-require-trailing-newline, erb-requires-trailing-newline %>`,
+      `<div></div> <%# herb:disable erb-requires-trailing-newline 2, erb-requires-trailing-newline, erb-require-trailing-newline %>`,
+    ])
+
+    expect(autofix(source)).toEqual({
+      source: `<div></div> <%# herb:disable erb-require-trailing-newline 2, erb-require-trailing-newline, erb-require-trailing-newline %>`,
+      fixed: 3,
+      unfixed: 0,
+    })
+  })
+
   test("doesn't change unknown or retired rules", () => {
     const source = `<div></div> <%# herb:disable erb-unknown, html-no-block-inside-inline %>`
 

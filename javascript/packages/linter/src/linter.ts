@@ -317,6 +317,16 @@ export class Linter {
     return this.currentRuleNames.get(ruleName) ?? ruleName
   }
 
+  /**
+   * Whether a counter entry is used for its rule, given the name of the entry found so far.
+   * The first entry is used, unless it has a former name and this one has the current name.
+   */
+  private usesCounterEntry(entryName: string, usedName: string | undefined): boolean {
+    if (usedName === undefined) return true
+
+    return this.currentRuleNames.has(usedName) && !this.currentRuleNames.has(entryName)
+  }
+
   protected findRuleClass(ruleName: string): RuleClass | undefined {
     return this.rules.find(ruleClass => ruleClass.ruleName === ruleName)
   }
@@ -737,7 +747,7 @@ export class Linter {
           for (const entry of herbDisable.fileScopedEntries) {
             const currentName = this.currentRuleName(entry.name)
 
-            if (herbCounterCache.has(currentName)) continue
+            if (!this.usesCounterEntry(entry.name, herbCounterCache.get(currentName)?.ruleName)) continue
 
             const matchOffset = line.indexOf(herbDisable.match)
 
@@ -1252,7 +1262,7 @@ export class Linter {
         const currentName = this.currentRuleName(entry.name)
 
         if (!knownRuleNames.has(currentName)) continue // unmeasurable — do not touch
-        if (existing.has(currentName)) continue // duplicates handled by dedicated rule
+        if (!this.usesCounterEntry(entry.name, existing.get(currentName)?.name)) continue // duplicates handled by dedicated rule
 
         existing.set(currentName, {
           name: entry.name,

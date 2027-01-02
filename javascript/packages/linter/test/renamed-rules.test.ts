@@ -141,6 +141,27 @@ describe("renamed rules", () => {
       `)).toEqual([renamed])
     })
 
+    test("prefers the count of the current name", () => {
+      const offense = "error html-current-name: Opening tag name `<DIV>` should be lowercase. Use `<div>` instead."
+      const closingOffense = "error html-current-name: Closing tag name `</DIV>` should be lowercase. Use `</div>` instead."
+
+      expect(lint(dedent`
+        <%# herb:disable html-former-name 0, html-current-name all %>
+        <DIV></DIV>
+      `)).toEqual([renamed])
+
+      expect(lint(dedent`
+        <%# herb:disable html-former-name 0 %>
+        <%# herb:disable html-current-name 2 %>
+        <DIV></DIV>
+      `)).toEqual([renamed])
+
+      expect(lint(dedent`
+        <%# herb:disable html-current-name 0, html-former-name all %>
+        <DIV></DIV>
+      `)).toEqual([offense, closingOffense, renamed, "warning herb-disable-comment-out-of-date: `herb:disable` entry for `html-current-name` expects 0 offenses but found 2. Update the count to 2."])
+    })
+
     test("reports an outdated count by the name in the comment", () => {
       expect(lint(dedent`
         <%# herb:disable html-former-name 3 %>
@@ -174,6 +195,25 @@ describe("renamed rules", () => {
       `, { fileName: "test.html.erb" })).toEqual({
         source: dedent`
           <%# herb:disable html-former-name 2 %>
+          <DIV></DIV>
+        `,
+        inserted: 0,
+        rewritten: 1,
+        deleted: 0,
+      })
+    })
+
+    test("updates the count of the current name when both names have one", () => {
+      const linter = new Linter(Herb, [RenamedRule, ...META_RULES])
+
+      expect(linter.updateCounters(dedent`
+        <%# herb:disable html-former-name 5 %>
+        <%# herb:disable html-current-name 3 %>
+        <DIV></DIV>
+      `, { fileName: "test.html.erb" })).toEqual({
+        source: dedent`
+          <%# herb:disable html-former-name 5 %>
+          <%# herb:disable html-current-name 2 %>
           <DIV></DIV>
         `,
         inserted: 0,

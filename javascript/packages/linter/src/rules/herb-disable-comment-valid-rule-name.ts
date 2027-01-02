@@ -7,11 +7,19 @@ import { replacementForRetiredRule } from "../retired-rules.js"
 
 import type { BaseAutofixContext, FullRuleConfig, LintContext, LintOffense, Mutable, UnboundLintOffense } from "../types.js"
 import type { ERBCommentNode, HerbDirectiveNode, ParseResult } from "@herb-tools/core"
-import type { HerbDisableComment } from "../herb-disable-comment-utils.js"
+import type { HerbDisableComment, HerbDisableRuleName } from "../herb-disable-comment-utils.js"
 
 interface RenamedRuleAutofixContext extends BaseAutofixContext {
   formerName: string
   currentName: string
+  ruleNameIndex: number
+}
+
+function ruleNamesIn(herbDisable: HerbDisableComment): HerbDisableRuleName[] {
+  return [
+    ...herbDisable.ruleNameDetails,
+    ...herbDisable.fileScopedEntries.map(entry => ({ name: entry.name, offset: entry.nameOffset, length: entry.nameLength })),
+  ]
 }
 
 class HerbDisableCommentValidRuleNameVisitor extends HerbDisableCommentParsedVisitor<RenamedRuleAutofixContext> {
@@ -26,10 +34,11 @@ class HerbDisableCommentValidRuleNameVisitor extends HerbDisableCommentParsedVis
   }
 
   protected checkParsedHerbDisable(node: HerbDirectiveNode, _content: string, herbDisable: HerbDisableComment): void {
-    const check = (name: string, offset: number, length: number) => {
+    ruleNamesIn(herbDisable).forEach((ruleDetail, ruleNameIndex) => {
+      const { name } = ruleDetail
       if (this.validRuleNames.has(name)) return
 
-      const location = this.createRuleNameLocation(node, { name, offset, length })
+      const location = this.createRuleNameLocation(node, ruleDetail)
       const currentName = this.context.currentRuleNames?.get(name)
 
       if (currentName) {
@@ -38,18 +47,11 @@ class HerbDisableCommentValidRuleNameVisitor extends HerbDisableCommentParsedVis
           nodeType: "AST_ERB_COMMENT_NODE",
           formerName: name,
           currentName,
+          ruleNameIndex,
         })
       } else {
         this.addOffenseWithFallback(this.messageFor(name), location, node)
       }
-    }
-
-    herbDisable.ruleNameDetails.forEach(ruleDetail => {
-      check(ruleDetail.name, ruleDetail.offset, ruleDetail.length)
-    })
-
-    herbDisable.fileScopedEntries.forEach(entry => {
-      check(entry.name, entry.nameOffset, entry.nameLength)
     })
   }
 
@@ -104,7 +106,7 @@ export class HerbDisableCommentValidRuleNameRule extends ParserRule<RenamedRuleA
   autofix(offense: LintOffense<RenamedRuleAutofixContext>, result: ParseResult): ParseResult | null {
     if (!offense.autofixContext) return null
 
-    const { formerName, currentName } = offense.autofixContext
+    const { formerName, currentName, ruleNameIndex } = offense.autofixContext
     const node = offense.autofixContext.node as Mutable<ERBCommentNode>
     if (!node.content) return null
 
@@ -112,12 +114,12 @@ export class HerbDisableCommentValidRuleNameRule extends ParserRule<RenamedRuleA
     const herbDisable = parseHerbDisableContent(content)
     if (!herbDisable) return null
 
-    const offset = herbDisable.ruleNameDetails.find(detail => detail.name === formerName)?.offset
-      ?? herbDisable.fileScopedEntries.find(entry => entry.name === formerName)?.nameOffset
+    const ruleDetail = ruleNamesIn(herbDisable)[ruleNameIndex]
+    if (ruleDetail?.name !== formerName) return null
 
-    if (offset === undefined) return null
+    const { offset, length } = ruleDetail
 
-    node.content.value = content.slice(0, offset) + currentName + content.slice(offset + formerName.length)
+    node.content.value = content.slice(0, offset) + currentName + content.slice(offset + length)
 
     return result
   }
