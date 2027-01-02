@@ -92,6 +92,38 @@ module Engine
       test "stylesheet_link_tag with multiple sources and a shorthand host" do
         assert_optimized_snapshot('<%= stylesheet_link_tag "application", "admin", host: %>', { host: "example.com" })
       end
+
+      test "stylesheet_link_tag with a braced host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", { host: "example.com" } %>')
+      end
+
+      test "stylesheet_link_tag with a braced string key host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", { "host" => "example.com" } %>')
+      end
+
+      test "stylesheet_link_tag with a braced attribute" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", { media: "print" } %>')
+      end
+
+      test "stylesheet_link_tag with multiple sources and a braced host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", "admin", { host: "example.com" } %>')
+      end
+
+      test "stylesheet_link_tag with an empty braced hash" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", {} %>')
+      end
+
+      test "stylesheet_link_tag with braced integrity true is not transformed" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", { integrity: true } %>')
+      end
+
+      test "stylesheet_link_tag with only options is not transformed" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag host: "example.com" %>')
+      end
+
+      test "stylesheet_link_tag with only braced options is not transformed" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag({ host: "example.com" }) %>')
+      end
     end
   end
 end

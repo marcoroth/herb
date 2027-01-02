@@ -1,0 +1,4 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0029_stylesheet_link_tag with only braced options is not transformed"
+input: "{source: \"<%= stylesheet_link_tag({ host: \\\"example.com\\\" }) %>\", locals: {}, options: {action_view_helpers: true}}"
+---

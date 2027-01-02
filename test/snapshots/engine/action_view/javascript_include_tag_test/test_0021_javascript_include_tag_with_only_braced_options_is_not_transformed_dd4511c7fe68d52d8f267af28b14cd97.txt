@@ -1,0 +1,4 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0021_javascript_include_tag with only braced options is not transformed"
+input: "{source: \"<%= javascript_include_tag({ host: \\\"example.com\\\" }) %>\", locals: {}, options: {action_view_helpers: true}}"
+---

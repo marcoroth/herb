@@ -103,6 +103,10 @@ module Engine
       test "image_tag with a shorthand skip_pipeline" do
         assert_optimized_snapshot('<%= image_tag "icon.png", skip_pipeline: %>', { skip_pipeline: true })
       end
+
+      test "image_tag with a braced skip_pipeline" do
+        assert_optimized_snapshot('<%= image_tag "icon.png", { skip_pipeline: true } %>')
+      end
     end
   end
 end

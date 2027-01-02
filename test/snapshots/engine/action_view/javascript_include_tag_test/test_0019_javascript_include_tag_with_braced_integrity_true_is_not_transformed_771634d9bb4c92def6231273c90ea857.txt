@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0019_javascript_include_tag with braced integrity true is not transformed"
+input: "{source: \"<%= javascript_include_tag \\\"application\\\", { integrity: true } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (javascript_include_tag "application", { integrity: true }).to_s;
+_buf.to_s

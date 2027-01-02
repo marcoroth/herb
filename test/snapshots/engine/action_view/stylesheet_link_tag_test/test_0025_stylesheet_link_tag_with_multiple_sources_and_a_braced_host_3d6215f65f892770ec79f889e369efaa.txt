@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0025_stylesheet_link_tag with multiple sources and a braced host"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", \\\"admin\\\", { host: \\\"example.com\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="//example.com/stylesheets/application.css" />
+<link rel="stylesheet" href="//example.com/stylesheets/admin.css" />

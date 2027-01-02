@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0028_stylesheet_link_tag with only options is not transformed"
+input: "{source: \"<%= stylesheet_link_tag host: \\\"example.com\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (stylesheet_link_tag host: "example.com").to_s;
+_buf.to_s

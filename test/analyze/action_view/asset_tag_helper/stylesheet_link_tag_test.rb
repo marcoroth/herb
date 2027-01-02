@@ -197,5 +197,53 @@ module Analyze::ActionView::AssetTagHelper
         <%= stylesheet_link_tag "application", "admin", host: %>
       HTML
     end
+
+    test "stylesheet_link_tag with a braced host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", { host: "example.com" } %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with a braced string key host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", { "host" => "example.com" } %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with a braced attribute" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", { media: "print" } %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with multiple sources and a braced host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", "admin", { host: "example.com" } %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with an empty braced hash" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", {} %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with braced integrity true is not transformed" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", { integrity: true } %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with only options is not transformed" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag host: "example.com" %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with only braced options is not transformed" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag({ host: "example.com" }) %>
+      HTML
+    end
   end
 end

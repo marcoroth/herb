@@ -62,6 +62,38 @@ module Engine
       test "javascript_include_tag with multiple sources and a shorthand host" do
         assert_optimized_snapshot('<%= javascript_include_tag "application", "admin", host: %>', { host: "example.com" })
       end
+
+      test "javascript_include_tag with a braced host" do
+        assert_optimized_snapshot('<%= javascript_include_tag "application", { host: "example.com" } %>')
+      end
+
+      test "javascript_include_tag with a braced string key host" do
+        assert_optimized_snapshot('<%= javascript_include_tag "application", { "host" => "example.com" } %>')
+      end
+
+      test "javascript_include_tag with a braced attribute" do
+        assert_optimized_mismatch_snapshot('<%= javascript_include_tag "application", { defer: true } %>')
+      end
+
+      test "javascript_include_tag with multiple sources and a braced host" do
+        assert_optimized_snapshot('<%= javascript_include_tag "application", "admin", { host: "example.com" } %>')
+      end
+
+      test "javascript_include_tag with an empty braced hash" do
+        assert_optimized_snapshot('<%= javascript_include_tag "application", {} %>')
+      end
+
+      test "javascript_include_tag with braced integrity true is not transformed" do
+        assert_optimized_snapshot('<%= javascript_include_tag "application", { integrity: true } %>')
+      end
+
+      test "javascript_include_tag with only options is not transformed" do
+        assert_optimized_snapshot('<%= javascript_include_tag host: "example.com" %>')
+      end
+
+      test "javascript_include_tag with only braced options is not transformed" do
+        assert_optimized_snapshot('<%= javascript_include_tag({ host: "example.com" }) %>')
+      end
     end
   end
 end
