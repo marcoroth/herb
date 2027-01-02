@@ -1,4 +1,5 @@
 #include "../include/analyze/attribute_values.h"
+#include "../include/analyze/analyzed_ruby.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
 #include "../include/lexer/token.h"
@@ -7,6 +8,7 @@
 #include "../include/lib/hb_string.h"
 #include "../include/visitor.h"
 
+#include <prism.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -43,6 +45,49 @@ static bool begin_always_renders(const AST_ERB_BEGIN_NODE_T* node) {
   return true;
 }
 
+static bool is_variable_write(const pm_node_t* node) {
+  switch (node->type) {
+    case PM_LOCAL_VARIABLE_WRITE_NODE:
+    case PM_LOCAL_VARIABLE_AND_WRITE_NODE:
+    case PM_LOCAL_VARIABLE_OR_WRITE_NODE:
+    case PM_LOCAL_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_INSTANCE_VARIABLE_WRITE_NODE:
+    case PM_INSTANCE_VARIABLE_AND_WRITE_NODE:
+    case PM_INSTANCE_VARIABLE_OR_WRITE_NODE:
+    case PM_INSTANCE_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_CLASS_VARIABLE_WRITE_NODE:
+    case PM_CLASS_VARIABLE_AND_WRITE_NODE:
+    case PM_CLASS_VARIABLE_OR_WRITE_NODE:
+    case PM_CLASS_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_GLOBAL_VARIABLE_WRITE_NODE:
+    case PM_GLOBAL_VARIABLE_AND_WRITE_NODE:
+    case PM_GLOBAL_VARIABLE_OR_WRITE_NODE:
+    case PM_GLOBAL_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_CONSTANT_WRITE_NODE:
+    case PM_CONSTANT_AND_WRITE_NODE:
+    case PM_CONSTANT_OR_WRITE_NODE:
+    case PM_CONSTANT_OPERATOR_WRITE_NODE:
+    case PM_MULTI_WRITE_NODE: return true;
+    default: return false;
+  }
+}
+
+static bool erb_content_always_renders(const AST_ERB_CONTENT_NODE_T* node) {
+  const analyzed_ruby_T* analyzed = node->analyzed_ruby;
+
+  if (!analyzed || !analyzed->valid || !analyzed->root || analyzed->root->type != PM_PROGRAM_NODE) { return true; }
+
+  const pm_statements_node_t* statements = ((const pm_program_node_t*) analyzed->root)->statements;
+
+  if (!statements) { return false; }
+
+  for (size_t index = 0; index < statements->body.size; index++) {
+    if (!is_variable_write(statements->body.nodes[index])) { return true; }
+  }
+
+  return false;
+}
+
 static bool always_renders(const AST_NODE_T* node) {
   if (node == NULL) { return false; }
 
@@ -66,6 +111,8 @@ static bool always_renders(const AST_NODE_T* node) {
     }
 
     case AST_ERB_ELSE_NODE: return any_always_renders(((const AST_ERB_ELSE_NODE_T*) node)->statements);
+    case AST_ERB_ENSURE_NODE: return any_always_renders(((const AST_ERB_ENSURE_NODE_T*) node)->statements);
+    case AST_ERB_CONTENT_NODE: return erb_content_always_renders((const AST_ERB_CONTENT_NODE_T*) node);
     case AST_ERB_WHEN_NODE: return any_always_renders(((const AST_ERB_WHEN_NODE_T*) node)->statements);
     case AST_ERB_IN_NODE: return any_always_renders(((const AST_ERB_IN_NODE_T*) node)->statements);
 

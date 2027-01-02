@@ -27,6 +27,14 @@ module Analyze
       "a while loop" => "<% while active? %>active<% end %>",
       "a begin with an empty rescue" => "<% begin %>active<% rescue %><% end %>",
       "only a comment" => "<%# active %>",
+      "only a Ruby comment" => "<% # active %>",
+      "only an assignment" => "<% state = :active %>",
+      "an assignment in a branch" => "<% if active? %><% state = :active %><% else %>inactive<% end %>",
+      "an instance variable assignment in a branch" => "<% if active? %><% @state ||= :active %><% else %>inactive<% end %>",
+      "multiple assignments in a branch" => "<% if active? %><% a, b = states; c = a %><% else %>inactive<% end %>",
+      "a Ruby comment in a branch" => "<% if active? %><% # active %><% else %>inactive<% end %>",
+      "a begin with an empty ensure" => "<% begin %><% if active? %>active<% end %><% ensure %><% end %>",
+      "a begin with an if without an else in the ensure" => "<% begin %><% ensure %><% if active? %>active<% end %><% end %>",
     }.each do |description, value|
       test "unquoted attribute value with #{description} can render empty" do
         errors = Herb.parse("<div class=#{value}></div>").errors
@@ -47,6 +55,10 @@ module Analyze
       "a case with an else" => "<% case state %><% when :active %>active<% else %>inactive<% end %>",
       "a case with patterns" => "<% case state %><% in :active %>active<% end %>",
       "a begin with a rescue" => "<% begin %>active<% rescue %>inactive<% end %>",
+      "a begin with an ensure" => "<% begin %><% if active? %>active<% end %><% ensure %>btn<% end %>",
+      "an assignment before static text" => "<% if active? %><% state = :active %>active<% else %>inactive<% end %>",
+      "a method call in a branch" => %(<% if active? %><% concat "active" %><% else %>inactive<% end %>),
+      "a method call after an assignment in a branch" => "<% if active? %><% state = :active; concat state %><% else %>inactive<% end %>",
       "static text before an if" => "btn<% if active? %>-active<% end %>",
       "static text after an if" => "<% if active? %>active-<% end %>btn",
       "an output" => "<%= state %>",
