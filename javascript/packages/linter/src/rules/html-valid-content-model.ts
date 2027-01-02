@@ -4,6 +4,7 @@ import {
   RAW_TEXT_ELEMENTS,
   RCDATA_ELEMENTS,
   Visitor,
+  decodeAttributeValue,
   elementNamespace,
   getAttribute,
   getAttributeName,
@@ -11,14 +12,11 @@ import {
   getHelpersForTag,
   getStaticAttributeValue,
   getTagLocalName,
-  isCommentNode,
   isERBOpenTagNode,
   isERBOutputNode,
-  isHTMLAttributeNode,
   isHTMLElementNode,
   isHTMLOpenTagNode,
   isRubyLiteralNode,
-  isWhitespaceNode,
   markupContent,
 } from "@herb-tools/core"
 
@@ -26,7 +24,7 @@ import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { AncestorChain } from "@herb-tools/analysis"
-import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBUnlessNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBNode, ERBOpenTagNode, ERBUnlessNode, HTMLAttributeNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 
 type SurroundingContent = MarkupContent | "text"
 type ConditionMatch = "always" | "never" | "unknown"
@@ -66,33 +64,76 @@ function isWrittenByLinkHelper(node: HTMLElementNode | HTMLOpenTagNode): boolean
   return isHTMLElementNode(node) && getHelpersForTag("a").some(({ source }) => source === node.element_source)
 }
 
+class AttributeSourceFinder extends Visitor {
+  isFound = false
+
+  constructor(private readonly attributeName: string) {
+    super()
+  }
+
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    const name = getAttributeName(node)
+
+    if (name === null || name === this.attributeName) this.isFound = true
+  }
+
+  visitRubyHTMLAttributesSplatNode(): void {
+    this.isFound = true
+  }
+
+  visitERBNode(node: ERBNode): void {
+    if (isERBOutputNode(node)) this.isFound = true
+  }
+}
+
+function couldSetAttribute(nodes: Node[], attributeName: string): boolean {
+  const finder = new AttributeSourceFinder(attributeName)
+  finder.visitAll(nodes)
+
+  return finder.isFound
+}
+
+function openTagOf(node: HTMLElementNode | HTMLOpenTagNode): HTMLOpenTagNode | ERBOpenTagNode | null {
+  const openTag = isHTMLElementNode(node) ? node.open_tag : node
+
+  return isHTMLOpenTagNode(openTag) || isERBOpenTagNode(openTag) ? openTag : null
+}
+
+function couldReplaceAttribute(openTag: HTMLOpenTagNode | ERBOpenTagNode, attribute: HTMLAttributeNode, attributeName: string): boolean {
+  const position = openTag.children.indexOf(attribute)
+  const replacingNodes = isERBOpenTagNode(openTag) ? openTag.children.slice(position + 1) : openTag.children.slice(0, position)
+
+  return couldSetAttribute(replacingNodes, attributeName)
+}
+
 function isAttributeAlwaysPresent(node: HTMLElementNode | HTMLOpenTagNode, attributeName: string): boolean {
+  const openTag = openTagOf(node)
   const attribute = getAttribute(node, attributeName)
-  if (!attribute) return false
+
+  if (!openTag || !attribute) return false
+  if (attributeName === "href" && isWrittenByLinkHelper(node)) return true
 
   const values = attribute.value?.children ?? []
   const isHelperOptionThatCouldBeNil = values.length === 1 && isRubyLiteralNode(values[0])
 
-  return !isHelperOptionThatCouldBeNil || (attributeName === "href" && isWrittenByLinkHelper(node))
-}
+  if (isHelperOptionThatCouldBeNil) return false
 
-function couldHaveOtherAttributes(node: HTMLElementNode | HTMLOpenTagNode): boolean {
-  const openTag = isHTMLElementNode(node) ? node.open_tag : node
-  if (!isHTMLOpenTagNode(openTag) && !isERBOpenTagNode(openTag)) return true
-
-  return !openTag.children.every(child =>
-    isWhitespaceNode(child) || isCommentNode(child) || (isHTMLAttributeNode(child) && getAttributeName(child) !== null)
-  )
+  return !isERBOpenTagNode(openTag) || !couldReplaceAttribute(openTag, attribute, attributeName)
 }
 
 function isAttributeNeverEqualTo(node: HTMLElementNode | HTMLOpenTagNode, attributeName: string, value: string): boolean {
+  const openTag = openTagOf(node)
+  if (!openTag) return false
+
   const attribute = getAttribute(node, attributeName)
-  if (!attribute) return !couldHaveOtherAttributes(node)
+
+  if (!attribute) return !couldSetAttribute(openTag.children, attributeName)
+  if (couldReplaceAttribute(openTag, attribute, attributeName)) return false
   if (!attribute.value) return true
 
   const staticValue = getStaticAttributeValue(attribute)
 
-  return staticValue !== null && staticValue.toLowerCase() !== value
+  return staticValue !== null && decodeAttributeValue(staticValue, attribute).toLowerCase() !== value
 }
 
 function placeElement(node: HTMLElementNode | HTMLOpenTagNode, element: HTMLElementInfo): PlacedElement {
