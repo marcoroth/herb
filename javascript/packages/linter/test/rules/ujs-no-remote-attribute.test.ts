@@ -141,7 +141,7 @@ describe("ujs-no-remote-attribute", () => {
     })
 
     test("fails for `html: { remote: ... }` on `form_with` and `form_for`", () => {
-      expectWarning(OPTION_MESSAGE, { line: 1, column: 36 })
+      expectWarning(LOCAL_OPTION_MESSAGE, { line: 1, column: 36 })
       expectWarning(OPTION_MESSAGE, { line: 2, column: 28 })
 
       assertOffenses(dedent`
@@ -192,14 +192,14 @@ describe("ujs-no-remote-attribute", () => {
   describe("conditional expressions", () => {
     test("reports each `form_with` option once with a postfix condition", () => {
       expectWarning(LOCAL_OPTION_MESSAGE, { line: 1, column: 14 })
-      expectWarning(OPTION_MESSAGE, { line: 1, column: 36 })
+      expectWarning(LOCAL_OPTION_MESSAGE, { line: 1, column: 36 })
 
       assertOffenses(`<%= form_with(local: false, html: { remote: enabled? }, remote: true) if enabled? %>`)
     })
 
     test("reports each form option once in a ternary inside a block", () => {
       expectWarning(LOCAL_OPTION_MESSAGE, { line: 2, column: 27 })
-      expectWarning(OPTION_MESSAGE, { line: 2, column: 49 })
+      expectWarning(LOCAL_OPTION_MESSAGE, { line: 2, column: 49 })
       expectWarning(OPTION_MESSAGE, { line: 2, column: 105 })
 
       assertOffenses(dedent`
