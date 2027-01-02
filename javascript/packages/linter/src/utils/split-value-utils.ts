@@ -100,7 +100,7 @@ export class ValueExpressions {
       isPrismNodeType(node, "ModuleNode") ||
       isPrismNodeType(node, "SingletonClassNode")
     ) {
-      this.visit(node.body, "unused")
+      node.compactChildNodes().forEach((child: PrismNode) => this.visit(child, child === node.body ? "unused" : "operand"))
     } else {
       node.compactChildNodes().forEach((child: PrismNode) => this.visit(child, "operand"))
     }

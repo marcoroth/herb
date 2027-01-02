@@ -34,6 +34,14 @@ const LOCAL_VARIABLE_BINDING_TYPES = [
   "LocalVariableWriteNode",
 ] as const
 
+const OPERATOR_METHODS = new Set([
+  "!", "~", "+@", "-@",
+  "**", "*", "/", "%", "+", "-",
+  "<<", ">>", "&", "|", "^",
+  "<", "<=", ">", ">=",
+  "==", "===", "!=", "=~", "!~", "<=>",
+])
+
 const COMPARISON_METHODS = new Set(["==", "===", "!=", "<=", ">="])
 
 /**
@@ -162,7 +170,7 @@ function isSelfContained(node: PrismNode, source: string): boolean {
 }
 
 function isOperatorCall(call: PrismNodes.CallNode): boolean {
-  return !/^[\p{L}_]/u.test(call.name)
+  return !call.callOperatorLoc && OPERATOR_METHODS.has(call.name)
 }
 
 function usesNotKeyword(call: PrismNodes.CallNode, source: string): boolean {

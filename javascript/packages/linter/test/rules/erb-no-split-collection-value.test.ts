@@ -284,4 +284,14 @@ describe("erb-no-split-collection-value", () => {
       <% end %>
     `)
   })
+
+  test("fails for a map in the default of a method parameter", () => {
+    expectWarning(suggestionMessage("map", "<% def names(list = @users.map { |user| user.name }) = list %>"), [1, 27])
+
+    assertOffenses(dedent`
+      <% def names(list = @users.map { |user| %>
+        <% user.name %>
+      <% }) = list %>
+    `)
+  })
 })

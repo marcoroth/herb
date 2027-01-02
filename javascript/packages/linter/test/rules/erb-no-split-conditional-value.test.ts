@@ -466,4 +466,40 @@ describe("erb-no-split-conditional-value", () => {
       <% end %>
     `)
   })
+
+  test("suggests parentheses around calls to methods with an emoji name", () => {
+    expectWarning(suggestionMessage("if", `<% title = (🍎 user) ? "Yes" : "No" %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if 🍎 user %>
+        <% "Yes" %>
+      <% else %>
+        <% "No" %>
+      <% end %>
+    `)
+  })
+
+  test("suggests parentheses around operator methods that are called with a dot", () => {
+    expectWarning(suggestionMessage("if", `<% title = (count.== 1) ? "One" : "Many" %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if count.== 1 %>
+        <% "One" %>
+      <% else %>
+        <% "Many" %>
+      <% end %>
+    `)
+  })
+
+  test("fails for a conditional in the default of a lambda parameter", () => {
+    expectWarning(suggestionMessage("if", `<% greet = ->(name = (admin? ? "Admin" : "User")) { name } %>`), [1, 21])
+
+    assertOffenses(dedent`
+      <% greet = ->(name = if admin? %>
+        <% "Admin" %>
+      <% else %>
+        <% "User" %>
+      <% end) { name } %>
+    `)
+  })
 })
