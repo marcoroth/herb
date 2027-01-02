@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0118_tag.form with method and remote from nil locals"
+input: "{source: \"<%= tag.form method: verb, remote: remote %>\", locals: {verb: nil, remote: nil}, options: {action_view_helpers: true}}"
+---
+<form></form>
