@@ -92,7 +92,7 @@ class DiagnosticTest < Minitest::Spec
 
   describe "built from a parser error" do
     test "keeps the position it was found at, without shifting the column" do
-      error = Herb.parse("<div><p></div>").errors.first
+      error = Herb.parse("<div><span></div>").errors.first
       diagnostic = error.to_diagnostic(template: "a.html.erb")
 
       assert_equal "MissingClosingTagError", diagnostic.code
@@ -103,7 +103,7 @@ class DiagnosticTest < Minitest::Spec
     end
 
     test "keeps the error type for anything that wants it" do
-      error = Herb.parse("<div><p></div>").errors.first
+      error = Herb.parse("<div><span></div>").errors.first
 
       assert_equal error.type, error.to_diagnostic(template: "a.html.erb").data[:type]
     end

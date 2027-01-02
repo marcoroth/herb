@@ -1,0 +1,202 @@
+---
+source: "Parser::OptionalClosingTagsTest#test_0150_table with an omitted tbody start tag and implicit caption and row closing"
+input: |2-
+<table>
+  <caption>Caption
+  <tr>
+    <td>Cell 1
+  <tbody>
+    <tr>
+      <td>Cell 2
+</table>
+---
+@ DocumentNode (location: (1:0)-(9:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(8:8))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:7))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "table" (location: (1:1)-(1:6))
+    │   │       ├── tag_closing: ">" (location: (1:6)-(1:7))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "table" (location: (1:1)-(1:6))
+    │   ├── body: (4 items)
+    │   │   ├── @ HTMLTextNode (location: (1:7)-(2:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (2:2)-(3:2))
+    │   │   │   ├── errors: (1 error)
+    │   │   │   │   └── @ OmittedClosingTagError (location: (2:2)-(2:11))
+    │   │   │   │       ├── message: "Element `<caption>` at (2:3) has its closing tag omitted. While valid HTML, consider adding an explicit `</caption>` closing tag at (3:2) for clarity, or set `strict: false` to allow this."
+    │   │   │   │       ├── opening_tag: "caption" (location: (2:3)-(2:10))
+    │   │   │   │       └── insertion_point: (3:2)
+    │   │   │   │
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (2:2)-(2:11))
+    │   │   │   │       ├── tag_opening: "<" (location: (2:2)-(2:3))
+    │   │   │   │       ├── tag_name: "caption" (location: (2:3)-(2:10))
+    │   │   │   │       ├── tag_closing: ">" (location: (2:10)-(2:11))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "caption" (location: (2:3)-(2:10))
+    │   │   │   ├── body: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (2:11)-(3:2))
+    │   │   │   │       └── content: "Caption\n  "
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLOmittedCloseTagNode (location: (3:2)-(3:2))
+    │   │   │   │       └── tag_name: "caption" (location: (2:3)-(2:10))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (3:2)-(5:2))
+    │   │   │   ├── errors: (1 error)
+    │   │   │   │   └── @ OmittedClosingTagError (location: (3:2)-(3:6))
+    │   │   │   │       ├── message: "Element `<tr>` at (3:3) has its closing tag omitted. While valid HTML, consider adding an explicit `</tr>` closing tag at (5:2) for clarity, or set `strict: false` to allow this."
+    │   │   │   │       ├── opening_tag: "tr" (location: (3:3)-(3:5))
+    │   │   │   │       └── insertion_point: (5:2)
+    │   │   │   │
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (3:2)-(3:6))
+    │   │   │   │       ├── tag_opening: "<" (location: (3:2)-(3:3))
+    │   │   │   │       ├── tag_name: "tr" (location: (3:3)-(3:5))
+    │   │   │   │       ├── tag_closing: ">" (location: (3:5)-(3:6))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "tr" (location: (3:3)-(3:5))
+    │   │   │   ├── body: (2 items)
+    │   │   │   │   ├── @ HTMLTextNode (location: (3:6)-(4:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   └── @ HTMLElementNode (location: (4:4)-(5:2))
+    │   │   │   │       ├── errors: (1 error)
+    │   │   │   │       │   └── @ OmittedClosingTagError (location: (4:4)-(4:8))
+    │   │   │   │       │       ├── message: "Element `<td>` at (4:5) has its closing tag omitted. While valid HTML, consider adding an explicit `</td>` closing tag at (5:2) for clarity, or set `strict: false` to allow this."
+    │   │   │   │       │       ├── opening_tag: "td" (location: (4:5)-(4:7))
+    │   │   │   │       │       └── insertion_point: (5:2)
+    │   │   │   │       │
+    │   │   │   │       ├── open_tag:
+    │   │   │   │       │   └── @ HTMLOpenTagNode (location: (4:4)-(4:8))
+    │   │   │   │       │       ├── tag_opening: "<" (location: (4:4)-(4:5))
+    │   │   │   │       │       ├── tag_name: "td" (location: (4:5)-(4:7))
+    │   │   │   │       │       ├── tag_closing: ">" (location: (4:7)-(4:8))
+    │   │   │   │       │       ├── children: []
+    │   │   │   │       │       └── is_void: false
+    │   │   │   │       │
+    │   │   │   │       ├── tag_name: "td" (location: (4:5)-(4:7))
+    │   │   │   │       ├── body: (1 item)
+    │   │   │   │       │   └── @ HTMLTextNode (location: (4:8)-(5:2))
+    │   │   │   │       │       └── content: "Cell 1\n  "
+    │   │   │   │       │
+    │   │   │   │       ├── close_tag:
+    │   │   │   │       │   └── @ HTMLOmittedCloseTagNode (location: (5:2)-(5:2))
+    │   │   │   │       │       └── tag_name: "td" (location: (4:5)-(4:7))
+    │   │   │   │       │
+    │   │   │   │       ├── is_void: false
+    │   │   │   │       └── element_source: "HTML"
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLOmittedCloseTagNode (location: (5:2)-(5:2))
+    │   │   │   │       └── tag_name: "tr" (location: (3:3)-(3:5))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   └── @ HTMLElementNode (location: (5:2)-(8:0))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ OmittedClosingTagError (location: (5:2)-(5:9))
+    │   │       │       ├── message: "Element `<tbody>` at (5:3) has its closing tag omitted. While valid HTML, consider adding an explicit `</tbody>` closing tag at (8:0) for clarity, or set `strict: false` to allow this."
+    │   │       │       ├── opening_tag: "tbody" (location: (5:3)-(5:8))
+    │   │       │       └── insertion_point: (8:0)
+    │   │       │
+    │   │       ├── open_tag:
+    │   │       │   └── @ HTMLOpenTagNode (location: (5:2)-(5:9))
+    │   │       │       ├── tag_opening: "<" (location: (5:2)-(5:3))
+    │   │       │       ├── tag_name: "tbody" (location: (5:3)-(5:8))
+    │   │       │       ├── tag_closing: ">" (location: (5:8)-(5:9))
+    │   │       │       ├── children: []
+    │   │       │       └── is_void: false
+    │   │       │
+    │   │       ├── tag_name: "tbody" (location: (5:3)-(5:8))
+    │   │       ├── body: (2 items)
+    │   │       │   ├── @ HTMLTextNode (location: (5:9)-(6:4))
+    │   │       │   │   └── content: "\n    "
+    │   │       │   │
+    │   │       │   └── @ HTMLElementNode (location: (6:4)-(8:0))
+    │   │       │       ├── errors: (1 error)
+    │   │       │       │   └── @ OmittedClosingTagError (location: (6:4)-(6:8))
+    │   │       │       │       ├── message: "Element `<tr>` at (6:5) has its closing tag omitted. While valid HTML, consider adding an explicit `</tr>` closing tag at (8:0) for clarity, or set `strict: false` to allow this."
+    │   │       │       │       ├── opening_tag: "tr" (location: (6:5)-(6:7))
+    │   │       │       │       └── insertion_point: (8:0)
+    │   │       │       │
+    │   │       │       ├── open_tag:
+    │   │       │       │   └── @ HTMLOpenTagNode (location: (6:4)-(6:8))
+    │   │       │       │       ├── tag_opening: "<" (location: (6:4)-(6:5))
+    │   │       │       │       ├── tag_name: "tr" (location: (6:5)-(6:7))
+    │   │       │       │       ├── tag_closing: ">" (location: (6:7)-(6:8))
+    │   │       │       │       ├── children: []
+    │   │       │       │       └── is_void: false
+    │   │       │       │
+    │   │       │       ├── tag_name: "tr" (location: (6:5)-(6:7))
+    │   │       │       ├── body: (2 items)
+    │   │       │       │   ├── @ HTMLTextNode (location: (6:8)-(7:6))
+    │   │       │       │   │   └── content: "\n      "
+    │   │       │       │   │
+    │   │       │       │   └── @ HTMLElementNode (location: (7:6)-(8:0))
+    │   │       │       │       ├── errors: (1 error)
+    │   │       │       │       │   └── @ OmittedClosingTagError (location: (7:6)-(7:10))
+    │   │       │       │       │       ├── message: "Element `<td>` at (7:7) has its closing tag omitted. While valid HTML, consider adding an explicit `</td>` closing tag at (8:0) for clarity, or set `strict: false` to allow this."
+    │   │       │       │       │       ├── opening_tag: "td" (location: (7:7)-(7:9))
+    │   │       │       │       │       └── insertion_point: (8:0)
+    │   │       │       │       │
+    │   │       │       │       ├── open_tag:
+    │   │       │       │       │   └── @ HTMLOpenTagNode (location: (7:6)-(7:10))
+    │   │       │       │       │       ├── tag_opening: "<" (location: (7:6)-(7:7))
+    │   │       │       │       │       ├── tag_name: "td" (location: (7:7)-(7:9))
+    │   │       │       │       │       ├── tag_closing: ">" (location: (7:9)-(7:10))
+    │   │       │       │       │       ├── children: []
+    │   │       │       │       │       └── is_void: false
+    │   │       │       │       │
+    │   │       │       │       ├── tag_name: "td" (location: (7:7)-(7:9))
+    │   │       │       │       ├── body: (1 item)
+    │   │       │       │       │   └── @ HTMLTextNode (location: (7:10)-(8:0))
+    │   │       │       │       │       └── content: "Cell 2\n"
+    │   │       │       │       │
+    │   │       │       │       ├── close_tag:
+    │   │       │       │       │   └── @ HTMLOmittedCloseTagNode (location: (8:0)-(8:0))
+    │   │       │       │       │       └── tag_name: "td" (location: (7:7)-(7:9))
+    │   │       │       │       │
+    │   │       │       │       ├── is_void: false
+    │   │       │       │       └── element_source: "HTML"
+    │   │       │       │
+    │   │       │       ├── close_tag:
+    │   │       │       │   └── @ HTMLOmittedCloseTagNode (location: (8:0)-(8:0))
+    │   │       │       │       └── tag_name: "tr" (location: (6:5)-(6:7))
+    │   │       │       │
+    │   │       │       ├── is_void: false
+    │   │       │       └── element_source: "HTML"
+    │   │       │
+    │   │       ├── close_tag:
+    │   │       │   └── @ HTMLOmittedCloseTagNode (location: (8:0)-(8:0))
+    │   │       │       └── tag_name: "tbody" (location: (5:3)-(5:8))
+    │   │       │
+    │   │       ├── is_void: false
+    │   │       └── element_source: "HTML"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (8:0)-(8:8))
+    │   │       ├── tag_opening: "</" (location: (8:0)-(8:2))
+    │   │       ├── tag_name: "table" (location: (8:2)-(8:7))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (8:7)-(8:8))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (8:8)-(9:0))
+        └── content: "\n"

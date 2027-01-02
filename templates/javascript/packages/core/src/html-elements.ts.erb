@@ -5,6 +5,12 @@
     "{ categories: #{model.categories.inspect}, elements: #{model.elements.inspect}, text: #{model.text?}, transparent: #{model.transparent?}, forbiddenCategories: #{model.forbidden_categories.inspect}, forbiddenElements: #{model.forbidden_elements.inspect} }"
   end
 
+  build_optional_end_tag = lambda do |end_tag|
+    next "null" unless end_tag
+
+    "{ before: #{end_tag.before.inspect}, notBefore: #{end_tag.not_before.inspect}, atEndOf: #{end_tag.at_end_of.inspect}, invalidBefore: #{end_tag.invalid_before.inspect}, invalidAtEndOf: #{end_tag.invalid_at_end_of.inspect} }"
+  end
+
   build_conditions = lambda do |conditions|
     "[#{conditions.map { |condition| "{ parents: #{condition.parents.inspect}, ancestors: #{condition.ancestors.inspect}, content: #{build_model.call(condition)} }" }.join(", ")}]"
   end
@@ -38,6 +44,19 @@ export interface HTMLContentCondition {
   content: HTMLContentModel
 }
 
+/**
+ * Where an element ends without an end tag. It ends before the start tags in `before`, or before all
+ * except the ones in `notBefore`, and at the end tags of the parents in `atEndOf`. Browsers also end it
+ * at the ones in `invalidBefore` and `invalidAtEndOf`, although HTML requires the end tag there.
+ */
+export interface HTMLOptionalEndTag {
+  before: readonly string[]
+  notBefore: readonly string[]
+  atEndOf: readonly string[]
+  invalidBefore: readonly string[]
+  invalidAtEndOf: readonly string[]
+}
+
 export interface HTMLElementInfo {
   name: string
   description: string
@@ -48,6 +67,7 @@ export interface HTMLElementInfo {
   conditionalCategories: readonly HTMLContentCategory[]
   content: HTMLContentModel | null
   contentConditions: readonly HTMLContentCondition[]
+  optionalEndTag: HTMLOptionalEndTag | null
 }
 
 /**
@@ -61,7 +81,7 @@ export interface HTMLInteractiveCondition {
 
 export const HTML_ELEMENTS: HTMLElementInfo[] = [
   <%- html_elements.each do |element| -%>
-  { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, docs: <%= element.docs&.inspect || "null" %>, isVoid: <%= element.void? %>, isDeprecated: <%= element.deprecated? %>, categories: <%= element.categories.inspect %>, conditionalCategories: <%= element.conditional_categories.inspect %>, content: <%= build_model.call(element.content) %>, contentConditions: <%= build_conditions.call(element.content_conditions) %> },
+  { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, docs: <%= element.docs&.inspect || "null" %>, isVoid: <%= element.void? %>, isDeprecated: <%= element.deprecated? %>, categories: <%= element.categories.inspect %>, conditionalCategories: <%= element.conditional_categories.inspect %>, content: <%= build_model.call(element.content) %>, contentConditions: <%= build_conditions.call(element.content_conditions) %>, optionalEndTag: <%= build_optional_end_tag.call(element.optional_end_tag) %> },
   <%- end -%>
 ]
 
@@ -85,7 +105,8 @@ export const HTML_INTERACTIVE_CONDITIONS: ReadonlyMap<string, HTMLInteractiveCon
 const HTML_ELEMENTS_BY_NAME = new Map(HTML_ELEMENTS.map(element => [element.name, element]))
 
 /**
- * Looks up an element of HTML. Its content is null when HTML doesn't restrict it.
+ * Looks up an element of HTML. Its content is null when HTML doesn't restrict it, and its optional
+ * end tag is null when it always needs one.
  */
 export function getHTMLElement(tagName: string): HTMLElementInfo | null {
   return HTML_ELEMENTS_BY_NAME.get(tagName.toLowerCase()) ?? null

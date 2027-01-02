@@ -46,7 +46,7 @@ interface ContentModelCandidate {
   condition: HTMLContentCondition | null
 }
 
-interface PlacedElement extends HTMLElementInfo {
+interface PlacedElement extends Pick<HTMLElementInfo, "name" | "categories" | "conditionalCategories"> {
   interactiveAttribute?: string
   hasTabindex?: boolean
 }
@@ -153,20 +153,6 @@ function placeElement(node: HTMLElementNode | HTMLOpenTagNode, element: HTMLElem
   }
 }
 
-function elementWithoutContentModel(name: string): HTMLElementInfo {
-  return {
-    name,
-    description: "",
-    docs: null,
-    isVoid: false,
-    isDeprecated: false,
-    categories: [],
-    conditionalCategories: [],
-    content: null,
-    contentConditions: [],
-  }
-}
-
 function findContainer(container: Container | null, predicate: (container: Container) => boolean): Container | null {
   for (let current = container; current; current = current.parent) {
     if (predicate(current)) return current
@@ -220,7 +206,7 @@ function contentModelCandidates(container: Container): ContentModelCandidate[] {
   return [...candidates, { model: element.content, condition: null }]
 }
 
-function allowsElement(container: Container, element: HTMLElementInfo): boolean {
+function allowsElement(container: Container, element: PlacedElement): boolean {
   const candidates = contentModelCandidates(container)
   if (candidates.length === 0) return true
 
@@ -235,7 +221,7 @@ function allowsElement(container: Container, element: HTMLElementInfo): boolean 
   })
 }
 
-function forbiddenCategory(model: HTMLContentModel, element: HTMLElementInfo): HTMLContentCategory | null {
+function forbiddenCategory(model: HTMLContentModel, element: PlacedElement): HTMLContentCategory | null {
   return model.forbiddenCategories.find(category => element.categories.includes(category) && !element.conditionalCategories.includes(category)) ?? null
 }
 
@@ -269,7 +255,7 @@ function describeAllowedContent(model: HTMLContentModel): string {
   return `only allows ${allowed.slice(0, -1).join(", ")} and ${allowed.at(-1)}`
 }
 
-function disallowedChildMessage(container: Container, element: HTMLElementInfo): string {
+function disallowedChildMessage(container: Container, element: PlacedElement): string {
   const message = `Element \`<${element.name}>\` cannot be placed inside element \`<${container.tagName}>\`.`
   const limiting = limitingContainer(container)
   const limit = contentModelCandidates(limiting).at(-1)
@@ -563,7 +549,7 @@ function findForbiddingContainer(container: Container | null, element: PlacedEle
   return findContainer(container, container => forbidsDescendant(container, element) && !isReportedByOtherRule(container, element))
 }
 
-function isReportedByOtherRule(container: Container, element: HTMLElementInfo): boolean {
+function isReportedByOtherRule(container: Container, element: PlacedElement): boolean {
   return container.tagName === element.name && ELEMENTS_WITH_A_NESTING_RULE.has(element.name)
 }
 
@@ -735,7 +721,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   private checkTabindex(node: HTMLElementNode | HTMLOpenTagNode, tagName: string | null, body: Node[]): void {
     if (!tagName || !isAttributeAlwaysPresent(node, "tabindex")) return
 
-    this.checkAncestors(node, { ...elementWithoutContentModel(tagName), hasTabindex: true }, body)
+    this.checkAncestors(node, { name: tagName, categories: [], conditionalCategories: [], hasTabindex: true }, body)
   }
 
   private checkAncestors(node: HTMLElementNode | HTMLOpenTagNode, element: PlacedElement, body: Node[]): void {

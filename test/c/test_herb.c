@@ -391,7 +391,7 @@ TEST(test_herb_matches_close_tags_when_their_names_cannot_be_stored)
   hb_allocator_T allocator = hb_allocator_with_tracking();
   tracked_realloc = allocator.realloc;
   allocator.realloc = realloc_unless_first_of_failing_size;
-  failing_size = sizeof(hb_string_T);
+  failing_size = sizeof(hb_string_T) + sizeof(size_t);
   failure_count = 0;
 
   AST_DOCUMENT_NODE_T* document = herb_parse("<div></div><span></span>", &options, &allocator);

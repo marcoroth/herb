@@ -44,6 +44,14 @@ typedef struct HTML_CONTENT_CONDITION_STRUCT {
   html_content_model_T content;
 } html_content_condition_T;
 
+typedef struct HTML_OPTIONAL_END_TAG_STRUCT {
+  html_name_list_T before;
+  html_name_list_T not_before;
+  html_name_list_T at_end_of;
+  html_name_list_T invalid_before;
+  html_name_list_T invalid_at_end_of;
+} html_optional_end_tag_T;
+
 typedef struct HTML_ELEMENT_INFO_STRUCT {
   hb_string_T name;
   uint16_t categories;
@@ -54,6 +62,7 @@ typedef struct HTML_ELEMENT_INFO_STRUCT {
   html_content_model_T content;
   const html_content_condition_T* content_conditions;
   size_t content_conditions_count;
+  const html_optional_end_tag_T* optional_end_tag;
 } html_element_info_T;
 
 const html_element_info_T* html_element_info_find(hb_string_T tag_name);
