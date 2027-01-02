@@ -477,7 +477,8 @@ export class CLI {
           process.exit(0)
         }
 
-        const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, positionals, isForceMode, isQuietMode)
+        const uniqueFiles = [...new Map(allFiles.map(file => [resolve(file), file])).values()]
+        const files = this.rejectUnsupportedFiles(uniqueFiles, config, positionals, isForceMode, isQuietMode)
 
         if (files.length === 0) {
           this.exitWithEverythingSkipped(isCheckMode, selectedByPattern)
@@ -624,8 +625,8 @@ export class CLI {
       return files
     }
 
-    const supported = files.filter(file => config.isPathIncludedForTool(file, 'formatter'))
-    const unsupported = files.filter(file => !config.isPathIncludedForTool(file, 'formatter'))
+    const supported = files.filter(file => config.isPathIncludedForTool(resolve(file), 'formatter'))
+    const unsupported = files.filter(file => !config.isPathIncludedForTool(resolve(file), 'formatter'))
 
     if (unsupported.length === 0 || (isQuietMode && supported.length > 0)) {
       return supported
