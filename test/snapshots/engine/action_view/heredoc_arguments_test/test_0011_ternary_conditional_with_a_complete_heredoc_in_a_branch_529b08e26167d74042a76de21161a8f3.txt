@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0011_ternary conditional with a complete heredoc in a branch"
+input: "{source: \"<%= y ? format(<<~M\\n  x\\nM\\n) : nil %>\\n\", locals: {y: true}, options: {action_view_helpers: true}}"
+---
+x
+

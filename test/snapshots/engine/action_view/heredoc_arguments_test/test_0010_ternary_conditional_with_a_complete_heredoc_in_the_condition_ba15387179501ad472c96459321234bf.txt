@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0010_ternary conditional with a complete heredoc in the condition"
+input: "{source: \"<%= (y == <<~M\\n  x\\nM\\n) ? tag.div : nil %>\\n\", locals: {y: \"x\\n\"}, options: {action_view_helpers: true}}"
+---
+<div></div>

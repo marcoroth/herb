@@ -137,5 +137,33 @@ module Analyze::ActionView
     test "ternary conditional with a static heredoc" do
       assert_parsed_snapshot("<%= y ? <<~M : nil\n  x\nM\n%>\n", action_view_helpers: true)
     end
+
+    test "postfix conditional with a complete heredoc in the condition" do
+      assert_parsed_snapshot("<%= tag.div if (y == <<~M\n  x\nM\n) %>\n", action_view_helpers: true)
+    end
+
+    test "postfix unless with a complete heredoc in the condition" do
+      assert_parsed_snapshot("<%= tag.div unless (y == <<~M\n  x\nM\n) %>\n", action_view_helpers: true)
+    end
+
+    test "postfix conditional with a complete heredoc in the body" do
+      assert_parsed_snapshot("<%= format(<<~M\n  x\nM\n) if y %>\n", action_view_helpers: true)
+    end
+
+    test "postfix conditional with tag.attributes and a complete heredoc in the condition" do
+      assert_parsed_snapshot("<div <%= tag.attributes(id: 1) if (y == <<~M\n  x\nM\n) %>></div>\n", action_view_helpers: true)
+    end
+
+    test "postfix conditional with a complete and a cut off heredoc in the condition" do
+      assert_parsed_snapshot("<%= tag.div if (y == <<~A\n  x\nA\n) || z == <<~B\n  x\nB\n%>\n", action_view_helpers: true)
+    end
+
+    test "ternary conditional with a complete heredoc in the condition" do
+      assert_parsed_snapshot("<%= (y == <<~M\n  x\nM\n) ? tag.div : nil %>\n", action_view_helpers: true)
+    end
+
+    test "ternary conditional with a complete heredoc in a branch" do
+      assert_parsed_snapshot("<%= y ? format(<<~M\n  x\nM\n) : nil %>\n", action_view_helpers: true)
+    end
   end
 end

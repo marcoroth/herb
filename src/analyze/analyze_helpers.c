@@ -1332,7 +1332,7 @@ bool statements_drop_heredoc(
   const uint8_t* source,
   static_output_node_type_T node_type
 ) {
-  if (!herb_prism_node_contains_heredoc((const pm_node_t*) body, source)) { return false; }
+  if (!herb_prism_node_cuts_heredoc((const pm_node_t*) body, source)) { return false; }
   if (node_type == STATIC_OUTPUT_NODE_NONE || body->body.size != 1) { return true; }
 
   hb_string_T content;

@@ -189,7 +189,7 @@ static bool conditional_drops_heredoc(
   const uint8_t* source,
   static_output_node_type_T static_node_type
 ) {
-  if (herb_prism_node_contains_heredoc(conditional_predicate(conditional_node), source)) { return true; }
+  if (herb_prism_node_cuts_heredoc(conditional_predicate(conditional_node), source)) { return true; }
 
   pm_if_node_t* nested_ternary = find_nested_ternary(conditional_node);
   if (nested_ternary) { return ternary_drops_heredoc(nested_ternary, source, static_node_type); }

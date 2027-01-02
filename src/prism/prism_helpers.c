@@ -445,28 +445,57 @@ void herb_prism_node_serialize(herb_prism_node_T prism_node, pm_buffer_t* buffer
 
 typedef struct {
   const uint8_t* source;
+  uint32_t copied_until;
   bool found;
 } heredoc_search_T;
 
 static pm_visit_result_t search_heredoc(const pm_node_t* node, void* data) {
   heredoc_search_T* search = (heredoc_search_T*) data;
   pm_location_t opening = { 0 };
+  pm_location_t closing = { 0 };
 
   switch (node->type) {
-    case PM_STRING_NODE: opening = ((const pm_string_node_t*) node)->opening_loc; break;
-    case PM_INTERPOLATED_STRING_NODE: opening = ((const pm_interpolated_string_node_t*) node)->opening_loc; break;
-    case PM_X_STRING_NODE: opening = ((const pm_x_string_node_t*) node)->opening_loc; break;
-    case PM_INTERPOLATED_X_STRING_NODE: opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc; break;
+    case PM_STRING_NODE:
+      opening = ((const pm_string_node_t*) node)->opening_loc;
+      closing = ((const pm_string_node_t*) node)->closing_loc;
+      break;
+    case PM_INTERPOLATED_STRING_NODE:
+      opening = ((const pm_interpolated_string_node_t*) node)->opening_loc;
+      closing = ((const pm_interpolated_string_node_t*) node)->closing_loc;
+      break;
+    case PM_X_STRING_NODE:
+      opening = ((const pm_x_string_node_t*) node)->opening_loc;
+      closing = ((const pm_x_string_node_t*) node)->closing_loc;
+      break;
+    case PM_INTERPOLATED_X_STRING_NODE:
+      opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc;
+      closing = ((const pm_interpolated_x_string_node_t*) node)->closing_loc;
+      break;
     default: break;
   }
 
-  if (opening.length > 2 && memcmp(search->source + opening.start, "<<", 2) == 0) { search->found = true; }
+  bool is_heredoc = opening.length > 2 && memcmp(search->source + opening.start, "<<", 2) == 0;
+
+  if (is_heredoc && herb_prism_location_end(closing) > search->copied_until) { search->found = true; }
 
   return search->found ? PM_VISIT_STOP : PM_VISIT_DESCEND;
 }
 
 bool herb_prism_node_contains_heredoc(const pm_node_t* node, const uint8_t* source) {
-  heredoc_search_T search = { .source = source, .found = false };
+  heredoc_search_T search = { .source = source, .copied_until = 0, .found = false };
+  herb_prism_walk(node, search_heredoc, &search);
+
+  return search.found;
+}
+
+bool herb_prism_node_cuts_heredoc(const pm_node_t* node, const uint8_t* source) {
+  if (!node) { return false; }
+
+  heredoc_search_T search = {
+    .source = source,
+    .copied_until = herb_prism_location_end(node->location),
+    .found = false,
+  };
   herb_prism_walk(node, search_heredoc, &search);
 
   return search.found;
