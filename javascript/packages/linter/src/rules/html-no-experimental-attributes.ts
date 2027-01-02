@@ -1,8 +1,8 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, attributeNameLocation, getConditionalStatements, getMarkupContent } from "../utils/rule-utils.js"
+import { MarkupNamespaceVisitor } from "../utils/markup-namespace-visitor.js"
+import { attributeNameLocation } from "../utils/rule-utils.js"
 
 import {
-  elementNamespace,
   getAttributeName,
   getHTMLAttribute,
   getHTMLElement,
@@ -10,22 +10,10 @@ import {
   getMathMLElement,
   getSVGAttribute,
   getSVGElement,
-  getTagLocalName,
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type {
-  ERBOpenTagNode,
-  HTMLAttributeNode,
-  HTMLCloseTagNode,
-  HTMLConditionalElementNode,
-  HTMLConditionalOpenTagNode,
-  HTMLElementNode,
-  HTMLOpenTagNode,
-  MarkupContent,
-  ParseResult,
-  ParserOptions,
-} from "@herb-tools/core"
+import type { HTMLAttributeNode, ParseResult, ParserOptions } from "@herb-tools/core"
 
 const LOOKUPS = {
   html: { label: "", getElement: getHTMLElement, getAttribute: getHTMLAttribute },
@@ -33,103 +21,33 @@ const LOOKUPS = {
   mathml: { label: "MathML ", getElement: getMathMLElement, getAttribute: getMathMLAttribute },
 }
 
-interface UnpairedTag {
-  tagName: string
-  surrounding: MarkupContent
-}
-
-class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
-  private content: MarkupContent = "html"
-  private openTag: HTMLOpenTagNode | ERBOpenTagNode | null = null
-  private unpairedTags: UnpairedTag[] = []
-
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    const surrounding = this.content
-
-    this.restoringContent(() => {
-      this.visit(node.open_tag)
-
-      this.content = getMarkupContent(node, surrounding)
-      this.visitAll(node.body)
-    })
-  }
-
-  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
-    const surrounding = this.content
-
-    this.restoringContent(() => {
-      this.visitAll(node.open_conditional?.statements ?? [])
-
-      this.content = node.open_tag ? getMarkupContent(node.open_tag, surrounding) : surrounding
-      this.visitAll(node.body)
-    })
-  }
-
-  /**
-   * The tags inside a conditional open tag aren't paired to elements.
-   */
-  visitHTMLConditionalOpenTagNode(node: HTMLConditionalOpenTagNode): void {
-    for (const statements of getConditionalStatements(node)) {
-      this.restoringContent(() => this.visitAll(statements))
-    }
-  }
-
-  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    this.visitOpenTag(node)
-
-    this.unpairedTags = [...this.unpairedTags, { tagName: getTagLocalName(node), surrounding: this.content }]
-    this.content = getMarkupContent(node, this.content)
-  }
-
-  visitHTMLCloseTagNode(node: HTMLCloseTagNode): void {
-    const index = this.unpairedTags.map(({ tagName }) => tagName).lastIndexOf(getTagLocalName(node))
-
-    if (index === -1) return
-
-    this.content = this.unpairedTags[index].surrounding
-    this.unpairedTags = this.unpairedTags.slice(0, index)
-  }
-
-  visitERBOpenTagNode(node: ERBOpenTagNode): void {
-    this.visitOpenTag(node)
-  }
-
+class NoExperimentalAttributesVisitor extends MarkupNamespaceVisitor {
   visitHTMLAttributeNode(node: HTMLAttributeNode): void {
     this.checkAttribute(node)
     super.visitHTMLAttributeNode(node)
   }
 
-  private restoringContent(visitNodes: () => void): void {
-    const { content, unpairedTags } = this
-
-    visitNodes()
-    this.content = content
-    this.unpairedTags = unpairedTags
-  }
-
-  private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
-    this.openTag = node
-    this.visitChildNodes(node)
-    this.openTag = null
-  }
-
   private checkAttribute(node: HTMLAttributeNode): void {
-    const tagName = this.openTag?.tag_name?.value
+    if (!this.openTag) return
+
+    const { tagName, namespaces } = this.openTag
     const attributeName = getAttributeName(node)
+    if (!attributeName) return
 
-    if (!tagName || !attributeName) return
+    const matches = namespaces.flatMap(namespace => {
+      const { label, getElement, getAttribute } = LOOKUPS[namespace]
+      const element = getElement(tagName)
+      const attribute = getAttribute(tagName, attributeName)
 
-    const { label, getElement, getAttribute } = LOOKUPS[elementNamespace(tagName, this.content)]
-    const element = getElement(tagName)
+      return element && attribute?.isExperimental ? [{ label, element, attribute }] : []
+    })
 
-    if (!element) return
+    if (matches.length === 0 || matches.length !== namespaces.length) return
 
-    const attribute = getAttribute(tagName, attributeName)
-
-    if (!attribute?.isExperimental) return
+    const [{ label, element, attribute }] = matches
 
     this.addOffense(
-      `The \`${attribute.name}\` attribute on ${label}\`<${element.name}>\` is experimental. It may not work in every browser and can still change or be removed. Remove it, or make sure the page also works without it.`,
+      `The \`${attribute.name}\` attribute on ${matches.length === 1 ? label : ""}\`<${element.name}>\` is experimental. It may not work in every browser and can still change or be removed. Remove it, or make sure the page also works without it.`,
       attributeNameLocation(node),
     )
   }
@@ -137,6 +55,7 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
 
 export class HTMLNoExperimentalAttributesRule extends ParserRule {
   static ruleName = "html-no-experimental-attributes"
+  static needsPartialCallerIndex = true
   static introducedIn = this.version("unreleased")
   static defaultEnabledIn = this.version("unreleased")
 
