@@ -177,9 +177,18 @@ fn main() {
 fn get_prism_path(root_dir: &Path) -> PathBuf {
   let output = Command::new("bundle")
     .args(["show", "prism"])
+    .env_remove("DEBUG")
     .current_dir(root_dir)
     .output()
     .expect("Failed to run `bundle show prism`");
+
+  if !output.status.success() {
+    panic!(
+      "`bundle show prism` failed in {}. Make sure the bundle is installed for the Ruby version Cargo runs with.\n\n{}",
+      root_dir.display(),
+      String::from_utf8_lossy(&output.stderr)
+    );
+  }
 
   let output_string = String::from_utf8(output.stdout).expect("Failed to parse bundle output");
 
