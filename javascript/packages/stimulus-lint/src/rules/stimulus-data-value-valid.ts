@@ -1,5 +1,6 @@
 import { StimulusRuleVisitor, HerbParserRule } from './rule-utils.js'
-import { getAttributeName, getStaticAttributeValue, hasStaticAttributeValue, forEachAttribute, didyoumean } from "@herb-tools/core"
+import { dasherize } from "stimulus-parser"
+import { getAttributeName, getStaticAttributeValue, hasStaticAttributeValue, getTokenList, forEachAttribute, didyoumean } from "@herb-tools/core"
 
 import type { UnboundLintOffense, StimulusLintContext, FullRuleConfig } from '../types.js'
 import type { ParseResult, HTMLOpenTagNode, HTMLAttributeNode } from '@herb-tools/core'
@@ -15,10 +16,10 @@ export class DataValueValidVisitor extends StimulusRuleVisitor {
       const name = getAttributeName(attribute)
       if (!name) return
 
-      const valueMatch = name.match(/^data-(.+?)-(.+?)-value$/)
-      if (!valueMatch) return
+      const descriptor = this.parseValueAttributeName(name, node)
+      if (!descriptor) return
 
-      const [, identifier, valueName] = valueMatch
+      const { identifier, valueName } = descriptor
 
       if (hasStaticAttributeValue(attribute)) {
         const value = getStaticAttributeValue(attribute)
@@ -26,6 +27,36 @@ export class DataValueValidVisitor extends StimulusRuleVisitor {
         this.validateStaticValue(identifier, valueName, value, attribute)
       }
     })
+  }
+
+  /**
+   * Both the identifier and the value name can contain hyphens, so the registered controllers decide where to split.
+   * If more than one fits, like `list` and `list-item`, the one defining the value wins, then the one on the element,
+   * then the longest one.
+   */
+  private parseValueAttributeName(attributeName: string, node: HTMLOpenTagNode): { identifier: string, valueName: string } | null {
+    const match = attributeName.match(/^data-(.+?)-(.+?)-value$/)
+    if (!match) return null
+
+    const name = attributeName.slice("data-".length, -"-value".length)
+
+    const elementIdentifiers = getTokenList(node, "data-controller")
+    const isOnElement = (identifier: string) => elementIdentifiers.includes(identifier)
+
+    const candidates = this.registeredControllerIdentifiers
+      .filter(identifier => name.startsWith(`${identifier}-`))
+      .sort((a, b) => Number(isOnElement(b)) - Number(isOnElement(a)) || b.length - a.length)
+      .map(identifier => ({ identifier, valueName: name.slice(identifier.length + 1) }))
+
+    return candidates.find(({ identifier, valueName }) => this.findValueDefinition(identifier, valueName))
+      ?? candidates[0]
+      ?? { identifier: match[1], valueName: match[2] }
+  }
+
+  private findValueDefinition(identifier: string, valueName: string) {
+    const controller = this.registeredControllers.find(controller => controller.identifier === identifier)
+
+    return controller?.controllerDefinition.values?.find(value => dasherize(value.name) === valueName)
   }
 
   private validateStaticValue(identifier: string, valueName: string, value: string | null, attributeNode: HTMLAttributeNode): void {
@@ -52,10 +83,10 @@ export class DataValueValidVisitor extends StimulusRuleVisitor {
       const controller = this.stimulusProject.registeredControllers.find(controller => controller.identifier === identifier)
 
       if (controller && controller.controllerDefinition.values) {
-        const valueDefinition = controller.controllerDefinition.values.find(value => value.name === valueName)
+        const valueDefinition = this.findValueDefinition(identifier, valueName)
 
         if (!valueDefinition) {
-          const match = didyoumean(valueName, controller.controllerDefinition.values.map((v: any) => v.name), 2)
+          const match = didyoumean(valueName, controller.controllerDefinition.values.map(value => dasherize(value.name)), 2)
           const suggestion = match ? ` Did you mean \`${match}\`?` : ""
 
           this.addOffense(
