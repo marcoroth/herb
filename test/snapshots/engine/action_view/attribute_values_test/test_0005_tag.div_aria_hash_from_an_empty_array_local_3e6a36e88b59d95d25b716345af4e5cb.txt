@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0005_tag.div aria hash from an empty array local"
+input: "{source: \"<%= tag.div aria: { labelledby: value } %>\", locals: {value: []}, options: {action_view_helpers: true}}"
+---
+<div></div>

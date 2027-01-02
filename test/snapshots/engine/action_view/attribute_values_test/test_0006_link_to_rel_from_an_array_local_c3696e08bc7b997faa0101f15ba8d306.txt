@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0006_link_to rel from an array local"
+input: "{source: \"<%= link_to \\\"D\\\", \\\"/d\\\", rel: value %>\", locals: {value: [\"a\", \"b\"]}, options: {action_view_helpers: true}}"
+---
+<a rel="a b" href="/d">D</a>

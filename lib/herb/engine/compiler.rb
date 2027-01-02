@@ -219,10 +219,20 @@ module Herb
 
       #: (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
       def visit_omittable_attribute(node, literal)
+        name = static_attribute_name(node).to_s
         expression, nested = Helpers.attribute_expression(literal.content.to_s)
-        value = nested ? "#{Helpers::NESTED_ATTRIBUTE_VALUE_PREFIX}#{OMITTABLE_ATTRIBUTE_VALUE})" : OMITTABLE_ATTRIBUTE_VALUE
+        expression = "(#{expression})"
 
-        add_code("unless (#{OMITTABLE_ATTRIBUTE_VALUE} = (#{expression})).nil?")
+        if nested && name.start_with?("aria-")
+          expression = "::Herb::Engine.aria_attribute_value(#{expression})"
+          value = OMITTABLE_ATTRIBUTE_VALUE
+        elsif nested
+          value = "#{Helpers::NESTED_ATTRIBUTE_VALUE_PREFIX}#{OMITTABLE_ATTRIBUTE_VALUE})"
+        else
+          value = "::Herb::Engine.#{name == "class" ? "class" : "tag"}_attribute_value(#{OMITTABLE_ATTRIBUTE_VALUE})"
+        end
+
+        add_code("unless (#{OMITTABLE_ATTRIBUTE_VALUE} = #{expression}).nil?")
 
         @attribute_values[literal] = value
         visit(node)
@@ -246,7 +256,13 @@ module Herb
       end
 
       def visit_ruby_literal_node(node)
-        add_expression(@attribute_values.fetch(node) { node.content })
+        value = @attribute_values[node]
+
+        return add_expression(node.content) unless value
+
+        push_context(:helper_attribute_value)
+        add_expression(value)
+        pop_context
       end
 
       def visit_ruby_html_attributes_splat_node(node)
@@ -1018,7 +1034,7 @@ module Herb
       end
 
       def context_aware_context?(context)
-        [:attribute_value, :script_content, :style_content].include?(context)
+        [:attribute_value, :helper_attribute_value, :script_content, :style_content].include?(context)
       end
 
       def context_escaped?(context)

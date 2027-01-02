@@ -71,6 +71,11 @@ module Herb
       "\t" => "&#9;"
     ).freeze
 
+    HELPER_ATTRIBUTE_ESCAPE_FUNCTIONS = {
+      "__herb.attr" => "__herb.helper_attr",
+      "::Herb::Engine.attr" => "::Herb::Engine.helper_attr",
+    }.freeze
+
     def initialize(input, properties = {})
       @context = Visitor::Context.new(
         file_path: properties[:filename],
@@ -174,6 +179,10 @@ module Herb
       value.to_s.gsub(/[&<>"'\n\r\t]/, ATTRIBUTE_ESCAPE_TABLE)
     end
 
+    def self.helper_attr(value)
+      html_safe?(value) ? value.to_s : Engine.attr(value)
+    end
+
     def self.js(value)
       value.to_s.gsub(/[\\'"`$<>&\n\r\t\f\b]/) do |char|
         case char
@@ -195,7 +204,65 @@ module Herb
     end
 
     def self.nested_attribute_value(value)
-      value.is_a?(::String) || value.is_a?(::Symbol) ? value.to_s : value.to_json
+      encode_safe_quotes(value.is_a?(::String) || value.is_a?(::Symbol) ? value : value.to_json)
+    end
+
+    def self.tag_attribute_value(value)
+      case value
+      when ::Array, ::Hash then join_attribute_tokens(value.flatten)
+      when ::Regexp then value.source
+      else encode_safe_quotes(value)
+      end
+    end
+
+    def self.class_attribute_value(value)
+      case value
+      when ::Array, ::Hash then join_attribute_tokens(attribute_tokens(value))
+      else tag_attribute_value(value)
+      end
+    end
+
+    def self.aria_attribute_value(value)
+      case value
+      when nil then nil
+      when ::Array, ::Hash
+        tokens = attribute_tokens(value)
+
+        tokens.empty? ? nil : join_attribute_tokens(tokens)
+      else encode_safe_quotes(value)
+      end
+    end
+
+    def self.attribute_tokens(value)
+      case value
+      when ::Hash then value.filter_map { |key, enabled| key.to_s if enabled && !blank?(key) }
+      when ::Array then value.flat_map { |item| attribute_tokens(item) }
+      else blank?(value) ? [] : [value.to_s]
+      end
+    end
+
+    def self.join_attribute_tokens(tokens)
+      strings = tokens.map(&:to_s)
+
+      return strings.join(" ") if strings.none? { |string| html_safe?(string) }
+
+      raw(strings.map { |string| html_safe?(string) ? encode_safe_quotes(string) : h(string) }.join(" "))
+    end
+
+    def self.encode_safe_quotes(value)
+      string = value.to_s
+
+      html_safe?(string) ? raw(string.gsub('"', "&quot;")) : string
+    end
+
+    def self.blank?(value)
+      return value.blank? if value.respond_to?(:blank?)
+
+      !value || value.to_s.match?(/\A[[:space:]]*\z/)
+    end
+
+    def self.html_safe?(value)
+      value.respond_to?(:html_safe?) && value.html_safe?
     end
 
     def self.spaced_attributes(value)
@@ -326,6 +393,7 @@ module Herb
     def context_escape_function(context)
       case context
       when :attribute_value then @attrfunc
+      when :helper_attribute_value then HELPER_ATTRIBUTE_ESCAPE_FUNCTIONS.fetch(@attrfunc, @attrfunc)
       when :script_content then @jsfunc
       when :style_content then @cssfunc
       end

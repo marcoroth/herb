@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0002_tag.div class from an array local"
+input: "{source: \"<%= tag.div class: value %>\", locals: {value: [\"a\", \"b\"]}, options: {action_view_helpers: true}}"
+---
+<div class="a b"></div>
