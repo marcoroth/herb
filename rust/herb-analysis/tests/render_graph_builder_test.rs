@@ -383,6 +383,16 @@ fn stops_the_known_ancestors_at_a_tag_with_a_dynamic_name() {
 }
 
 #[test]
+fn stops_the_known_ancestors_at_a_tag_named_by_a_yield() {
+  let source = r#"<ul><<%= yield :tag %>><%= render "posts/row" %></<%= yield :tag %>></ul>"#;
+
+  assert_eq!(
+    chains_for("stops_the_known_ancestors_at_a_tag_named_by_a_yield", source),
+    (true, vec![chain(&["html", "body", "ul"], &[])])
+  );
+}
+
+#[test]
 fn stops_the_known_ancestors_at_a_conditional_element() {
   let source = r#"<ul><% if link? %><a href="/"><% end %><%= render "posts/row" %><% if link? %></a><% end %></ul>"#;
 

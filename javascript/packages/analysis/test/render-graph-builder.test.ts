@@ -286,6 +286,7 @@ describe("unknown wrappers", () => {
     ["a render layout block", `<ul><%= render layout: "posts/wrap" do %><%= render "posts/row" %><% end %></ul>`],
     ["a content_tag with a dynamic name", `<ul><%= content_tag @tag do %><%= render "posts/row" %><% end %></ul>`],
     ["a tag with a dynamic name", `<ul><<%= @tag %>><%= render "posts/row" %></<%= @tag %>></ul>`],
+    ["a tag named by a yield", `<ul><<%= yield :tag %>><%= render "posts/row" %></<%= yield :tag %>></ul>`],
     ["a conditional element", `<ul><% if link? %><a href="/"><% end %><%= render "posts/row" %><% if link? %></a><% end %></ul>`],
     ["branches opening different elements", `<ul><% if a? %><div><% else %><span><% end %><%= render "posts/row" %><% if a? %></div><% else %></span><% end %></ul>`],
     ["an unclosed element", `<ul><section><%= render "posts/row" %></ul>`],

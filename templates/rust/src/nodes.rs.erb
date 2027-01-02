@@ -252,6 +252,15 @@ impl AnyNode {
     }
   }
 
+  pub fn as_erb_node(&self) -> Option<&dyn ERBNode> {
+    match self {
+      <%- nodes.select(&:erb_tag?).each do |node| -%>
+      AnyNode::<%= node.name %>(n) => Some(n.as_ref()),
+      <%- end -%>
+      _ => None,
+    }
+  }
+
   pub fn child_nodes(&self) -> Vec<&dyn Node> {
     match self {
       <%- nodes.each do |node| -%>

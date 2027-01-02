@@ -518,12 +518,11 @@ fn opens_dynamic_tag(node: &AnyNode, following: Option<&AnyNode>) -> bool {
     return false;
   };
 
-  let tag_opening = match following {
-    Some(AnyNode::ERBContentNode(node)) => node.tag_opening.as_ref(),
-    _ => return false,
+  let Some(erb_node) = following.and_then(AnyNode::as_erb_node) else {
+    return false;
   };
 
-  text.content.ends_with('<') && is_output_tag(tag_opening)
+  text.content.ends_with('<') && is_output_tag(erb_node.tag_opening().as_ref())
 }
 
 fn partial_name_rendered_by(node: &ERBRenderNode) -> Option<String> {

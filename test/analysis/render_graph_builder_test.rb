@@ -313,6 +313,10 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><<%= @tag %>><%= render "posts/row" %></<%= @tag %>></ul>')
   end
 
+  test "stops the known ancestors at a tag named by a yield" do
+    assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><<%= yield :tag %>><%= render "posts/row" %></<%= yield :tag %>></ul>')
+  end
+
   test "stops the known ancestors at a conditional element" do
     assert_equal [true, [[["html", "body", "ul"], []]]], chains_for('<ul><% if link? %><a href="/"><% end %><%= render "posts/row" %><% if link? %></a><% end %></ul>')
   end
