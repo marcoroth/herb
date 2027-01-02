@@ -9,6 +9,9 @@ const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ERB
 const valueMessage = (method: string) =>
   `Avoid splitting a \`${method}\` block over several ERB tags when its result is used. Text between the tags can replace the collected values. Write the block in a single ERB tag, or move it to a helper method.`
 
+const suggestionMessage = (method: string, suggestion: string) =>
+  `Avoid splitting a \`${method}\` block over several ERB tags when its result is used. Text between the tags can replace the collected values. Use \`${suggestion}\` instead, or move it to a helper method.`
+
 const markupMessage = (method: string) =>
   `Avoid rendering markup inside a \`${method}\` block when its result is used. The markup is output in place instead of being collected into the result. Use \`each\` to render it, or collect the values in a single ERB tag.`
 
@@ -60,7 +63,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for an assigned map", () => {
-    expectWarning(valueMessage("map"), [1, 18])
+    expectWarning(suggestionMessage("map", `<% items = @items.map { |record| render ItemComponent.new(record) } %>`), [1, 18])
 
     assertOffenses(dedent`
       <% items = @items.map do |record| %>
@@ -70,7 +73,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for a map followed by another call", () => {
-    expectWarning(valueMessage("map"), [1, 25])
+    expectWarning(suggestionMessage("map", `<% items_html = @records.map { |record| render ItemComponent.new(record) }.join %>`), [1, 25])
 
     assertOffenses(dedent`
       <% items_html = @records.map do |record| %>
@@ -80,7 +83,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for a map with braces", () => {
-    expectWarning(valueMessage("map"), [1, 18])
+    expectWarning(suggestionMessage("map", `<% names = @users.map { |user| user.name } %>`), [1, 18])
 
     assertOffenses(dedent`
       <% names = @users.map { |user| %>
@@ -90,7 +93,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for a map that is passed to a method", () => {
-    expectWarning(valueMessage("map"), [1, 23])
+    expectWarning(suggestionMessage("map", `<%= safe_join(@records.map { |record| render ItemComponent.new(record) }) %>`), [1, 23])
 
     assertOffenses(dedent`
       <%= safe_join(@records.map do |record| %>
@@ -100,7 +103,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for a map after a logical operator", () => {
-    expectWarning(valueMessage("map"), [1, 28])
+    expectWarning(suggestionMessage("map", `<% names = show? && (@users.map { |user| user.name }) %>`), [1, 28])
 
     assertOffenses(dedent`
       <% names = show? && (@users.map do |user| %>
@@ -142,7 +145,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for collect", () => {
-    expectWarning(valueMessage("collect"), [1, 19])
+    expectWarning(suggestionMessage("collect", `<% result = @users.collect { |user| user.name } %>`), [1, 19])
 
     assertOffenses(dedent`
       <% result = @users.collect do |user| %>
@@ -152,7 +155,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for flat_map", () => {
-    expectWarning(valueMessage("flat_map"), [1, 19])
+    expectWarning(suggestionMessage("flat_map", `<% result = @users.flat_map { |user| user.name } %>`), [1, 19])
 
     assertOffenses(dedent`
       <% result = @users.flat_map do |user| %>
@@ -162,7 +165,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for collect_concat", () => {
-    expectWarning(valueMessage("collect_concat"), [1, 19])
+    expectWarning(suggestionMessage("collect_concat", `<% result = @users.collect_concat { |user| user.name } %>`), [1, 19])
 
     assertOffenses(dedent`
       <% result = @users.collect_concat do |user| %>
@@ -172,7 +175,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for filter_map", () => {
-    expectWarning(valueMessage("filter_map"), [1, 19])
+    expectWarning(suggestionMessage("filter_map", `<% result = @users.filter_map { |user| user.name } %>`), [1, 19])
 
     assertOffenses(dedent`
       <% result = @users.filter_map do |user| %>
@@ -182,7 +185,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for select", () => {
-    expectWarning(valueMessage("select"), [1, 19])
+    expectWarning(suggestionMessage("select", `<% result = @users.select { |user| user.name } %>`), [1, 19])
 
     assertOffenses(dedent`
       <% result = @users.select do |user| %>
@@ -192,7 +195,7 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for filter", () => {
-    expectWarning(valueMessage("filter"), [1, 19])
+    expectWarning(suggestionMessage("filter", `<% result = @users.filter { |user| user.name } %>`), [1, 19])
 
     assertOffenses(dedent`
       <% result = @users.filter do |user| %>
@@ -202,11 +205,42 @@ describe("erb-no-split-collection-value", () => {
   })
 
   test("fails for reject", () => {
-    expectWarning(valueMessage("reject"), [1, 19])
+    expectWarning(suggestionMessage("reject", `<% result = @users.reject { |user| user.name } %>`), [1, 19])
 
     assertOffenses(dedent`
       <% result = @users.reject do |user| %>
         <% user.name %>
+      <% end %>
+    `)
+  })
+
+  test("suggests a block without parameters", () => {
+    expectWarning(suggestionMessage("map", `<% names = @users.map { it.name } %>`), [1, 18])
+
+    assertOffenses(dedent`
+      <% names = @users.map do %>
+        <% it.name %>
+      <% end %>
+    `)
+  })
+
+  test("suggests a block with a call without parentheses", () => {
+    expectWarning(suggestionMessage("map", `<% names = @users.map { |user| link_to user.name, user } %>`), [1, 18])
+
+    assertOffenses(dedent`
+      <% names = @users.map do |user| %>
+        <% link_to user.name, user %>
+      <% end %>
+    `)
+  })
+
+  test("doesn't suggest a rewrite for a block with several statements", () => {
+    expectWarning(valueMessage("map"), [1, 18])
+
+    assertOffenses(dedent`
+      <% names = @users.map do |user| %>
+        <% name = user.name %>
+        <% name.upcase %>
       <% end %>
     `)
   })

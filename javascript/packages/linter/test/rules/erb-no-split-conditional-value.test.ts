@@ -6,6 +6,9 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(ERBNoSplitConditionalValueRule)
 
+const suggestionMessage = (keyword: string, suggestion: string) =>
+  `Avoid splitting the value of \`${keyword}\` over several ERB tags. Text between the tags can replace the value. Use \`${suggestion}\` instead, or move it to a helper method.`
+
 const ternaryMessage = (keyword: string) =>
   `Avoid splitting the value of \`${keyword}\` over several ERB tags. Text between the tags can replace the value. Use a ternary in a single ERB tag, or move it to a helper method.`
 
@@ -102,7 +105,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("fails for an assigned if and else", () => {
-    expectWarning(ternaryMessage("if"), [1, 11])
+    expectWarning(suggestionMessage("if", `<% title = admin? ? t(".admin") : t(".home") %>`), [1, 11])
 
     assertOffenses(dedent`
       <% title = if admin? %>
@@ -114,7 +117,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("fails for an assigned unless and else", () => {
-    expectWarning(ternaryMessage("unless"), [1, 12])
+    expectWarning(suggestionMessage("unless", `<% @title = admin? ? t(".admin") : t(".home") %>`), [1, 12])
 
     assertOffenses(dedent`
       <% @title = unless admin? %>
@@ -126,7 +129,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("fails for an assigned if without else", () => {
-    expectWarning(singleTagMessage("if"), [1, 11])
+    expectWarning(suggestionMessage("if", `<% title = admin? ? t(".admin") : nil %>`), [1, 11])
 
     assertOffenses(dedent`
       <% title = if admin? %>
@@ -217,7 +220,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("fails for a conditional in parentheses", () => {
-    expectWarning(ternaryMessage("if"), [1, 12])
+    expectWarning(suggestionMessage("if", `<% title = (admin? ? "Admin" : "Home").upcase %>`), [1, 12])
 
     assertOffenses(dedent`
       <% title = (if admin? %>
@@ -229,7 +232,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("fails for a conditional that is passed to a method", () => {
-    expectWarning(ternaryMessage("if"), [1, 8])
+    expectWarning(suggestionMessage("if", `<%= tag(inline? ? :span : :div) %>`), [1, 8])
 
     assertOffenses(dedent`
       <%= tag(if inline? %>
@@ -241,7 +244,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("fails for a conditional on a single line", () => {
-    expectWarning(ternaryMessage("if"), [1, 14])
+    expectWarning(suggestionMessage("if", `<% title = admin? ? "Admin" : "Home" %>`), [1, 14])
 
     assertOffenses(dedent`
       <p><% title = if admin? %><% "Admin" %><% else %><% "Home" %><% end %></p>
@@ -287,7 +290,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("reports the right location after non-ASCII text", () => {
-    expectWarning(ternaryMessage("if"), [2, 11])
+    expectWarning(suggestionMessage("if", `<% title = admin? ? "é" : "ü" %>`), [2, 11])
 
     assertOffenses(dedent`
       <p>Grüezi 👋</p>
@@ -300,7 +303,7 @@ describe("erb-no-split-conditional-value", () => {
   })
 
   test("fails for every split conditional", () => {
-    expectWarning(ternaryMessage("if"), [1, 7])
+    expectWarning(suggestionMessage("if", `<% a = one? ? 1 : 2 %>`), [1, 7])
     expectWarning(singleTagMessage("case"), [7, 7])
 
     assertOffenses(dedent`
@@ -313,6 +316,105 @@ describe("erb-no-split-conditional-value", () => {
       <% b = case kind %>
       <% when 1 %>
         <% 3 %>
+      <% end %>
+    `)
+  })
+
+  test("suggests nil for an unless without else", () => {
+    expectWarning(suggestionMessage("unless", `<% title = admin? ? nil : t(".home") %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = unless admin? %>
+        <% t(".home") %>
+      <% end %>
+    `)
+  })
+
+  test("suggests parentheses around calls without them", () => {
+    expectWarning(suggestionMessage("if", `<% title = (can? :edit, post) ? (t ".admin") : (t ".home") %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if can? :edit, post %>
+        <% t ".admin" %>
+      <% else %>
+        <% t ".home" %>
+      <% end %>
+    `)
+  })
+
+  test("suggests parentheses around operators that bind looser than a ternary", () => {
+    expectWarning(suggestionMessage("if", `<% title = (signed_in? and admin?) ? "Admin" : (name = "Home") %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if signed_in? and admin? %>
+        <% "Admin" %>
+      <% else %>
+        <% name = "Home" %>
+      <% end %>
+    `)
+  })
+
+  test("suggests no parentheses around operators that bind tighter than a ternary", () => {
+    expectWarning(suggestionMessage("if", `<% title = signed_in? && !guest? ? first + last : count == 1 %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if signed_in? && !guest? %>
+        <% first + last %>
+      <% else %>
+        <% count == 1 %>
+      <% end %>
+    `)
+  })
+
+  test("suggests parentheses around a ternary that is an operand", () => {
+    expectWarning(suggestionMessage("if", `<% title = name || (admin? ? "Admin" : "Home") %>`), [1, 19])
+
+    assertOffenses(dedent`
+      <% title = name || if admin? %>
+        <% "Admin" %>
+      <% else %>
+        <% "Home" %>
+      <% end %>
+    `)
+  })
+
+  test("suggests the trim markers of the first and last tag", () => {
+    expectWarning(suggestionMessage("if", `<%- title = admin? ? "Admin" : "Home" -%>`), [1, 12])
+
+    assertOffenses(dedent`
+      <%- title = if admin? -%>
+        <%- "Admin" -%>
+      <%- else -%>
+        <%- "Home" -%>
+      <%- end -%>
+    `)
+  })
+
+  test("doesn't suggest a rewrite for a branch with a heredoc", () => {
+    expectWarning(ternaryMessage("if"), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if admin? %>
+        <% <<~TEXT
+          Admin
+        TEXT
+        %>
+      <% else %>
+        <% "Home" %>
+      <% end %>
+    `)
+  })
+
+  test("doesn't suggest a rewrite for a branch on several lines", () => {
+    expectWarning(ternaryMessage("if"), [1, 13])
+
+    assertOffenses(dedent`
+      <% options = if admin? %>
+        <% {
+          role: "admin"
+        } %>
+      <% else %>
+        <% {} %>
       <% end %>
     `)
   })

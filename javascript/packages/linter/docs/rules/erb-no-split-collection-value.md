@@ -24,6 +24,8 @@ Markup in the block isn't collected either. The names below are output where the
 
 A block whose result is discarded is not reported. For all of these methods except `collect` and `collect_concat`, [`erb-prefer-each-over-map`](./erb-prefer-each-over-map.md) reports it instead.
 
+When the block holds a single expression on one line, the message contains the whole call rewritten with braces in a single ERB tag.
+
 ## Examples
 
 ### ✅ Good

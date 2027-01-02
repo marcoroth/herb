@@ -20,6 +20,8 @@ Markup in a branch has a similar problem. It is output where the conditional is 
 
 Assigning the variable inside every branch is not reported, because the value doesn't depend on the text between the tags.
 
+For an `if` or `unless` with at most one `else` and a single expression on one line in each branch, the message contains the whole expression rewritten as a ternary.
+
 ## Examples
 
 ### ✅ Good

@@ -1,4 +1,4 @@
-import { Visitor, isERBCommentNode, isERBEscapedNode, isERBOutputNode, isPrismNodeType, stringIndexFromByteOffset } from "@herb-tools/core"
+import { Visitor, isERBCommentNode, isERBEscapedNode, isERBOutputNode, isPrismNodeType, stringIndexFromByteOffset, substringFromByteOffset } from "@herb-tools/core"
 
 import type { DocumentNode, ERBNode, PrismNode, PrismNodes } from "@herb-tools/core"
 
@@ -123,10 +123,10 @@ export class TemplateLayout {
       if (between.trim() !== "") renderedOffsets.push(previousTag.to)
     })
 
-    return new TemplateLayout(tags, renderedOffsets)
+    return new TemplateLayout(tags, renderedOffsets, source)
   }
 
-  private constructor(private readonly tags: ERBTagRange[], private readonly renderedOffsets: number[]) {}
+  private constructor(private readonly tags: ERBTagRange[], private readonly renderedOffsets: number[], private readonly source: string) {}
 
   /**
    * Whether a node starts in one ERB tag and ends in another.
@@ -136,6 +136,23 @@ export class TemplateLayout {
     const end = start + node.location.length
 
     return this.tags.some(tag => tag.from > start && tag.from < end)
+  }
+
+  /**
+   * The source from the ERB tag a node starts in to the one it ends in, with the node replaced.
+   */
+  replaceInTags(node: PrismNode, replacement: string): string | null {
+    const start = node.location.startOffset
+    const end = start + node.location.length
+
+    const firstTag = this.tags.find(tag => tag.from <= start && tag.to > start)
+    const lastTag = this.tags.find(tag => tag.from < end && tag.to >= end)
+    if (!firstTag || !lastTag) return null
+
+    const before = substringFromByteOffset(this.source, firstTag.from, start - firstTag.from)
+    const after = substringFromByteOffset(this.source, end, lastTag.to - end)
+
+    return `${before}${replacement}${after}`
   }
 
   /**

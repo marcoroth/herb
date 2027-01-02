@@ -1,6 +1,7 @@
 import { ParserRule } from "../types.js"
 import { locationFromByteOffset } from "@herb-tools/core"
 import { TemplateLayout, ValueExpressions } from "../utils/split-value-utils.js"
+import { suggestInlineBlock } from "../utils/split-value-suggestions.js"
 
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -41,7 +42,7 @@ export class ERBNoSplitCollectionValueRule extends ParserRule {
       if (!block || !messageLoc || !layout.isSplit(block)) return []
 
       return this.createOffense(
-        layout.rendersMarkup(block) ? markupMessage(call.name) : valueMessage(call.name),
+        layout.rendersMarkup(block) ? markupMessage(call.name) : valueMessage(call.name, suggestInlineBlock(call, layout, source)),
         locationFromByteOffset(source, messageLoc.startOffset, messageLoc.length),
       )
     })
@@ -52,6 +53,8 @@ function markupMessage(method: string): string {
   return `Avoid rendering markup inside a \`${method}\` block when its result is used. The markup is output in place instead of being collected into the result. Use \`each\` to render it, or collect the values in a single ERB tag.`
 }
 
-function valueMessage(method: string): string {
-  return `Avoid splitting a \`${method}\` block over several ERB tags when its result is used. Text between the tags can replace the collected values. Write the block in a single ERB tag, or move it to a helper method.`
+function valueMessage(method: string, suggestion: string | null): string {
+  const advice = suggestion ? `Use \`${suggestion}\` instead` : "Write the block in a single ERB tag"
+
+  return `Avoid splitting a \`${method}\` block over several ERB tags when its result is used. Text between the tags can replace the collected values. ${advice}, or move it to a helper method.`
 }

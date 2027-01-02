@@ -1,8 +1,9 @@
 import { ParserRule } from "../types.js"
 import { isPrismNodeType, locationFromByteOffset, substringFromByteOffset } from "@herb-tools/core"
 import { TemplateLayout, ValueExpressions } from "../utils/split-value-utils.js"
+import { singleStatement, suggestTernary } from "../utils/split-value-suggestions.js"
 
-import type { ParseResult, ParserOptions, PrismNode, PrismNodes } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { ConditionalNode } from "../utils/split-value-utils.js"
 
@@ -40,7 +41,7 @@ export class ERBNoSplitConditionalValueRule extends ParserRule {
       const keyword = substringFromByteOffset(source, startOffset, length)
 
       return this.createOffense(
-        layout.rendersMarkup(conditional) ? markupMessage(keyword) : valueMessage(keyword, conditional),
+        layout.rendersMarkup(conditional) ? markupMessage(keyword) : valueMessage(keyword, conditional, suggestTernary(conditional, program, layout, source)),
         locationFromByteOffset(source, startOffset, length),
       )
     })
@@ -51,10 +52,14 @@ function markupMessage(keyword: string): string {
   return `Avoid rendering markup inside \`${keyword}\` when its value is used. The markup is output in place instead of being collected into the value. Render it where the value is used, or collect it with a helper like \`capture\`.`
 }
 
-function valueMessage(keyword: string, conditional: ConditionalNode): string {
-  const suggestion = fitsTernary(conditional) ? "Use a ternary" : "Write it"
+function valueMessage(keyword: string, conditional: ConditionalNode, suggestion: string | null): string {
+  return `Avoid splitting the value of \`${keyword}\` over several ERB tags. Text between the tags can replace the value. ${advice(conditional, suggestion)}, or move it to a helper method.`
+}
 
-  return `Avoid splitting the value of \`${keyword}\` over several ERB tags. Text between the tags can replace the value. ${suggestion} in a single ERB tag, or move it to a helper method.`
+function advice(conditional: ConditionalNode, suggestion: string | null): string {
+  if (suggestion) return `Use \`${suggestion}\` instead`
+
+  return fitsTernary(conditional) ? "Use a ternary in a single ERB tag" : "Write it in a single ERB tag"
 }
 
 function keywordLocation(conditional: ConditionalNode): PrismNode["location"] {
@@ -67,20 +72,16 @@ function keywordLocation(conditional: ConditionalNode): PrismNode["location"] {
 
 function fitsTernary(conditional: ConditionalNode): boolean {
   if (isPrismNodeType(conditional, "IfNode")) {
-    return isPrismNodeType(conditional.subsequent, "ElseNode") && isSimpleBranch(conditional.statements) && isSimpleBranch(conditional.subsequent.statements)
+    return isPrismNodeType(conditional.subsequent, "ElseNode") && hasSingleStatements(conditional.statements, conditional.subsequent.statements)
   }
 
   if (isPrismNodeType(conditional, "UnlessNode")) {
-    return isSimpleBranch(conditional.statements) && isSimpleBranch(conditional.elseClause?.statements)
+    return hasSingleStatements(conditional.statements, conditional.elseClause?.statements)
   }
 
   return false
 }
 
-function isSimpleBranch(statements: PrismNodes.StatementsNode | null | undefined): boolean {
-  if (statements?.body.length !== 1) return false
-
-  const [statement] = statements.body
-
-  return !["IfNode", "UnlessNode", "CaseNode", "CaseMatchNode", "BeginNode"].includes(statement.constructor.name)
+function hasSingleStatements(...branches: Parameters<typeof singleStatement>[0][]): boolean {
+  return branches.every(branch => singleStatement(branch) !== null)
 }
