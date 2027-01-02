@@ -1,14 +1,14 @@
-import { BaseRuleVisitor, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, getConditionalOpenTagBranches, getMarkupContent, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { SVG_HTML_INTEGRATION_POINTS, isHTMLOpenTagNode } from "@herb-tools/core"
+import { elementNamespace, isHTMLConditionalOpenTagNode, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLOpenTagNode, HTMLElementNode, ParseResult } from "@herb-tools/core"
+import type { HTMLConditionalElementNode, HTMLConditionalOpenTagNode, HTMLOpenTagNode, HTMLElementNode, MarkupContent, Node, ParseResult } from "@herb-tools/core"
 
 // TODO: refactor using ElementStackVisitor
 class BlockInsideInlineVisitor extends BaseRuleVisitor {
   private inlineStack: string[] = []
-  private insideSVG = false
+  private content: MarkupContent = "html"
 
   private getElementType(tagName: string): { isInline: boolean; isBlock: boolean; isUnknown: boolean } {
     const isInline = isInlineElement(tagName)
@@ -34,58 +34,73 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
     this.inlineStack.pop()
   }
 
-  private visitBlockElement(node: HTMLElementNode): void {
-    const savedStack = [...this.inlineStack]
+  private visitWithEmptyInlineStack(visitContent: () => void): void {
+    const savedStack = this.inlineStack
+
     this.inlineStack = []
-    super.visitHTMLElementNode(node)
+    visitContent()
     this.inlineStack = savedStack
   }
 
-  private visitSVGElement(node: HTMLElementNode): void {
-    const savedStack = this.inlineStack
-    const wasInsideSVG = this.insideSVG
+  private visitWithinContent(content: MarkupContent, visitContent: () => void): void {
+    const surrounding = this.content
 
-    this.inlineStack = []
-    this.insideSVG = true
-    super.visitHTMLElementNode(node)
-    this.insideSVG = wasInsideSVG
-    this.inlineStack = savedStack
+    this.content = content
+    visitContent()
+    this.content = surrounding
+  }
+
+  private visitContentOf(node: HTMLElementNode | HTMLOpenTagNode, children: Node[]): void {
+    const namespace = elementNamespace(node.tag_name?.value ?? null, this.content)
+
+    this.visitWithinContent(getMarkupContent(node, this.content), () => {
+      if (namespace === "html") {
+        this.visitAll(children)
+      } else {
+        this.visitWithEmptyInlineStack(() => this.visitAll(children))
+      }
+    })
   }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    if (!isHTMLOpenTagNode(node.open_tag)) {
-      super.visitHTMLElementNode(node)
+    const { open_tag: openTag } = node
+    const tagName = node.tag_name?.value.toLowerCase()
+
+    if (isHTMLConditionalOpenTagNode(openTag)) {
+      this.visitConditionalOpenTag(openTag)
+      this.visitContentOf(node, node.body)
       return
     }
 
-    const tagName = node.open_tag.tag_name?.value.toLowerCase()
-
-    if (!tagName) {
-      super.visitHTMLElementNode(node)
+    if (!tagName || !isHTMLOpenTagNode(openTag) || elementNamespace(tagName, this.content) !== "html") {
+      this.visitContentOf(node, node.body)
       return
     }
 
-    if (this.insideSVG) {
-      if (SVG_HTML_INTEGRATION_POINTS.has(tagName)) {
-        this.insideSVG = false
-        super.visitHTMLElementNode(node)
-        this.insideSVG = true
-        return
-      }
+    this.visitWithinContent(getMarkupContent(node, this.content), () => this.visitHTMLNamespaceElement(node, openTag, tagName))
+  }
 
-      super.visitHTMLElementNode(node)
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    if (!node.open_tag) {
+      super.visitHTMLConditionalElementNode(node)
       return
     }
 
-    if (tagName === "svg") {
-      this.visitSVGElement(node)
-      return
-    }
+    this.visitContentOf(node.open_tag, node.body)
+  }
 
+  private visitConditionalOpenTag(node: HTMLConditionalOpenTagNode): void {
+    for (const { before, openTag, after } of getConditionalOpenTagBranches(node)) {
+      this.visitAll(before)
+      this.visitContentOf(openTag, after)
+    }
+  }
+
+  private visitHTMLNamespaceElement(node: HTMLElementNode, openTag: HTMLOpenTagNode, tagName: string): void {
     const { isInline, isBlock, isUnknown } = this.getElementType(tagName)
 
     if ((isBlock || isUnknown) && this.inlineStack.length > 0) {
-      this.addOffenseMessage(tagName, isBlock, node.open_tag)
+      this.addOffenseMessage(tagName, isBlock, openTag)
     }
 
     if (isInline) {
@@ -93,7 +108,7 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
       return
     }
 
-    this.visitBlockElement(node)
+    this.visitWithEmptyInlineStack(() => super.visitHTMLElementNode(node))
   }
 }
 

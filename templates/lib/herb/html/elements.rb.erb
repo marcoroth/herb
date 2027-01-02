@@ -11,7 +11,7 @@
   build_optional_end_tag = lambda do |end_tag|
     next "nil" unless end_tag
 
-    "OptionalEndTag.new(#{[end_tag.before, end_tag.not_before, end_tag.at_end_of, end_tag.invalid_before, end_tag.invalid_at_end_of].map(&strings).join(", ")})"
+    "OptionalEndTag.new(#{[end_tag.before, end_tag.not_before, end_tag.at_end_of, end_tag.not_at_end_of, end_tag.invalid_before, end_tag.invalid_at_end_of].map(&strings).join(", ")})"
   end
 
   build_conditions = lambda do |conditions|
@@ -53,10 +53,12 @@ module Herb
       # Where an element ends without an end tag. It ends before the start tags in `before`, or before all
       # except the ones in `not_before`, and at the end tags of the parents in `at_end_of`. Browsers also end it
       # at the ones in `invalid_before` and `invalid_at_end_of`, although HTML requires the end tag there.
+      # HTML also requires it at the end of the parents in `not_at_end_of`, and of custom elements if there are any.
       OptionalEndTag = Data.define(
         :before,           #: Array[String]
         :not_before,       #: Array[String]
         :at_end_of,        #: Array[String]
+        :not_at_end_of,    #: Array[String]
         :invalid_before,   #: Array[String]
         :invalid_at_end_of #: Array[String]
       )

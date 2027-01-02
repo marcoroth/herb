@@ -36,6 +36,16 @@ describe("ParserNoErrorsRule", () => {
     `)
   })
 
+  test("should report errors for closing tags that HTML requires", () => {
+    expectError("Opening tag `<dt>` at (2:3) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (3:0). (`MISSING_REQUIRED_CLOSING_TAG_ERROR`)")
+
+    assertOffenses(dedent`
+      <dl>
+        <dt>Term
+      </dl>
+    `)
+  })
+
   test("should report errors for void elements with closing tags", () => {
     expectError("`img` is a void element and should not be used as a closing tag. Use `<img>` or `<img />` instead of `</img>`. (`VOID_ELEMENT_CLOSING_TAG_ERROR`)")
     assertOffenses(`<img src="test.jpg" alt="test"></img>`)

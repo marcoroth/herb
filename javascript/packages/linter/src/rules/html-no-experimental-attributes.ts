@@ -1,10 +1,8 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, getConditionalStatements, getMarkupContent } from "../utils/rule-utils.js"
 
 import {
-  MATHML_HTML_INTEGRATION_POINT_ENCODINGS,
-  MATHML_TEXT_INTEGRATION_POINTS,
-  SVG_HTML_INTEGRATION_POINTS,
+  elementNamespace,
   getAttributeName,
   getHTMLAttribute,
   getHTMLElement,
@@ -12,24 +10,22 @@ import {
   getMathMLElement,
   getSVGAttribute,
   getSVGElement,
-  getStaticAttributeValue,
-  isHTMLOpenTagNode,
+  getTagLocalName,
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type {
-  ERBIfNode,
   ERBOpenTagNode,
-  ERBUnlessNode,
   HTMLAttributeNode,
+  HTMLCloseTagNode,
   HTMLConditionalElementNode,
+  HTMLConditionalOpenTagNode,
   HTMLElementNode,
   HTMLOpenTagNode,
+  MarkupContent,
   ParseResult,
   ParserOptions,
 } from "@herb-tools/core"
-
-type Vocabulary = "html" | "svg" | "mathml"
 
 const LOOKUPS = {
   html: { label: "", getElement: getHTMLElement, getAttribute: getHTMLAttribute },
@@ -37,34 +33,61 @@ const LOOKUPS = {
   mathml: { label: "MathML ", getElement: getMathMLElement, getAttribute: getMathMLAttribute },
 }
 
+interface UnpairedTag {
+  tagName: string
+  surrounding: MarkupContent
+}
+
 class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
-  private vocabulary: Vocabulary = "html"
+  private content: MarkupContent = "html"
   private openTag: HTMLOpenTagNode | ERBOpenTagNode | null = null
+  private unpairedTags: UnpairedTag[] = []
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    const surrounding = this.vocabulary
+    const surrounding = this.content
 
-    this.visit(node.open_tag)
+    this.restoringContent(() => {
+      this.visit(node.open_tag)
 
-    this.vocabulary = this.contentVocabulary(node, surrounding)
-    this.visitAll(node.body)
-
-    this.vocabulary = surrounding
+      this.content = getMarkupContent(node, surrounding)
+      this.visitAll(node.body)
+    })
   }
 
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
-    const surrounding = this.vocabulary
+    const surrounding = this.content
 
-    this.visitOpenConditional(node.open_conditional)
+    this.restoringContent(() => {
+      this.visitAll(node.open_conditional?.statements ?? [])
 
-    this.vocabulary = node.open_tag ? this.contentVocabulary(node.open_tag, surrounding) : surrounding
-    this.visitAll(node.body)
+      this.content = node.open_tag ? getMarkupContent(node.open_tag, surrounding) : surrounding
+      this.visitAll(node.body)
+    })
+  }
 
-    this.vocabulary = surrounding
+  /**
+   * The tags inside a conditional open tag aren't paired to elements.
+   */
+  visitHTMLConditionalOpenTagNode(node: HTMLConditionalOpenTagNode): void {
+    for (const statements of getConditionalStatements(node)) {
+      this.restoringContent(() => this.visitAll(statements))
+    }
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     this.visitOpenTag(node)
+
+    this.unpairedTags = [...this.unpairedTags, { tagName: getTagLocalName(node), surrounding: this.content }]
+    this.content = getMarkupContent(node, this.content)
+  }
+
+  visitHTMLCloseTagNode(node: HTMLCloseTagNode): void {
+    const index = this.unpairedTags.map(({ tagName }) => tagName).lastIndexOf(getTagLocalName(node))
+
+    if (index === -1) return
+
+    this.content = this.unpairedTags[index].surrounding
+    this.unpairedTags = this.unpairedTags.slice(0, index)
   }
 
   visitERBOpenTagNode(node: ERBOpenTagNode): void {
@@ -76,14 +99,12 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
     super.visitHTMLAttributeNode(node)
   }
 
-  private visitOpenConditional(node: ERBIfNode | ERBUnlessNode | null): void {
-    for (const statement of node?.statements ?? []) {
-      this.visit(statement)
+  private restoringContent(visitNodes: () => void): void {
+    const { content, unpairedTags } = this
 
-      if (isHTMLOpenTagNode(statement)) {
-        this.vocabulary = this.contentVocabulary(statement, this.vocabulary)
-      }
-    }
+    visitNodes()
+    this.content = content
+    this.unpairedTags = unpairedTags
   }
 
   private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {
@@ -98,7 +119,7 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
 
     if (!tagName || !attributeName) return
 
-    const { label, getElement, getAttribute } = LOOKUPS[this.elementVocabulary(tagName.toLowerCase(), this.vocabulary)]
+    const { label, getElement, getAttribute } = LOOKUPS[elementNamespace(tagName, this.content)]
     const element = getElement(tagName)
 
     if (!element) return
@@ -111,35 +132,6 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
       `The \`${attribute.name}\` attribute on ${label}\`<${element.name}>\` is experimental. It may not work in every browser and can still change or be removed. Remove it, or make sure the page also works without it.`,
       attributeNameLocation(node),
     )
-  }
-
-  private elementVocabulary(tagName: string, surrounding: Vocabulary): Vocabulary {
-    if (surrounding === "svg" || tagName === "svg") return "svg"
-    if (tagName === "math") return "mathml"
-
-    return surrounding
-  }
-
-  private contentVocabulary(node: HTMLElementNode | HTMLOpenTagNode, surrounding: Vocabulary): Vocabulary {
-    const tagName = node.tag_name?.value.toLowerCase() ?? ""
-    const vocabulary = this.elementVocabulary(tagName, surrounding)
-
-    if (vocabulary === "svg" && SVG_HTML_INTEGRATION_POINTS.has(tagName)) return "html"
-    if (vocabulary === "mathml" && this.isMathMLIntegrationPoint(node, tagName)) return "html"
-
-    return vocabulary
-  }
-
-  private isMathMLIntegrationPoint(node: HTMLElementNode | HTMLOpenTagNode, tagName: string): boolean {
-    if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return true
-
-    const encodings = MATHML_HTML_INTEGRATION_POINT_ENCODINGS.get(tagName)
-
-    if (!encodings) return false
-
-    const encoding = getStaticAttributeValue(node, "encoding")?.toLowerCase()
-
-    return encoding !== undefined && encodings.includes(encoding)
   }
 }
 

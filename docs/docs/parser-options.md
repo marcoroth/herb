@@ -67,6 +67,7 @@ Strict mode is purely diagnostic. It never changes the shape of the syntax tree,
 With `strict: true`, the parser additionally reports:
 
 - **`OmittedClosingTagError`** for elements whose closing tag was omitted (`<li>`, `<p>`, `<td>`, and friends). The element is still built with an `HTMLOmittedCloseTagNode` either way, strict mode just adds the diagnostic.
+- **`MissingRequiredClosingTagError`** for elements that end without a closing tag where HTML requires one, such as a `<dt>` at the end of a `<dl>`. Without strict mode, this is reported as a [warning](#required-closing-tags) instead.
 - **`StrayERBClosingTagError`** for a `%>` that is not part of an ERB tag and will therefore be rendered as plain text.
 - **`ERBCaseWithConditionsError`** for a `case` statement that carries its first `when`/`in` condition inside a single ERB tag. The parser splits such a tag either way, so the template still compiles without strict mode. Strict mode adds the diagnostic because the first branch reads differently from every later one, and `herb format` rewrites the tag into two.
 
@@ -100,6 +101,30 @@ Herb.parse(source, { strict: false }).errors
 
 ```bash [CLI]
 herb parse index.html.erb --no-strict
+```
+:::
+
+### Required closing tags
+
+HTML only allows leaving out a closing tag in certain places. Browsers also end some elements where the closing tag is required:
+
+```erb
+<dl>
+  <dt>Term
+</dl>
+```
+
+With `strict: true`, this reports a `MissingRequiredClosingTagError`. With `strict: false`, the template parses without errors, and `warnings` on the parse result has a `MissingRequiredClosingTagWarning` with the same message:
+
+:::code-group
+```ruby [Ruby]
+Herb.parse(source, strict: false).warnings.first.message
+# => "Opening tag `<dt>` at (2:3) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (3:0)."
+```
+
+```js [JavaScript]
+Herb.parse(source, { strict: false }).warnings[0].message
+// => "Opening tag `<dt>` at (2:3) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (3:0)."
 ```
 :::
 
