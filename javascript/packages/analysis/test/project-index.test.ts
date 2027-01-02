@@ -454,6 +454,130 @@ describe("ProjectIndex", () => {
       expect(callersOf("app/views/home/index.html.erb")).toEqual(["app/views/layouts/application.html.erb"])
     })
 
+    describe("compared to a full reindex", () => {
+      const layout = "app/views/layouts/application.html.erb"
+      const view = "app/views/posts/index.html.erb"
+
+      function write(path: string, contents: string): void {
+        mkdirSync(dirname(join(root, path)), { recursive: true })
+        writeFileSync(join(root, path), contents, "utf-8")
+      }
+
+      async function expectFullReindex(index: ProjectIndex, files: string[]): Promise<void> {
+        const expected = new ProjectIndex({ root, backend: Herb, resolveLayouts: true })
+
+        await expected.indexAll()
+
+        for (const file of files) {
+          expect(index.callers?.callersOf(file)).toEqual(expected.callers?.callersOf(file))
+        }
+      }
+
+      test("adds the layout edge of a view added after the initial index", async () => {
+        const index = await analyzerFor({ [layout]: `<body><%= yield %></body>\n` }, true)
+
+        write(view, `<p></p>\n`)
+
+        expect(index.handleChange(uriFor(view))).toBe(true)
+        expect(index.handleChange(uriFor(view))).toBe(false)
+        expect(index.callers?.callersOf(view).map(site => site.caller)).toEqual([layout])
+        await expectFullReindex(index, [view])
+
+        expect(index.remove(uriFor(view))).toBe(true)
+        expect(index.handleChange(uriFor(view))).toBe(true)
+        await expectFullReindex(index, [view])
+      })
+
+      test("adds the unsaved yield of a layout to a view added after the initial index", async () => {
+        const index = await analyzerFor({ [layout]: `<body></body>\n` }, true)
+
+        write(view, `<p></p>\n`)
+        index.handleChange(uriFor(layout), `<main><%= yield %></main>\n`)
+
+        expect(index.handleChange(uriFor(view))).toBe(true)
+        expect(index.callers?.callersOf(view).map(site => site.ancestors)).toEqual([["main"]])
+      })
+
+      test("detaches views from their layout when a more specific layout without a yield is added", async () => {
+        const posts = "app/views/layouts/posts.html.erb"
+        const index = await analyzerFor({ [layout]: `<body><%= yield %></body>\n`, [view]: `<p></p>\n` }, true)
+
+        write(posts, `<main></main>\n`)
+
+        expect(index.handleChange(uriFor(posts))).toBe(true)
+        expect(index.handleChange(uriFor(posts))).toBe(false)
+        expect(index.callers?.callersOf(view)).toEqual([])
+        await expectFullReindex(index, [view])
+      })
+
+      test("reports no change when an added layout is not used by any view", async () => {
+        const comments = "app/views/layouts/comments.html.erb"
+        const index = await analyzerFor({ [layout]: `<body><%= yield %></body>\n`, [view]: `<p></p>\n` }, true)
+
+        write(comments, `<body></body>\n`)
+
+        expect(index.handleChange(uriFor(comments))).toBe(false)
+        await expectFullReindex(index, [view])
+      })
+
+      test("moves views to the next matching layout when their layout is deleted", async () => {
+        const posts = "app/views/layouts/posts.html.erb"
+        const index = await analyzerFor({ [layout]: `<body><%= yield %></body>\n`, [posts]: `<main><%= yield %></main>\n`, [view]: `<p></p>\n` }, true)
+
+        rmSync(join(root, posts))
+
+        expect(index.remove(uriFor(posts))).toBe(true)
+        expect(index.remove(uriFor(posts))).toBe(false)
+        expect(index.callers?.callersOf(view).map(site => site.caller)).toEqual([layout])
+        await expectFullReindex(index, [view])
+      })
+
+      test("reports no change and keeps the contexts for an unchanged template that renders partials", async () => {
+        const row = "app/views/posts/_row.html.erb"
+        const index = await analyzerFor({
+          "app/views/posts/show.html.erb": `<table><%= render "posts/row" %></table>\n`,
+          [view]: `<table><%= render "posts/row", post: post %></table><%= render "posts/missing" %>\n`,
+          [row]: `<tr></tr>\n`,
+        }, true)
+        const context = index.callers?.contextOf(row)
+
+        expect(index.handleChange(uriFor(view))).toBe(false)
+        expect(index.callers?.contextOf(row)).toBe(context)
+        await expectFullReindex(index, [row])
+      })
+
+      test("forgets the edges of an unsaved layout that is missing on disk", async () => {
+        const index = await analyzerFor({ [view]: `<p></p>\n` }, true)
+
+        index.handleChange(uriFor(layout), `<body><%= yield %></body>\n`)
+
+        expect(index.callers?.callersOf(view)).toHaveLength(1)
+        expect(index.forget(uriFor(layout))).toBe(true)
+        expect(index.forget(uriFor(layout))).toBe(false)
+        expect(index.callers?.callersOf(view)).toEqual([])
+      })
+
+      test("moves views back to the saved layout when an unsaved layout is missing on disk", async () => {
+        const posts = "app/views/layouts/posts.html.erb"
+        const index = await analyzerFor({ [layout]: `<body><%= yield %></body>\n`, [view]: `<p></p>\n` }, true)
+
+        index.handleChange(uriFor(posts), `<main><%= yield %></main>\n`)
+
+        expect(index.forget(uriFor(posts))).toBe(true)
+        await expectFullReindex(index, [view])
+      })
+
+      test("forgets an unsaved partial that is missing on disk", async () => {
+        const row = "app/views/posts/_row.html.erb"
+        const index = await analyzerFor({ [view]: `<p></p>\n` }, true)
+
+        index.handleChange(uriFor(row), `<tr></tr>\n`)
+
+        expect(index.forget(uriFor(row))).toBe(true)
+        expect(index.partials?.size).toBe(0)
+      })
+    })
+
     test("does not restore the layout edge of a deleted view", async () => {
       const index = await analyzerFor({
         "app/views/layouts/application.html.erb": `<body><%= yield %></body>`,

@@ -42,6 +42,8 @@ module Herb
         @document_roots = document_roots
         @unresolved_renders = unresolved_renders
         @skipped_files = skipped_files
+        @layouts_by_file = {} #: Hash[String, String]
+        @layout_yields = {} #: Hash[String, Array[PartialCallSite]]
         @contexts = {} #: Hash[String, PartialContext]
       end
 
@@ -81,6 +83,11 @@ module Herb
         @roots.delete(file)
 
         remove_document_root(file) || roots_changed
+      end
+
+      #: (String) -> bool
+      def template?(file)
+        @roots.key?(file)
       end
 
       #: () -> Array[String]
@@ -132,42 +139,23 @@ module Herb
       end
 
       #: (String, Array[PartialCallSite]) -> bool
-      def replace_layout_yields_from(layout, yields)
-        changed = false
+      def set_layout_yields(layout, yields)
+        return false if (@layout_yields[layout] || []) == yields
 
-        @call_sites.keys.each do |file|
-          previous, kept = callers_of(file).partition { |call_site| call_site.caller == layout && call_site.layout? }
-
-          next if previous.empty? || previous == yields
-
-          changed = true
-
-          replace_callers_of(file, kept + yields)
+        if yields.any?
+          @layout_yields[layout] = yields
+        else
+          @layout_yields.delete(layout)
         end
 
-        @contexts.clear if changed
-
-        changed
+        replace_layout_calls_to(templates.select { |file| @layouts_by_file[file] == layout })
       end
 
-      #: (String) -> bool
-      def layout_used?(layout)
-        @call_sites.each_value.any? do |call_sites|
-          call_sites.any? { |call_site| call_site.caller == layout && call_site.layout? }
-        end
-      end
+      #: (Hash[String, String]) -> bool
+      def assign_layouts(layouts_by_file)
+        @layouts_by_file = layouts_by_file
 
-      #: (Array[String], Array[PartialCallSite]) -> bool
-      def assign_layout_yields(files, yields)
-        return false if files.empty?
-
-        files.each do |file|
-          replace_callers_of(file, callers_of(file).reject(&:layout?) + yields)
-        end
-
-        @contexts.clear
-
-        true
+        replace_layout_calls_to(templates)
       end
 
       #: (String) -> bool
@@ -228,17 +216,20 @@ module Herb
 
       private
 
-      #: (String, Hash[String, Array[PartialCallSite]], Integer) { (PartialCallSite) -> bool } -> bool
-      def replace_matching_calls_from(caller, sites, unresolved, &)
-        changed = replace_unresolved_from(caller, unresolved)
-        changed = true if drop_calls_from(caller, &)
+      #: (Array[String]) -> bool
+      def replace_layout_calls_to(files)
+        changed = false
 
-        sites.each do |partial_file, call_sites|
-          next if call_sites.empty?
+        files.each do |file|
+          layout = @layouts_by_file[file]
+          yields = (layout && @layout_yields[layout]) || []
+          previous, kept = callers_of(file).partition(&:layout?)
+
+          next if previous == yields
 
           changed = true
 
-          @call_sites[partial_file] = callers_of(partial_file) + call_sites
+          replace_callers_of(file, kept + yields)
         end
 
         @contexts.clear if changed
@@ -246,20 +237,22 @@ module Herb
         changed
       end
 
-      #: (String) { (PartialCallSite) -> bool } -> bool
-      def drop_calls_from(caller)
-        changed = false
+      #: (String, Hash[String, Array[PartialCallSite]], Integer) { (PartialCallSite) -> bool } -> bool
+      def replace_matching_calls_from(caller, sites, unresolved)
+        changed = replace_unresolved_from(caller, unresolved)
 
-        @call_sites.keys.each do |file|
-          call_sites = callers_of(file)
-          remaining = call_sites.reject { |call_site| call_site.caller == caller && yield(call_site) }
+        (@call_sites.keys | sites.keys).each do |file|
+          previous, kept = callers_of(file).partition { |call_site| call_site.caller == caller && yield(call_site) }
+          replacements = sites[file] || []
 
-          next if remaining.size == call_sites.size
+          next if previous == replacements
 
           changed = true
 
-          replace_callers_of(file, remaining)
+          replace_callers_of(file, kept + replacements)
         end
+
+        @contexts.clear if changed
 
         changed
       end

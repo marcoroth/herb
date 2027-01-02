@@ -275,7 +275,9 @@ fn drops_the_render_and_layout_call_sites_of_a_caller_when_replacing_its_calls()
     .calls("_nav.html.erb", vec![call_site(layout, &[], &[]), call_site("show.html.erb", &[], &[])])
     .build();
 
-  graph.assign_layout_yields(&["index.html.erb".to_string()], &[layout_call_site(layout)]);
+  graph.set_roots("index.html.erb", TemplateRoots::default());
+  graph.set_layout_yields(layout, vec![layout_call_site(layout)]);
+  graph.assign_layouts(BTreeMap::from([("index.html.erb".to_string(), layout.to_string())]));
 
   assert!(graph.replace_calls_from(layout, BTreeMap::new(), 0));
   assert_eq!(graph.callers_of("_nav.html.erb"), &[call_site("show.html.erb", &[], &[])]);
@@ -287,7 +289,9 @@ fn keeps_the_layout_call_sites_of_a_caller_when_replacing_its_render_calls() {
   let layout = "layouts/application.html.erb";
   let mut graph = Builder::new().calls("_nav.html.erb", vec![call_site(layout, &[], &[])]).build();
 
-  graph.assign_layout_yields(&["index.html.erb".to_string()], &[layout_call_site(layout)]);
+  graph.set_roots("index.html.erb", TemplateRoots::default());
+  graph.set_layout_yields(layout, vec![layout_call_site(layout)]);
+  graph.assign_layouts(BTreeMap::from([("index.html.erb".to_string(), layout.to_string())]));
 
   assert!(graph.replace_render_calls_from(layout, BTreeMap::new(), 0));
   assert!(graph.callers_of("_nav.html.erb").is_empty());

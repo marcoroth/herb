@@ -222,6 +222,85 @@ class ProjectIndexTest < Minitest::Spec
     assert_equal reindexed.graph.to_h, project.graph.to_h
   end
 
+  test "adds the layout call sites of a view added after the initial index" do
+    layout = write_layout("<body><%= yield %></body>")
+    project = indexed
+    index = write("index.html.erb", "<p></p>")
+
+    assert project.handle_change(index)
+    refute project.handle_change(index)
+    assert_equal [layout], project.graph.callers_of(index).map(&:caller)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "restores the layout call sites of a view that was deleted and created again" do
+    write_layout("<body><%= yield %></body>")
+    index = write("index.html.erb", "<p></p>")
+    project = indexed
+
+    assert project.remove(index)
+    assert project.handle_change(index)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "adds the unsaved yield of a layout to a view added after the initial index" do
+    layout = write_layout("<body></body>")
+    project = indexed
+    index = write("index.html.erb", "<p></p>")
+
+    project.handle_change(layout, "<main><%= yield %></main>")
+
+    assert project.handle_change(index)
+    assert_equal [["main"]], project.graph.callers_of(index).map(&:ancestors)
+  end
+
+  test "detaches views from their layout when a more specific layout without a yield is added" do
+    write_layout("<body><%= yield %></body>")
+    index = write("index.html.erb", "<p></p>")
+    project = indexed
+    posts = write_layout("<main></main>", name: "posts")
+
+    assert project.handle_change(posts)
+    refute project.handle_change(posts)
+    assert_empty project.graph.callers_of(index)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "reports no change when an added layout is not used by any view" do
+    write_layout("<body><%= yield %></body>")
+    write("index.html.erb", "<p></p>")
+    project = indexed
+
+    refute project.handle_change(write_layout("<body></body>", name: "comments"))
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "moves views to the next matching layout when their layout is deleted" do
+    application = write_layout("<body><%= yield %></body>")
+    posts = write_layout("<main><%= yield %></main>", name: "posts")
+    index = write("index.html.erb", "<p></p>")
+    project = indexed
+
+    File.delete(posts)
+
+    assert project.remove(posts)
+    refute project.remove(posts)
+    assert_equal [application], project.graph.callers_of(index).map(&:caller)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
+  test "reports no change and keeps the contexts for an unchanged template that renders partials" do
+    write("show.html.erb", '<table><%= render "posts/row" %></table>')
+    entry = write("index.html.erb", '<table><%= render "posts/row" %></table><%= render "posts/missing" %>')
+    row = write("_row.html.erb", "<tr></tr>")
+    project = indexed
+    context = project.graph.context_of(row)
+
+    refute project.handle_change(entry)
+    assert_same context, project.graph.context_of(row)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+  end
+
   test "does not restore the layout call sites of a deleted view" do
     layout = write_layout("<body><%= yield %></body>")
     index = write("index.html.erb", "<p></p>")

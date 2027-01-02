@@ -16,7 +16,7 @@ import type { PartialIndex } from "./partial-index"
 import type { ERBRenderNode, ERBYieldNode, HerbBackend, Node } from "@herb-tools/core"
 import type { CallSiteLocation, PartialCallSite, Placement, SerializedRenderGraph, StaticAttributeMap, TemplateRoots, YieldSite } from "./render-graph-utils"
 
-import { NO_ROOTS, layoutCallSite } from "./render-graph-utils"
+import { NO_ROOTS } from "./render-graph-utils"
 import { TEMPLATE_GLOB_PATTERN } from "./partial-resolution"
 
 const RENDER_MARKER = "render"
@@ -285,7 +285,7 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
     const existing = callSites.get(declaration.file) ?? []
     const objectLocal = objectLocalPassedBy(node, name)
 
-    existing.push({ caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), ...placement, via: "render", location: callSiteLocation(node) })
+    existing.push({ ...placement, caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), via: "render", location: callSiteLocation(node) })
     callSites.set(declaration.file, existing)
   }
 
@@ -320,7 +320,8 @@ function layoutFor(file: string, layouts: Map<string, string[]>, viewRoots: stri
   return null
 }
 
-function layoutsByFile(files: string[], viewRoots: string[]): Map<string, string> {
+export function layoutsByFile(files: string[], partials: PartialIndex): Map<string, string> {
+  const viewRoots = searchRootsFor(partials)
   const layouts = new Map<string, string[]>()
   const assigned = new Map<string, string>()
 
@@ -345,24 +346,6 @@ function searchRootsFor(partials: PartialIndex): string[] {
   return partials.viewRoots.length > 0 ? partials.viewRoots : ["."]
 }
 
-export function filesUsingLayout(layout: string, files: string[], partials: PartialIndex): string[] {
-  const viewRoots = searchRootsFor(partials)
-
-  if (!isLayoutFile(layout, viewRoots)) return []
-
-  return [...layoutsByFile(files, viewRoots)].filter(([, assigned]) => assigned === layout).map(([file]) => file)
-}
-
-function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoots: string[], callSites: Map<string, PartialCallSite[]>): void {
-  for (const [file, layout] of layoutsByFile(files, viewRoots)) {
-    const yields = layoutYields.get(layout) ?? []
-
-    if (yields.length === 0) continue
-
-    callSites.set(file, [...(callSites.get(file) ?? []), ...yields.map(site => layoutCallSite(layout, site))])
-  }
-}
-
 export async function buildRenderGraph(herb: HerbBackend, projectPath: string, partials: PartialIndex, options: RenderGraphOptions = {}): Promise<RenderGraph> {
   const searchRoots = searchRootsFor(partials)
   const discovered = await Promise.all(searchRoots.map(root => templatesIn(projectPath, root, options.include ?? [])))
@@ -372,7 +355,6 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
   const documentRoots = new Set<string>()
   const roots = new Map<string, TemplateRoots>()
   const layoutYields = new Map<string, YieldSite[]>()
-  const scanned: string[] = []
 
   const unresolvedRenders = new Map<string, number>()
   const skippedFiles = new Set<string>()
@@ -399,27 +381,27 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
         unresolvedRenders.set(file, collected.unresolved)
       }
 
-      scanned.push(file)
-
       if (collected.isDocumentRoot) {
         documentRoots.add(file)
       }
 
       roots.set(file, collected.roots)
 
-      if (collected.yields.length > 0) {
-        layoutYields.set(file, collected.yields)
-      }
+      layoutYields.set(file, collected.yields)
     } catch {
       continue
     }
   }
 
+  const graph = new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles)
+
+  for (const [file, yields] of layoutYields) graph.setLayoutYields(file, yields)
+
   if (options.resolveLayouts !== false) {
-    addLayoutCallSites(scanned, layoutYields, searchRoots, callSites)
+    graph.assignLayouts(layoutsByFile(graph.templates, partials))
   }
 
-  return new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles)
+  return graph
 }
 
 export function renderGraphFrom(data: SerializedRenderGraph | undefined): RenderGraph | undefined {

@@ -143,6 +143,29 @@ describe("RenderGraph", () => {
     })
   })
 
+  describe("removeCallsFrom", () => {
+    test("drops the render and layout call sites of a caller", () => {
+      const callers = index({ [CARD]: [callSite(LAYOUT), callSite(SHOW)], [INDEX]: [layoutCallSite(LAYOUT)] })
+
+      expect(callers.removeCallsFrom(LAYOUT)).toBe(true)
+      expect(callers.removeCallsFrom(LAYOUT)).toBe(false)
+      expect(callers.callersOf(CARD)).toEqual([callSite(SHOW)])
+      expect(callers.callersOf(INDEX)).toEqual([])
+    })
+  })
+
+  describe("replaceLayoutYieldsFrom", () => {
+    test("replaces the layout call sites only where the layout is already used", () => {
+      const callers = index({ [CARD]: [callSite(SHOW)], [INDEX]: [layoutCallSite(LAYOUT)] })
+      const yields = [{ placement: { ancestors: ["main"] } }]
+
+      expect(callers.replaceLayoutYieldsFrom(LAYOUT, yields)).toBe(true)
+      expect(callers.replaceLayoutYieldsFrom(LAYOUT, yields)).toBe(false)
+      expect(callers.callersOf(INDEX).map(site => site.ancestors)).toEqual([["main"]])
+      expect(callers.callersOf(CARD)).toEqual([callSite(SHOW)])
+    })
+  })
+
   describe("removeCallsTo", () => {
     test("forgets every caller of a deleted partial", () => {
       const callers = index({ [CARD]: [callSite(INDEX)], [BADGE]: [callSite(SHOW)] })

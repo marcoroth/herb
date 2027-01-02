@@ -166,5 +166,5 @@ function rootVerdict(graph: RenderGraph, file: string, tagNames: string[], seen:
 }
 
 export function layoutCallSite(layout: string, { placement, location }: YieldSite): PartialCallSite {
-  return { caller: layout, locals: [], ...placement, via: "layout", location }
+  return { ...placement, caller: layout, locals: [], via: "layout", location }
 }

@@ -268,6 +268,104 @@ fn moves_views_to_a_more_specific_layout_added_after_the_initial_index() {
   );
 }
 
+fn assert_matches_a_full_reindex(project: &Project, indexed: &ProjectIndex, files: &[&str]) {
+  let expected = project.indexed();
+
+  for file in files {
+    assert_eq!(
+      indexed.graph().expect("graph").callers_of(file),
+      expected.graph().expect("graph").callers_of(file)
+    );
+  }
+}
+
+#[test]
+fn adds_the_layout_call_sites_of_a_view_added_after_the_initial_index() {
+  let project = Project::new("layout_view_added");
+  let layout = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let mut indexed = project.indexed();
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+  assert!(indexed.handle_change(&index, None));
+  assert!(!indexed.handle_change(&index, None));
+  assert_eq!(indexed.graph().expect("graph").callers_of(&index)[0].caller, layout);
+  assert_matches_a_full_reindex(&project, &indexed, &[&index]);
+
+  assert!(indexed.remove(&index));
+  assert!(indexed.handle_change(&index, None));
+  assert_matches_a_full_reindex(&project, &indexed, &[&index]);
+}
+
+#[test]
+fn adds_the_unsaved_yield_of_a_layout_to_a_view_added_after_the_initial_index() {
+  let project = Project::new("layout_view_added_unsaved");
+  let layout = project.write("app/views/layouts/application.html.erb", "<body></body>");
+  let mut indexed = project.indexed();
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+
+  indexed.handle_change(&layout, Some("<main><%= yield %></main>"));
+
+  assert!(indexed.handle_change(&index, None));
+  assert_eq!(indexed.graph().expect("graph").callers_of(&index)[0].ancestors, vec!["main"]);
+}
+
+#[test]
+fn detaches_views_from_their_layout_when_a_more_specific_layout_without_a_yield_is_added() {
+  let project = Project::new("layout_specific_without_yield");
+  project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+  let mut indexed = project.indexed();
+  let posts = project.write("app/views/layouts/posts.html.erb", "<main></main>");
+
+  assert!(indexed.handle_change(&posts, None));
+  assert!(!indexed.handle_change(&posts, None));
+  assert!(indexed.graph().expect("graph").callers_of(&index).is_empty());
+  assert_matches_a_full_reindex(&project, &indexed, &[&index]);
+}
+
+#[test]
+fn reports_no_change_when_an_added_layout_is_not_used_by_any_view() {
+  let project = Project::new("layout_unused");
+  project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+  let mut indexed = project.indexed();
+  let comments = project.write("app/views/layouts/comments.html.erb", "<body></body>");
+
+  assert!(!indexed.handle_change(&comments, None));
+  assert_matches_a_full_reindex(&project, &indexed, &[&index]);
+}
+
+#[test]
+fn moves_views_to_the_next_matching_layout_when_their_layout_is_deleted() {
+  let project = Project::new("layout_fallback");
+  let application = project.write("app/views/layouts/application.html.erb", "<body><%= yield %></body>");
+  let posts = project.write("app/views/layouts/posts.html.erb", "<main><%= yield %></main>");
+  let index = project.write("app/views/posts/index.html.erb", "<p></p>");
+  let mut indexed = project.indexed();
+
+  fs::remove_file(&posts).expect("remove");
+
+  assert!(indexed.remove(&posts));
+  assert!(!indexed.remove(&posts));
+  assert_eq!(indexed.graph().expect("graph").callers_of(&index)[0].caller, application);
+  assert_matches_a_full_reindex(&project, &indexed, &[&index]);
+}
+
+#[test]
+fn reports_no_change_for_an_unchanged_template_that_renders_partials() {
+  let project = Project::new("unchanged_renders");
+  project.write("app/views/posts/show.html.erb", r#"<table><%= render "posts/row" %></table>"#);
+  let entry = project.write(
+    "app/views/posts/index.html.erb",
+    r#"<table><%= render "posts/row" %></table><%= render "posts/missing" %>"#,
+  );
+  let row = project.write("app/views/posts/_row.html.erb", "<tr></tr>");
+  let mut indexed = project.indexed();
+
+  assert!(!indexed.handle_change(&entry, None));
+  assert_matches_a_full_reindex(&project, &indexed, &[&row]);
+}
+
 #[test]
 fn does_not_restore_the_layout_call_sites_of_a_deleted_view() {
   let project = Project::new("layout_deleted_view");

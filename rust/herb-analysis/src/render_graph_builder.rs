@@ -177,8 +177,6 @@ impl<'a> Builder<'a> {
 
   pub fn build(&mut self, templates: &[String]) -> RenderGraph {
     let mut graph = RenderGraph::new();
-    let mut layout_yields: BTreeMap<String, Vec<YieldSite>> = BTreeMap::new();
-    let mut scanned: Vec<String> = Vec::new();
 
     for file in templates {
       let Ok(source) = fs::read_to_string(file) else {
@@ -197,48 +195,19 @@ impl<'a> Builder<'a> {
         graph.add_document_root(file);
       }
 
-      if !collected.yields.is_empty() {
-        layout_yields.insert(file.clone(), collected.yields);
-      }
-
-      scanned.push(file.clone());
+      graph.set_layout_yields(file, collected.yields.iter().map(|site| site.call_site(file)).collect());
     }
 
-    if self.resolve_layouts {
-      self.add_layout_call_sites(&scanned, &layout_yields, &mut graph);
-    }
+    graph.assign_layouts(self.layouts_by_file(&graph.templates()));
 
     graph
   }
 
-  pub fn files_using_layout(&self, layout: &str, files: &[String]) -> Vec<String> {
-    if !self.resolve_layouts || !is_layout_file(layout, &self.view_roots()) {
-      return Vec::new();
+  pub fn layouts_by_file(&self, files: &[String]) -> BTreeMap<String, String> {
+    if !self.resolve_layouts {
+      return BTreeMap::new();
     }
 
-    self
-      .layouts_by_file(files)
-      .into_iter()
-      .filter(|(_, assigned)| assigned == layout)
-      .map(|(file, _)| file)
-      .collect()
-  }
-
-  fn add_layout_call_sites(&self, files: &[String], layout_yields: &BTreeMap<String, Vec<YieldSite>>, graph: &mut RenderGraph) {
-    for (file, layout) in self.layouts_by_file(files) {
-      let Some(sites) = layout_yields.get(&layout) else {
-        continue;
-      };
-
-      let mut additions = BTreeMap::new();
-
-      additions.insert(file, sites.iter().map(|site| site.call_site(&layout)).collect());
-
-      merge_call_sites(graph, additions);
-    }
-  }
-
-  fn layouts_by_file(&self, files: &[String]) -> Vec<(String, String)> {
     let view_roots = self.view_roots();
     let mut layouts: BTreeMap<String, Vec<String>> = BTreeMap::new();
 
@@ -273,19 +242,6 @@ fn layout_for(file: &str, layouts: &BTreeMap<String, Vec<String>>, view_roots: &
       .filter(|layout| *layout != file)
       .cloned()
   })
-}
-
-fn merge_call_sites(graph: &mut RenderGraph, additions: BTreeMap<String, Vec<PartialCallSite>>) {
-  for (partial_file, sites) in additions {
-    let mut existing: Vec<PartialCallSite> = graph.callers_of(&partial_file).to_vec();
-    existing.extend(sites);
-
-    let mut map = BTreeMap::new();
-    map.insert(partial_file.clone(), existing);
-
-    graph.remove_calls_to(&partial_file);
-    graph.replace_calls_from("__layout__", map, 0);
-  }
 }
 
 fn scan_source(source: &str) -> Option<ScanState> {

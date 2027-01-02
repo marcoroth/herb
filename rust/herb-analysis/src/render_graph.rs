@@ -215,6 +215,8 @@ pub struct RenderGraph {
   document_roots: BTreeSet<String>,
   unresolved_renders: BTreeMap<String, usize>,
   skipped_files: BTreeSet<String>,
+  layouts_by_file: BTreeMap<String, String>,
+  layout_yields: BTreeMap<String, Vec<PartialCallSite>>,
 }
 
 impl RenderGraph {
@@ -258,6 +260,10 @@ impl RenderGraph {
     self.remove_document_root(file) || roots_changed
   }
 
+  pub fn is_template(&self, file: &str) -> bool {
+    self.roots.contains_key(file)
+  }
+
   pub fn templates(&self) -> Vec<String> {
     self.roots.keys().cloned().collect()
   }
@@ -290,45 +296,50 @@ impl RenderGraph {
     self.replace_matching_calls_from(caller, sites, unresolved, |call_site| !call_site.is_layout())
   }
 
-  pub fn replace_layout_yields_from(&mut self, layout: &str, yields: &[PartialCallSite]) -> bool {
-    let mut changed = false;
+  pub fn set_layout_yields(&mut self, layout: &str, yields: Vec<PartialCallSite>) -> bool {
+    let previous = self.layout_yields.get(layout).map(Vec::as_slice).unwrap_or(&[]);
 
-    self.call_sites.retain(|_, call_sites| {
-      let is_yield = |call_site: &PartialCallSite| call_site.caller == layout && call_site.is_layout();
-      let previous: Vec<&PartialCallSite> = call_sites.iter().filter(|call_site| is_yield(call_site)).collect();
-
-      if previous.is_empty() || previous.iter().copied().eq(yields) {
-        return true;
-      }
-
-      changed = true;
-
-      call_sites.retain(|call_site| !is_yield(call_site));
-      call_sites.extend_from_slice(yields);
-
-      !call_sites.is_empty()
-    });
-
-    changed
-  }
-
-  pub fn is_layout_used(&self, layout: &str) -> bool {
-    self
-      .call_sites
-      .values()
-      .flatten()
-      .any(|call_site| call_site.caller == layout && call_site.is_layout())
-  }
-
-  pub fn assign_layout_yields(&mut self, files: &[String], yields: &[PartialCallSite]) -> bool {
-    for file in files {
-      let call_sites = self.call_sites.entry(file.clone()).or_default();
-
-      call_sites.retain(|call_site| !call_site.is_layout());
-      call_sites.extend_from_slice(yields);
+    if previous == yields {
+      return false;
     }
 
-    !files.is_empty()
+    if yields.is_empty() {
+      self.layout_yields.remove(layout);
+    } else {
+      self.layout_yields.insert(layout.to_string(), yields);
+    }
+
+    let files: Vec<String> = self
+      .roots
+      .keys()
+      .filter(|file| self.layouts_by_file.get(*file).is_some_and(|assigned| assigned == layout))
+      .cloned()
+      .collect();
+
+    self.replace_layout_calls_to(&files)
+  }
+
+  pub fn assign_layouts(&mut self, layouts_by_file: BTreeMap<String, String>) -> bool {
+    self.layouts_by_file = layouts_by_file;
+
+    self.replace_layout_calls_to(&self.templates())
+  }
+
+  fn replace_layout_calls_to(&mut self, files: &[String]) -> bool {
+    let mut changed = false;
+
+    for file in files {
+      let yields = self
+        .layouts_by_file
+        .get(file)
+        .and_then(|layout| self.layout_yields.get(layout))
+        .cloned()
+        .unwrap_or_default();
+
+      changed |= self.replace_matching_callers_of(file, yields, PartialCallSite::is_layout);
+    }
+
+    changed
   }
 
   fn replace_matching_calls_from(
@@ -339,34 +350,40 @@ impl RenderGraph {
     matches: impl Fn(&PartialCallSite) -> bool,
   ) -> bool {
     let mut changed = self.replace_unresolved_from(caller, unresolved);
+    let mut replacements = sites;
+    let is_replaced = |call_site: &PartialCallSite| call_site.caller == caller && matches(call_site);
 
-    changed |= self.drop_calls_from(caller, matches);
-
-    for (partial_file, call_sites) in sites {
-      if call_sites.is_empty() {
-        continue;
+    for (file, call_sites) in &self.call_sites {
+      if !replacements.contains_key(file) && call_sites.iter().any(is_replaced) {
+        replacements.insert(file.clone(), Vec::new());
       }
+    }
 
-      changed = true;
-      self.call_sites.entry(partial_file).or_default().extend(call_sites);
+    for (file, call_sites) in replacements {
+      changed |= self.replace_matching_callers_of(&file, call_sites, is_replaced);
     }
 
     changed
   }
 
-  fn drop_calls_from(&mut self, caller: &str, matches: impl Fn(&PartialCallSite) -> bool) -> bool {
-    let mut changed = false;
+  fn replace_matching_callers_of(&mut self, file: &str, replacements: Vec<PartialCallSite>, matches: impl Fn(&PartialCallSite) -> bool) -> bool {
+    let call_sites = self.callers_of(file);
 
-    self.call_sites.retain(|_, call_sites| {
-      let before = call_sites.len();
+    if call_sites.iter().filter(|call_site| matches(call_site)).eq(&replacements) {
+      return false;
+    }
 
-      call_sites.retain(|call_site| call_site.caller != caller || !matches(call_site));
-      changed |= call_sites.len() != before;
+    let mut kept: Vec<PartialCallSite> = call_sites.iter().filter(|call_site| !matches(call_site)).cloned().collect();
 
-      !call_sites.is_empty()
-    });
+    kept.extend(replacements);
 
-    changed
+    if kept.is_empty() {
+      self.call_sites.remove(file);
+    } else {
+      self.call_sites.insert(file.to_string(), kept);
+    }
+
+    true
   }
 
   fn replace_unresolved_from(&mut self, caller: &str, unresolved: usize) -> bool {
