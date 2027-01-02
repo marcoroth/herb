@@ -24,6 +24,8 @@ import {
   WhitespaceNode
 } from "./nodes.js"
 
+import { decodeCharacterReferences } from "./html-character-references.js"
+
 import {
   isAnyOf,
   isLiteralNode,
@@ -496,6 +498,22 @@ export function getAttributeValueNodes(attributeNode: HTMLAttributeNode): Node[]
  */
 export function hasStaticAttributeValueContent(attributeNode: HTMLAttributeNode): boolean {
   return hasStaticContent(getAttributeValueNodes(attributeNode))
+}
+
+/**
+ * Decodes the character references in a static attribute value the way a browser does.
+ * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings,
+ * so they are returned as written. Their separator is `:` or `=>`, or a synthetic `=` positioned
+ * at the start of the attribute. Values read from a rendered page are already decoded, and their
+ * `=` is positioned the same way or has no location.
+ */
+export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
+  const { equals } = attribute
+
+  if (equals?.value.trim() !== "=") return value
+  if (!equals.location || isPositionEqual(equals.location.start, attribute.location.start)) return value
+
+  return decodeCharacterReferences(value)
 }
 
 /**

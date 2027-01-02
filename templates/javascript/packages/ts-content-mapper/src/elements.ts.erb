@@ -1,0 +1,50 @@
+<%-
+  type_for = lambda do |attribute|
+    case attribute.type
+    when "enum" then attribute.values.map(&:inspect).join(" | ")
+    when "number" then "`${number}`"
+    else attribute.suggestions.empty? ? "string" : "#{attribute.suggestions.map(&:inspect).join(" | ")} | (string & {})"
+    end
+  end
+
+  comment_for = lambda do |attribute|
+    lines = [attribute.description]
+    lines << "" << "[MDN Reference](#{attribute.docs})" if attribute.docs
+    lines << "" << "@deprecated" if attribute.deprecated?
+    lines << "" << "@experimental" if attribute.experimental?
+
+    next "/** #{attribute.description} */" if lines.one?
+
+    ["/**", *lines.map { |line| "   * #{line}".rstrip }, "   */"].join("\n")
+  end
+
+  interface_name = ->(element) { "#{element.name.capitalize}Attributes" }
+
+  checked_elements = html_elements.select { |element| !element.deprecated? || element_attributes.key?(element.name) }
+-%>
+// https://html.spec.whatwg.org/multipage/indices.html#attributes-3
+// https://www.w3.org/TR/wai-aria-1.2/#state_prop_def
+
+export interface GlobalAttributes {
+<%- (global_attributes + aria_attributes).each do |attribute| -%>
+  <%= comment_for.call(attribute) %>
+  <%= attribute.name.inspect %>?: <%= type_for.call(attribute) %>
+<%- end -%>
+}
+
+<%- checked_elements.each do |element| -%>
+<%- attributes = element_attributes.fetch(element.name, []) -%>
+<%- next if attributes.empty? -%>
+export interface <%= interface_name.call(element) %> extends GlobalAttributes {
+<%- attributes.each do |attribute| -%>
+  <%= comment_for.call(attribute) %>
+  <%= attribute.name.inspect %>?: <%= type_for.call(attribute) %>
+<%- end -%>
+}
+
+<%- end -%>
+export interface HTMLElements {
+<%- checked_elements.each do |element| -%>
+  <%= element.name %>: <%= element_attributes.key?(element.name) ? interface_name.call(element) : "GlobalAttributes" %>
+<%- end -%>
+}
