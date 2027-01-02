@@ -22,7 +22,7 @@ Markup in the block isn't collected either. The names below are output where the
 <p><%= names.to_sentence %></p>
 ```
 
-A block whose result is discarded is reported by [`erb-prefer-each-over-map`](./erb-prefer-each-over-map.md) instead.
+A block whose result is discarded is not reported. For all of these methods except `collect` and `collect_concat`, [`erb-prefer-each-over-map`](./erb-prefer-each-over-map.md) reports it instead.
 
 ## Examples
 
