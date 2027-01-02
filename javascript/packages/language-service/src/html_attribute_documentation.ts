@@ -6,10 +6,10 @@ export function code(values: string[]): string {
   return spelled.length <= 1 ? spelled.join("") : `${spelled.slice(0, -1).join(", ")} and ${spelled[spelled.length - 1]}`
 }
 
-export function htmlAttributeDocumentation(tagName: string, attribute: HTMLAttributeInfo): string {
+export function htmlAttributeDocumentation(tagName: string, attribute: HTMLAttributeInfo, replacement = attribute.replacement): string {
   const lines = [`**${attribute.name}** · \`<${tagName}>\` attribute`, "", attribute.description]
 
-  if (attribute.isDeprecated) lines.push("", "**Obsolete.** Avoid it in new markup.")
+  if (attribute.isDeprecated) lines.push("", `**Obsolete.** ${replacement ?? "Avoid it in new markup."}`)
   if (attribute.isExperimental) lines.push("", "**Experimental.** Browser support is limited and it may still change.")
   if (attribute.type === "boolean") lines.push("", "On whenever the attribute is present, whatever its value.")
   if (attribute.valueDescription) lines.push("", `Accepts ${attribute.valueDescription}.`)

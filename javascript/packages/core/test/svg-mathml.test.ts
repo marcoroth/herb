@@ -53,6 +53,7 @@ describe("getSVGAttribute and getMathMLAttribute", () => {
       values: ["userSpaceOnUse", "objectBoundingBox"],
       suggestions: [],
       isDeprecated: false,
+      replacement: null,
       isExperimental: false,
     })
   })

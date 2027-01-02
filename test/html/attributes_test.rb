@@ -40,6 +40,12 @@ module HTML
       assert_predicate Herb::HTML::Attributes.find("table", "bgcolor"), :deprecated?
     end
 
+    test "deprecated attributes have a replacement" do
+      assert_equal "Use the CSS `margin` property instead.", Herb::HTML::Attributes.find("table", "align").replacement
+      assert_equal "Use the CSS `text-align` property instead.", Herb::HTML::Attributes.find("td", "align").replacement
+      assert_nil Herb::HTML::Attributes.find("img", "width").replacement
+    end
+
     test "find marks experimental attributes" do
       assert_predicate Herb::HTML::Attributes.find("iframe", "credentialless"), :experimental?
       refute_predicate Herb::HTML::Attributes.find("iframe", "src"), :experimental?

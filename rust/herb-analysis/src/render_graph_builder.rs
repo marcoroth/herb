@@ -12,7 +12,7 @@ use crate::render_graph::{CallSiteLocation, PartialCallSite, RenderGraph, Static
 const RENDER_MARKER: &str = "render";
 const YIELD_MARKER: &str = "yield";
 const DOCUMENT_ROOT_TAG: &str = "html";
-const ANCESTOR_CONTEXT_ATTRIBUTES: [&str; 1] = ["class"];
+const ANCESTOR_CONTEXT_ATTRIBUTES: [&str; 2] = ["class", "encoding"];
 
 pub struct CollectedCallSites {
   pub unresolved: usize,

@@ -71,6 +71,11 @@ module HTML
       assert_predicate MathML.find_attribute("mfrac", "numalign"), :deprecated?
     end
 
+    test "deprecated attributes have a replacement" do
+      assert_equal "Use the `href` attribute instead.", SVG.find_attribute("use", "xlink:href").replacement
+      assert_nil SVG.find_attribute("use", "href").replacement
+    end
+
     test "attributes of HTML don't include the ones of SVG and MathML" do
       assert_nil Herb::HTML::Attributes.find("svg", "viewBox")
     end

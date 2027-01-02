@@ -8,9 +8,9 @@
 # "number" accepts numeric values and "enum" accepts only the listed values. Any other
 # type is defined in value_types. suggestions are common values of an attribute that also
 # accepts others. presence marks an attribute that isn't a boolean but is also on whenever
-# it's present. Attributes with a value of their own, like download, don't have it. experimental
-# marks attributes that MDN considers experimental, because they come from a draft or few
-# browsers support them.
+# it's present. Attributes with a value of their own, like download, don't have it. replacement
+# is the advice for a deprecated attribute. experimental marks attributes that MDN considers
+# experimental, because they come from a draft or few browsers support them.
 
 value_types:
   url:
@@ -168,6 +168,7 @@ global_attributes:
     description: "ID of the element's context menu"
     type: "id"
     deprecated: true
+    replacement: "Handle the `contextmenu` event with JavaScript instead."
 
   - name: "customelementregistry"
     description: "Whether the element is parsed without a custom element registry"
@@ -457,6 +458,7 @@ aria_attributes:
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-dropeffect"
     type: "string"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "aria-errormessage"
     description: "Element holding the error message for this element"
@@ -478,6 +480,7 @@ aria_attributes:
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-grabbed"
     type: "optional_true_false"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "aria-haspopup"
     description: "Kind of popup the element opens"
@@ -641,18 +644,21 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#attributionsrc"
       type: "urls"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charset"
       description: "Character encoding"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#charset"
       type: "string"
       deprecated: true
+      replacement: "Set the encoding in the `Content-Type` header of the linked resource instead."
 
     - name: "coords"
       description: "Coordinates of the shape"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#coords"
       type: "string"
       deprecated: true
+      replacement: "Use an `<area>` element for the image map instead."
 
     - name: "download"
       description: "Whether to download the resource, and its filename"
@@ -680,6 +686,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#name"
       type: "string"
       deprecated: true
+      replacement: "Use the `id` attribute instead."
 
     - name: "ping"
       description: "URLs notified when the link is followed"
@@ -701,12 +708,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#rev"
       type: "string"
       deprecated: true
+      replacement: "Use the `rel` attribute with the opposite term instead."
 
     - name: "shape"
       description: "Shape of the clickable area"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#shape"
       type: "string"
       deprecated: true
+      replacement: "Use an `<area>` element for the image map instead."
 
     - name: "target"
       description: "Where the linked resource is displayed"
@@ -800,6 +809,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#hreflang"
       type: "language"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "interestfor"
       description: "ID of the element shown when the user shows interest"
@@ -811,6 +821,7 @@ element_attributes:
       description: "Whether the area has no link"
       type: "boolean"
       deprecated: true
+      replacement: "Leave out the `href` attribute instead."
 
     - name: "ping"
       description: "URLs notified when the link is followed"
@@ -843,6 +854,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#type"
       type: "mime_type"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
   audio:
     - name: "autoplay"
@@ -935,70 +947,82 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#alink"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `:active` pseudo-class instead."
 
     - name: "background"
       description: "URL of a background image"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#background"
       type: "url"
       deprecated: true
+      replacement: "Use the CSS `background-image` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "bottommargin"
       description: "Bottom margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#bottommargin"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin-bottom` property instead."
 
     - name: "leftmargin"
       description: "Left margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#leftmargin"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin-left` property instead."
 
     - name: "link"
       description: "Color of unvisited links"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#link"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `:link` pseudo-class instead."
 
     - name: "marginheight"
       description: "Vertical margin of the content"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property on the `<body>` of the page instead."
 
     - name: "marginwidth"
       description: "Horizontal margin of the content"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property on the `<body>` of the page instead."
 
     - name: "rightmargin"
       description: "Right margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#rightmargin"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin-right` property instead."
 
     - name: "text"
       description: "Color of the text"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#text"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `color` property instead."
 
     - name: "topmargin"
       description: "Top margin of the page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#topmargin"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin-top` property instead."
 
     - name: "vlink"
       description: "Color of visited links"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/body#vlink"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `:visited` pseudo-class instead."
 
   br:
     - name: "clear"
@@ -1006,6 +1030,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/br#clear"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `clear` property instead."
 
   button:
     - name: "command"
@@ -1103,6 +1128,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/caption#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `caption-side` or `text-align` property instead."
 
   col:
     - name: "align"
@@ -1110,18 +1136,21 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#align"
       type: "string"
       deprecated: true
+      replacement: "Set the CSS `text-align` property on the cells instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "span"
       description: "Number of columns the element spans"
@@ -1133,12 +1162,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#valign"
       type: "string"
       deprecated: true
+      replacement: "Set the CSS `vertical-align` property on the cells instead."
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#width"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `width` property instead."
 
   colgroup:
     - name: "align"
@@ -1146,18 +1177,21 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#align"
       type: "string"
       deprecated: true
+      replacement: "Set the CSS `text-align` property on the cells instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "span"
       description: "Number of columns the element spans"
@@ -1169,12 +1203,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#valign"
       type: "string"
       deprecated: true
+      replacement: "Set the CSS `vertical-align` property on the cells instead."
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#width"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `width` property instead."
 
   data:
     - name: "value"
@@ -1228,6 +1264,7 @@ element_attributes:
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   dl:
     - name: "compact"
@@ -1235,12 +1272,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/dl#compact"
       type: "boolean"
       deprecated: true
+      replacement: "Set the spacing with CSS instead."
 
   embed:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `float` or `vertical-align` property instead."
 
     - name: "height"
       description: "Height of the element"
@@ -1251,6 +1290,7 @@ element_attributes:
       description: "Name of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the `id` attribute instead."
 
     - name: "src"
       description: "URL of the resource"
@@ -1308,6 +1348,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#accept"
       type: "string"
       deprecated: true
+      replacement: "Set `accept` on the file `<input>` elements instead."
 
     - name: "accept-charset"
       description: "Character encodings used for form submission"
@@ -1421,36 +1462,42 @@ element_attributes:
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   h2:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   h3:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   h4:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   h5:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   h6:
     - name: "align"
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   head:
     - name: "profile"
@@ -1458,6 +1505,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/head#profile"
       type: "urls"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
   hr:
     - name: "align"
@@ -1465,42 +1513,49 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "color"
       description: "Color of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#color"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `color` property instead."
 
     - name: "noshade"
       description: "Whether the rule is drawn without shading"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#noshade"
       type: "boolean"
       deprecated: true
+      replacement: "Use the CSS `border` property instead."
 
     - name: "size"
       description: "Size of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#size"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `height` property instead."
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hr#width"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `width` property instead."
 
   html:
     - name: "manifest"
       description: "URL of the application cache manifest"
       type: "url"
       deprecated: true
+      replacement: "Use a service worker instead."
 
     - name: "version"
       description: "HTML version of the document"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/html#version"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "xmlns"
       description: "XML namespace of the document"
@@ -1513,6 +1568,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `float` or `vertical-align` property instead."
 
     - name: "allow"
       description: "Permissions policy for the embedded page"
@@ -1529,16 +1585,19 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#allowpaymentrequest"
       type: "boolean"
       deprecated: true
+      replacement: "Use `allow=\"payment\"` instead."
 
     - name: "allowtransparency"
       description: "Whether the frame background may be transparent"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "allowusermedia"
       description: "Whether the embedded page may use media devices"
       type: "boolean"
       deprecated: true
+      replacement: "Use `allow=\"camera; microphone\"` instead."
 
     - name: "credentialless"
       description: "Whether the page loads without credentials"
@@ -1561,6 +1620,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#frameborder"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `border` property instead."
 
     - name: "height"
       description: "Height of the element"
@@ -1577,23 +1637,27 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#longdesc"
       type: "url"
       deprecated: true
+      replacement: "Link to the description with an `<a>` element instead."
 
     - name: "marginheight"
       description: "Vertical margin of the content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#marginheight"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property on the `<body>` of the page instead."
 
     - name: "marginwidth"
       description: "Horizontal margin of the content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#marginwidth"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property on the `<body>` of the page instead."
 
     - name: "mozallowfullscreen"
       description: "Whether the embedded page may enter fullscreen in old Firefox versions"
       type: "boolean"
       deprecated: true
+      replacement: "Use the `allowfullscreen` attribute instead."
 
     - name: "name"
       description: "Name of the element"
@@ -1616,11 +1680,13 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#scrolling"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `overflow` property in the embedded page instead."
 
     - name: "seamless"
       description: "Whether the frame is displayed as part of the page"
       type: "boolean"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "src"
       description: "URL of the resource"
@@ -1636,6 +1702,7 @@ element_attributes:
       description: "Whether the embedded page may enter fullscreen in old WebKit versions"
       type: "boolean"
       deprecated: true
+      replacement: "Use the `allowfullscreen` attribute instead."
 
     - name: "width"
       description: "Width of the element"
@@ -1648,6 +1715,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `float` or `vertical-align` property instead."
 
     - name: "alt"
       description: "Text shown when the image is not available"
@@ -1659,12 +1727,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#attributionsrc"
       type: "urls"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "border"
       description: "Width of the border"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#border"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `border` property instead."
 
     - name: "controls"
       description: "Whether the browser shows controls on the image"
@@ -1698,6 +1768,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#hspace"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "ismap"
       description: "Whether the image is a server-side image map"
@@ -1714,12 +1785,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#longdesc"
       type: "url"
       deprecated: true
+      replacement: "Link to the description with an `<a>` element instead."
 
     - name: "name"
       description: "Name of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#name"
       type: "string"
       deprecated: true
+      replacement: "Use the `id` attribute instead."
 
     - name: "referrerpolicy"
       description: "Referrer information sent with requests"
@@ -1751,6 +1824,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#vspace"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "width"
       description: "Width of the element"
@@ -1767,6 +1841,7 @@ element_attributes:
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `float` or `vertical-align` property instead."
 
     - name: "alpha"
       description: "Whether the color's alpha component can be edited"
@@ -1788,6 +1863,7 @@ element_attributes:
       description: "Name under which search terms are saved"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "capture"
       description: "Camera or microphone used to capture new media"
@@ -1857,11 +1933,13 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#incremental"
       type: "boolean"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "ismap"
       description: "Whether the image is a server-side image map"
       type: "boolean"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "list"
       description: "ID of the datalist with suggestions"
@@ -1933,6 +2011,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#results"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "size"
       description: "Width in characters"
@@ -1965,6 +2044,7 @@ element_attributes:
       description: "Image map to use"
       type: "string"
       deprecated: true
+      replacement: "Use an `<img>` element for the image map instead."
 
     - name: "value"
       description: "Value of the element"
@@ -2013,6 +2093,7 @@ element_attributes:
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `justify-self` property instead."
 
   li:
     - name: "type"
@@ -2020,6 +2101,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/li#type"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `list-style-type` property instead."
 
     - name: "value"
       description: "Value of the element"
@@ -2043,6 +2125,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#charset"
       type: "string"
       deprecated: true
+      replacement: "Set the encoding in the `Content-Type` header of the linked resource instead."
 
     - name: "color"
       description: "Color of the element"
@@ -2109,6 +2192,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#rev"
       type: "string"
       deprecated: true
+      replacement: "Use the `rel` attribute with the opposite term instead."
 
     - name: "sizes"
       description: "Sizes of the icon"
@@ -2120,6 +2204,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#target"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "type"
       description: "Hint for the type of the linked resource"
@@ -2205,6 +2290,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/menu#compact"
       type: "boolean"
       deprecated: true
+      replacement: "Set the spacing with CSS instead."
 
   meta:
     - name: "charset"
@@ -2239,6 +2325,7 @@ element_attributes:
       description: "Scheme used to interpret the metadata"
       type: "string"
       deprecated: true
+      replacement: "Make the format part of the `content` value instead."
 
   meter:
     - name: "high"
@@ -2276,36 +2363,42 @@ element_attributes:
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `float` or `vertical-align` property instead."
 
     - name: "archive"
       description: "Archives with resources for the object"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#archive"
       type: "string"
       deprecated: true
+      replacement: "Use the `data` and `type` attributes instead."
 
     - name: "border"
       description: "Width of the border"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#border"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `border` property instead."
 
     - name: "classid"
       description: "Implementation of the object"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#classid"
       type: "string"
       deprecated: true
+      replacement: "Use the `data` and `type` attributes instead."
 
     - name: "codebase"
       description: "Base URL for the object's resources"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#codebase"
       type: "url"
       deprecated: true
+      replacement: "Use the `data` and `type` attributes instead."
 
     - name: "codetype"
       description: "Type of the data referenced by classid"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#codetype"
       type: "mime_type"
       deprecated: true
+      replacement: "Use the `data` and `type` attributes instead."
 
     - name: "data"
       description: "URL of the resource"
@@ -2317,6 +2410,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#declare"
       type: "boolean"
       deprecated: true
+      replacement: "Repeat the `<object>` element wherever it is used instead."
 
     - name: "form"
       description: "ID of the form the element belongs to"
@@ -2332,6 +2426,7 @@ element_attributes:
       description: "Horizontal space around the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "name"
       description: "Name of the element"
@@ -2343,6 +2438,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#standby"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "type"
       description: "Type of the element"
@@ -2353,17 +2449,20 @@ element_attributes:
       description: "Whether the type must match the resource"
       type: "boolean"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "usemap"
       description: "Image map to use"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#usemap"
       type: "string"
       deprecated: true
+      replacement: "Use an `<img>` element for the image map instead."
 
     - name: "vspace"
       description: "Vertical space around the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "width"
       description: "Width of the element"
@@ -2376,6 +2475,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol#compact"
       type: "boolean"
       deprecated: true
+      replacement: "Set the spacing with CSS instead."
 
     - name: "reversed"
       description: "Whether the list counts down"
@@ -2446,6 +2546,7 @@ element_attributes:
       description: "Alignment of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
   param:
     - name: "name"
@@ -2478,6 +2579,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/pre#width"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `width` property instead."
 
   progress:
     - name: "max"
@@ -2507,6 +2609,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#attributionsrc"
       type: "urls"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "blocking"
       description: "Operations to block while the resource loads"
@@ -2518,6 +2621,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#charset"
       type: "string"
       deprecated: true
+      replacement: "Remove it, scripts have to be encoded as UTF-8."
 
     - name: "crossorigin"
       description: "How cross-origin requests are made"
@@ -2533,6 +2637,7 @@ element_attributes:
       description: "Event the script handles"
       type: "string"
       deprecated: true
+      replacement: "Use `addEventListener` instead."
 
     - name: "fetchpriority"
       description: "Priority hint for fetching the resource"
@@ -2543,6 +2648,7 @@ element_attributes:
       description: "Element whose event the script handles"
       type: "string"
       deprecated: true
+      replacement: "Use `addEventListener` instead."
 
     - name: "integrity"
       description: "Hash that verifies the fetched resource"
@@ -2554,6 +2660,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/script#language"
       type: "string"
       deprecated: true
+      replacement: "Remove it, scripts are JavaScript by default."
 
     - name: "nomodule"
       description: "Whether the script is skipped by browsers that support modules"
@@ -2675,6 +2782,7 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/style#type"
       type: "string"
       deprecated: true
+      replacement: "Remove it, styles are CSS by default."
 
   table:
     - name: "align"
@@ -2682,74 +2790,87 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "background"
       description: "URL of a background image"
       type: "url"
       deprecated: true
+      replacement: "Use the CSS `background-image` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "border"
       description: "Width of the border"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#border"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `border` property instead."
 
     - name: "bordercolor"
       description: "Color of the border"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `border-color` property instead."
 
     - name: "cellpadding"
       description: "Space between a cell's border and its content"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#cellpadding"
       type: "string"
       deprecated: true
+      replacement: "Set the CSS `padding` property on the cells instead."
 
     - name: "cellspacing"
       description: "Space between cells"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#cellspacing"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `border-spacing` property instead."
 
     - name: "frame"
       description: "Which outer borders are shown"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#frame"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `border` property instead."
 
     - name: "height"
       description: "Height of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `height` property instead."
 
     - name: "rules"
       description: "Which inner borders are shown"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#rules"
       type: "string"
       deprecated: true
+      replacement: "Set the CSS `border` property on the cells instead."
 
     - name: "sortable"
       description: "Whether the table can be sorted"
       type: "boolean"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "summary"
       description: "Description of the table's purpose"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#summary"
       type: "string"
       deprecated: true
+      replacement: "Describe the table in a `<caption>` instead."
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#width"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `width` property instead."
 
   tbody:
     - name: "align"
@@ -2757,30 +2878,35 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tbody#valign"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `vertical-align` property instead."
 
   td:
     - name: "abbr"
@@ -2788,46 +2914,54 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#abbr"
       type: "string"
       deprecated: true
+      replacement: "Use a `<th>` if the cell is a header, or remove the attribute otherwise."
 
     - name: "align"
       description: "Alignment of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
     - name: "axis"
       description: "Category of the header cell"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#axis"
       type: "string"
       deprecated: true
+      replacement: "Use a `<th>` with the `scope` attribute if the cell is a header, or remove the attribute otherwise."
 
     - name: "background"
       description: "URL of a background image"
       type: "url"
       deprecated: true
+      replacement: "Use the CSS `background-image` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "bordercolor"
       description: "Color of the border"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `border-color` property instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "colspan"
       description: "Number of columns the cell spans"
@@ -2844,11 +2978,13 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#height"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `height` property instead."
 
     - name: "nowrap"
       description: "Whether text wrapping is disabled"
       type: "boolean"
       deprecated: true
+      replacement: "Set the CSS `white-space` property to `nowrap` instead."
 
     - name: "rowspan"
       description: "Number of rows the cell spans"
@@ -2860,18 +2996,21 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#scope"
       type: "string"
       deprecated: true
+      replacement: "Use a `<th>` element for header cells instead."
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#valign"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `vertical-align` property instead."
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#width"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `width` property instead."
 
   template:
     - name: "for"
@@ -2985,30 +3124,35 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tfoot#valign"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `vertical-align` property instead."
 
   th:
     - name: "abbr"
@@ -3021,40 +3165,47 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
     - name: "axis"
       description: "Category of the header cell"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#axis"
       type: "string"
       deprecated: true
+      replacement: "Use the `scope` attribute instead."
 
     - name: "background"
       description: "URL of a background image"
       type: "url"
       deprecated: true
+      replacement: "Use the CSS `background-image` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "bordercolor"
       description: "Color of the border"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `border-color` property instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "colspan"
       description: "Number of columns the cell spans"
@@ -3071,11 +3222,13 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#height"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `height` property instead."
 
     - name: "nowrap"
       description: "Whether text wrapping is disabled"
       type: "boolean"
       deprecated: true
+      replacement: "Set the CSS `white-space` property to `nowrap` instead."
 
     - name: "rowspan"
       description: "Number of rows the cell spans"
@@ -3093,12 +3246,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#valign"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `vertical-align` property instead."
 
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#width"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `width` property instead."
 
   thead:
     - name: "align"
@@ -3106,30 +3261,35 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/thead#valign"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `vertical-align` property instead."
 
   time:
     - name: "datetime"
@@ -3143,40 +3303,47 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#align"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `text-align` property instead."
 
     - name: "background"
       description: "URL of a background image"
       type: "url"
       deprecated: true
+      replacement: "Use the CSS `background-image` property instead."
 
     - name: "bgcolor"
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#bgcolor"
       type: "color"
       deprecated: true
+      replacement: "Use the CSS `background-color` property instead."
 
     - name: "char"
       description: "Character the cells are aligned on"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#char"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "charoff"
       description: "Offset from the alignment character"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#charoff"
       type: "string"
       deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "height"
       description: "Height of the element"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `height` property instead."
 
     - name: "valign"
       description: "Vertical alignment"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/tr#valign"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `vertical-align` property instead."
 
   track:
     - name: "default"
@@ -3211,12 +3378,14 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ul#compact"
       type: "boolean"
       deprecated: true
+      replacement: "Set the spacing with CSS instead."
 
     - name: "type"
       description: "Type of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ul#type"
       type: "string"
       deprecated: true
+      replacement: "Use the CSS `list-style-type` property instead."
 
   video:
     - name: "autoplay"
