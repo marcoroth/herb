@@ -11,6 +11,7 @@ import type {
   MarkupContent,
   MarkupNamespace,
 } from "@herb-tools/core"
+import type { BaseAutofixContext } from "../types.js"
 
 const MARKUP_NAMESPACES: MarkupNamespace[] = ["html", "svg", "mathml"]
 
@@ -48,8 +49,10 @@ function contentsInside(elements: EnclosingElement[]): MarkupContent[] {
  *
  * Rules that use it should set `needsPartialCallerIndex`, so that the elements of a partial are
  * judged by the places that render it.
+ *
+ * @template TAutofixContext - Type for autofix context (node + custom data)
  */
-export abstract class MarkupNamespaceVisitor extends ElementStackVisitor {
+export abstract class MarkupNamespaceVisitor<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> extends ElementStackVisitor<TAutofixContext> {
   /**
    * The open tag being visited. It has several namespaces if its surroundings depend on a condition,
    * or if the places that render this file disagree.
