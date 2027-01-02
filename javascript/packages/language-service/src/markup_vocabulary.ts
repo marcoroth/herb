@@ -11,6 +11,7 @@ import {
   SVG_GLOBAL_ATTRIBUTES,
   Visitor,
   elementNamespace,
+  filterHTMLOpenTagNodes,
   getHTMLAttribute,
   getHTMLElement,
   getMathMLAttribute,
@@ -19,10 +20,11 @@ import {
   getSVGElement,
   getStaticAttributeValue,
   getTagLocalName,
+  isHTMLConditionalOpenTagNode,
   markupContent,
 } from "@herb-tools/core"
 
-import type { ERBOpenTagNode, ForeignElementInfo, HTMLAttributeInfo, HTMLConditionalElementNode, HTMLElementNode, HTMLOpenTagNode, MarkupContent } from "@herb-tools/core"
+import type { ERBIfNode, ERBOpenTagNode, ERBUnlessNode, ForeignElementInfo, HTMLAttributeInfo, HTMLConditionalElementNode, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node } from "@herb-tools/core"
 
 export interface MarkupElement extends ForeignElementInfo {
   isVoid?: boolean
@@ -99,6 +101,17 @@ function contentOf(node: HTMLElementNode | OpenTagNode, tagName: string | null, 
 }
 
 /**
+ * The open tag of an element. If it's conditional, this is the one in the first branch.
+ */
+function firstOpenTag({ open_tag }: HTMLElementNode, tagName: string | null): OpenTagNode | null {
+  if (!isHTMLConditionalOpenTagNode(open_tag)) return open_tag
+
+  const openTags = filterHTMLOpenTagNodes(open_tag.conditional?.statements ?? [])
+
+  return openTags.filter(openTag => getTagLocalName(openTag) === tagName).at(-1) ?? null
+}
+
+/**
  * Tracks if the visited nodes are HTML, SVG or MathML.
  *
  * An open tag without an element is still missing its close tag, so the nodes after it are its content.
@@ -122,7 +135,7 @@ export class VocabularyVisitor extends Visitor {
 
     this.visit(node.open_tag)
 
-    this.surroundingContent = contentOf(node, tagName, surrounding)
+    this.surroundingContent = contentOf(firstOpenTag(node, tagName) ?? node, tagName, surrounding)
     node.body.forEach(child => this.visit(child))
 
     this.surroundingContent = surrounding
@@ -146,12 +159,41 @@ export class VocabularyVisitor extends Visitor {
     this.surroundingContent = surrounding
   }
 
+  visitERBIfNode(node: ERBIfNode): void {
+    this.visitBranches(node, node.subsequent)
+  }
+
+  visitERBUnlessNode(node: ERBUnlessNode): void {
+    this.visitBranches(node, node.else_clause)
+  }
+
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     this.enterOpenTag(node)
   }
 
   visitERBOpenTagNode(node: ERBOpenTagNode): void {
     this.enterOpenTag(node)
+  }
+
+  /**
+   * Every branch starts in the same content. An open tag that is still missing its close tag stays
+   * open after the condition.
+   */
+  private visitBranches(node: ERBIfNode | ERBUnlessNode, nextBranch: Node | null): void {
+    this.visitNode(node)
+    this.visitERBNode(node)
+
+    const surrounding = this.surroundingContent
+
+    node.statements.forEach(statement => this.visit(statement))
+
+    const content = this.surroundingContent
+
+    this.surroundingContent = surrounding
+    this.visit(nextBranch)
+
+    if (content !== surrounding) this.surroundingContent = content
+    this.visit(node.end_node)
   }
 
   private enterOpenTag(node: OpenTagNode): void {

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0026_stylesheet_link_tag with an empty braced hash"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", {} %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/stylesheets/application.css" />

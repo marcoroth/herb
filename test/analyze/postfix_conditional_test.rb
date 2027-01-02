@@ -326,6 +326,18 @@ module Analyze
       HTML
     end
 
+    test "postfix if with a literal in an unquoted attribute value" do
+      assert_parsed_snapshot(<<~HTML, transform_conditionals: true)
+        <div title=<%= "a b" if visible? %>></div>
+      HTML
+    end
+
+    test "postfix if with a literal in a quoted attribute value" do
+      assert_parsed_snapshot(<<~HTML, transform_conditionals: true)
+        <div title="<%= "a b" if visible? %>"></div>
+      HTML
+    end
+
     test "postfix if reading a local assigned in the body" do
       assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
         <%= x = 'a' if x.nil? %>

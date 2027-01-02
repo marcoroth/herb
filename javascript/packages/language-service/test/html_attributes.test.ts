@@ -460,6 +460,36 @@ describe("HTML attributes", () => {
       expect(hover(`${open}${closeForeignObject}<cir|cle/>${closeSVG}`)).toBe(hover(`<svg><cir|cle/></svg>`))
     })
 
+    it("looks up every branch of a conditional open tag in the same surroundings", () => {
+      const width = hover(`<svg><foreignObject wid|th="1"></foreignObject></svg>`)
+      const element = hover(`<svg><foreign|Object></foreignObject></svg>`)
+
+      const positions = [
+        [`<foreignObject wid|th="1">`, `<foreignObject>`, `<foreignObject>`],
+        [`<foreignObject>`, `<foreignObject wid|th="1">`, `<foreignObject>`],
+        [`<foreignObject>`, `<foreignObject>`, `<foreignObject wid|th="1">`],
+      ]
+
+      const conditional = ([first, second, third]: string[]) =>
+        `<svg><% if a? %>${first}<% elsif b? %>${second}<% else %>${third}<% end %></foreignObject></svg>`
+
+      expect(width?.split("\n")[0]).toBe("**width** · `<foreignObject>` attribute")
+      expect(positions.map(position => hover(conditional(position)))).toEqual([width, width, width])
+      expect(positions.map(position => offered(conditional(position).replace(`wid|th="1"`, "|"), ["width", "loading"]))).toEqual([["width"], ["width"], ["width"]])
+      expect(hover(`<svg><% if a? %><foreignObject><% else %><foreign|Object><% end %></foreignObject></svg>`)).toBe(element)
+      expect(hover(`<svg><% unless a? %><foreignObject><% else %><foreignObject wid|th="1"><% end %></foreignObject></svg>`)).toBe(width)
+    })
+
+    it("uses the content of a conditional open tag for its body", () => {
+      const conditional = (first: string, second: string) =>
+        `<math><% if a? %><annotation-xml${first}><% else %><annotation-xml${second}><% end %><img |></annotation-xml></math>`
+
+      expect(offered(`<svg><% if a? %><foreignObject><% else %><foreignObject><% end %><img |></foreignObject></svg>`, ["loading"])).toEqual(["loading"])
+      expect(offered(conditional(` encoding="text/html"`, ` encoding="text/html"`), ["loading"])).toEqual(["loading"])
+      expect(offered(conditional(` encoding="text/html"`, ""), ["loading"])).toEqual(["loading"])
+      expect(offered(conditional("", ""), ["loading"])).toEqual([])
+    })
+
     it("knows that a tag is inside of an Action View helper", () => {
       expect(offered(`<%= tag.svg do %><circle c|/><% end %>`, ["cx", "loading"], helperCompletions)).toEqual(["cx"])
       expect(acceptKey(`<%= tag.svg do %><circle c|/><% end %>`, "cx")).toBe(`<%= tag.svg do %><circle cx="$1"/><% end %>`)

@@ -1,0 +1,23 @@
+---
+source: "Analyze::ActionView::UrlHelper::LinkToTest#test_0079_link_to with a heredoc in a duplicate rel and method"
+input: |2-
+<%= link_to "Delete", "/posts/1", rel: "first", rel: <<~REL, method: http_method
+  noopener
+REL
+%>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(4:2))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " link_to "Delete", "/posts/1", rel: "first", rel: <<~REL, method: http_method
+    │     noopener
+    │   REL
+    │   " (location: (1:3)-(4:0))
+    │   ├── tag_closing: "%>" (location: (4:0)-(4:2))
+    │   ├── parsed: true
+    │   └── valid: true
+    │
+    └── @ HTMLTextNode (location: (4:2)-(5:0))
+        └── content: "\n"

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0066_link_to with a heredoc rel and a method local"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", rel: <<~REL, method: value\\n  noopener\\nREL\\n%>\\n\", locals: {value: :delete}, options: {action_view_helpers: true}}"
+---
+<a rel="noopener
+ nofollow" data-method="delete" href="/posts/1">Delete</a>

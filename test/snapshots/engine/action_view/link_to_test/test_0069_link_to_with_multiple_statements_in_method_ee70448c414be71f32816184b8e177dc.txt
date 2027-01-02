@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0069_link_to with multiple statements in method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: (values.shift; :get) %><%= values.size %>\", locals: {values: [1, 2]}, options: {action_view_helpers: true}}"
+---
+<a data-method="get" href="/posts/1">Delete</a>1

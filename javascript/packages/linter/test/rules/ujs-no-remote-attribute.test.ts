@@ -50,6 +50,16 @@ describe("ujs-no-remote-attribute", () => {
       assertOffenses(`<%= link_to "Load posts", posts_path, remote: true %>`)
     })
 
+    test("fails for a dynamic `remote:` option on `link_to`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= link_to "Load posts", posts_path, remote: remote? %>`)
+    })
+
+    test("passes for `remote: false` on `link_to`", () => {
+      expectNoOffenses(`<%= link_to "Load posts", posts_path, remote: false %>`)
+    })
+
     test("fails for the `data: { remote: ... }` option on `link_to`", () => {
       expectWarning(OPTION_MESSAGE)
 

@@ -60,6 +60,22 @@ describe("ujs-prefer-turbo-method", () => {
       assertOffenses(`<%= link_to post_path(@post), method: :delete do %>Delete<% end %>`)
     })
 
+    test("fails for a dynamic `method:` option", () => {
+      expectWarning(OPTION_MESSAGE, { line: 1, column: 40 })
+
+      assertOffenses(`<%= link_to "Delete", post_path(@post), method: http_method %>`)
+    })
+
+    test("fails for a dynamic `method:` option in the block form", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= link_to post_path(@post), method: http_method do %>Delete<% end %>`)
+    })
+
+    test("passes for `method: nil`", () => {
+      expectNoOffenses(`<%= link_to "Delete", post_path(@post), method: nil %>`)
+    })
+
     test("fails for `link_to_if`", () => {
       expectWarning(OPTION_MESSAGE)
 

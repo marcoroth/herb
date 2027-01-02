@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedLiteralsTest::how it quotes an unquoted attribute value#test_0001_a literal"
+input: "{source: \"<div title=<%= \\\"a b\\\" %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div title="a b"></div>'.freeze

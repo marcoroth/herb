@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0065_link_to with an interpolated remote"
+input: "{source: \"<%= link_to \\\"Show\\\", \\\"/posts/1\\\", remote: \\\"\\\#{values.shift}\\\" %><%= values.size %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {values: [1, 2]}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; if ("#{values.shift}"); _buf << ' data-remote="true"'.freeze; end; _buf << ' href="/posts/1">Show</a>'.freeze; _buf << (values.size).to_s;
+_buf.to_s

@@ -131,11 +131,35 @@ static bool symbol_node_equals(pm_node_t* node, const char* name) {
   return length == strlen(name) && strncmp((const char*) pm_string_source(&symbol->unescaped), name, length) == 0;
 }
 
+static pm_node_list_t* trailing_option_elements(pm_call_node_t* call_node) {
+  if (!call_node || !call_node->arguments) { return NULL; }
+
+  pm_node_list_t* arguments = &call_node->arguments->arguments;
+  if (arguments->size == 0) { return NULL; }
+
+  pm_node_t* last_argument = arguments->nodes[arguments->size - 1];
+
+  switch (last_argument->type) {
+    case PM_KEYWORD_HASH_NODE: return &((pm_keyword_hash_node_t*) last_argument)->elements;
+    case PM_HASH_NODE: return &((pm_hash_node_t*) last_argument)->elements;
+    default: return NULL;
+  }
+}
+
+static size_t count_asset_tag_sources(pm_call_node_t* call_node) {
+  if (!call_node || !call_node->arguments) { return 0; }
+
+  size_t count = call_node->arguments->arguments.size;
+
+  return trailing_option_elements(call_node) ? count - 1 : count;
+}
+
 static bool asset_tag_resolves_at_render_time(pm_call_node_t* call_node, const char* helper_name) {
   bool is_stylesheet_link_tag = string_equals(helper_name, "stylesheet_link_tag");
 
   if (!is_stylesheet_link_tag && !string_equals(helper_name, "javascript_include_tag")) { return false; }
   if (!call_node || !call_node->arguments) { return false; }
+  if (count_asset_tag_sources(call_node) == 0) { return true; }
 
   pm_node_list_t* arguments = &call_node->arguments->arguments;
 
@@ -148,19 +172,18 @@ static bool asset_tag_resolves_at_render_time(pm_call_node_t* call_node, const c
         && (symbol_node_equals(argument, "all") || symbol_node_equals(argument, "app"))) {
       return true;
     }
+  }
 
-    if (argument->type != PM_KEYWORD_HASH_NODE) { continue; }
+  pm_node_list_t* options = trailing_option_elements(call_node);
+  if (!options) { return false; }
 
-    pm_keyword_hash_node_t* hash = (pm_keyword_hash_node_t*) argument;
+  for (size_t i = 0; i < options->size; i++) {
+    pm_node_t* element = options->nodes[i];
+    if (element->type != PM_ASSOC_NODE) { continue; }
 
-    for (size_t j = 0; j < hash->elements.size; j++) {
-      pm_node_t* element = hash->elements.nodes[j];
-      if (element->type != PM_ASSOC_NODE) { continue; }
+    pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
 
-      pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
-
-      if (symbol_node_equals(assoc->key, "integrity") && assoc->value->type != PM_STRING_NODE) { return true; }
-    }
+    if (symbol_node_equals(assoc->key, "integrity") && assoc->value->type != PM_STRING_NODE) { return true; }
   }
 
   return false;
@@ -378,38 +401,38 @@ static const char* JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS[] = { "protocol", "extnam
 static const char* STYLESHEET_LINK_TAG_PATH_OPTIONS[] = { "protocol", "extname", "host", "skip_pipeline", NULL };
 static const char* IMAGE_TAG_PATH_OPTIONS[] = { "skip_pipeline", NULL };
 
-static char* extract_path_options_from_keyword_hash(
+static char* extract_path_options(
   pm_call_node_t* call_node,
   const uint8_t* source,
   const char** option_names,
   hb_allocator_T* allocator
 ) {
-  if (!call_node || !call_node->arguments) { return NULL; }
+  pm_node_list_t* options = trailing_option_elements(call_node);
+  if (!options) { return NULL; }
 
-  pm_arguments_node_t* arguments = call_node->arguments;
-  if (arguments->arguments.size == 0) { return NULL; }
-
-  pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
-
-  if (last_argument->type != PM_KEYWORD_HASH_NODE) { return NULL; }
-
-  pm_keyword_hash_node_t* hash = (pm_keyword_hash_node_t*) last_argument;
   hb_buffer_T buffer;
   hb_buffer_init(&buffer, 64, allocator);
   bool first = true;
 
-  for (size_t i = 0; i < hash->elements.size; i++) {
-    pm_node_t* element = hash->elements.nodes[i];
+  for (size_t i = 0; i < options->size; i++) {
+    pm_node_t* element = options->nodes[i];
 
     if (element->type != PM_ASSOC_NODE) { continue; }
 
     pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
 
-    if (assoc->key->type != PM_SYMBOL_NODE) { continue; }
+    const pm_string_t* key = NULL;
 
-    pm_symbol_node_t* key_node = (pm_symbol_node_t*) assoc->key;
-    size_t key_length = pm_string_length(&key_node->unescaped);
-    const char* key_source = (const char*) pm_string_source(&key_node->unescaped);
+    if (assoc->key->type == PM_SYMBOL_NODE) {
+      key = &((pm_symbol_node_t*) assoc->key)->unescaped;
+    } else if (assoc->key->type == PM_STRING_NODE) {
+      key = &((pm_string_node_t*) assoc->key)->unescaped;
+    } else {
+      continue;
+    }
+
+    size_t key_length = pm_string_length(key);
+    const char* key_source = (const char*) pm_string_source(key);
 
     bool is_path_option = false;
 
@@ -425,13 +448,12 @@ static char* extract_path_options_from_keyword_hash(
     if (!first) { hb_buffer_append(&buffer, ", "); }
     first = false;
 
-    hb_buffer_append_with_length(
-      &buffer,
-      (const char*) (source + assoc->key->location.start),
-      assoc->key->location.length
-    );
-    hb_buffer_append(&buffer, " ");
+    hb_buffer_append_with_length(&buffer, key_source, key_length);
+    hb_buffer_append(&buffer, ":");
 
+    if (assoc->value->type == PM_IMPLICIT_NODE) { continue; }
+
+    hb_buffer_append(&buffer, " ");
     hb_buffer_append_with_length(
       &buffer,
       (const char*) (source + assoc->value->location.start),
@@ -596,7 +618,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   char* path_options = NULL;
 
   if (attributes && strcmp(handler->name, "javascript_include_tag") == 0) {
-    path_options = extract_path_options_from_keyword_hash(
+    path_options = extract_path_options(
       parse_context->info->call_node,
       parse_context->prism_source,
       JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS,
@@ -610,7 +632,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   }
 
   if (attributes && strcmp(handler->name, "stylesheet_link_tag") == 0) {
-    path_options = extract_path_options_from_keyword_hash(
+    path_options = extract_path_options(
       parse_context->info->call_node,
       parse_context->prism_source,
       STYLESHEET_LINK_TAG_PATH_OPTIONS,
@@ -624,7 +646,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   }
 
   if (attributes && strcmp(handler->name, "image_tag") == 0) {
-    path_options = extract_path_options_from_keyword_hash(
+    path_options = extract_path_options(
       parse_context->info->call_node,
       parse_context->prism_source,
       IMAGE_TAG_PATH_OPTIONS,
@@ -1016,21 +1038,6 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   return (AST_NODE_T*) element;
 }
 
-static size_t count_asset_tag_sources(pm_call_node_t* call_node) {
-  if (!call_node || !call_node->arguments) { return 0; }
-
-  size_t count = 0;
-  pm_arguments_node_t* arguments = call_node->arguments;
-
-  for (size_t i = 0; i < arguments->arguments.size; i++) {
-    pm_node_t* argument = arguments->arguments.nodes[i];
-    if (argument->type == PM_KEYWORD_HASH_NODE) { break; }
-    count++;
-  }
-
-  return count;
-}
-
 static AST_NODE_T* create_javascript_include_tag_element(
   AST_ERB_CONTENT_NODE_T* erb_node,
   tag_helper_parse_context_T* parse_context,
@@ -1172,12 +1179,8 @@ static hb_array_T* transform_javascript_include_tag_multi_source(
 
   if (source_count == 0) { return NULL; }
 
-  char* path_options = extract_path_options_from_keyword_hash(
-    call_node,
-    parse_context->prism_source,
-    JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS,
-    allocator
-  );
+  char* path_options =
+    extract_path_options(call_node, parse_context->prism_source, JAVASCRIPT_INCLUDE_TAG_PATH_OPTIONS, allocator);
   hb_array_T* elements = hb_array_pointer_new(source_count * 2, allocator);
 
   for (size_t i = 0; i < source_count; i++) {
@@ -1284,12 +1287,8 @@ static hb_array_T* transform_stylesheet_link_tag_multi_source(
 
   if (source_count == 0) { return NULL; }
 
-  char* path_options = extract_path_options_from_keyword_hash(
-    call_node,
-    parse_context->prism_source,
-    STYLESHEET_LINK_TAG_PATH_OPTIONS,
-    allocator
-  );
+  char* path_options =
+    extract_path_options(call_node, parse_context->prism_source, STYLESHEET_LINK_TAG_PATH_OPTIONS, allocator);
   hb_array_T* elements = hb_array_pointer_new(source_count * 2, allocator);
 
   for (size_t i = 0; i < source_count; i++) {
@@ -1367,6 +1366,11 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   if (!block_node || !context || !parse_context) { return NULL; }
   if (!block_node->tag_opening || !block_node->tag_closing) { return NULL; }
   hb_allocator_T* allocator = context->allocator;
+
+  if (detect_link_to(parse_context->info->call_node, parse_context->parser)
+      && link_to_resolves_at_render_time(parse_context->info->call_node, parse_context->prism_source, allocator)) {
+    return NULL;
+  }
 
   char* tag_name = parse_context->info->tag_name ? hb_allocator_strdup(allocator, parse_context->info->tag_name) : NULL;
 
@@ -1615,6 +1619,8 @@ static AST_NODE_T* transform_link_to_helper(
   hb_allocator_T* allocator = context->allocator;
   tag_helper_info_T* info = parse_context->info;
 
+  if (link_to_resolves_at_render_time(info->call_node, parse_context->prism_source, allocator)) { return NULL; }
+
   char* href = extract_link_to_href(info->call_node, parse_context->parser, allocator);
 
   hb_array_T* attributes = NULL;
@@ -1680,36 +1686,6 @@ static AST_NODE_T* transform_link_to_helper(
         hb_allocator_dealloc(allocator, content);
       }
     }
-  }
-
-  // `method:` implies `rel="nofollow"`
-  bool has_data_method = false;
-  hb_string_T data_method_string = hb_string("data-method");
-
-  for (size_t i = 0; i < hb_array_size(attributes); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(attributes, i);
-
-    if (node->type != AST_HTML_ATTRIBUTE_NODE) { continue; }
-
-    AST_HTML_ATTRIBUTE_NODE_T* attribute = (AST_HTML_ATTRIBUTE_NODE_T*) node;
-
-    if (!attribute->name || !attribute->name->children || !hb_array_size(attribute->name->children)) { continue; }
-
-    AST_LITERAL_NODE_T* literal = (AST_LITERAL_NODE_T*) hb_array_pointer_get(attribute->name->children, 0);
-
-    if (hb_string_equals(literal->content, data_method_string)) {
-      has_data_method = true;
-      break;
-    }
-  }
-
-  if (has_data_method) {
-    position_T rel_position = erb_node->base.location.start;
-
-    AST_HTML_ATTRIBUTE_NODE_T* rel_attribute =
-      create_html_attribute_node("rel", "nofollow", rel_position, rel_position, allocator);
-
-    if (rel_attribute) { hb_array_pointer_append(attributes, rel_attribute); }
   }
 
   char* href_for_body = NULL;

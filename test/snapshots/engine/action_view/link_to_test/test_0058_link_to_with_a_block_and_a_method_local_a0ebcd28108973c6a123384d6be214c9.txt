@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0058_link_to with a block and a method local"
+input: "{source: \"<%= link_to \\\"/posts/1\\\", method: value, remote: value do %>Delete<% end %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: :delete}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; if (value); _buf << ' data-remote="true"'.freeze; end; if ((value || "get").to_s.downcase != "get"); _buf << ' rel="nofollow"'.freeze; end; if (value); _buf << ' data-method="'.freeze; _buf << ::Herb::Engine.attr((value)); _buf << '"'.freeze; end; _buf << ' href="/posts/1">Delete</a>'.freeze;
+_buf.to_s

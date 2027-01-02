@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0069_link_to with multiple statements in method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: (values.shift; :get) %><%= values.size %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {values: [1, 2]}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = ((values.shift; :get))).nil?; _buf << ' data-method="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' href="/posts/1">Delete</a>'.freeze; _buf << (values.size).to_s;
+_buf.to_s

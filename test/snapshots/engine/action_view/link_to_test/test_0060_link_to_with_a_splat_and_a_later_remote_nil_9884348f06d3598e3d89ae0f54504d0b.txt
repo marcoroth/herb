@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0060_link_to with a splat and a later remote nil"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs, remote: nil %>\", locals: {attrs: {remote: true}}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

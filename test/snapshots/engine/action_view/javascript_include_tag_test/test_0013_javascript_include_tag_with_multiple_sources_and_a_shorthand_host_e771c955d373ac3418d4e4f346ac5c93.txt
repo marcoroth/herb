@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0013_javascript_include_tag with multiple sources and a shorthand host"
+input: "{source: \"<%= javascript_include_tag \\\"application\\\", \\\"admin\\\", host: %>\", locals: {host: \"example.com\"}, options: {action_view_helpers: true}}"
+---
+<script src="//example.com/javascripts/application.js"></script>
+<script src="//example.com/javascripts/admin.js"></script>

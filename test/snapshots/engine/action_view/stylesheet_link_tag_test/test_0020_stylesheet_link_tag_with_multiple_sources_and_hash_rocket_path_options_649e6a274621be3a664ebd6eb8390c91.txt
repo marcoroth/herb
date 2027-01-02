@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0020_stylesheet_link_tag with multiple sources and hash rocket path options"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", \\\"admin\\\", :host => \\\"example.com\\\", \\\"protocol\\\" => \\\"https\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="https://example.com/stylesheets/application.css" />
+<link rel="stylesheet" href="https://example.com/stylesheets/admin.css" />

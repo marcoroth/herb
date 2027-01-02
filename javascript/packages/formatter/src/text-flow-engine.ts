@@ -10,6 +10,7 @@ import {
   isClosingPunctuation,
   isInlineElement,
   isLineBreakingElement,
+  isNonWhitespaceNode,
   isOwnLineERBTag,
   isERBTagNode,
   needsSpaceBetween,
@@ -41,6 +42,7 @@ export interface TextFlowDelegate extends TextFlowAnalyzerDelegate {
   pushWithIndent(line: string): void
   renderInlineElementAsString(element: HTMLElementNode): string | null
   visit(node: Node): void
+  preservedBlankLinesBetween(body: Node[], index: number): number
   markOutputEnd(target: Node | Token): void
   collectMarks<T>(callback: () => T): { result: T, targets: (Node | Token)[] }
   deferMarks(targets: (Node | Token)[]): void
@@ -185,7 +187,7 @@ export class TextFlowEngine {
 
     const flushTextFlow = () => {
       if (textFlowBuffer.length > 0) {
-        this.buildAndWrapTextFlow(textFlowBuffer)
+        this.buildAndWrapTextFlow(textFlowBuffer, children)
         textFlowBuffer = []
       }
     }
@@ -238,7 +240,7 @@ export class TextFlowEngine {
     flushTextFlow()
   }
 
-  private buildAndWrapTextFlow(children: Node[]): void {
+  private buildAndWrapTextFlow(children: Node[], siblings: Node[] = children): void {
     const { result: unitsWithNodes, targets } = this.delegate.collectMarks(() => this.analyzer.buildContentUnits(children))
     const unclaimed = new Set(targets)
     const words: string[] = []
@@ -260,6 +262,7 @@ export class TextFlowEngine {
             }
           } else {
             this.delegate.visit(node)
+            this.pushBlankLinesAfterOwnLineTag(node, siblings)
           }
         }
       } else if (unit.isAtomic) {
@@ -326,6 +329,23 @@ export class TextFlowEngine {
     }
 
     this.flushWords(words, endingNodes)
+  }
+
+  /**
+   * Keep the blank lines the author wrote between an own-line tag and the content that follows it.
+   */
+  private pushBlankLinesAfterOwnLineTag(node: Node, siblings: Node[]): void {
+    if (!isOwnLineERBTag(node)) return
+
+    const nextIndex = siblings.indexOf(node) + 1
+
+    if (!siblings.slice(nextIndex).some(isNonWhitespaceNode)) return
+
+    const blankLines = this.delegate.preservedBlankLinesBetween(siblings, nextIndex)
+
+    for (let blankLine = 0; blankLine < blankLines; blankLine++) {
+      this.delegate.push("")
+    }
   }
 
   private flushWords(words: string[], endingNodes: Map<number, (Node | Token)[]>): void {
