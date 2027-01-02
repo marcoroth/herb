@@ -70,6 +70,17 @@ describe("CLI directory arguments", () => {
     expect(await unformattedFiles(...args())).toEqual(["vendor/keep/show.html.erb"])
   })
 
+  it.each([
+    ["its directory and the file", () => [".", "index.html.erb"]],
+    ["the file and its directory", () => ["index.html.erb", "."]],
+    ["two spellings of a relative path", () => ["index.html.erb", "./index.html.erb"]],
+    ["a glob and the absolute path", () => ["*.html.erb", join(directory, "index.html.erb")]],
+  ])("checks a file once when given as %s", async (_name, args) => {
+    await createProject(["index.html.erb"])
+
+    expect(await unformattedFiles(...args())).toEqual(["index.html.erb"])
+  })
+
   it.each(["app", "app/", "./app"])("checks files directly in a subdirectory and below it with %s", async (argument) => {
     await createProject(["index.html.erb", "app/index.html.erb", "app/views/show.html.erb", "app/node_modules/package/show.html.erb"])
 
