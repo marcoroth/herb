@@ -181,6 +181,7 @@ export * from "./html-no-unknown-tag.js"
 export * from "./html-require-closing-tags.js"
 export * from "./html-require-script-nonce.js"
 export * from "./html-tag-name-lowercase.js"
+export * from "./html-valid-content-model.js"
 
 export * from "./mathml-no-deprecated-tags.js"
 

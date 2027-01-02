@@ -1483,7 +1483,7 @@ export function findParent(root: Node, target: Node): Node | null {
   return parentNode
 }
 
-const DOCUMENT_STRUCTURE_TAGS = new Set(["html", "head", "body"])
+export const DOCUMENT_STRUCTURE_TAGS = new Set(["html", "head", "body"])
 
 export function isHeadOnlyTag(tagName: string): boolean {
   const element = getHTMLElement(tagName)
