@@ -97,7 +97,7 @@ describe("html-no-deprecated-attributes autofix", () => {
     test.each([
       [`<svg><use href="#a" xlink:href="#b"></use></svg>`, `<svg><use href="#a"></use></svg>`, 1],
       [`<svg><use xlink:href="#b" href="#a"></use></svg>`, `<svg><use href="#a"></use></svg>`, 1],
-      [`<svg><use href="<%= icon %>" xlink:href="<%= icon %>"/></svg>`, `<svg><use href="<%= icon %>"/></svg>`, 1],
+      [`<svg><use href="<%= icon %>" xlink:href="#icon"/></svg>`, `<svg><use href="<%= icon %>"/></svg>`, 1],
       [`<iframe src="/a" allowfullscreen mozallowfullscreen webkitallowfullscreen></iframe>`, `<iframe src="/a" allowfullscreen></iframe>`, 2],
       [`<iframe src="/a" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>`, `<iframe src="/a" allowfullscreen></iframe>`, 2],
     ])("%s", (source, expected, offenseCount) => {
@@ -131,10 +131,22 @@ describe("html-no-deprecated-attributes autofix", () => {
     })
   })
 
+  describe("removes attributes with a dynamic value with an unsafe fix", () => {
+    test.each([
+      [`<svg><use href="#a" xlink:href="<%= icon = "#a" %>"/></svg><%= icon %>`, `<svg><use href="#a"/></svg><%= icon %>`],
+      [`<svg><use href="<%= icon %>" xlink:href="<%= icon %>"/></svg>`, `<svg><use href="<%= icon %>"/></svg>`],
+      [`<svg><use href="#a" xlink:href="#<% if large? %>large<% end %>"/></svg>`, `<svg><use href="#a"/></svg>`],
+    ])("%s", (source, expected) => {
+      expectUnsafeFix(source, expected)
+    })
+  })
+
   describe("replaces the name of a link with an unsafe fix", () => {
     test.each([
       [`<a name="top">Top</a>`, `<a id="top">Top</a>`],
       [`<a name="top" id="top">Top</a>`, `<a id="top">Top</a>`],
+      [`<a name="q&amp;a">Top</a>`, `<a id="q&amp;a">Top</a>`],
+      [`<a name="top" id="t&#111;p">Top</a>`, `<a id="t&#111;p">Top</a>`],
       [`<%= link_to "Home", root_path, name: "home" %>`, `<%= link_to "Home", root_path, id: "home" %>`],
       [`<%= link_to root_path, name: "home" do %>Home<% end %>`, `<%= link_to root_path, id: "home" do %>Home<% end %>`],
     ])("%s", (source, expected) => {
@@ -181,7 +193,11 @@ describe("html-no-deprecated-attributes autofix", () => {
       [`<td align="center">Price</td>`],
       [`<iframe src="/a" scrolling="auto"></iframe>`],
       [`<a name="top" id="other">Top</a>`],
+      [`<a name="top" id="<%= anchor %>">Top</a>`],
+      [`<a name="top" <% if anchor? %>id="top"<% end %>>Top</a>`],
       [`<a name="two words">Top</a>`],
+      [`<a name="two&#32;words">Top</a>`],
+      [`<a name="two&Tab;words">Top</a>`],
       [`<a name="">Top</a>`],
       [`<a name="<%= anchor %>">Top</a>`],
       [`<svg><use <%= attributes %> xlink:href="#icon"></use></svg>`],
@@ -201,7 +217,9 @@ describe("html-no-deprecated-attributes autofix", () => {
       [`<%= tag.iframe mozallowfullscreen: false %>`],
       [`<%= tag.iframe mozallowfullscreen: fullscreen? %>`],
       [`<%= link_to "Home", root_path, name: anchor %>`],
+      [`<%= link_to "Home", root_path, name: "home", id: "home" %>`],
       [`<%= link_to "Home", root_path, name: "home", id: "other" %>`],
+      [`<%= link_to "Home", root_path, name: "home", id: anchor %>`],
       [`<svg><%= link_to "Home", root_path, "xlink:href": "/" %></svg>`],
     ])("for the helper options in %s", source => {
       expectNoFix(source)

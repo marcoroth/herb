@@ -517,6 +517,16 @@ export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode
 }
 
 /**
+ * Gets the static value of an attribute the way a browser reads it, with its character references decoded.
+ * Returns null if the attribute has no value or contains ERB.
+ */
+export function getDecodedStaticAttributeValue(attribute: HTMLAttributeNode): string | null {
+  const value = getStaticAttributeValue(attribute)
+
+  return value === null ? null : decodeAttributeValue(value, attribute)
+}
+
+/**
  * Gets the static content of an attribute value (all literal parts combined).
  * Unlike getStaticAttributeValue, this extracts only the static portions from mixed content.
  * Returns the concatenated literal content, or null if no literal nodes exist.

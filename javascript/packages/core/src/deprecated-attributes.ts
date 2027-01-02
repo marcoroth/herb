@@ -1,5 +1,5 @@
 import { Visitor } from "./visitor.js"
-import { getAttribute, getStaticAttributeValue, getTagLocalName, hasAttribute, hasAttributeValue, hasStaticAttributeValue } from "./ast-utils.js"
+import { getAttribute, getDecodedStaticAttributeValue, getStaticAttributeValue, getTagLocalName, hasAttribute, hasAttributeValue, hasStaticAttributeValue } from "./ast-utils.js"
 import { isERBOpenTagNode } from "./node-type-guards.js"
 
 import type { HTMLAttributeInfo } from "./html-attributes.js"
@@ -231,20 +231,30 @@ function suggestRename(openTag: HTMLOpenTagNode | ERBOpenTagNode, tagName: strin
   return `Use \`${attributeText(openTag, name, value)}\` instead.`
 }
 
-function suggestId(openTag: HTMLOpenTagNode | ERBOpenTagNode, value: string | null): string | null {
-  if (value === null || !isQuotable(openTag, value)) return null
+/**
+ * The value of an attribute if it can be used as an `id`, which can't be empty or contain whitespace.
+ */
+export function getAttributeValueAsId(attribute: HTMLAttributeNode): string | null {
+  const value = getDecodedStaticAttributeValue(attribute)
+
+  return value && !/\s/.test(value) ? value : null
+}
+
+function suggestId(openTag: HTMLOpenTagNode | ERBOpenTagNode, attribute: HTMLAttributeNode, value: string | null): string | null {
+  const idValue = getAttributeValueAsId(attribute)
+  if (value === null || idValue === null || !isQuotable(openTag, value)) return null
 
   const id = getAttribute(openTag, "id")
   if (!id) return `Use \`${attributeText(openTag, "id", value)}\` instead.`
 
-  return getStaticAttributeValue(id) === value ? "Remove it, the `id` attribute already has the same value." : null
+  return getDecodedStaticAttributeValue(id) === idValue ? "Remove it, the `id` attribute already has the same value." : null
 }
 
 function suggestReplacement(openTag: HTMLOpenTagNode | ERBOpenTagNode, tagName: string, attribute: HTMLAttributeInfo, node: HTMLAttributeNode, content: Node[]): string | null {
   const value = getStaticAttributeValue(node)
   const renamed = getRenamedAttribute(tagName, attribute.name)
 
-  if (renamed === "id") return suggestId(openTag, value)
+  if (renamed === "id") return suggestId(openTag, node, value)
   if (renamed) return suggestRename(openTag, tagName, renamed, value)
   if (value === null) return null
 

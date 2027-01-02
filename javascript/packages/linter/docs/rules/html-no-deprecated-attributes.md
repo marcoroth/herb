@@ -29,9 +29,9 @@ The autofix covers the attributes that another attribute replaces exactly, and k
 + <svg aria-hidden="true"><use href="#icon"></use></svg>
 ```
 
-If the element already has the replacement, the deprecated attribute is removed.
+If the element already has the replacement, the deprecated attribute is removed. This is **unsafe** if its value contains ERB, because the Ruby code in it no longer runs.
 
-Replacing `name` is **unsafe**, because CSS or JavaScript might select the link by its `name`, and the `id` might already be taken on the page. It's only applied with `--fix-unsafely`, and only if the value is static, has no whitespace and doesn't conflict with an existing `id`.
+Replacing `name` is also **unsafe**, because CSS or JavaScript might select the link by its `name`, and the `id` might already be taken on the page. It's only applied with `--fix-unsafely`, and only if the value is static, has no whitespace and doesn't conflict with an existing `id`.
 
 Options of Action View helpers are renamed too, for example `tag.use "xlink:href": "#icon"` becomes `tag.use href: "#icon"`. Options are never removed, so there is no fix if the helper call already sets the replacement. A prefixed fullscreen option is only renamed if its value is static and not `false`, because Action View treats `allowfullscreen` as a boolean attribute and leaves it out when the value is falsy.
 

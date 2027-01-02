@@ -13,6 +13,8 @@ import {
   findParentArray,
   getAttributeName,
   getAttributeReplacement,
+  getAttributeValueAsId,
+  getDecodedStaticAttributeValue,
   getHTMLAttribute,
   getHTMLElement,
   getMathMLAttribute,
@@ -21,6 +23,8 @@ import {
   getSVGAttribute,
   getSVGElement,
   getStaticAttributeValue,
+  hasAttributeValue,
+  hasStaticAttributeValue,
   isERBBlockNode,
   isERBContentNode,
   isERBOpenTagNode,
@@ -231,10 +235,6 @@ function removeAttribute(siblings: Node[], index: number): void {
   siblings.splice(start, index - start + 1)
 }
 
-function isValidId(value: string | null): boolean {
-  return value !== null && value !== "" && !/\s/.test(value)
-}
-
 class NoDeprecatedAttributesVisitor extends ElementStackVisitor<DeprecatedAttributeAutofixContext> {
   private openTag: { node: OpenTagNode, tagName: string, vocabularies: Vocabulary[] } | null = null
   private enclosingElements: EnclosingElement[] = []
@@ -386,10 +386,10 @@ class NoDeprecatedAttributesVisitor extends ElementStackVisitor<DeprecatedAttrib
     })
 
     if (replacement === "id") {
-      const value = getStaticAttributeValue(node)
+      const value = getAttributeValueAsId(node)
 
-      if (!isValidId(value)) return undefined
-      if (related.some(attribute => getStaticAttributeValue(attribute) !== value)) return undefined
+      if (value === null) return undefined
+      if (related.some(attribute => getDecodedStaticAttributeValue(attribute) !== value)) return undefined
     }
 
     if (isERBOpenTagNode(openTag)) {
@@ -399,7 +399,9 @@ class NoDeprecatedAttributesVisitor extends ElementStackVisitor<DeprecatedAttrib
     if (!isWrittenInHTML(node)) return undefined
     if (related.length > 0 && ![node, ...related].every(attribute => isWrittenInHTML(attribute) && openTag.children.includes(attribute))) return undefined
 
-    return { node, replacement, unsafe: replacement === "id" }
+    const removesRubyCode = related.length > 0 && hasAttributeValue(node) && !hasStaticAttributeValue(node)
+
+    return { node, replacement, unsafe: replacement === "id" || removesRubyCode }
   }
 
   /**
