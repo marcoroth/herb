@@ -232,6 +232,11 @@ module Herb
           true
         end
 
+        #: () -> bool
+        def self.marks_elements?
+          true
+        end
+
         #: (?markers: Markers, ?mode: Symbol, ?identifier: (Symbol | ^(String) -> String), ?mark: bool, ?deliver: Symbol, ?fatal: bool, ?static_markup: bool) -> void
         def initialize(markers: Markers.new, mode: :server, identifier: :path, mark: true, deliver: :hoist, fatal: true, static_markup: false)
           super(fatal: fatal)

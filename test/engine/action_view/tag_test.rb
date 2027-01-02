@@ -430,9 +430,8 @@ module Engine
         assert_optimized_snapshot('<%= link_to "Home", "/", class: "a", **attrs %>', { attrs: { class: "b" } })
       end
 
-      # TODO: Rails keeps the overridden key where the helper first defined it. We render it last.
       test "image_tag with a splat carrying src" do
-        assert_optimized_mismatch_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { src: "/other.png", alt: "Logo" } })
+        assert_optimized_snapshot('<%= image_tag "/logo.png", **attrs %>', { attrs: { src: "/other.png", alt: "Logo" } })
       end
 
       # TODO: Rails keeps the overridden key where the helper first defined it. We render it last.

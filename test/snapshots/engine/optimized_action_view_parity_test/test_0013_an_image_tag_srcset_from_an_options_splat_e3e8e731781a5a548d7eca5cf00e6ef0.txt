@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0013_an image_tag srcset from an options splat"
+input: "{source: \"<%= image_tag \\\"a.png\\\", **{ srcset: { \\\"a2.png\\\" => \\\"2x\\\" } } %>\", locals: {}, type: \"rendered\"}"
+---
+<img srcset="/images/a2.png 2x" src="/images/a.png" />

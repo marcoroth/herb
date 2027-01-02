@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0015_an attribute evaluated before a splat in an explicit options hash"
+input: "{source: \"<% attributes = { class: \\\"a\\\" } %>\\n<%= content_tag :details, { class: [\\\"base\\\", attributes.delete(:class)].join(\\\" \\\"), **attributes } do %>x<% end %>\\n\", locals: {}, type: \"rendered\"}"
+---
+<details class="base a">x</details>

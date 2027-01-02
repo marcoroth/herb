@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0016_a splat that changes an attribute read before it"
+input: "{source: \"<% @css = \\\"old\\\" %><%= tag.div(class: @css, **(@css = \\\"new\\\"; {})) %>\", locals: {}, type: \"rendered\"}"
+---
+<div class="old"></div>

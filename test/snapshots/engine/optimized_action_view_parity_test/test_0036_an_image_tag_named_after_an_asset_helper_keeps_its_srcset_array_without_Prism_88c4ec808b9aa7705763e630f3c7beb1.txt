@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0036_an image tag named after an asset helper keeps its srcset array without Prism"
+input: "{source: \"<%= image_tag \\\"javascript_include_tag.png\\\", srcset: [\\\"a2.png 2x\\\"] %>\", locals: {}, type: \"rendered\"}"
+---
+<img srcset="/images/a2.png 2x " src="/images/javascript_include_tag.png" />

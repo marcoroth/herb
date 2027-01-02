@@ -115,6 +115,7 @@ module Herb
         @visitors.each do |visitor|
           visitor.inherit_context(@context) if visitor.is_a?(Visitor::ContextAware)
           visitor.bufvar = @bufvar if visitor.respond_to?(:bufvar=)
+          visitor.keep_elements = @visitors.marks_elements? if visitor.respond_to?(:keep_elements=)
 
           parse_result.value.accept(visitor)
         end

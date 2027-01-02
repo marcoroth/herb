@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0017_a constant read through a method call before a splat"
+input: "{source: \"<%= tag.div(class: settings::VALUE, **attrs) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (tag.div(class: settings::VALUE, **attrs)).to_s;
+_buf.to_s

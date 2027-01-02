@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0008_an image_tag srcset from an expression"
+input: "{source: \"<%= image_tag \\\"a.png\\\", srcset: sources %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (image_tag "a.png", srcset: sources).to_s;
+_buf.to_s

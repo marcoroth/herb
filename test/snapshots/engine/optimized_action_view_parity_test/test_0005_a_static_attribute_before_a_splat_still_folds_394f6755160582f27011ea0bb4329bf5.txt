@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0005_a static attribute before a splat still folds"
+input: "{source: \"<%= content_tag :p, class: \\\"a\\\", **attrs do %>x<% end %>\", locals: {attrs: {id: 1}}, type: \"rendered\"}"
+---
+<p class="a" id="1">x</p>

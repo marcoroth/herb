@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0010_the newline after a helper block closed mid-line stays inside the enclosing block"
+input: "{source: \"<% f = -> do %>\\n  <% capture do %>\\n    <%= link_to \\\"/x\\\" do %>hi<% end %>\\n  <% end %>\\n<% end %><%= f.call %>\\n\", locals: {}, type: \"rendered\"}"
+---
+    <a href="/x">hi</a>
+

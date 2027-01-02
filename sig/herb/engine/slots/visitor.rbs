@@ -210,6 +210,9 @@ module Herb
         # : () -> bool
         def self.reads_erb_source?: () -> bool
 
+        # : () -> bool
+        def self.marks_elements?: () -> bool
+
         # : (?markers: Markers, ?mode: Symbol, ?identifier: (Symbol | ^(String) -> String), ?mark: bool, ?deliver: Symbol, ?fatal: bool, ?static_markup: bool) -> void
         def initialize: (?markers: Markers, ?mode: Symbol, ?identifier: Symbol | ^(String) -> String, ?mark: bool, ?deliver: Symbol, ?fatal: bool, ?static_markup: bool) -> void
 

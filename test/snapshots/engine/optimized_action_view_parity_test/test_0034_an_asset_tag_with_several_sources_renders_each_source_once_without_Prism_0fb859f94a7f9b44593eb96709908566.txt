@@ -1,0 +1,7 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0034_an asset tag with several sources renders each source once without Prism"
+input: "{source: \"<%= javascript_include_tag \\\"a\\\", \\\"b\\\", \\\"c\\\", **options %>\", locals: {options: {defer: true}}, type: \"rendered\"}"
+---
+<script src="/javascripts/a.js" defer="defer"></script>
+<script src="/javascripts/b.js" defer="defer"></script>
+<script src="/javascripts/c.js" defer="defer"></script>

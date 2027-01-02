@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0018_a declined asset tag with several sources renders each source once"
+input: "{source: \"<p><%= javascript_include_tag \\\"a\\\", \\\"b\\\", nonce: nonce, **options %></p>\", locals: {nonce: \"n\", options: {defer: true}}, type: \"rendered\"}"
+---
+<p><script src="/javascripts/a.js" nonce="n" defer="defer"></script>
+<script src="/javascripts/b.js" nonce="n" defer="defer"></script></p>

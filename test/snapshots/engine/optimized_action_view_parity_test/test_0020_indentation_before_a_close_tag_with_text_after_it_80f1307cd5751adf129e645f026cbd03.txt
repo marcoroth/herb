@@ -1,0 +1,7 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0020_indentation before a close tag with text after it"
+input: "{source: \"<%= content_tag :li do %>x\\n  <% end %>after\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<li>x
+  </li>after
+'.freeze

@@ -1,0 +1,10 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0002_a block helper with a dynamic tag name and an attribute splat"
+input: "{source: \"<%= content_tag(name, **attrs) do %>\\n  hi\\n<% end %>\\n<p>after</p>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (content_tag(name, **attrs) do; _buf << '
+  hi
+'.freeze; end )
+ _buf << '<p>after</p>
+'.freeze;
+_buf.to_s

@@ -11,6 +11,16 @@ module Herb
     # There is no check first for whether a template looks like it contains helpers, because a
     # caller that added this has already answered that question.
     #
+    # A helper call whose markup cannot be settled at compile time stays the call it was written as.
+    # That covers a tag name given as an expression, a `**` splat that follows an argument which
+    # could change what the splat holds, and an `image_tag` whose `srcset` is anything but a string.
+    # A visitor that marks elements, like `Slots::Visitor`, needs the resolved markup to put its
+    # markers on, so with one in the stack only an expression as the tag name keeps the call.
+    #
+    # Action View writes the tag for a helper that stays a call, so nothing another visitor adds to
+    # an element reaches it. The rules of a `<style scoped>` block don't match that tag, and
+    # `SourceAttributionVisitor` leaves it without a `data-herb-source`.
+    #
     # An output tag whose Ruby is a single string, integer, or float literal renders the same text
     # every time, so the visitor folds it into the template text around it. `<%= "hello" %>`
     # compiles to the text `hello`, with nothing left to evaluate when the template renders. The
@@ -105,11 +115,15 @@ module Herb
 
       DUPLICATION_LIMIT: Integer
 
+      MULTI_SOURCE_HELPERS: Array[Symbol]
+
       # : () -> Array[String]
       def self.helper_sources: () -> Array[String]
 
       # : () -> bool
       def self.rewrites_erb_source?: () -> bool
+
+      attr_writer keep_elements: bool
 
       # : (?helpers: bool, ?conditionals: bool, ?literals: bool, ?collapse: bool, ?subtrees: bool, ?verify: bool) -> void
       def initialize: (?helpers: bool, ?conditionals: bool, ?literals: bool, ?collapse: bool, ?subtrees: bool, ?verify: bool) -> void
@@ -157,6 +171,39 @@ module Herb
 
       # : () -> Symbol
       def current_output_context: () -> Symbol
+
+      # : (Array[untyped]) -> Array[untyped]
+      def optimized_children: (Array[untyped]) -> Array[untyped]
+
+      # : (Array[untyped], Integer) -> Integer
+      def repeated_outputs_length: (Array[untyped], Integer) -> Integer
+
+      # : (untyped, Herb::AST::HTMLElementNode) -> bool
+      def same_helper_output?: (untyped, Herb::AST::HTMLElementNode) -> bool
+
+      # : (Herb::AST::ERBOpenTagNode) -> Integer
+      def asset_source_count: (Herb::AST::ERBOpenTagNode) -> Integer
+
+      # : (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
+      def declined_helper: (Herb::AST::Node?) -> (Herb::AST::ERBBlockNode | Herb::AST::ERBContentNode)?
+
+      # : (Herb::AST::ERBOpenTagNode, bool, String) -> bool
+      def unsafe_helper?: (Herb::AST::ERBOpenTagNode, bool, String) -> bool
+
+      # : (Prism::CallNode) -> Array[Prism::Node]
+      def call_arguments: (Prism::CallNode) -> Array[Prism::Node]
+
+      # : (Array[Prism::Node]) -> bool
+      def reordered_splat?: (Array[Prism::Node]) -> bool
+
+      # : (Prism::CallNode, Array[Prism::Node]) -> bool
+      def unresolved_image_options?: (Prism::CallNode, Array[Prism::Node]) -> bool
+
+      # : (Prism::Node?) -> bool
+      def pure_expression?: (Prism::Node?) -> bool
+
+      # : (Prism::Node?) -> bool
+      def literal_expression?: (Prism::Node?) -> bool
 
       # : (Herb::AST::Node?) -> Herb::AST::LiteralNode?
       def folded_literal: (Herb::AST::Node?) -> Herb::AST::LiteralNode?

@@ -1,0 +1,13 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0011_the indentation before a helper block closed on its own line"
+input: "{source: \"<ul>\\n  <%= content_tag :li do %>\\n    Content\\n  <% end %>\\n  <%= content_tag :li do %>A<% end -%>\\n  x\\n</ul>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<ul>
+  <li>
+    Content
+</li>'.freeze;
+ _buf << '  <li>A</li>
+  x
+</ul>
+'.freeze;
+_buf.to_s

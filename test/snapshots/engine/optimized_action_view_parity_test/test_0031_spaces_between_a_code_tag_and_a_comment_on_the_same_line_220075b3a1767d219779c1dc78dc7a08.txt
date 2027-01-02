@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0031_spaces between a code tag and a comment on the same line"
+input: "{source: \"<% x = 1 %>  <%# note %>\\nafter\\n\", locals: {}, type: \"rendered\"}"
+---
+  
+after

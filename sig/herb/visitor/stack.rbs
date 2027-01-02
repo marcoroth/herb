@@ -36,6 +36,9 @@ module Herb
       # : () -> void
       def validate_order!: () -> void
 
+      # : () -> bool
+      def marks_elements?: () -> bool
+
       private
 
       # : (untyped, Integer) -> void

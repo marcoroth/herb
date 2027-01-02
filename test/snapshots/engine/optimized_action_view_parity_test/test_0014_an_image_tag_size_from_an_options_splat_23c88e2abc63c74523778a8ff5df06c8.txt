@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0014_an image_tag size from an options splat"
+input: "{source: \"<%= image_tag \\\"a.png\\\", **options %>\", locals: {options: {size: \"16x16\"}}, type: \"rendered\"}"
+---
+<img src="/images/a.png" width="16" height="16" />

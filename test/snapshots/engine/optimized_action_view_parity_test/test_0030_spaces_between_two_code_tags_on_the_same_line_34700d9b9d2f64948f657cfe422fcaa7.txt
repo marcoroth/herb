@@ -1,0 +1,8 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0030_spaces between two code tags on the same line"
+input: "{source: \"<% x = 1 %>  <% y = 2 %>\\nafter\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; x = 1 ; _buf << '  '.freeze; y = 2; _buf << '
+after
+'.freeze;
+_buf.to_s

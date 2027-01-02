@@ -1,0 +1,8 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0015_an attribute evaluated before a splat in an explicit options hash"
+input: "{source: \"<% attributes = { class: \\\"a\\\" } %>\\n<%= content_tag :details, { class: [\\\"base\\\", attributes.delete(:class)].join(\\\" \\\"), **attributes } do %>x<% end %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; attributes = { class: "a" } 
+ _buf << (content_tag :details, { class: ["base", attributes.delete(:class)].join(" "), **attributes } do; _buf << 'x'.freeze; end); _buf << '
+'.freeze;
+_buf.to_s

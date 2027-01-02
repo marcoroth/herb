@@ -1,0 +1,6 @@
+---
+source: "Engine::OptimizedActionViewParityTest#test_0016_a splat that changes an attribute read before it"
+input: "{source: \"<% @css = \\\"old\\\" %><%= tag.div(class: @css, **(@css = \\\"new\\\"; {})) %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; @css = "old" ; _buf << (tag.div(class: @css, **(@css = "new"; {}))).to_s;
+_buf.to_s
