@@ -10,7 +10,7 @@ module Herb
         RENDER_MARKER = "render" #: String
         YIELD_MARKER = "yield" #: String
         DOCUMENT_ROOT_TAG = "html" #: String
-        ANCESTOR_CONTEXT_ATTRIBUTES = ["class"].freeze #: Array[String]
+        ANCESTOR_CONTEXT_ATTRIBUTES = ["class", "encoding"].freeze #: Array[String]
 
         PARSER_OPTIONS = { render_nodes: true, prism_nodes: true, action_view_helpers: true }.freeze #: Hash[Symbol, bool]
 

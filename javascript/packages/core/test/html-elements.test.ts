@@ -1,6 +1,12 @@
-import { describe, test, expect } from "vitest"
+import { beforeAll, describe, test, expect } from "vitest"
+
+import { Herb } from "@herb-tools/node-wasm"
 
 import { getHTMLElement } from "../src/html-elements.js"
+import { isInlineElement, isWhitespacePreservingElement } from "../src/html-constants.js"
+
+import type { HTMLElementNode } from "@herb-tools/core"
+import type { Node } from "../src/nodes.js"
 
 describe("getHTMLElement", () => {
   test("returns the categories and the content of the element", () => {
@@ -56,5 +62,66 @@ describe("getHTMLElement", () => {
 
   test("returns null for elements that HTML doesn't define", () => {
     expect(getHTMLElement("my-element")).toBeNull()
+  })
+})
+
+describe("isWhitespacePreservingElement", () => {
+  beforeAll(async () => {
+    await Herb.load()
+  })
+
+  test.each([
+    ["pre", true],
+    ["TEXTAREA", true],
+    ["div", false],
+    [null, false],
+  ])("returns the expected result for %s", (tagName, expected) => {
+    expect(isWhitespacePreservingElement(tagName)).toBe(expected)
+  })
+  test.each([
+    ["<PRE></PRE>", true],
+    ["<div></div>", false],
+    [`<% if a %><pre class="a"><% else %><pre class="b"><% end %></pre>`, true],
+    ["<%= tag.pre do %><% end %>", true],
+  ])("accepts the element and its open tag for %s", (source, expected) => {
+    const element = Herb.parse(source, { action_view_helpers: true }).value.children[0] as HTMLElementNode
+
+    expect(element.type).toBe("AST_HTML_ELEMENT_NODE")
+    expect(isWhitespacePreservingElement(element)).toBe(expected)
+    expect(isWhitespacePreservingElement(element.open_tag)).toBe(expected)
+  })
+})
+
+describe("isInlineElement", () => {
+  beforeAll(async () => {
+    await Herb.load()
+  })
+
+  test.each([
+    ["span", true],
+    ["STRONG", true],
+    ["div", false],
+    [null, false],
+  ])("returns the expected result for %s", (tagName, expected) => {
+    expect(isInlineElement(tagName)).toBe(expected)
+  })
+
+  test.each([
+    ["<SPAN></SPAN>", true],
+    ["<div></div>", false],
+    ["<%= tag.span do %><% end %>", true],
+    ["<% if a %><span><% end %>b<% if a %></span><% end %>", false],
+    ["text", false],
+  ])("accepts any node for %s", (source, expected) => {
+    const node = Herb.parse(source, { action_view_helpers: true }).value.children[0] as unknown as Node
+
+    expect(isInlineElement(node)).toBe(expected)
+  })
+
+  test("narrows a node to an element", () => {
+    const node = Herb.parse("<span>a</span>").value.children[0] as unknown as Node
+
+    expect(isInlineElement(node) && node.body.length).toBe(1)
+    expect(isInlineElement(node) && isInlineElement(node.open_tag)).toBe(false)
   })
 })

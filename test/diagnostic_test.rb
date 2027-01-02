@@ -33,6 +33,29 @@ class DiagnosticTest < Minitest::Spec
     assert_equal 1, diagnostic.to_h[:location][:start][:line]
   end
 
+  test "is built from the warnings of a parse result" do
+    result = Herb.parse(%(<button type="sumbit"></button>), validate_attributes: true)
+    diagnostics = Herb::Diagnostic.from_warnings(result.warnings, template: "a.html.erb")
+
+    assert_equal [
+      {
+        template: "a.html.erb",
+        message: "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?",
+        code: "InvalidAttributeValueWarning",
+        severity: :warning,
+        kind: :diagnostic,
+        origin: "Herb Parser",
+        location: { start: { line: 1, column: 14 }, end: { line: 1, column: 22 } },
+        phase: :compile,
+      }
+    ], diagnostics.map(&:to_h)
+
+    assert_equal(
+      { type: "INVALID_ATTRIBUTE_VALUE_WARNING", tag_name: "button", attribute_name: "type", attribute_value: "sumbit", suggestion: "submit" },
+      diagnostics.first.data
+    )
+  end
+
   test "omits what it does not carry" do
     hash = Herb::Diagnostic.new(template: "a.html.erb", message: "m").to_h
 

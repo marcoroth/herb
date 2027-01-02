@@ -8,7 +8,7 @@
   end
 
   build = lambda do |attribute|
-    values = [attribute.name, attribute.description, attribute.docs, attribute.type.to_sym, attribute.value_type.to_sym, attribute.value_description, attribute.values, attribute.suggestions, attribute.deprecated?, attribute.experimental?]
+    values = [attribute.name, attribute.description, attribute.docs, attribute.type.to_sym, attribute.value_type.to_sym, attribute.value_description, attribute.values, attribute.suggestions, attribute.deprecated?, attribute.replacement, attribute.experimental?]
 
     "#{attribute.name.inspect} => Attribute.new(#{values.map(&literal).join(", ")}),"
   end
@@ -26,6 +26,7 @@ module Herb
         :values,            #: Array[String]
         :suggestions,       #: Array[String]
         :deprecated,        #: bool
+        :replacement,       #: String?
         :experimental       #: bool
       )
 
@@ -66,6 +67,14 @@ module Herb
         name = attribute_name.downcase
 
         ELEMENTS.fetch(tag_name.downcase, GLOBAL)[name] || GLOBAL[name]
+      end
+
+      # Checks an attribute as it applies to an element, with the same rules as the
+      # `validate_attributes` parser option. Without a value, only the name is checked.
+      #
+      #: (String, String, ?String?) -> Herb::Warnings::Warning?
+      def self.check_attribute(tag_name, attribute_name, value = nil)
+        Herb::Backend.check_attribute(tag_name, attribute_name, value)
       end
     end
   end

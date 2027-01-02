@@ -3,12 +3,14 @@ use crate::herb::ParserOptions;
 use crate::locate::{locatable, locate, LocateResult};
 use crate::nodes::{DocumentNode, Node};
 use crate::position::Position;
+use crate::warnings::AnyWarning;
 use std::fmt;
 
 pub struct ParseResult {
   pub value: DocumentNode,
   pub source: String,
   pub errors: Vec<AnyError>,
+  pub warnings: Vec<AnyWarning>,
   pub options: ParserOptions,
   pub error_count: Option<u32>,
 }
@@ -31,6 +33,7 @@ impl ParseResult {
       value,
       source,
       errors,
+      warnings: Vec::new(),
       options: options.clone(),
       error_count,
     }
@@ -42,6 +45,10 @@ impl ParseResult {
 
   pub fn errors(&self) -> &[AnyError] {
     &self.errors
+  }
+
+  pub fn warnings(&self) -> &[AnyWarning] {
+    &self.warnings
   }
 
   pub fn recursive_errors(&self) -> Vec<&dyn ErrorNode> {

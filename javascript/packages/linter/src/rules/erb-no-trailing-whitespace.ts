@@ -1,7 +1,7 @@
 import { Location, Position, SourceOffsets, Visitor, isPositionEqual } from "@herb-tools/core"
 import { ParserRule, Mutable, BaseAutofixContext } from "../types.js"
 
-import { isHTMLOpenTagNode, isHTMLTextNode, isLiteralNode, isWhitespaceNode, getTagLocalName } from "@herb-tools/core"
+import { isHTMLTextNode, isLiteralNode, isWhitespaceNode, isWhitespacePreservingElement } from "@herb-tools/core"
 import { findNodeAtPosition } from "../utils/rule-utils.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -46,25 +46,24 @@ interface ERBNoTrailingWhitespaceAutofixContext extends BaseAutofixContext {
 class SkipZoneCollector extends Visitor {
   skipZones: SkipZone[] = []
 
-  SKIP_TAGS = new Set(["pre", "textarea", "script", "style"])
-
   visitHTMLElementNode(node: HTMLElementNode): void {
-    if (isHTMLOpenTagNode(node.open_tag)) {
-      const tagName = getTagLocalName(node.open_tag)
-
-      if (tagName && this.SKIP_TAGS.has(tagName)) {
-        this.skipZones.push({
-          startLine: node.location.start.line,
-          startColumn: node.location.start.column,
-          endLine: node.location.end.line,
-          endColumn: node.location.end.column
-        })
-
-        return
-      }
+    if (!node.open_tag || !isWhitespacePreservingElement(node.open_tag)) {
+      super.visitHTMLElementNode(node)
+      return
     }
 
-    super.visitHTMLElementNode(node)
+    const contentStart = node.open_tag.location.end
+    const contentEnd = node.close_tag?.location.start ?? node.location.end
+
+    this.skipZones.push({
+      startLine: contentStart.line,
+      startColumn: contentStart.column,
+      endLine: contentEnd.line,
+      endColumn: contentEnd.column
+    })
+
+    this.visit(node.open_tag)
+    this.visit(node.close_tag)
   }
 
   visitERBNode(node: ERBNode) {

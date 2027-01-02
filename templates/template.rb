@@ -440,6 +440,46 @@ module Herb
       end
     end
 
+    class WarningType
+      class Field
+        attr_reader :name
+
+        def initialize(config)
+          @name = config.fetch("name")
+          @nullable = config.fetch("nullable", false)
+          type = config.fetch("type")
+
+          raise "Warnings only support string fields, got #{type.inspect} for #{@name}" unless type == "string"
+        end
+
+        def nullable? = @nullable
+        def ruby_type = nullable? ? "String?" : "String"
+        def typescript_type = nullable? ? "string | null" : "string"
+        def rust_type = nullable? ? "Option<String>" : "String"
+
+        def camel_case
+          first, *rest = @name.split("_")
+
+          [first, *rest.map(&:capitalize)].join
+        end
+      end
+
+      attr_reader :name, :type, :struct_type, :human, :fields
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @human = Template.underscore(@name).downcase
+        @type = @human.upcase
+        @struct_type = "#{@type}_T"
+        @only = config["only"]
+        @fields = config.fetch("fields", []).map { |field| Field.new(field) }
+      end
+
+      def for?(language)
+        @only.nil? || @only.include?(language.to_s)
+      end
+    end
+
     class NodeType
       include ConfigType
 
@@ -858,7 +898,7 @@ module Herb
     class HTMLAttribute
       TYPES = ["string", "boolean", "number", "enum"].freeze
 
-      attr_reader :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions
+      attr_reader :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions, :replacement
 
       def initialize(config, value_types)
         @name = config.fetch("name")
@@ -873,11 +913,13 @@ module Herb
         @values = definition.fetch("values", [])
         @suggestions = config.fetch("suggestions") { definition.fetch("suggestions", []) }
         @deprecated = config.fetch("deprecated", false)
+        @replacement = config["replacement"]
         @experimental = config.fetch("experimental", false)
         @presence = config.fetch("presence", @type == "boolean")
 
         raise "Unknown attribute type #{@type.inspect} for #{@name}" unless TYPES.include?(@type)
         raise "Attribute #{@name} needs values exactly when its type is \"enum\"" unless (@type == "enum") == @values.any?
+        raise "Attribute #{@name} has a replacement but isn't deprecated" if @replacement && !@deprecated
       end
 
       def deprecated? = @deprecated
@@ -895,7 +937,6 @@ module Herb
       end
     end
 
-    # The elements and attributes of a language that is embedded in HTML, which is SVG or MathML.
     class ForeignVocabulary
       attr_reader :elements, :global_attributes, :element_attributes
 
@@ -1324,7 +1365,7 @@ module Herb
                       end
 
       rendered_template = read_template(template_path.to_s).result_with_hash(
-        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, svg: svg, mathml: mathml, boolean_attributes: boolean_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
+        { nodes: nodes, errors: errors, warnings: warnings, parser_warnings: warnings.select { |warning| warning.for?(:c) }, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, svg: svg, mathml: mathml, boolean_attributes: boolean_attributes, event_handler_attributes: event_handler_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
       )
       content = heading_for(name, template_file_display) + rendered_template
 
@@ -1418,7 +1459,7 @@ module Herb
       end
 
       def pointer?
-        @type == "pointer_uint32"
+        ["pointer_uint32", "pointer_array"].include?(@type)
       end
 
       def nullable?
@@ -1514,6 +1555,7 @@ module Herb
       def c_type
         return "bool" if boolean?
         return "uint64_t" if uint64?
+        return "hb_array_T*" if @type == "pointer_array"
         return "uint32_t*" if pointer?
         return "const hb_string_T*" if string_array?
 
@@ -1612,6 +1654,10 @@ module Herb
       (config.dig("errors", "types") || []).map { |node| ErrorType.new(node) }
     end
 
+    def self.warnings
+      (config.dig("warnings", "types") || []).map { |warning| WarningType.new(warning) }
+    end
+
     def self.helpers
       Dir.glob("config/action_view_helpers/**/*.yml").map do |file|
         HelperType.new(YAML.load_file(file))
@@ -1668,6 +1714,10 @@ module Herb
 
     def self.global_attributes
       build_html_attributes(html_attributes["global_attributes"])
+    end
+
+    def self.event_handler_attributes
+      html_attributes["event_handler_attributes"]
     end
 
     def self.aria_attributes

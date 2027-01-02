@@ -1,10 +1,10 @@
 import { Result } from "./result.js"
 import { TokenList } from "./token-list.js"
 import { HerbError } from "./errors.js"
-import { HerbWarning } from "./warning.js"
+import { HerbWarning } from "./warnings.js"
 
 import type { SerializedHerbError } from "./errors.js"
-import type { SerializedHerbWarning } from "./warning.js"
+import type { SerializedHerbWarning } from "./warnings.js"
 import type { SerializedTokenList } from "./token-list.js"
 
 export type SerializedLexResult = {

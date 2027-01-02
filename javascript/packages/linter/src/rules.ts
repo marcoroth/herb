@@ -154,6 +154,7 @@ import { HTMLNoAbstractRolesRule } from "./rules/html-no-abstract-roles.js"
 import { HTMLNoAriaHiddenOnBodyRule } from "./rules/html-no-aria-hidden-on-body.js"
 import { HTMLNoAriaHiddenOnFocusableRule } from "./rules/html-no-aria-hidden-on-focusable.js"
 import { HTMLNoBlockInsideInlineRule } from "./rules/html-no-block-inside-inline.js"
+import { HTMLNoDeprecatedAttributesRule } from "./rules/html-no-deprecated-attributes.js"
 import { HTMLNoDuplicateAttributesRule } from "./rules/html-no-duplicate-attributes.js"
 import { HTMLNoDuplicateIdsRule } from "./rules/html-no-duplicate-ids.js"
 import { HTMLNoDuplicateMetaNamesRule } from "./rules/html-no-duplicate-meta-names.js"
@@ -179,6 +180,7 @@ import { HTMLNoUnknownTagRule } from "./rules/html-no-unknown-tag.js"
 import { HTMLRequireClosingTagsRule } from "./rules/html-require-closing-tags.js"
 import { HTMLRequireScriptNonceRule } from "./rules/html-require-script-nonce.js"
 import { HTMLTagNameLowercaseRule } from "./rules/html-tag-name-lowercase.js"
+import { HTMLValidContentModelRule } from "./rules/html-valid-content-model.js"
 
 import { MathMLNoDeprecatedTagsRule } from "./rules/mathml-no-deprecated-tags.js"
 
@@ -352,6 +354,7 @@ export const rules: RuleClass[] = [
   HTMLNoAriaHiddenOnBodyRule,
   HTMLNoAriaHiddenOnFocusableRule,
   HTMLNoBlockInsideInlineRule,
+  HTMLNoDeprecatedAttributesRule,
   HTMLNoDuplicateAttributesRule,
   HTMLNoDuplicateIdsRule,
   HTMLNoDuplicateMetaNamesRule,
@@ -377,6 +380,7 @@ export const rules: RuleClass[] = [
   HTMLRequireClosingTagsRule,
   HTMLRequireScriptNonceRule,
   HTMLTagNameLowercaseRule,
+  HTMLValidContentModelRule,
 
   MathMLNoDeprecatedTagsRule,
 

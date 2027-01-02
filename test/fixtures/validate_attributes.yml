@@ -1,0 +1,386 @@
+examples:
+  - name: "suggests the closest attribute"
+    source: '<input plceholder="Name">'
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `plceholder` on `<input>`. Did you mean `placeholder`?"
+        location: "1:7-1:17"
+        tag_name: "input"
+        attribute_name: "plceholder"
+        suggestion: "placeholder"
+
+  - name: "points to data attributes when nothing is close"
+    source: '<button variant="primary"></button>'
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `variant` on `<button>`. Use a `data-` attribute for custom data."
+        location: "1:8-1:15"
+        tag_name: "button"
+        attribute_name: "variant"
+        suggestion: null
+
+  - name: "does not suggest a name for short attributes"
+    source: '<div gid="1"></div>'
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `gid` on `<div>`. Use a `data-` attribute for custom data."
+        location: "1:5-1:8"
+        tag_name: "div"
+        attribute_name: "gid"
+        suggestion: null
+
+  - name: "checks attributes without a value"
+    source: "<input requird>"
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `requird` on `<input>`. Did you mean `required`?"
+        location: "1:7-1:14"
+        tag_name: "input"
+        attribute_name: "requird"
+        suggestion: "required"
+
+  - name: "checks attributes with a dynamic value"
+    source: '<div clas="<%= classes %>"></div>'
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `clas` on `<div>`. Did you mean `class`?"
+        location: "1:5-1:9"
+        tag_name: "div"
+        attribute_name: "clas"
+        suggestion: "class"
+
+  - name: "checks attributes inside of conditions"
+    source: "<div <% if active? %>\n  clas=\"active\"\n<% end %>></div>"
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `clas` on `<div>`. Did you mean `class`?"
+        location: "2:2-2:6"
+        tag_name: "div"
+        attribute_name: "clas"
+        suggestion: "class"
+
+  - name: "ignores the case of names"
+    source: '<INPUT PLACEHOLDR="Name">'
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `PLACEHOLDR` on `<INPUT>`. Did you mean `placeholder`?"
+        location: "1:7-1:17"
+        tag_name: "INPUT"
+        attribute_name: "PLACEHOLDR"
+        suggestion: "placeholder"
+
+  - name: "lists the elements that support the attribute"
+    source: '<button href="/users"></button>'
+    warnings:
+      - type: "MISPLACED_ATTRIBUTE_WARNING"
+        message: "The `href` attribute has no effect on `<button>`. It only works on `<a>`, `<area>`, `<base>` and `<link>`."
+        location: "1:8-1:12"
+        tag_name: "button"
+        attribute_name: "href"
+
+  - name: "lists a single element"
+    source: '<div accept-charset="utf-8"></div>'
+    warnings:
+      - type: "MISPLACED_ATTRIBUTE_WARNING"
+        message: "The `accept-charset` attribute has no effect on `<div>`. It only works on `<form>`."
+        location: "1:5-1:19"
+        tag_name: "div"
+        attribute_name: "accept-charset"
+
+  - name: "leaves out long lists of elements"
+    source: '<div width="10"></div>'
+    warnings:
+      - type: "MISPLACED_ATTRIBUTE_WARNING"
+        message: "The `width` attribute has no effect on `<div>`."
+        location: "1:5-1:10"
+        tag_name: "div"
+        attribute_name: "width"
+
+  - name: "suggests the closest value"
+    source: '<button type="sumbit"></button>'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+        location: "1:13-1:21"
+        tag_name: "button"
+        attribute_name: "type"
+        attribute_value: "sumbit"
+        suggestion: "submit"
+
+  - name: "lists the allowed values"
+    source: '<input formmethod="put">'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`put` isn't a valid value for `formmethod` on `<input>`. Use `get`, `post` or `dialog`."
+        location: "1:18-1:23"
+        tag_name: "input"
+        attribute_name: "formmethod"
+        attribute_value: "put"
+        suggestion: null
+
+  - name: "leaves out long lists of values"
+    source: '<input type="foo">'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`foo` isn't a valid value for `type` on `<input>`."
+        location: "1:12-1:17"
+        tag_name: "input"
+        attribute_name: "type"
+        attribute_value: "foo"
+        suggestion: null
+
+  - name: "asks for a missing value"
+    source: "<div aria-hidden></div>"
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "The `aria-hidden` attribute on `<div>` needs a value. Use `true` or `false`."
+        location: "1:5-1:16"
+        tag_name: "div"
+        attribute_name: "aria-hidden"
+        attribute_value: ""
+        suggestion: null
+
+  - name: "asks for an empty value"
+    source: '<input maxlength="">'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "The `maxlength` attribute on `<input>` needs a value. Use a whole number."
+        location: "1:17-1:19"
+        tag_name: "input"
+        attribute_name: "maxlength"
+        attribute_value: ""
+        suggestion: null
+
+  - name: "expects whole numbers"
+    source: '<table><tr><td colspan="100%"></td><td rowspan="1.5"></td></tr></table>'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`100%` isn't a valid value for `colspan` on `<td>`. Use a whole number."
+        location: "1:23-1:29"
+        tag_name: "td"
+        attribute_name: "colspan"
+        attribute_value: "100%"
+        suggestion: null
+
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`1.5` isn't a valid value for `rowspan` on `<td>`. Use a whole number."
+        location: "1:47-1:52"
+        tag_name: "td"
+        attribute_name: "rowspan"
+        attribute_value: "1.5"
+        suggestion: null
+
+  - name: "expects numbers"
+    source: '<meter value="0x10" max="five"></meter>'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`0x10` isn't a valid value for `value` on `<meter>`. Use a number."
+        location: "1:13-1:19"
+        tag_name: "meter"
+        attribute_name: "value"
+        attribute_value: "0x10"
+        suggestion: null
+
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`five` isn't a valid value for `max` on `<meter>`. Use a number."
+        location: "1:24-1:30"
+        tag_name: "meter"
+        attribute_name: "max"
+        attribute_value: "five"
+        suggestion: null
+
+  - name: "shortens long values"
+    source: '<input type="ääääääääääääääääääääääääääääääääääääääää">'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`ääääääääääääääääääääääääääääää...` isn't a valid value for `type` on `<input>`."
+        location: "1:12-1:54"
+        tag_name: "input"
+        attribute_name: "type"
+        attribute_value: "ääääääääääääääääääääääääääääääääääääääää"
+        suggestion: null
+
+  - name: "counts columns in characters"
+    source: '<p>👋 é</p><button type="sumbit"></button>'
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+        location: "1:23-1:31"
+        tag_name: "button"
+        attribute_name: "type"
+        attribute_value: "sumbit"
+        suggestion: "submit"
+
+  - name: "accepts valid attributes"
+    source: '<input type="TEXT" maxlength=" 10 " class="a" disabled aria-describedby="b">'
+    warnings: []
+
+  - name: "accepts fractions and exponents"
+    source: '<meter value=".5" max="1e3" min="-2.5"></meter>'
+    warnings: []
+
+  - name: "skips data attributes and other names with punctuation"
+    source: '<div data-id="1" x-show="open" @click="open" :class="a" v-if="b"></div>'
+    warnings: []
+
+  - name: "skips event handlers"
+    source: '<div onclick="run()" onfoo="run()"></div>'
+    warnings: []
+
+  - name: "skips custom and unknown elements"
+    source: '<my-element foo="1"></my-element><foo bar="1"></foo>'
+    warnings: []
+
+  - name: "skips SVG and MathML"
+    source: '<svg foo="1"><path bar="1"/></svg><math foo="1"></math>'
+    warnings: []
+
+  - name: "skips values with character references"
+    source: '<input type="te&#120;t">'
+    warnings: []
+
+  - name: "skips names with ERB"
+    source: '<div foo<%= name %>="1" <%= attributes %>></div>'
+    warnings: []
+
+  - name: "skips values with ERB"
+    source: '<input type="<%= type %>"><input type="te<%= type %>">'
+    warnings: []
+
+  - name: "skips quotes in emails"
+    source: '<blockquote type="cite"></blockquote>'
+    warnings: []
+
+  - name: "skips aria-level"
+    source: '<div role="heading" aria-level="high"></div>'
+    warnings: []
+
+  - name: "skips documents with errors"
+    source: '<div clas="a">'
+    warnings: []
+
+  - name: "skips helpers without the action_view_helpers option"
+    source: '<%= tag.div clas: "a" %>'
+    warnings: []
+
+  - name: "checks the tag helper"
+    source: '<%= tag.div clas: "a", data: { id: 1 }, aria: options %>'
+    action_view_helpers: true
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `clas` on `<div>`. Did you mean `class`?"
+        location: "1:12-1:16"
+        tag_name: "div"
+        attribute_name: "clas"
+        suggestion: "class"
+
+  - name: "skips attributes from a Ruby hash"
+    source: "<div <%= tag.attributes(data: data, aria: aria) %>></div><%= tag.div data: data %>"
+    action_view_helpers: true
+    warnings: []
+
+  - name: "checks the tag.attributes helper"
+    source: '<div <%= tag.attributes(clas: "a") %>></div>'
+    action_view_helpers: true
+    warnings:
+      - type: "UNKNOWN_ATTRIBUTE_WARNING"
+        message: "Unknown attribute `clas` on `<div>`. Did you mean `class`?"
+        location: "1:24-1:28"
+        tag_name: "div"
+        attribute_name: "clas"
+        suggestion: "class"
+
+  - name: "checks the content_tag helper"
+    source: '<%= content_tag :button, "Save", type: "sumbit" %>'
+    action_view_helpers: true
+    warnings:
+      - type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+        message: "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+        location: "1:39-1:47"
+        tag_name: "button"
+        attribute_name: "type"
+        attribute_value: "sumbit"
+        suggestion: "submit"
+
+  - name: "skips helpers with their own options"
+    source: '<%= link_to "Users", "/users", foo: "a" %>'
+    action_view_helpers: true
+    warnings: []
+
+attributes:
+  - name: "a name that does not exist"
+    tag_name: "input"
+    attribute_name: "plceholder"
+    warning:
+      type: "UNKNOWN_ATTRIBUTE_WARNING"
+      message: "Unknown attribute `plceholder` on `<input>`. Did you mean `placeholder`?"
+      location: null
+      tag_name: "input"
+      attribute_name: "plceholder"
+      suggestion: "placeholder"
+
+  - name: "an attribute of another element"
+    tag_name: "button"
+    attribute_name: "href"
+    value: "/users"
+    warning:
+      type: "MISPLACED_ATTRIBUTE_WARNING"
+      message: "The `href` attribute has no effect on `<button>`. It only works on `<a>`, `<area>`, `<base>` and `<link>`."
+      location: null
+      tag_name: "button"
+      attribute_name: "href"
+
+  - name: "a value that is not allowed"
+    tag_name: "button"
+    attribute_name: "type"
+    value: "sumbit"
+    warning:
+      type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+      message: "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+      location: null
+      tag_name: "button"
+      attribute_name: "type"
+      attribute_value: "sumbit"
+      suggestion: "submit"
+
+  - name: "an empty value"
+    tag_name: "td"
+    attribute_name: "colspan"
+    value: ""
+    warning:
+      type: "INVALID_ATTRIBUTE_VALUE_WARNING"
+      message: "The `colspan` attribute on `<td>` needs a value. Use a whole number."
+      location: null
+      tag_name: "td"
+      attribute_name: "colspan"
+      attribute_value: ""
+      suggestion: null
+
+  - name: "a valid value"
+    tag_name: "BUTTON"
+    attribute_name: "Type"
+    value: "submit"
+    warning: null
+
+  - name: "only the name without a value"
+    tag_name: "button"
+    attribute_name: "type"
+    warning: null
+
+  - name: "a data attribute"
+    tag_name: "div"
+    attribute_name: "data-controller"
+    value: "hello"
+    warning: null
+
+  - name: "a custom element"
+    tag_name: "my-element"
+    attribute_name: "anything"
+    value: "1"
+    warning: null
+
+  - name: "an SVG element"
+    tag_name: "svg"
+    attribute_name: "viewBox"
+    value: "0 0 1 1"
+    warning: null

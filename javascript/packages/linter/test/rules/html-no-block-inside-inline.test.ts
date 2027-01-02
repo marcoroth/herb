@@ -84,6 +84,24 @@ describe("html-no-block-inside-inline", () => {
     assertOffenses(`<span><ul><li>Item</li></ul></span>`)
   })
 
+  test("fails for details, dialog, menu and search inside inline element", () => {
+    expectError('Block-level element `<details>` cannot be placed inside inline element `<span>`.')
+    expectError('Block-level element `<dialog>` cannot be placed inside inline element `<span>`.')
+    expectError('Block-level element `<menu>` cannot be placed inside inline element `<span>`.')
+    expectError('Block-level element `<search>` cannot be placed inside inline element `<span>`.')
+
+    assertOffenses(`<span><details></details><dialog></dialog><menu></menu><search></search></span>`)
+  })
+
+  test("fails for list items directly inside inline element", () => {
+    expectError('Block-level element `<li>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><li>Item</li></span>`)
+  })
+
+  test("passes for canvas, noscript and video inside inline element", () => {
+    expectNoOffenses(`<span><canvas></canvas><noscript></noscript><video src="/intro.mp4"></video></span>`)
+  })
+
   test("handles ERB templates correctly", () => {
     expectNoOffenses(`<span><%= render partial: "some/partial" %></span>`)
   })

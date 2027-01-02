@@ -88,8 +88,35 @@ describe("erb-no-trailing-whitespace", () => {
       expectNoOffenses("<style>.class { color: red; }   </style>")
     })
 
+    test("ignores trailing whitespace inside <listing> and <xmp> tags", () => {
+      expectNoOffenses("<listing>code   \n</listing>\n<xmp>code   \n</xmp>")
+    })
+
     test("ignores trailing whitespace on multiple lines inside <pre>", () => {
       expectNoOffenses("<pre>\n  code   \n  more   \n</pre>")
+    })
+
+    test("ignores trailing whitespace inside <pre> with a conditional open tag", () => {
+      expectNoOffenses(`<% if wide? %><pre class="wide"><% else %><pre><% end %>\n  code   \n</pre>`)
+    })
+
+    test("ignores trailing whitespace right after a conditional open tag of <pre>", () => {
+      expectNoOffenses(`<% if wide? %><pre class="wide"><% else %><pre><% end %>   \n  code\n</pre>`)
+    })
+
+    test.each([
+      ["iframe", "src"],
+      ["pre", "class"],
+      ["script", "src"],
+      ["textarea", "name"],
+    ])("detects trailing whitespace in the opening tag of <%s>", (tagName, attributeName) => {
+      expectError("Extra whitespace detected at end of line.", [2, 6 + attributeName.length])
+
+      assertOffenses(`<${tagName}\n  ${attributeName}="a"  \n>content   \n</${tagName}>`)
+    })
+
+    test("ignores trailing whitespace inside ERB tags in the opening tag of <pre>", () => {
+      expectNoOffenses(`<pre class="<%= wide?   \n  %>">code   \n</pre>`)
     })
 
     test("ignores trailing whitespace on multiple lines inside <textarea>", () => {

@@ -141,6 +141,7 @@ const defaultSidebar = [
       { text: "Syntax Tree Printer", link: "/projects/printer" },
       { text: "Minifier", link: "/projects/minifier" },
       { text: "Rewriter", link: "/projects/rewriter" },
+      { text: "TypeScript Content Mapper", link: "/projects/ts-content-mapper" },
       { text: "Config", link: "/projects/config" },
       { text: "Core", link: "/projects/core" },
     ],

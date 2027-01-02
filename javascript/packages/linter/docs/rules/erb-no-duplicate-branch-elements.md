@@ -8,7 +8,7 @@ Disallow the same HTML elements wrapping content in every branch of an ERB condi
 
 Elements that are byte-for-byte identical in every branch can always be moved out, and are reported as warnings. A shared tag whose *content* differs between branches can only be extracted by wrapping the entire conditional in it, so it is reported as a hint, and only when that rewrite is available: every branch must consist of nothing but shared elements, and only one of them may differ in content. Anything else would require splitting the conditional into several, which duplicates the condition instead of the markup, so it is not reported.
 
-`pre`, `textarea`, `script`, and `style` are never used as the wrapper. Moving the conditional inside them would put the branch markup on its own indented lines, which changes the text they render or submit. They are still hoisted out of the conditional when they are identical in every branch, since that moves the element whole and leaves its content untouched.
+Elements that keep their whitespace or hold raw text, like `pre`, `textarea`, `script` and `style`, are never used as the wrapper. Moving the conditional inside them would put the branch markup on its own indented lines, which changes the text they render or submit. They are still hoisted out of the conditional when they are identical in every branch, since that moves the element whole and leaves its content untouched.
 
 ## Autofix
 

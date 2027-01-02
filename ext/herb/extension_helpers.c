@@ -10,6 +10,7 @@
 #include "extension_helpers.h"
 #include "nodes.h"
 #include "parser_options_helpers.h"
+#include "warning_helpers.h"
 
 #include "../../src/include/herb.h"
 #include "../../src/include/lexer/token.h"
@@ -220,7 +221,7 @@ VALUE create_parse_result(AST_DOCUMENT_NODE_T* root, VALUE source, const parser_
   VALUE value = rb_node_from_c_struct((AST_NODE_T*) root, options, prism_sources);
   RB_GC_GUARD(prism_sources);
 
-  VALUE warnings = rb_ary_new();
+  VALUE warnings = rb_warnings_array_from_c_array(options->warnings);
   VALUE errors = rb_ary_new();
   VALUE kwargs = herb_build_parser_options_hash(options);
 

@@ -1,4 +1,4 @@
-import { isNode, getTagName } from "@herb-tools/core"
+import { isNode } from "@herb-tools/core"
 import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 
@@ -115,7 +115,7 @@ export class TextFlowEngine {
         continue
       }
 
-      if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
+      if (isInlineElement(child)) {
         const rendered = this.delegate.renderInlineElementAsString(child)
 
         if (rendered === null) {
