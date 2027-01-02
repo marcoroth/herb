@@ -224,10 +224,12 @@ export class RenderGraph {
     const byKey = new Map<string, AncestorChain>()
 
     let resolved = true
+    let truncated = false
 
     for (const callSite of callSites) {
       const parent = this.resolveContext(callSite.caller, visiting)
       if (!parent.resolved) resolved = false
+      if (parent.truncated) truncated = true
 
       const frame = this.frameFor(callSite)
       const prefixes = parent.chains.length > 0 ? parent.chains : [EMPTY_CHAIN]
@@ -250,6 +252,7 @@ export class RenderGraph {
 
         if (chains.length >= MAX_ANCESTOR_CHAINS) {
           resolved = false
+          truncated = true
 
           break
         }
@@ -268,7 +271,7 @@ export class RenderGraph {
 
     visiting.delete(file)
 
-    return { chains, resolved }
+    return { chains, resolved, ...(truncated ? { truncated } : {}) }
   }
 
   get size(): number {
