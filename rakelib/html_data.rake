@@ -118,7 +118,18 @@ module HTMLData
       add_aria_attributes if html?
 
       update_entries
+    end
+
+    def sync_categories
       update_categories if html?
+    end
+
+    def report
+      (changes + problems).each { |message| warn "#{language}: #{message}" }
+    end
+
+    def up_to_date?
+      changes.empty? && problems.empty?
     end
 
     def save!
@@ -165,13 +176,16 @@ module HTMLData
       known = described_attributes
       elements = [nil, GLOBAL, *names(entries("elements"))]
 
-      (attributes_from_specs | attributes_from_mdn).each do |element, name|
+      global, specific = (attributes_from_specs | attributes_from_mdn).partition { |element, _name| element == GLOBAL }
+
+      (global + specific).each do |element, name|
         label = [element, name].compact.join(" ")
 
         next if !elements.include?(element) || ignored?(label) || known.include?([GLOBAL, name]) || known.include?([element, name])
         next if element.nil? && known.any? { |_element, known_name| known_name == name }
 
         add_attribute(element, name, label)
+        known << [element, name]
       end
     end
 
@@ -330,20 +344,20 @@ namespace :html_data do
     require_relative "../templates/template"
 
     @vocabularies = HTMLData::LANGUAGES.keys.map { |language| HTMLData::Vocabulary.new(language).tap(&:sync) }
-
-    @vocabularies.each do |vocabulary|
-      (vocabulary.changes + vocabulary.problems).each { |message| warn "#{vocabulary.language}: #{message}" }
-    end
   end
 
-  desc "Update the HTML, SVG and MathML data in config/ from webref and MDN"
+  desc "Update the HTML, SVG and MathML data in config/ from webref, MDN and the HTML specification"
   task sync: :compile do
+    @vocabularies.each(&:sync_categories)
+    @vocabularies.each(&:report)
     @vocabularies.each(&:save!)
   end
 
-  desc "Check that the HTML, SVG and MathML data in config/ is up to date"
+  desc "Check that the HTML, SVG and MathML data in config/ matches the installed packages"
   task check: :compile do
-    abort "Run `bundle exec rake html_data:sync` to update config/." if @vocabularies.any? { |vocabulary| vocabulary.changes.any? || vocabulary.problems.any? }
+    @vocabularies.each(&:report)
+
+    abort "Run `bundle exec rake html_data:sync` to update config/." unless @vocabularies.all?(&:up_to_date?)
 
     puts "The HTML, SVG and MathML data is up to date."
   end
