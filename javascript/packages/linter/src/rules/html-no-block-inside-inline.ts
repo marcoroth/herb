@@ -1,9 +1,9 @@
-import { BaseRuleVisitor, getMarkupContent, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, getConditionalOpenTagBranches, getMarkupContent, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { elementNamespace, isHTMLOpenTagNode } from "@herb-tools/core"
+import { elementNamespace, isHTMLConditionalOpenTagNode, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLConditionalElementNode, HTMLOpenTagNode, HTMLElementNode, MarkupContent, ParseResult } from "@herb-tools/core"
+import type { HTMLConditionalElementNode, HTMLConditionalOpenTagNode, HTMLOpenTagNode, HTMLElementNode, MarkupContent, Node, ParseResult } from "@herb-tools/core"
 
 // TODO: refactor using ElementStackVisitor
 class BlockInsideInlineVisitor extends BaseRuleVisitor {
@@ -50,39 +50,50 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
     this.content = surrounding
   }
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    const { open_tag: openTag } = node
-    const tagName = node.tag_name?.value.toLowerCase() ?? null
-    const namespace = elementNamespace(tagName, this.content)
+  private visitContentOf(node: HTMLElementNode | HTMLOpenTagNode, children: Node[]): void {
+    const namespace = elementNamespace(node.tag_name?.value ?? null, this.content)
 
     this.visitWithinContent(getMarkupContent(node, this.content), () => {
-      if (namespace !== "html") {
-        this.visitWithEmptyInlineStack(() => super.visitHTMLElementNode(node))
-      } else if (tagName && isHTMLOpenTagNode(openTag)) {
-        this.visitHTMLNamespaceElement(node, openTag, tagName)
+      if (namespace === "html") {
+        this.visitAll(children)
       } else {
-        super.visitHTMLElementNode(node)
+        this.visitWithEmptyInlineStack(() => this.visitAll(children))
       }
     })
   }
 
-  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+  visitHTMLElementNode(node: HTMLElementNode): void {
     const { open_tag: openTag } = node
+    const tagName = node.tag_name?.value.toLowerCase()
 
-    if (!openTag) {
+    if (isHTMLConditionalOpenTagNode(openTag)) {
+      this.visitConditionalOpenTag(openTag)
+      this.visitContentOf(node, node.body)
+      return
+    }
+
+    if (!tagName || !isHTMLOpenTagNode(openTag) || elementNamespace(tagName, this.content) !== "html") {
+      this.visitContentOf(node, node.body)
+      return
+    }
+
+    this.visitWithinContent(getMarkupContent(node, this.content), () => this.visitHTMLNamespaceElement(node, openTag, tagName))
+  }
+
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    if (!node.open_tag) {
       super.visitHTMLConditionalElementNode(node)
       return
     }
 
-    const namespace = elementNamespace(openTag.tag_name?.value ?? null, this.content)
+    this.visitContentOf(node.open_tag, node.body)
+  }
 
-    this.visitWithinContent(getMarkupContent(openTag, this.content), () => {
-      if (namespace === "html") {
-        super.visitHTMLConditionalElementNode(node)
-      } else {
-        this.visitWithEmptyInlineStack(() => super.visitHTMLConditionalElementNode(node))
-      }
-    })
+  private visitConditionalOpenTag(node: HTMLConditionalOpenTagNode): void {
+    for (const { before, openTag, after } of getConditionalOpenTagBranches(node)) {
+      this.visitAll(before)
+      this.visitContentOf(openTag, after)
+    }
   }
 
   private visitHTMLNamespaceElement(node: HTMLElementNode, openTag: HTMLOpenTagNode, tagName: string): void {

@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, attributeNameLocation, getMarkupContent } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, getConditionalOpenTagBranches, getMarkupContent } from "../utils/rule-utils.js"
 
 import {
   elementNamespace,
@@ -20,6 +20,7 @@ import type {
   ERBUnlessNode,
   HTMLAttributeNode,
   HTMLConditionalElementNode,
+  HTMLConditionalOpenTagNode,
   HTMLElementNode,
   HTMLOpenTagNode,
   MarkupContent,
@@ -57,6 +58,20 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
     this.visitAll(node.body)
 
     this.content = surrounding
+  }
+
+  visitHTMLConditionalOpenTagNode(node: HTMLConditionalOpenTagNode): void {
+    const surrounding = this.content
+
+    for (const { before, openTag, after } of getConditionalOpenTagBranches(node)) {
+      this.visitAll(before)
+      this.visit(openTag)
+
+      this.content = getMarkupContent(openTag, surrounding)
+      this.visitAll(after)
+
+      this.content = surrounding
+    }
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {

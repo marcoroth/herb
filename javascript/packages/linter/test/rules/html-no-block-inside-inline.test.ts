@@ -139,6 +139,15 @@ describe("html-no-block-inside-inline", () => {
     expectNoOffenses(`<% if large %><svg class="large"><% else %><svg><% end %><a><path d="M0 0h1v1z"></path></a></svg>`)
   })
 
+  test("still fails for block elements before a conditional SVG open tag inside inline elements", () => {
+    expectError('Block-level element `<hr>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><% if divided %><hr><svg><% else %><svg><% end %><path></path></svg></span>`)
+  })
+
+  test("passes for SVG elements after a conditional SVG open tag inside inline elements", () => {
+    expectNoOffenses(`<span><% if icon %><svg><% if filled? %><path></path><% end %><% else %><svg><% end %><path></path></svg></span>`)
+  })
+
   test("still fails for block elements after a conditional SVG element inside inline elements", () => {
     expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
     assertOffenses(`<span><% if icon %><svg><% end %><path></path><% if icon %></svg><% end %><div>Invalid block</div></span>`)

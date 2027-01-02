@@ -269,6 +269,15 @@ describe("html-no-experimental-attributes", () => {
     })
   })
 
+  describe("conditional SVG open tags", () => {
+    test("fails for an experimental SVG attribute after the open tag in a branch", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(`<% if icon %><svg><% if filled? %><path drawable></path><% end %><% else %><svg><% end %><path drawable></path></svg>`)
+    })
+  })
+
   describe("MathML", () => {
     test("passes for MathML attributes", () => {
       expectNoOffenses(`<math display="block"><mfrac linethickness="2"><mi>a</mi><mi>b</mi></mfrac></math>`)
