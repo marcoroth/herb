@@ -131,14 +131,14 @@ module Herb
 
         parse_result.value.accept(compiler)
 
-        static_body = buffer_required?(properties) || wrapped ? nil : compile_static_body(compiler)
+        static_body = buffer_required?(properties, parse_result.warnings) || wrapped ? nil : compile_static_body(compiler)
 
         if static_body
           @src << static_body
         else
           write_buffer_prelude(properties, preamble)
 
-          report(input)
+          report(input, parse_result.warnings)
 
           compiler.generate_output
 
@@ -418,11 +418,11 @@ module Herb
 
     private
 
-    #: (Hash[Symbol, untyped]) -> bool
-    def buffer_required?(properties)
+    #: (Hash[Symbol, untyped], Array[Herb::Warnings::Warning]) -> bool
+    def buffer_required?(properties, warnings)
       return true if properties[:ensure] || properties[:preamble] || properties[:postamble] || properties[:bufval]
 
-      collected_diagnostics.any?
+      collected_diagnostics(warnings).any?
     end
 
     #: (String) -> String
@@ -445,9 +445,13 @@ module Herb
       nil
     end
 
-    #: () -> Array[Herb::Diagnostic]
-    def collected_diagnostics
-      @visitors.grep(Visitor::Diagnostics).flat_map(&:diagnostics)
+    #: (Array[Herb::Warnings::Warning]) -> Array[Herb::Diagnostic]
+    def collected_diagnostics(warnings)
+      reporters = @visitors.grep(Visitor::Diagnostics)
+
+      return [] if reporters.empty?
+
+      Diagnostic.from_warnings(warnings, template: relative_file_path) + reporters.flat_map(&:diagnostics)
     end
 
     #: (Hash[Symbol, untyped], String) -> void
@@ -484,16 +488,15 @@ module Herb
       )
     end
 
-    #: (String) -> void
-    def report(input)
-      reporters = @visitors.grep(Visitor::Diagnostics)
-      diagnostics = reporters.flat_map(&:diagnostics)
+    #: (String, Array[Herb::Warnings::Warning]) -> void
+    def report(input, warnings)
+      diagnostics = collected_diagnostics(warnings)
 
       return if diagnostics.empty?
 
       emit_compile_diagnostics(diagnostics)
 
-      fatal = reporters.select { |reporter| reporter.respond_to?(:fatal?) && reporter.fatal? }
+      fatal = @visitors.grep(Visitor::Diagnostics).select { |reporter| reporter.respond_to?(:fatal?) && reporter.fatal? }
 
       raise_for(fatal.flat_map(&:errors), input)
     end

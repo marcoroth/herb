@@ -1,0 +1,15 @@
+---
+source: "Engine::RequiredClosingTagsTest#test_0001_raises in strict mode"
+input: |2-
+<dl>
+  <dt><%= term %>
+</dl>
+options: {strict: true}
+---
+terms.html.erb:2:3: Opening tag `<dt>` at (2:3) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (3:0). (Herb::Engine::ParseError)
+
+✘ [MissingRequiredClosingTagError] Opening tag `<dt>` at (2:3) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (3:0).
+
+    terms.html.erb:2:3:
+      2 │   <dt><%= term %>
+        ╵   ~~~~

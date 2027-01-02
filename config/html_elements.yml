@@ -42,6 +42,7 @@ foreign_content_elements:
 # In `optional_end_tag`, `before` lists the elements whose start tag ends the element, and `not_before` means
 # that every other start tag does. `at_end_of` lists the parents whose end tag also ends it. `invalid_before`
 # and `invalid_at_end_of` list where browsers end it too, although HTML requires the end tag there.
+# `not_at_end_of` lists the parents that need the end tag, which also applies to custom elements.
 elements:
   - name: "a"
     description: "Hyperlink"
@@ -741,6 +742,7 @@ elements:
     optional_end_tag:
       before: ["address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "main", "menu", "nav", "ol", "p", "pre", "search", "section", "table", "ul"]
       at_end_of: ["address", "article", "aside", "blockquote", "body", "canvas", "caption", "center", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "li", "listing", "main", "menu", "nav", "object", "ol", "pre", "search", "section", "slot", "summary", "td", "template", "th", "ul"]
+      not_at_end_of: ["a", "audio", "del", "ins", "map", "noscript", "video"]
       invalid_before: ["center", "dd", "dir", "dt", "li", "listing", "plaintext", "summary", "xmp"]
 
   - name: "param"

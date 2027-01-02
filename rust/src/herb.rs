@@ -116,15 +116,11 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
       })
       .collect();
 
-    let warnings = if options.validate_attributes {
-      crate::ffi::hb_array_new(
-        std::mem::size_of::<*mut std::ffi::c_void>(),
-        crate::bindings::INITIAL_WARNINGS_CAPACITY as usize,
-        &mut allocator,
-      )
-    } else {
-      std::ptr::null_mut()
-    };
+    let warnings = crate::ffi::hb_array_new(
+      std::mem::size_of::<*mut std::ffi::c_void>(),
+      crate::bindings::INITIAL_WARNINGS_CAPACITY as usize,
+      &mut allocator,
+    );
 
     let c_parser_options = crate::bindings::parser_options_T {
       track_whitespace: options.track_whitespace,

@@ -113,6 +113,18 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       expect(transform(input)).toBe(expected)
     })
 
+    test("tag.form keeps the method and remote attribute names", () => {
+      expect(transform('<%= tag.form method: "post", remote: true %>')).toBe(
+        '<form method="post" remote="true"></form>'
+      )
+    })
+
+    test("tag.attributes keeps the method and remote attribute names", () => {
+      expect(transform('<form <%= tag.attributes(method: "post", remote: true) %>></form>')).toBe(
+        '<form method="post" remote="true"></form>'
+      )
+    })
+
     test("tag.div with shorthand keyword arguments wraps each in ERB", () => {
       expect(transform('<%= tag.div(height:, width:) %>')).toBe(
         '<div height="<%= height %>" width="<%= width %>"></div>'

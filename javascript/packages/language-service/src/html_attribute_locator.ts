@@ -291,7 +291,7 @@ class HTMLTagNameLocator extends VocabularyVisitor {
   }
 
   visitHTMLCloseTagNode(node: HTMLCloseTagNode): void {
-    this.locate(node, vocabularyOf(node.tag_name?.value.toLowerCase() ?? "", this.vocabulary))
+    this.locate(node, vocabularyOf(node.tag_name?.value ?? null, this.surroundingContent))
   }
 
   private locate({ tag_name }: HTMLOpenTagNode | HTMLCloseTagNode, vocabulary: MarkupVocabulary): void {

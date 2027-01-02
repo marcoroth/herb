@@ -269,6 +269,96 @@ describe("html-no-experimental-attributes", () => {
     })
   })
 
+  describe("conditional SVG open tags", () => {
+    test("fails for an experimental SVG attribute after the open tag in a branch", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(`<% if icon %><svg><% if filled? %><path drawable></path><% end %><% else %><svg><% end %><path drawable></path></svg>`)
+    })
+  })
+
+  describe("unpaired tags in a conditional open tag", () => {
+    test("fails for an experimental HTML attribute inside of a foreignObject", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+            <foreignObject><button interestfor="hint">Save</button></foreignObject>
+        <% else %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+
+    test("fails for an experimental SVG attribute after a foreignObject", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+            <% if labeled? %><foreignObject><button interestfor="hint">Save</button></foreignObject><% end %>
+            <path drawable />
+        <% else %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+
+    test("fails for an experimental HTML attribute inside of a MathML text element", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if wide %>
+          <math class="wide"><mtext><button interestfor="hint">Save</button></mtext>
+        <% else %>
+          <math>
+        <% end %>
+        </math>
+      `)
+    })
+
+    test("fails for an experimental SVG attribute inside of an SVG element before the open tag", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <% if badge? %><svg><path drawable></path></svg><% end %>
+          <div class="icon">
+        <% else %>
+          <div>
+        <% end %>
+        </div>
+      `)
+    })
+
+    test("checks the next branch as HTML", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+        <% else %>
+          <% if labeled? %><button interestfor="hint">Save</button><% end %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+  })
+
+  describe("conditional open tags with several elements", () => {
+    test("fails for an experimental SVG attribute on a nested open tag", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(`<% if icon %><svg><g><% end %><path drawable></path><% if icon %></g></svg><% end %>`)
+    })
+  })
+
   describe("MathML", () => {
     test("passes for MathML attributes", () => {
       expectNoOffenses(`<math display="block"><mfrac linethickness="2"><mi>a</mi><mi>b</mi></mfrac></math>`)
@@ -282,6 +372,20 @@ describe("html-no-experimental-attributes", () => {
       expectInfo(message("interestfor", "`<button>`"))
 
       assertOffenses(`<math><mtext><button interestfor="hint">Save</button></mtext></math>`)
+    })
+
+    test.each(["mglyph", "malignmark"])("fails for an experimental MathML attribute on %s inside of a MathML text element", tagName => {
+      expectInfo(message("drawable", `MathML \`<${tagName}>\``))
+
+      assertOffenses(`<math><mtext><${tagName} drawable></${tagName}></mtext></math>`)
+    })
+
+    test("passes for mglyph inside of an HTML element in a MathML text element", () => {
+      expectNoOffenses(`<math><mtext><b><mglyph drawable></mglyph></b></mtext></math>`)
+    })
+
+    test("passes for an HTML element inside of mglyph in a MathML text element", () => {
+      expectNoOffenses(`<math><mtext><mglyph><button interestfor="hint">Save</button></mglyph></mtext></math>`)
     })
 
     test("fails for experimental HTML attributes inside of an annotation with HTML", () => {
@@ -298,6 +402,18 @@ describe("html-no-experimental-attributes", () => {
           <% if wrapped %><annotation-xml encoding="text/html"><% end %>
             <button interestfor="hint">Save</button>
           <% if wrapped %></annotation-xml><% end %>
+        </math>
+      `)
+    })
+
+    test("fails inside of an annotation with HTML that has a conditional open tag", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <math>
+          <% if wide %><annotation-xml encoding="text/html" class="wide"><% else %><annotation-xml encoding="text/html"><% end %>
+            <button interestfor="hint">Save</button>
+          </annotation-xml>
         </math>
       `)
     })

@@ -898,5 +898,35 @@ module Analyze::ActionView::TagHelper
         <%= tag.input DISABLED: false, INDETERMINATE: true %>
       HTML
     end
+
+    test "tag.form with method and remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form method: "post", remote: true %>
+      HTML
+    end
+
+    test "tag.form with method and remote in a block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form method: "post", remote: true do %>Content<% end %>
+      HTML
+    end
+
+    test "tag.form with method nil and remote false" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form method: nil, remote: false %>
+      HTML
+    end
+
+    test "tag.form with method and remote in a data hash" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form data: { method: "post", remote: true } %>
+      HTML
+    end
+
+    test "tag.attributes with method and remote inside an HTML open tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <form <%= tag.attributes(method: "post", remote: true) %>></form>
+      HTML
+    end
   end
 end
