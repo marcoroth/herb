@@ -16,6 +16,11 @@ interface Container {
   isMisplaced?: boolean
 }
 
+interface Placement {
+  container: Container | null
+  content: MarkupContent
+}
+
 interface ContentModelCandidate {
   model: HTMLContentModel
   condition: HTMLContentCondition | null
@@ -401,26 +406,39 @@ function isTextOnly(tagName: string): boolean {
   return RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName)
 }
 
-function containerFromChain({ tags, attributes }: AncestorChain): Container | null {
+function isForeignContent(content: MarkupContent): boolean {
+  return content === "svg" || content === "mathml"
+}
+
+function placementFromChain({ tags, attributes }: AncestorChain): Placement {
   let container: Container | null = null
-  let surroundingContent: MarkupContent = "html"
+  let content: MarkupContent = "html"
 
   for (const [index, tagName] of tags.entries()) {
-    const namespace = elementNamespace(tagName, surroundingContent)
+    const namespace = elementNamespace(tagName, content)
     const isHTML = namespace === "html"
 
-    if (isHTML && isTextOnly(tagName)) return null
+    if (isHTML && isTextOnly(tagName)) return { container: null, content: "html" }
 
     container = isHTML && tagName === "template" ? null : { tagName: isHTML ? tagName : null, parent: container }
-    surroundingContent = markupContent(tagName, namespace, attributes?.[index].encoding)
+    content = markupContent(tagName, namespace, attributes?.[index].encoding)
   }
 
-  return surroundingContent === "svg" || surroundingContent === "mathml" ? null : container
+  return { container, content }
+}
+
+function sharedContent(placements: Placement[]): MarkupContent {
+  const [first, ...others] = placements.map(({ content }) => content)
+
+  return first && others.every(content => content === first) ? first : "html"
 }
 
 class ValidContentModelVisitor extends BaseRuleVisitor {
+  private readonly chains = this.sourceFile ? this.context.partialCallers?.contextOf(this.sourceFile).chains ?? [] : []
+  private readonly placements = this.chains.map(placementFromChain)
+  private readonly surroundingContent = sharedContent(this.placements)
   private container: Container | null = null
-  private content: MarkupContent = "html"
+  private content = this.surroundingContent
   private isDetached = false
   private isInsideConditional = false
   private readonly blockImprovements = new Map<Node[], boolean>()
@@ -526,16 +544,17 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   }
 
   private checkCallSites(node: HTMLElementNode | HTMLOpenTagNode, element: HTMLElementInfo): void {
-    if (this.isDetached || !this.sourceFile) return
+    if (this.isDetached) return
 
-    const chains = this.context.partialCallers?.contextOf(this.sourceFile).chains ?? []
-    const containers = chains.map(containerFromChain)
+    const containers = this.placements.map(({ container, content }) =>
+      content !== this.surroundingContent && isForeignContent(content) ? null : container
+    )
     const forbiddingContainers = containers.map(container => findForbiddingContainer(container, element))
     const isConditional = this.isInsideConditional || isHTMLOpenTagNode(node)
 
     if (isConditional && forbiddingContainers.includes(null)) return
 
-    for (const [index, chain] of chains.entries()) {
+    for (const [index, chain] of this.chains.entries()) {
       const forbiddingContainer = forbiddingContainers[index]
       if (!forbiddingContainer) continue
 

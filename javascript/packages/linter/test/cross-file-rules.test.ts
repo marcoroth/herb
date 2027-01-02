@@ -473,6 +473,42 @@ describe("html-valid-content-model across files", () => {
     expect(await lintInProject({ [partial]: label, "app/views/posts/index.html.erb": caller }, HTMLValidContentModelRule, partial)).toEqual([])
   })
 
+  test.each([
+    ["an SVG", `<a href="#"><foreignObject><button>Save</button></foreignObject></a>`, `<svg><%= render "shared/button" %></svg>`],
+    ["an SVG at every call site", `<a href="#"><foreignObject><button>Save</button></foreignObject></a>`, `<svg><%= render "shared/button" %><g><%= render "shared/button" %></g></svg>`],
+    ["a MathML element", `<a href="#"><mtext><button>Save</button></mtext></a>`, `<math><%= render "shared/button" %></math>`],
+  ])("checks the partial as the content of %s", async (_name, source, caller) => {
+    expect(await lintInProject({ [partial]: source, "app/views/posts/index.html.erb": caller }, HTMLValidContentModelRule, partial)).toEqual([])
+  })
+
+  test.each([
+    ["an SVG", `<foreignObject><button>Save</button></foreignObject>`, `<a href="#"><svg><%= render "shared/button" %></svg></a>`],
+    ["a MathML element", `<mtext><button>Save</button></mtext>`, `<a href="#"><math><%= render "shared/button" %></math></a>`],
+  ])("follows a call site inside %s to the HTML in the partial", async (_name, source, caller) => {
+    expect(await lintInProject({ [partial]: source, "app/views/posts/index.html.erb": caller }, HTMLValidContentModelRule, partial)).toEqual([
+      `${forbidden} Every call site renders this file inside \`<a>\`.`,
+    ])
+  })
+
+  test("checks the HTML inside an integration point of a partial rendered into an SVG", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<foreignObject><a href="#"><button>Save</button></a></foreignObject>`,
+      "app/views/posts/index.html.erb": `<svg><%= render "shared/button" %></svg>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`])
+  })
+
+  test("checks the partial as HTML when only some call sites are inside an SVG", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<a href="#"><button>Save</button></a>`,
+      "app/views/posts/index.html.erb": `<svg><%= render "shared/button" %></svg>`,
+      "app/views/posts/show.html.erb": `<section><%= render "shared/button" %></section>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`])
+  })
+
   test("stays quiet when the partial is rendered into a template element", async () => {
     const offenses = await lintInProject({
       [partial]: button,
