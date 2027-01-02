@@ -1,15 +1,23 @@
 import { ParserRule } from "../types.js"
 import { ElementStackVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
 import { isStoredBlockCall, openedBlockCall } from "../utils/prism-rule-utils.js"
-import { PrismVisitor, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
+import { PrismVisitor, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, isERBBlockNode, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ParserOptions, ERBBlockNode, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, ERBBlockNode, ERBContentNode, ERBEndNode, PrismNode, Location } from "@herb-tools/core"
 
 const TEXT_ONLY_ELEMENTS = [...RAW_TEXT_ELEMENTS, ...RCDATA_ELEMENTS]
 
 function isHTMLSafeOnStringLiteral(node: PrismNode): boolean {
   return isPrismNodeType(node.receiver, "StringNode")
+}
+
+function isInsideTag(call: PrismNode, tag: ERBContentNode | ERBBlockNode | ERBEndNode | null): boolean {
+  if (!tag?.tag_opening || !tag.tag_closing) return false
+
+  const offset = call.messageLoc.startOffset
+
+  return offset >= tag.tag_opening.range.to && offset < tag.tag_closing.range.from
 }
 
 class UnsafeRawCallCollector extends PrismVisitor {
@@ -41,6 +49,8 @@ class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
   visitERBBlockNode(node: ERBBlockNode): void {
     const wasInsideJavaScriptTag = this.isInsideJavaScriptTag
 
+    this.checkOutput(node)
+
     if (isJavaScriptTagBlock(node)) {
       this.isInsideJavaScriptTag = true
     } else if (this.isInsideJavaScriptTag && isStoredBlockCall(openedBlockCall(node), isERBOutputNode(node))) {
@@ -53,6 +63,10 @@ class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
   }
 
   visitERBContentNode(node: ERBContentNode): void {
+    this.checkOutput(node)
+  }
+
+  private checkOutput(node: ERBContentNode | ERBBlockNode): void {
     if (this.isInsideJavaScriptTag) return
     if (this.isInsideElementAcrossCallers(...TEXT_ONLY_ELEMENTS) === "always") return
     if (!isERBOutputNode(node)) return
@@ -64,14 +78,18 @@ class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
     const collector = new UnsafeRawCallCollector()
     collector.visit(prismNode)
 
-    for (const call of collector.rawCalls) {
+    // The Prism node of a block also covers the tags in its body, which are visited on their own.
+    const ownTags = isERBBlockNode(node) ? [node, node.end_node] : [node]
+    const isInOwnTags = (call: PrismNode) => ownTags.some(tag => isInsideTag(call, tag))
+
+    for (const call of collector.rawCalls.filter(isInOwnTags)) {
       this.addOffense(
         "Avoid `raw()` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities.",
         this.callLocation(source, call, node.location),
       )
     }
 
-    for (const call of collector.htmlSafeCalls) {
+    for (const call of collector.htmlSafeCalls.filter(isInOwnTags)) {
       this.addOffense(
         "Avoid `.html_safe` in ERB output. It bypasses HTML escaping and can cause cross-site scripting (XSS) vulnerabilities.",
         this.htmlSafeLocation(source, call, node.location),

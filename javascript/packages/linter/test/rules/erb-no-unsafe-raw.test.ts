@@ -144,6 +144,143 @@ describe("ERBNoUnsafeRawRule", () => {
     })
   })
 
+  describe("ERB blocks", () => {
+    test("raw() in an output block argument is not allowed", () => {
+      expectError(RAW_MESSAGE, [1, 36])
+
+      assertOffenses(dedent`
+        <%= render CardComponent.new(title: raw(params[:bio])) do %>
+          <p>Text</p>
+        <% end %>
+      `)
+    })
+
+    test("html_safe in an output block argument is not allowed", () => {
+      expectError(HTML_SAFE_MESSAGE, [1, 48])
+
+      assertOffenses(dedent`
+        <%= render CardComponent.new(title: params[:bio].html_safe) do %>
+          <p>Text</p>
+        <% end %>
+      `)
+    })
+
+    test("raw() in an output brace block argument is not allowed", () => {
+      expectError(RAW_MESSAGE, [1, 11])
+
+      assertOffenses(dedent`
+        <%= render(raw(title)) { %>
+          <p>Text</p>
+        <% } %>
+      `)
+    })
+
+    test("raw() in the receiver and an inline block in the header is not allowed", () => {
+      expectError(RAW_MESSAGE, [1, 4])
+      expectError(RAW_MESSAGE, [1, 39])
+
+      assertOffenses(dedent`
+        <%= raw(title).wrap(items.map { |item| raw(item) }) do %>
+          <p>Text</p>
+        <% end %>
+      `)
+    })
+
+    test("raw() in a block parameter default is not allowed", () => {
+      expectError(RAW_MESSAGE, [1, 25])
+
+      assertOffenses(dedent`
+        <%= render do |heading = raw(title)| %>
+          <p><%= heading %></p>
+        <% end %>
+      `)
+    })
+
+    test("raw() in an output tag in the block body is reported once", () => {
+      expectError(RAW_MESSAGE, [2, 6])
+
+      assertOffenses(dedent`
+        <%= render do %>
+          <%= raw title %>
+        <% end %>
+      `)
+    })
+
+    test("raw() in a silent tag in the block body is allowed", () => {
+      expectNoOffenses(dedent`
+        <%= render do %>
+          <% heading = raw(title) %>
+        <% end %>
+      `)
+    })
+
+    test("raw() in a silent block tag is allowed", () => {
+      expectNoOffenses(dedent`
+        <% render(raw(title)) do %>
+          <p>Text</p>
+        <% end.html_safe %>
+      `)
+    })
+
+    test("html_safe after the end of an output block is not allowed", () => {
+      expectError(HTML_SAFE_MESSAGE, {
+        line: 3,
+        column: 6,
+        endLine: 3,
+        endColumn: 16,
+      })
+
+      assertOffenses(dedent`
+        <%= render do %>
+          <p>Text</p>
+        <% end.html_safe %>
+      `)
+    })
+
+    test("raw() after `do` in the opening tag of an output block is not allowed", () => {
+      expectError(RAW_MESSAGE, [1, 15])
+
+      assertOffenses(dedent`
+        <%= render do; raw(title) %>
+          <p>Text</p>
+        <% end %>
+      `)
+    })
+
+    test("raw() in a lambda body that spans tags is reported once", () => {
+      expectError(RAW_MESSAGE, [2, 13])
+
+      assertOffenses(dedent`
+        <%= -> do %>
+          <%= render(raw(title)) do %>
+            <% heading = raw(title) %>
+          <% end %>
+        <% end.call %>
+      `)
+    })
+
+    test("html_safe on a String literal in an output block argument is allowed", () => {
+      expectNoOffenses(dedent`
+        <%= render CardComponent.new(title: "Title".html_safe) do %>
+          <p>Text</p>
+        <% end %>
+      `)
+    })
+
+    test("nested output blocks are each reported once", () => {
+      expectError(RAW_MESSAGE, [1, 11])
+      expectError(HTML_SAFE_MESSAGE, [2, 18])
+
+      assertOffenses(dedent`
+        <%= render(raw(title)) do %>
+          <%= render(label.html_safe) do %>
+            <p>Text</p>
+          <% end %>
+        <% end %>
+      `)
+    })
+  })
+
   describe("raw with to_json", () => {
     test("raw with to_json in attribute is still not allowed", () => {
       expectError(RAW_MESSAGE)
@@ -161,6 +298,26 @@ describe("ERBNoUnsafeRawRule", () => {
   })
 
   describe("skipped in raw-text elements", () => {
+    test("raw() in an output block argument inside script is skipped", () => {
+      expectNoOffenses(dedent`
+        <script>
+          <%= render(raw(data)) do %>
+            init();
+          <% end %>
+        </script>
+      `)
+    })
+
+    test("raw() in an output block argument inside a javascript_tag body is skipped", () => {
+      expectNoOffenses(dedent`
+        <%= javascript_tag do %>
+          <%= render(raw(data)) do %>
+            init();
+          <% end %>
+        <% end %>
+      `)
+    })
+
     test("raw in script tag is skipped", () => {
       expectNoOffenses(dedent`
         <script><%= raw(unsafe) %></script>
