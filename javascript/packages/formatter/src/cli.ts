@@ -220,7 +220,7 @@ export class CLI {
         const initProjectPath = configFile ? resolve(configFile) : this.projectPath
         const projectDir = statSync(initProjectPath).isDirectory() ? initProjectPath : resolve(initProjectPath, '..')
         const extensionAdded = addHerbExtensionRecommendation(projectDir)
-        const contentMapperAdded = addTypeScriptContentMapper(projectDir)
+        const contentMapper = addTypeScriptContentMapper(projectDir)
 
         console.log(`\n✓ Configuration initialized at ${createdPath}`)
 
@@ -228,9 +228,13 @@ export class CLI {
           console.log(`✓ VSCode extension recommended in ${getExtensionsJsonRelativePath()}`)
         }
 
-        if (contentMapperAdded) {
+        if (contentMapper) {
           console.log(`✓ Type checking for templates set up in ${HERB_TSCONFIG_FILE}`)
-          console.log(`  Install ${CONTENT_MAPPER_PACKAGE} and run: tsc -p ${HERB_TSCONFIG_FILE} --runExternalCode`)
+          console.log(`  Install ${CONTENT_MAPPER_PACKAGE} and run: tsc -p ${HERB_TSCONFIG_FILE} --noEmit --runExternalCode`)
+
+          if (!contentMapper.referenced) {
+            console.log(`  To see the errors in your editor, add { "path": "./${HERB_TSCONFIG_FILE}" } to "references" in your tsconfig.json`)
+          }
         }
 
         console.log(`  Formatter is enabled by default.`)

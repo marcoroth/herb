@@ -1,7 +1,10 @@
 use std::fs;
 use std::path::Path;
 
-use herb_config::{add_typescript_content_mapper, HERB_TSCONFIG_FILE};
+use herb_config::{add_typescript_content_mapper, TypeScriptContentMapperSetup, HERB_TSCONFIG_FILE};
+
+const REFERENCED: Option<TypeScriptContentMapperSetup> = Some(TypeScriptContentMapperSetup { referenced: true });
+const NOT_REFERENCED: Option<TypeScriptContentMapperSetup> = Some(TypeScriptContentMapperSetup { referenced: false });
 
 fn install_typescript(project_path: &Path, name: &str, version: &str) {
   let directory = project_path.join("node_modules").join(name);
@@ -12,6 +15,10 @@ fn install_typescript(project_path: &Path, name: &str, version: &str) {
 
 fn write_tsconfig(project_path: &Path, content: &str) {
   fs::write(project_path.join("tsconfig.json"), content).unwrap();
+}
+
+fn tsconfig(project_path: &Path) -> String {
+  fs::read_to_string(project_path.join("tsconfig.json")).unwrap()
 }
 
 fn herb_tsconfig(project_path: &Path) -> Option<String> {
@@ -25,14 +32,21 @@ fn creates_a_config_that_extends_the_one_of_the_project() {
   install_typescript(dir.path(), "typescript", "7.1.2");
   write_tsconfig(dir.path(), "{ // ours\n}");
 
-  assert!(add_typescript_content_mapper(dir.path()));
+  assert_eq!(add_typescript_content_mapper(dir.path()), REFERENCED);
 
   assert_eq!(
     herb_tsconfig(dir.path()).unwrap(),
     r#"{
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "noEmit": true
+    "composite": true,
+    "declaration": true,
+    "incremental": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "node_modules/.cache/herb",
+    "tsBuildInfoFile": "node_modules/.cache/herb/tsconfig.tsbuildinfo"
   },
   "contentMappers": [
     {
@@ -48,7 +62,51 @@ fn creates_a_config_that_extends_the_one_of_the_project() {
 "#
   );
 
-  assert_eq!(fs::read_to_string(dir.path().join("tsconfig.json")).unwrap(), "{ // ours\n}");
+  assert_eq!(tsconfig(dir.path()), "{ // ours\n  \"references\": [{ \"path\": \"./tsconfig.herb.json\" }]\n}");
+}
+
+#[test]
+fn references_the_new_config_and_keeps_the_formatting() {
+  let cases = [
+    ("{}", "{\n  REFERENCES\n}"),
+    (r#"{ "include": ["src"] }"#, r#"{ REFERENCES, "include": ["src"] }"#),
+    (r#"{"include":["src"]}"#, r#"{REFERENCES, "include":["src"]}"#),
+    (
+      "/* Ours { */\n{\n\t// Visit https://aka.ms/tsconfig\n\t\"include\": [\"src\"], // sources\n}\n",
+      "/* Ours { */\n{\n\t// Visit https://aka.ms/tsconfig\n\tREFERENCES,\n\t\"include\": [\"src\"], // sources\n}\n",
+    ),
+    (
+      "{\r\n  \"include\": [\"src\"]\r\n}\r\n",
+      "{\r\n  REFERENCES,\r\n  \"include\": [\"src\"]\r\n}\r\n",
+    ),
+  ];
+
+  for (content, expected) in cases {
+    let dir = tempfile::tempdir().unwrap();
+
+    install_typescript(dir.path(), "typescript", "7.1.2");
+    write_tsconfig(dir.path(), content);
+
+    assert_eq!(add_typescript_content_mapper(dir.path()), REFERENCED);
+    assert_eq!(
+      tsconfig(dir.path()),
+      expected.replace("REFERENCES", r#""references": [{ "path": "./tsconfig.herb.json" }]"#)
+    );
+  }
+}
+
+#[test]
+fn leaves_a_tsconfig_alone_that_it_can_not_edit() {
+  for content in [r#"{ "references": [{ "path": "./packages/web" }] }"#, "[]", "", "{ include: [] }"] {
+    let dir = tempfile::tempdir().unwrap();
+
+    install_typescript(dir.path(), "typescript", "7.1.2");
+    write_tsconfig(dir.path(), content);
+
+    assert_eq!(add_typescript_content_mapper(dir.path()), NOT_REFERENCED);
+    assert_eq!(tsconfig(dir.path()), content);
+    assert!(herb_tsconfig(dir.path()).is_some());
+  }
 }
 
 #[test]
@@ -59,7 +117,11 @@ fn supports_typescript_7_1_and_later() {
     install_typescript(dir.path(), "typescript", version);
     write_tsconfig(dir.path(), "{}");
 
-    assert!(add_typescript_content_mapper(dir.path()), "expected TypeScript {version} to be supported");
+    assert_eq!(
+      add_typescript_content_mapper(dir.path()),
+      REFERENCED,
+      "expected TypeScript {version} to be supported"
+    );
   }
 }
 
@@ -71,7 +133,7 @@ fn skips_older_and_invalid_typescript_versions() {
     install_typescript(dir.path(), "typescript", version);
     write_tsconfig(dir.path(), "{}");
 
-    assert!(!add_typescript_content_mapper(dir.path()), "expected TypeScript {version} to be skipped");
+    assert_eq!(add_typescript_content_mapper(dir.path()), None, "expected TypeScript {version} to be skipped");
     assert_eq!(herb_tsconfig(dir.path()), None);
   }
 }
@@ -84,7 +146,7 @@ fn finds_typescript_7_next_to_an_older_version() {
   install_typescript(dir.path(), "@typescript/native", "7.1.2");
   write_tsconfig(dir.path(), "{}");
 
-  assert!(add_typescript_content_mapper(dir.path()));
+  assert_eq!(add_typescript_content_mapper(dir.path()), REFERENCED);
 }
 
 #[test]
@@ -96,7 +158,7 @@ fn finds_typescript_in_the_root_of_a_workspace() {
   fs::create_dir_all(&package).unwrap();
   write_tsconfig(&package, "{}");
 
-  assert!(add_typescript_content_mapper(&package));
+  assert_eq!(add_typescript_content_mapper(&package), REFERENCED);
   assert!(herb_tsconfig(&package).is_some());
 }
 
@@ -106,7 +168,7 @@ fn skips_a_project_without_typescript() {
 
   write_tsconfig(dir.path(), "{}");
 
-  assert!(!add_typescript_content_mapper(dir.path()));
+  assert_eq!(add_typescript_content_mapper(dir.path()), None);
 }
 
 #[test]
@@ -115,7 +177,7 @@ fn skips_a_project_without_a_tsconfig() {
 
   install_typescript(dir.path(), "typescript", "7.1.2");
 
-  assert!(!add_typescript_content_mapper(dir.path()));
+  assert_eq!(add_typescript_content_mapper(dir.path()), None);
   assert_eq!(herb_tsconfig(dir.path()), None);
 }
 
@@ -126,7 +188,7 @@ fn skips_a_project_that_already_uses_the_content_mapper() {
   install_typescript(dir.path(), "typescript", "7.1.2");
   write_tsconfig(dir.path(), r#"{ "contentMappers": [{ "package": "@herb-tools/ts-content-mapper" }] }"#);
 
-  assert!(!add_typescript_content_mapper(dir.path()));
+  assert_eq!(add_typescript_content_mapper(dir.path()), None);
 }
 
 #[test]
@@ -137,6 +199,6 @@ fn does_not_overwrite_an_existing_config() {
   write_tsconfig(dir.path(), "{}");
   fs::write(dir.path().join(HERB_TSCONFIG_FILE), "{}").unwrap();
 
-  assert!(!add_typescript_content_mapper(dir.path()));
+  assert_eq!(add_typescript_content_mapper(dir.path()), None);
   assert_eq!(herb_tsconfig(dir.path()).unwrap(), "{}");
 }

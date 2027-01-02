@@ -10,7 +10,14 @@ const MINIMUM_TYPESCRIPT_VERSION: (u64, u64) = (7, 1);
 const HERB_TSCONFIG: &str = r#"{
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "noEmit": true
+    "composite": true,
+    "declaration": true,
+    "incremental": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "node_modules/.cache/herb",
+    "tsBuildInfoFile": "node_modules/.cache/herb/tsconfig.tsbuildinfo"
   },
   "contentMappers": [
     {
@@ -61,26 +68,83 @@ fn has_supported_typescript(project_path: &Path) -> bool {
   })
 }
 
-/// Creates a `tsconfig.herb.json` that type-checks the templates of a project with TypeScript 7.1 or later.
+fn skip_trivia(text: &str) -> &str {
+  let mut rest = text;
+
+  loop {
+    rest = rest.trim_start_matches(|character: char| character.is_whitespace() || character == '\u{feff}');
+
+    if let Some(comment) = rest.strip_prefix("//") {
+      rest = comment.find('\n').map_or("", |end| &comment[end..]);
+    } else if let Some((_, after)) = rest.strip_prefix("/*").and_then(|comment| comment.split_once("*/")) {
+      rest = after;
+    } else {
+      return rest;
+    }
+  }
+}
+
+/// Adds a reference to `tsconfig.herb.json` and keeps the comments and the formatting of the file.
+/// Returns `None` for a file that already has `references`, since these have to be edited by hand.
+fn add_herb_reference(tsconfig: &str) -> Option<String> {
+  if tsconfig.contains("\"references\"") {
+    return None;
+  }
+
+  let after = skip_trivia(skip_trivia(tsconfig).strip_prefix('{')?);
+  let before = &tsconfig[..tsconfig.len() - after.len()];
+  let reference = format!(r#""references": [{{ "path": "./{HERB_TSCONFIG_FILE}" }}]"#);
+
+  if after.starts_with('}') {
+    return Some(format!("{}\n  {reference}\n{after}", before.trim_end()));
+  }
+
+  if !after.starts_with('"') {
+    return None;
+  }
+
+  let separator = match &before[before.trim_end().len()..] {
+    "" => " ",
+    whitespace => whitespace,
+  };
+
+  Some(format!("{before}{reference},{separator}{after}"))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TypeScriptContentMapperSetup {
+  /// Whether the `tsconfig.json` references the new config, which editors need to find it
+  pub referenced: bool,
+}
+
+/// Creates a `tsconfig.herb.json` that type-checks the templates of a project with TypeScript 7.1 or later,
+/// and references it in the `tsconfig.json`.
 ///
 /// The content mapper gets its own config, because `tsc` fails without `--runExternalCode` as soon as
-/// the `tsconfig.json` of the project has one.
+/// the `tsconfig.json` of the project has one. A referenced config has to be a composite project that
+/// is allowed to emit, so the options that prevent this are overridden.
 ///
-/// Returns true if the file was created, false if the project doesn't need it or already has it.
-pub fn add_typescript_content_mapper(project_path: &Path) -> bool {
+/// Returns `None` if the project doesn't need the file, already has it, or it can't be written.
+pub fn add_typescript_content_mapper(project_path: &Path) -> Option<TypeScriptContentMapperSetup> {
+  let tsconfig_path = project_path.join(TSCONFIG_FILE);
   let herb_tsconfig_path = project_path.join(HERB_TSCONFIG_FILE);
 
   if herb_tsconfig_path.exists() {
-    return false;
+    return None;
   }
 
-  let Ok(tsconfig) = std::fs::read(project_path.join(TSCONFIG_FILE)) else {
-    return false;
-  };
+  let tsconfig = std::fs::read(&tsconfig_path).ok()?;
 
-  if String::from_utf8_lossy(&tsconfig).contains(CONTENT_MAPPER_PACKAGE) {
-    return false;
+  if String::from_utf8_lossy(&tsconfig).contains(CONTENT_MAPPER_PACKAGE) || !has_supported_typescript(project_path) {
+    return None;
   }
 
-  has_supported_typescript(project_path) && std::fs::write(herb_tsconfig_path, HERB_TSCONFIG).is_ok()
+  std::fs::write(herb_tsconfig_path, HERB_TSCONFIG).ok()?;
+
+  let referenced = std::str::from_utf8(&tsconfig)
+    .ok()
+    .and_then(add_herb_reference)
+    .is_some_and(|contents| std::fs::write(tsconfig_path, contents).is_ok());
+
+  Some(TypeScriptContentMapperSetup { referenced })
 }
