@@ -2,5 +2,5 @@
 source: "Engine::ActionView::LinkToTest#test_0050_link_to with a rel array and a method local"
 input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", rel: %w[a b], method: value %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: nil}}}"
 ---
-_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = ([%w[a b], value].then { |rel, method| (method || "get").to_s.downcase == "get" || rel.to_s.include?("nofollow") ? safe_join(rel, " ") : rel.blank? ? "nofollow" : "#{rel} nofollow" })).nil?; _buf << ' rel="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; if (value); _buf << ' data-method="'.freeze; _buf << ::Herb::Engine.attr((value)); _buf << '"'.freeze; end; _buf << ' href="/posts/1">Delete</a>'.freeze;
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = ([%w[a b], value].then { |rel, method| (method || "get").to_s.downcase == "get" || rel.to_s.include?("nofollow") ? (rel.is_a?(Array) ? rel.join(" ") : rel) : rel.blank? ? "nofollow" : "#{rel} nofollow" })).nil?; _buf << ' rel="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; if (value); _buf << ' data-method="'.freeze; _buf << ::Herb::Engine.attr((value)); _buf << '"'.freeze; end; _buf << ' href="/posts/1">Delete</a>'.freeze;
 _buf.to_s

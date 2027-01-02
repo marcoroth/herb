@@ -537,6 +537,14 @@ bool option_contains_heredoc(
   return search.found;
 }
 
+bool link_options_contain_heredoc(pm_call_node_t* call_node, const uint8_t* source, hb_allocator_T* allocator) {
+  if (option_contains_heredoc(call_node, source, "remote", allocator)) { return true; }
+  if (!find_option_value(call_node, "method", allocator)) { return false; }
+
+  return option_contains_heredoc(call_node, source, "method", allocator)
+      || option_contains_heredoc(call_node, source, "rel", allocator);
+}
+
 char* extract_dynamic_option_as_receiver(
   pm_call_node_t* call_node,
   const uint8_t* source,
@@ -827,11 +835,12 @@ static void append_option_attribute(
   AST_NODE_T* attribute,
   pm_assoc_node_t* assoc,
   attribute_positions_T* positions,
+  bool is_conditional,
   const extraction_context_T* context
 ) {
   if (!attribute) { return; }
 
-  if (option_presence(assoc) == OPTION_DYNAMIC) {
+  if (is_conditional) {
     char* condition = option_value_source(assoc, context);
     attribute = create_conditional_attribute(attribute, condition, positions, context->allocator);
     hb_allocator_dealloc(context->allocator, condition);
@@ -853,7 +862,10 @@ static void append_remote_attribute(
   AST_NODE_T* attribute =
     (AST_NODE_T*) create_html_attribute_node_precise(options->remote_name, "true", &positions, context->allocator);
 
-  append_option_attribute(attributes, attribute, options->remote, &positions, context);
+  const pm_node_t* value = unwrap_parentheses(options->remote->value);
+  bool is_conditional = value->type != PM_STRING_NODE && !PM_NODE_FLAG_P(value, PM_NODE_FLAG_STATIC_LITERAL);
+
+  append_option_attribute(attributes, attribute, options->remote, &positions, is_conditional, context);
 }
 
 static void append_method_attribute(
@@ -886,7 +898,9 @@ static void append_method_attribute(
     );
   }
 
-  append_option_attribute(attributes, attribute, options->method, &positions, context);
+  bool is_conditional = option_presence(options->method) == OPTION_DYNAMIC;
+
+  append_option_attribute(attributes, attribute, options->method, &positions, is_conditional, context);
 }
 
 static void append_nofollow_attribute(
@@ -954,14 +968,14 @@ static AST_NODE_T* create_merged_rel_attribute(const link_options_T* options, co
     char* rel_source = option_value_source(options->rel, context);
     char* method_source = option_value_source(options->method, context);
 
-    hb_buffer_init(&buffer, strlen(rel_source) + strlen(method_source) + 192, allocator);
+    hb_buffer_init(&buffer, strlen(rel_source) + strlen(method_source) + 224, allocator);
     hb_buffer_append(&buffer, "[");
     hb_buffer_append(&buffer, rel_source);
     hb_buffer_append(&buffer, ", ");
     hb_buffer_append(&buffer, method_source);
     hb_buffer_append(&buffer, "].then { |rel, method| (method || \"get\").to_s.downcase == \"get\" || ");
     hb_buffer_append(&buffer, "rel.to_s.include?(\"nofollow\") ? ");
-    hb_buffer_append(&buffer, value->type == PM_ARRAY_NODE ? "safe_join(rel, \" \") : " : "rel : ");
+    hb_buffer_append(&buffer, rel ? "rel : " : "(rel.is_a?(Array) ? rel.join(\" \") : rel) : ");
     hb_buffer_append(&buffer, "rel.blank? ? \"nofollow\" : \"#{rel} nofollow\" }");
 
     attribute = (AST_NODE_T*)

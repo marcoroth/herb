@@ -309,6 +309,46 @@ module Engine
         assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, method: false %>', { attrs: { method: :patch } })
         assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, method: :get %>', { attrs: { method: :patch } })
       end
+
+      test "link_to with a splat with string and symbol keys and a later method" do
+        attrs = { "method" => :patch, method: :delete }
+
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, "method" => nil %>', { attrs: attrs })
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, method: nil %>', { attrs: attrs })
+      end
+
+      test "link_to with an array rel and a method local" do
+        [:delete, :get, nil].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: ["a&b", "nofollow"], method: value %>', { value: value })
+        end
+      end
+
+      test "link_to with a rel local containing an array and a method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: value, method: :delete %>', { value: ["nofollow", "noopener"] })
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: value, method: :get, class: "btn" %>', { value: "x" })
+      end
+
+      test "link_to with an interpolated remote" do
+        assert_optimized_snapshot('<%= link_to "Show", "/posts/1", remote: "#{values.shift}" %><%= values.size %>', { values: [1, 2] })
+      end
+
+      test "link_to with a heredoc rel and a method local" do
+        assert_optimized_snapshot(<<~ERB, { value: :delete })
+          <%= link_to "Delete", "/posts/1", rel: <<~REL, method: value
+            noopener
+          REL
+          %>
+        ERB
+      end
+
+      test "link_to with an interpolated heredoc method" do
+        assert_optimized_snapshot(<<~'ERB', { value: "lete" })
+          <%= link_to "Delete", "/posts/1", method: <<~METHOD
+            de#{value}
+          METHOD
+          %>
+        ERB
+      end
     end
   end
 end

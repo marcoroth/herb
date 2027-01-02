@@ -473,5 +473,23 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "/posts/1", method: http_method do %>Delete<% end %>
       HTML
     end
+
+    test "link_to with a block and a heredoc method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/posts/1", method: <<~METHOD.strip do
+          delete
+        METHOD
+        %>Delete<% end %>
+      HTML
+    end
+
+    test "link_to with a heredoc rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: <<~REL, method: http_method
+          noopener
+        REL
+        %>
+      HTML
+    end
   end
 end

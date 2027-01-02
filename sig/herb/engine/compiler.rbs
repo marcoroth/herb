@@ -73,6 +73,9 @@ module Herb
 
       def attribute_keywords: (untyped call_source) -> untyped
 
+      # : (Prism::Node, String) -> String
+      def literal_key_source: (Prism::Node, String) -> String
+
       def literal_key: (untyped node) -> untyped
 
       def add_slot_anchors: (untyped anchors, untyped guards) -> untyped

@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0067_link_to with an interpolated heredoc method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: <<~METHOD\\n  de\\\#{value}\\nMETHOD\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: \"lete\"}}}"
+---
+_buf = ::String.new; _buf << (link_to "Delete", "/posts/1", method: <<~METHOD
+  de#{value}
+METHOD
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

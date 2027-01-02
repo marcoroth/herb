@@ -278,8 +278,8 @@ module Herb
           local = attribute_splat_local
 
           if prefix.nil? && transform
-            keywords = later_keywords[top_level_splats.index(splat_index) || -1].to_a.map(&:first)
-            overridden = (converted_options & keywords).map { |name| ", #{name}: nil" }.join
+            keywords = later_keywords[top_level_splats.index(splat_index) || -1].to_a.select { |key, _falsy, _literal| converted_options.include?(key) }
+            overridden = keywords.map { |_key, _falsy, literal| ", #{literal} => nil" }.uniq.join
             hash = format(transform, options: "#{hash.delete_suffix("}")}#{overridden}}")
           end
 
@@ -300,7 +300,7 @@ module Herb
               [sibling_name, grouped_attribute?(sibling_name, flat_keys)] if sibling_name && !fallbacks.include?(sibling_name)
             }
             later_names.concat(fallbacks.map { |fallback| [fallback, false, true] }) if defaulted && prefix.nil?
-            later_names.concat(later_keywords[top_level_splats.index(index) || -1].to_a.filter_map { |key, falsy| [key, false] if falsy }) if prefix.nil?
+            later_names.concat(later_keywords[top_level_splats.index(index) || -1].to_a.filter_map { |key, falsy, _literal| [key, false] if falsy }) if prefix.nil?
             filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, keys: #{keys.inspect})"
 
             add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
@@ -344,12 +344,12 @@ module Herb
         require "prism"
 
         flat_keys = [] #: Array[String]
-        later_keywords = nil #: Array[Array[[String, bool]]]?
+        later_keywords = nil #: Array[Array[[String, bool, String]]]?
         queue = [Prism.parse(call_source).value] #: Array[Prism::Node]
 
         while (node = queue.shift)
           if node.is_a?(Prism::CallNode)
-            groups = [] #: Array[Array[[String, bool]]]
+            groups = [] #: Array[Array[[String, bool, String]]]
 
             node.arguments&.arguments&.each do |argument|
               next unless argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
@@ -359,7 +359,7 @@ module Herb
                   groups << []
                 elsif element.is_a?(Prism::AssocNode) && (key = literal_key(element.key))
                   flat_keys << key
-                  groups.each { |group| group << [key, element.value.is_a?(Prism::FalseNode)] }
+                  groups.each { |group| group << [key, element.value.is_a?(Prism::FalseNode), literal_key_source(element.key, key)] }
                 end
               end
             end
@@ -371,6 +371,11 @@ module Herb
         end
 
         [flat_keys, later_keywords || []]
+      end
+
+      #: (Prism::Node, String) -> String
+      def literal_key_source(node, key)
+        node.is_a?(Prism::SymbolNode) ? key.to_sym.inspect : key.inspect
       end
 
       def literal_key(node)

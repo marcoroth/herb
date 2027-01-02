@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0064_link_to with a rel local containing an array and a method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", rel: value, method: :get, class: \\\"btn\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: \"x\"}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = (value)).nil?; _buf << ' rel="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' class="btn" data-method="get" href="/posts/1">Delete</a>'.freeze;
+_buf.to_s

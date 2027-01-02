@@ -30,7 +30,7 @@ options: {action_view_helpers: true}
     │   │           │           ├── open_quote: ∅
     │   │           │           ├── children: (1 item)
     │   │           │           │   └── @ RubyLiteralNode (location: (1:39)-(1:47))
-    │   │           │           │       └── content: "[link_rel, :delete].then { |rel, method| (method || \"get\").to_s.downcase == \"get\" || rel.to_s.include?(\"nofollow\") ? rel : rel.blank? ? \"nofollow\" : \"\#{rel} nofollow\" }"
+    │   │           │           │       └── content: "[link_rel, :delete].then { |rel, method| (method || \"get\").to_s.downcase == \"get\" || rel.to_s.include?(\"nofollow\") ? (rel.is_a?(Array) ? rel.join(\" \") : rel) : rel.blank? ? \"nofollow\" : \"\#{rel} nofollow\" }"
     │   │           │           │
     │   │           │           ├── close_quote: ∅
     │   │           │           └── quoted: true
