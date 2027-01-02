@@ -98,7 +98,7 @@ module Engine
       end
 
       test "static text in a branch stays unquoted" do
-        assert_compiled_snapshot(%(<div class=<% if flag %>active<% end %>></div>), optimize_options)
+        assert_compiled_snapshot(%(<div class=<% if flag %>active<% else %>inactive<% end %>></div>), optimize_options)
       end
 
       test "a disabled attribute escape stays unquoted" do
@@ -112,7 +112,7 @@ module Engine
         %(<div title=<%= flag ? "a b" : "c d" %>></div>) => [%(<div title="a b"></div>), %(<div title="c d"></div>)],
         %(<div title=<%= ("a b" if flag) %>></div>) => [%(<div title="a b"></div>), %(<div title=""></div>)],
         %(<div title=<%= flag.to_s if flag %>></div>) => [%(<div title="true"></div>), %(<div title=""></div>)],
-        %(<div class=<% if flag %>active<% end %>></div>) => [%(<div class=active></div>), %(<div class=></div>)],
+        %(<div class=<% if flag %>active<% else %>inactive<% end %>></div>) => [%(<div class=active></div>), %(<div class=inactive></div>)],
       }.each do |template, (truthy, falsy)|
         {
           "without the visitor" => -> { {} },

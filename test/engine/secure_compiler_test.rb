@@ -327,7 +327,7 @@ module Engine
     end
 
     test "unquoted attribute value without erb output stays unquoted" do
-      template = "<div class=<% if @show %>active<% end %> id=static>Content</div>"
+      template = "<div class=<% if @show %>active<% else %>inactive<% end %> id=static>Content</div>"
       result = evaluate_template(template, show: true)
 
       assert_equal "<div class=active id=static>Content</div>", result

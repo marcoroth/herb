@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedLiteralsTest::how it quotes an unquoted attribute value#test_0006_static text in a branch stays unquoted"
+input: "{source: \"<div class=<% if flag %>active<% else %>inactive<% end %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+if flag; "<div class=active></div>".freeze;else; "<div class=inactive></div>".freeze;end;

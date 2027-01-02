@@ -42,6 +42,7 @@ module Herb
       "UnclosedCloseTagError",
       "UnclosedQuoteError",
       "MissingAttributeValueError",
+      "PossiblyEmptyAttributeValueError",
       "UnclosedERBTagError",
       "MalformedERBClosingTagError",
       "StrayERBClosingTagError",

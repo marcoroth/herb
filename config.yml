@@ -376,6 +376,21 @@ errors:
         - name: "attribute_name"
           type: "string"
 
+    - name: "PossiblyEmptyAttributeValueError"
+      message:
+        template: "Attribute `%s` at (%u:%u) has an unquoted value that can render empty."
+        arguments:
+          - "attribute_name"
+          - "start.line"
+          - "start.column"
+      suggestion:
+        template: "Wrap the value of `%s` in quotes, or give every branch a value."
+        arguments:
+          - "attribute_name"
+      fields:
+        - name: "attribute_name"
+          type: "string"
+
     - name: "MissingWhitespaceBetweenAttributesError"
       message:
         template: "Missing whitespace between attributes at (%u:%u). `%s` is parsed as the start of a new attribute."
