@@ -17,7 +17,7 @@ public class Herb {
   public static native String herbVersion();
   public static native String prismVersion();
   public static native ParseResult parse(String source, ParserOptions options);
-  public static native LexResult lex(String source);
+  public static native LexResult lex(String source, ParserOptions options);
   public static native String extractRuby(String source, ExtractRubyOptions options);
   public static native String extractHTML(String source);
   public static native byte[] parseRuby(String source);
@@ -25,6 +25,10 @@ public class Herb {
 
   public static ParseResult parse(String source) {
     return parse(source, null);
+  }
+
+  public static LexResult lex(String source) {
+    return lex(source, null);
   }
 
   public static DiffResult diff(String oldSource, String newSource) {
