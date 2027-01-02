@@ -565,6 +565,14 @@ describe("html-valid-content-model", () => {
       expectNoOffenses(`<button><input <% if hidden? %>type="hidden"<% end %> type="text"></button>`)
     })
 
+    test.fails("passes when the option name of a helper is dynamic", () => {
+      expectNoOffenses(`<button><%= tag.input(name => "hidden") %></button>`)
+    })
+
+    test.fails("passes when a helper option interpolates a variable without braces", () => {
+      expectNoOffenses('<button><%= tag.input type: "#@type" %></button>')
+    })
+
     test("fails when dynamic attributes can't change the type of an input", () => {
       expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
       assertOffenses(`<button><input type="text" <%= attributes %>></button>`)
