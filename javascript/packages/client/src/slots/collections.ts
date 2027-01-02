@@ -126,7 +126,7 @@ export class Collections {
   }
 
   private rowTemplate(slot: Slot): DocumentFragment | null {
-    const statics = this.statics.parked(slot.region.file, itemStaticsKey(slot.index))
+    const statics = this.statics.parked(slot.region.file, itemStaticsKey(slot.index), slot.region.version)
 
     if (statics) {
       return statics

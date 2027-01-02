@@ -61,6 +61,34 @@ function nestedInRegion(fragment: DocumentFragment): Set<Node> {
   return nested
 }
 
+export function regionsIn(fragment: DocumentFragment): StaticsIdentity[] {
+  const found: StaticsIdentity[] = []
+
+  for (const marker of markers(fragment)) {
+    if (marker.nodeType !== Node.COMMENT_NODE) {
+      continue
+    }
+
+    const parsed = parseMarker((marker as Comment).data.trim())
+
+    if (parsed?.kind === "region-open") {
+      found.push({ file: parsed.file, version: parsed.version })
+    }
+  }
+
+  return found
+}
+
+export function regionsInValue(value: SlotValue | null): StaticsIdentity[] {
+  return [value ?? []].flat().flatMap((part) =>
+    [...part.matchAll(/<!--\s*(herb-region:[^>]*?)\s*-->/g)].flatMap(([, data]) => {
+      const parsed = parseMarker(data)
+
+      return parsed?.kind === "region-open" ? [{ file: parsed.file, version: parsed.version }] : []
+    }),
+  )
+}
+
 function enclosingRegions(fragment: DocumentFragment, identity: StaticsIdentity): Map<Node, StaticsIdentity> {
   const regions = [identity]
   const found = new Map<Node, StaticsIdentity>()
