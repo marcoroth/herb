@@ -542,6 +542,16 @@ describe("html-valid-content-model across files", () => {
     expect(offenses).toEqual(Array(2).fill(`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`))
   })
 
+  test.fails("reports conditional content that is forbidden by both an SVG and a MathML call site", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<% if show %><foreignObject><mtext><button>Save</button></mtext></foreignObject><% end %>`,
+      "app/views/posts/index.html.erb": `<a href="#"><svg><%= render "shared/button" %></svg></a>`,
+      "app/views/posts/show.html.erb": `<a href="#"><math><%= render "shared/button" %></math></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} Every call site renders this file inside \`<a>\`.`])
+  })
+
   test("checks a content_for block as HTML in a partial rendered into an SVG", async () => {
     const offenses = await lintInProject({
       [partial]: `<% content_for :modal do %><a href="#"><button>Save</button></a><% end %>`,
