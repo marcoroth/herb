@@ -66,20 +66,52 @@ describe("ujs-no-remote-attribute", () => {
       assertOffenses(`<%= link_to "Load posts", posts_path, data: { remote: true } %>`)
     })
 
-    test("fails for the `remote:` option on `form_with`", () => {
+    test("fails for the `remote:` option on `link_to_if`", () => {
       expectWarning(OPTION_MESSAGE)
 
-      assertOffenses(`<%= form_with model: @post, remote: true do |f| %><% end %>`)
+      assertOffenses(`<%= link_to_if cond, "Load posts", posts_path, remote: true %>`)
     })
 
-    test("fails for the `remote:` option on `mail_to`", () => {
+    test("fails for the `remote:` option on `link_to_unless`", () => {
       expectWarning(OPTION_MESSAGE)
 
-      assertOffenses(`<%= mail_to "a@b.com", "Mail", remote: true %>`)
+      assertOffenses(`<%= link_to_unless cond, "Load posts", posts_path, remote: true %>`)
     })
 
-    // Unlike `method:`, `remote:` applied to real forms too, so the helper set here
-    // is derived from every Action View helper rendering an `<a>` or a `<form>`.
+    test("fails for the `remote:` option on `link_to_unless_current`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= link_to_unless_current "Load posts", posts_path, remote: true %>`)
+    })
+
+    test("fails for the `remote:` option on `form_for`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= form_for @post, remote: true do |f| %><% end %>`)
+    })
+
+    test("passes for the `remote:` option on `form_with`, which ignores it", () => {
+      expectNoOffenses(`<%= form_with model: @post, remote: true do |f| %><% end %>`)
+    })
+
+    test("passes for the `remote:` option on `mail_to`, which renders a plain `remote` attribute", () => {
+      expectNoOffenses(`<%= mail_to "a@b.com", "Mail", remote: true %>`)
+    })
+
+    test("passes for the `remote:` option on `phone_to`, which renders a plain `remote` attribute", () => {
+      expectNoOffenses(`<%= phone_to "555-1234", "Call", remote: true %>`)
+    })
+
+    test("passes for the `remote:` option on `sms_to`, which renders a plain `remote` attribute", () => {
+      expectNoOffenses(`<%= sms_to "555-1234", "Text", remote: true %>`)
+    })
+
+    test("fails for the `data: { remote: ... }` option on `form_with`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= form_with model: @post, data: { remote: true } do |f| %><% end %>`)
+    })
+
     test("fails for the `remote:` option on `button_to`", () => {
       expectWarning(OPTION_MESSAGE)
 

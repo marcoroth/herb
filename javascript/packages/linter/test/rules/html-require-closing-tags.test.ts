@@ -160,6 +160,32 @@ describe("html-require-closing-tags", () => {
     })
   });
 
+  describe("where HTML requires the closing tag", () => {
+    test("fails for dt at the end of a list", () => {
+      expectError("Missing explicit closing tag for `<dt>`. Use `</dt>` instead of relying on implicit tag closing.")
+      expectError("Missing explicit closing tag for `<dd>`. Use `</dd>` instead of relying on implicit tag closing.")
+      expectError("Missing explicit closing tag for `<dt>`. HTML doesn't allow omitting `</dt>` here.")
+
+      assertOffenses(dedent`
+        <dl>
+          <dt>Term 1
+          <dd>Definition 1
+          <dt>Term 2
+        </dl>
+      `)
+    })
+
+    test("fails for paragraphs in a custom element", () => {
+      expectError("Missing explicit closing tag for `<p>`. HTML doesn't allow omitting `</p>` here.")
+
+      assertOffenses(dedent`
+        <turbo-frame id="post">
+          <p>Paragraph
+        </turbo-frame>
+      `)
+    })
+  })
+
   test("only flags elements with omitted closing tags when mixed", () => {
     expectError('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')
     expectError('Missing explicit closing tag for `<li>`. Use `</li>` instead of relying on implicit tag closing.')

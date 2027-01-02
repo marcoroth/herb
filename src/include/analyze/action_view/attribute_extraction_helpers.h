@@ -31,10 +31,10 @@ hb_array_T* extract_html_attributes_from_keyword_hash(
   hb_allocator_T* allocator
 );
 
-bool option_contains_heredoc(
-  pm_call_node_t* call_node,
+bool call_folds_heredocs(
+  const pm_call_node_t* call_node,
+  const char* helper_name,
   const uint8_t* source,
-  const char* option_name,
   hb_allocator_T* allocator
 );
 

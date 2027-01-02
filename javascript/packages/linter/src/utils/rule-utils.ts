@@ -1,7 +1,7 @@
-import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
+import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, elementNamespace, markupContent, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, MarkupContent, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -554,6 +554,14 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 
   /**
+   * Whether this file renders in more places than the render graph keeps, so
+   * that some of them are missing from the verdicts above.
+   */
+  protected get hasOmittedCallers(): boolean {
+    return this.renderedContext.truncated === true
+  }
+
+  /**
    * The ancestors this file renders into.
    *
    * A file that already contains its own `<html>`, `<head>` or `<body>` is a
@@ -718,7 +726,10 @@ function withoutHiddenContent(nodes: Node[]): Node[] {
   return visible
 }
 
-function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
+/**
+ * Returns the statements of each branch of a conditional open tag.
+ */
+export function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
   const { conditional } = node
   if (!conditional) return []
   if (isERBUnlessNode(conditional)) return [conditional.statements, conditional.else_clause?.statements ?? []]
@@ -762,6 +773,19 @@ export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
 
     return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
   })
+}
+
+/**
+ * Returns the kind of content inside an element, based on the content the element is in. An element
+ * with a conditional open tag keeps its own namespace if the open tags disagree.
+ */
+export function getMarkupContent(node: HTMLElementNode | HTMLOpenTagNode, surrounding: MarkupContent): MarkupContent {
+  const tagName = node.tag_name?.value ?? null
+  const namespace = elementNamespace(tagName, surrounding)
+  const containers = isHTMLElementNode(node) ? getElementBranches(node).map(({ container }) => container) : [node]
+  const contents = new Set(containers.map(container => markupContent(tagName, namespace, getStaticAttributeValue(container, "encoding"))))
+
+  return contents.size === 1 ? [...contents][0] : namespace
 }
 
 /**

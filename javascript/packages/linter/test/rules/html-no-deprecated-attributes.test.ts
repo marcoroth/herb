@@ -1,6 +1,6 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
-import { RenderGraph } from "@herb-tools/analysis"
+import { MAX_ANCESTOR_CHAINS, RenderGraph } from "@herb-tools/analysis"
 import { HTMLNoDeprecatedAttributesRule } from "../../src/rules/html-no-deprecated-attributes.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
@@ -115,6 +115,9 @@ describe("html-no-deprecated-attributes", () => {
       [`<a name="top" id="other">Top</a>`, "name", "a", "Use the `id` attribute instead."],
       [`<a name="<%= anchor %>">Top</a>`, "name", "a", "Use the `id` attribute instead."],
       [`<a name="two words">Top</a>`, "name", "a", "Use the `id` attribute instead."],
+      [`<a name="two&#32;words">Top</a>`, "name", "a", "Use the `id` attribute instead."],
+      [`<a name="q&amp;a">Top</a>`, "name", "a", "Use `id=\"q&amp;a\"` instead."],
+      [`<a name="top" id="t&#111;p">Top</a>`, "name", "a", "Remove it, the `id` attribute already has the same value."],
       [`<%= link_to "Home", root_path, name: anchor %>`, "name", "a", "Use the `id` attribute instead."],
       [`<td scope="row">Name</td>`, "scope", "td", "Use `<th scope=\"row\">` instead."],
       [`<td scope="unknown">Name</td>`, "scope", "td", "Use a `<th>` element for header cells instead."],
@@ -287,6 +290,19 @@ describe("html-no-deprecated-attributes", () => {
       `)
     })
 
+    test("fails inside of an svg element in a branch of a conditional open tag", () => {
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
+
+      assertOffenses(dedent`
+        <% if large? %>
+          <svg class="large"><use xlink:href="#icon" />
+        <% else %>
+          <svg class="small">
+        <% end %>
+        </svg>
+      `)
+    })
+
     test("fails for HTML in a content_for block inside of an svg", () => {
       expectError("The `type` attribute is deprecated on `<style>`. Remove it, styles are CSS by default.", [2, 35])
       expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.", [3, 7])
@@ -337,6 +353,24 @@ describe("html-no-deprecated-attributes", () => {
     test("passes in a partial whose callers disagree or are unknown", () => {
       expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFrom(PARTIAL, ["body", "svg"], ["body"]))
       expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFromNowhere(PARTIAL))
+    })
+
+    test("passes in a partial with more callers than the render graph keeps", () => {
+      const callers = Array.from({ length: 40 }, (_, index) => ["body", ...Array.from({ length: index }, () => "div"), "svg"])
+
+      expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFrom(PARTIAL, ...callers))
+    })
+
+    test("fails in a partial with exactly as many callers as the render graph keeps", () => {
+      const callSites = Array.from({ length: MAX_ANCESTOR_CHAINS }, (_, index) => (
+        { caller: "app/views/shared/_logo.html.erb", locals: [], ancestors: [...Array.from({ length: index }, () => "div"), "svg"] }
+      ))
+
+      const partialCallers = new RenderGraph(new Map([[PARTIAL, callSites]]), new Map(), new Set([LAYOUT]), new Map(), new Set())
+
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
+
+      assertOffenses(`<use xlink:href="#icon"></use>`, { fileName: PARTIAL, partialCallers })
     })
 
     test("fails in a partial whose callers disagree for an attribute that is deprecated everywhere", () => {

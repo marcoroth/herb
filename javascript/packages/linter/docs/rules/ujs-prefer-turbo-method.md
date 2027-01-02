@@ -16,6 +16,8 @@ Once `@rails/ujs` is gone the attribute is inert, and the failure is silent rath
 
 Note that `method:` on `button_to` and the `form_*` helpers is unaffected. Those render a real form and set the verb through a hidden `_method` field, which never involved `@rails/ujs`.
 
+The option is also unaffected on `mail_to`, `phone_to` and `sms_to`. Those pass it through as a plain `method` attribute, so only `data: { method: ... }` renders `data-method` there.
+
 ## Examples
 
 ### ✅ Good

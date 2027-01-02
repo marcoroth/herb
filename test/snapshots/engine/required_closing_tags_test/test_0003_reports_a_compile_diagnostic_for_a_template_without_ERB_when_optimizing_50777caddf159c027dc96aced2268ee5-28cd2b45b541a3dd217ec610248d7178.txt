@@ -1,0 +1,7 @@
+---
+source: "Engine::RequiredClosingTagsTest#test_0003_reports a compile diagnostic for a template without ERB when optimizing"
+input: "<dl><dt>Term</dl>"
+options: {validators: true}
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.record_compile_diagnostics("terms.html.erb", [{ message: "Opening tag `<dt>` at (1:5) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (1:12).", severity: :warning, code: "MissingRequiredClosingTagWarning", origin: "Herb Parser", line: 1, column: 4, end_line: 1, end_column: 8 }].freeze); _buf << '<dl><dt>Term</dl>'.freeze;
+_buf.to_s

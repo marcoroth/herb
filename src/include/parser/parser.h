@@ -84,6 +84,7 @@ void herb_parser_deinit(parser_T* parser);
 
 void match_tags_in_node_array(
   hb_array_T* nodes,
+  hb_string_T parent_tag_name,
   hb_array_T* errors,
   const parser_options_T* options,
   hb_allocator_T* allocator

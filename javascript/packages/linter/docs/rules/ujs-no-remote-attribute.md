@@ -6,6 +6,8 @@
 
 Disallow the `data-remote` attribute and the Action View helper options that render it, namely `remote:` and `data: { remote: ... }`. Unlike the other deprecated `@rails/ujs` attributes, this one has no Turbo attribute to swap in. Turbo handles links and form submissions by default, so the attribute is removed rather than replaced.
 
+The `remote:` option is reported on `link_to` and its conditional variants, `button_to`, `form_for` and `form_tag`. It is not reported on `form_with`, which ignores it, or on `mail_to`, `phone_to` and `sms_to`, which render a plain `remote` attribute. The `data: { remote: ... }` option is reported on all of them.
+
 ## Rationale
 
 Before Rails 7, Rails shipped `@rails/ujs` by default, which added JavaScript behavior to elements through helper options and `data-*` attributes. Rails 7 stopped including it, and Turbo covers the same behavior with its own attributes.
