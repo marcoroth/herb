@@ -24,6 +24,7 @@ else
 endif
 
 BUILD_DIR = ../build
+OBJ_DIR = $(BUILD_DIR)/obj-java
 SRC_DIR = ../src
 PRISM_PATH = $(shell cd .. && bundle show prism)
 PRISM_INCLUDE = $(PRISM_PATH)/include
@@ -37,7 +38,7 @@ LDFLAGS = -shared $(LD_UNDEFINED_FLAGS)
 LIBS = $(PRISM_BUILD)/libprism.a
 
 HERB_SOURCES = $(shell find $(SRC_DIR) -name '*.c')
-HERB_OBJECTS = $(filter-out $(SRC_DIR)/main.o, $(HERB_SOURCES:.c=.o))
+HERB_OBJECTS = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(filter-out $(SRC_DIR)/main.c, $(HERB_SOURCES)))
 
 JNI_SOURCES = herb_jni.c extension_helpers.c
 JNI_GENERATED_SOURCES = nodes.c error_helpers.c parser_options_helpers.c warning_helpers.c
@@ -96,6 +97,14 @@ $(CFLAGS_STAMP): FORCE
 %.o: %.c $(CFLAGS_STAMP)
 	$(CC) $(CFLAGS) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
 
+$(OBJ_DIR):
+	@mkdir -p $(OBJ_DIR)
+	@find $(SRC_DIR) \( -name '*.o' -o -name '*.d' \) -delete
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c $(CFLAGS_STAMP) | $(OBJ_DIR)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $(INCLUDES) $(DEPFLAGS) -c $< -o $@
+
 -include $(JNI_OBJECTS:.o=.d) $(HERB_OBJECTS:.o=.d)
 
 .PHONY: FORCE
@@ -127,7 +136,8 @@ cli: all
 .PHONY: clean
 clean:
 	rm -f $(JNI_OBJECTS) $(JNI_OBJECTS:.o=.d) $(JNI_LIB) $(CFLAGS_STAMP)
-	rm -rf target/
+	rm -rf $(OBJ_DIR) target/
+	find $(SRC_DIR) \( -name '*.o' -o -name '*.d' \) -delete
 	rm -f nodes.o error_helpers.o warning_helpers.o
 
 .PHONY: help
