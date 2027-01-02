@@ -1,7 +1,31 @@
 import { Printer } from "./printer.js"
-import { getNodesBeforePosition, getNodesAfterPosition, isERBOpenTagNode, isHTMLVirtualCloseTagNode, isWhitespaceNode, sliceBetweenPositions } from "@herb-tools/core"
+import { getNodesBeforePosition, getNodesAfterPosition, getSourceBody, isERBOpenTagNode, isHTMLElementNode, isHTMLTextNode, isPositionEqual, isWhitespaceNode, sliceBetweenPositions } from "@herb-tools/core"
 
 import type * as Nodes from "@herb-tools/core"
+import type { Location } from "@herb-tools/core"
+
+function isZeroWidth(location: Location): boolean {
+  return isPositionEqual(location.start, location.end)
+}
+
+interface HelperCall {
+  location: Location
+  source: string | null
+}
+
+function getHelperCall(node: Nodes.Node): HelperCall | null {
+  if (!isHTMLElementNode(node) || !isERBOpenTagNode(node.open_tag)) return null
+
+  const location = node.open_tag.location
+
+  return location && !isZeroWidth(location) ? { location, source: node.source } : null
+}
+
+function isSameHelperCall(first: HelperCall, second: HelperCall): boolean {
+  return first.source === second.source
+    && isPositionEqual(first.location.start, second.location.start)
+    && isPositionEqual(first.location.end, second.location.end)
+}
 
 /**
  * IdentityPrinter - Provides lossless reconstruction of the original source
@@ -18,12 +42,64 @@ import type * as Nodes from "@herb-tools/core"
  * parsed from, and falls back to a single separating space when that source is unavailable.
  */
 export class IdentityPrinter extends Printer {
+  private printedHelperCall: HelperCall | null = null
+  private afterHelperCallSeparator = false
+
   static printERBNode(node: Nodes.ERBNode) {
     const printer = new IdentityPrinter()
 
     printer.printERBNode(node)
 
     return printer.context.getOutput()
+  }
+
+  print(...args: Parameters<Printer["print"]>): string {
+    this.printedHelperCall = null
+    this.afterHelperCallSeparator = false
+
+    return super.print(...args)
+  }
+
+  visit(node: Nodes.Node | null | undefined): void {
+    if (!node || this.isRepeatedHelperCall(node)) return
+
+    super.visit(node)
+
+    this.printedHelperCall = getHelperCall(node)
+    this.afterHelperCallSeparator = false
+  }
+
+  visitAll(nodes: (Nodes.Node | null | undefined)[]): void {
+    nodes.forEach(node => this.visit(node))
+  }
+
+  visitChildNodes(node: Nodes.Node): void {
+    this.visitAll(node.compactChildNodes())
+  }
+
+  /**
+   * An asset helper call with several sources, like `<%= javascript_include_tag "a", "b" %>`, is
+   * parsed into one element per source. Every element carries the whole ERB tag, and the elements
+   * are separated by a zero-width line break that sits at the start of that tag.
+   */
+  private isRepeatedHelperCall(node: Nodes.Node): boolean {
+    const printed = this.printedHelperCall
+
+    if (!printed) return false
+
+    if (isHTMLTextNode(node) && node.location && isZeroWidth(node.location) && isPositionEqual(node.location.start, printed.location.start)) {
+      this.afterHelperCallSeparator = true
+
+      return true
+    }
+
+    if (!this.afterHelperCallSeparator) return false
+
+    this.afterHelperCallSeparator = false
+
+    const helperCall = getHelperCall(node)
+
+    return !!helperCall && isSameHelperCall(helperCall, printed)
   }
 
   visitLiteralNode(node: Nodes.LiteralNode): void {
@@ -106,8 +182,8 @@ export class IdentityPrinter extends Printer {
       this.visit(node.open_tag)
     }
 
-    if (node.body && !this.isBodyInsideOpenTag(node)) {
-      node.body.forEach(child => this.visit(child))
+    if (node.body) {
+      getSourceBody(node).forEach(child => this.visit(child))
     }
 
     if (node.close_tag) {
@@ -117,10 +193,6 @@ export class IdentityPrinter extends Printer {
     if (tagName) {
       this.context.exitTag()
     }
-  }
-
-  protected isBodyInsideOpenTag(node: Nodes.HTMLElementNode): boolean {
-    return isERBOpenTagNode(node.open_tag) && isHTMLVirtualCloseTagNode(node.close_tag)
   }
 
   visitHTMLConditionalElementNode(node: Nodes.HTMLConditionalElementNode): void {
