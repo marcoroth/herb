@@ -1,6 +1,7 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { PrismVisitor, PrismNodes, substringFromByteOffset , locationFromByteOffset } from "@herb-tools/core"
+import { UsedValues } from "../utils/used-values-utils.js"
+import { PrismVisitor, PrismNodes, substringFromByteOffset, locationFromByteOffset } from "@herb-tools/core"
 
 import { isERBOutputNode } from "@herb-tools/core"
 
@@ -10,10 +11,19 @@ import type { ParseResult, ERBContentNode, ParserOptions, PrismNode } from "@her
 class LiteralCollector extends PrismVisitor {
   public readonly literals: PrismNode[] = []
 
+  constructor(private readonly usedValues: UsedValues) {
+    super()
+  }
+
   override visit(node: PrismNode): void {
     if (!node) return
+    if (this.usedValues.isUsedOrReturned(node)) return
 
     super.visit(node)
+  }
+
+  override visitChildNodes(node: PrismNode): void {
+    node.childNodes().forEach((child: PrismNode) => this.visit(child))
   }
 
   visitCallNode(node: PrismNode): void {
@@ -53,6 +63,10 @@ class LiteralCollector extends PrismVisitor {
   visitCallOrWriteNode(): void {}
   visitMultiWriteNode(): void {}
   visitMatchWriteNode(): void {}
+
+  // Stop traversal into the default values of parameters.
+  visitOptionalParameterNode(): void {}
+  visitOptionalKeywordParameterNode(): void {}
 
   visitMatchRequiredNode(node: PrismNodes.MatchRequiredNode): void {
     this.visit(node.value)
@@ -163,6 +177,10 @@ class LiteralCollector extends PrismVisitor {
 }
 
 class ERBNoUnusedLiteralsVisitor extends BaseRuleVisitor {
+  constructor(ruleName: string, private readonly usedValues: UsedValues, context?: Partial<LintContext>) {
+    super(ruleName, context)
+  }
+
   visitERBContentNode(node: ERBContentNode): void {
     if (isERBOutputNode(node)) return
 
@@ -172,7 +190,7 @@ class ERBNoUnusedLiteralsVisitor extends BaseRuleVisitor {
     const source = node.source
     if (!source) return
 
-    const collector = new LiteralCollector()
+    const collector = new LiteralCollector(this.usedValues)
     collector.visit(prismNode)
 
     for (const literal of collector.literals) {
@@ -209,11 +227,12 @@ export class ERBNoUnusedLiteralsRule extends ParserRule {
   get parserOptions(): Partial<ParserOptions> {
     return {
       prism_nodes: true,
+      prism_program: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new ERBNoUnusedLiteralsVisitor(this.ruleName, context)
+    const visitor = new ERBNoUnusedLiteralsVisitor(this.ruleName, UsedValues.collect(result.value), context)
 
     visitor.visit(result.value)
 

@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
-import { Location, ERBStrictLocalsNode, RubyReferenceCollector } from "@herb-tools/core"
+import { BaseRuleVisitor, firstLineLocation } from "../utils/rule-utils.js"
+import { ERBStrictLocalsNode, RubyReferenceCollector } from "@herb-tools/core"
 
 import { isPartialFile } from "../utils/file-utils.js"
 import { strictLocalsDeclaration } from "@herb-tools/analysis"
@@ -95,7 +95,7 @@ export class ERBStrictLocalsRequiredRule extends ParserRule<StrictLocalsRequired
     return [
       this.createOffense(
         "Partial is missing a strict locals declaration. Add `<%# locals: (...) %>` at the top of the file.",
-        this.firstLineOf(document),
+        firstLineLocation(document.source ?? ""),
         { node: document, declaration: this.declarationFor(document, context), unsafe: true }
       )
     ]
@@ -108,12 +108,6 @@ export class ERBStrictLocalsRequiredRule extends ParserRule<StrictLocalsRequired
     result.value.children.unshift(createLiteral(`${declaration}\n\n`))
 
     return result
-  }
-
-  private firstLineOf(document: DocumentNode): Location {
-    const [firstLine] = (document.source ?? "").split("\n")
-
-    return Location.from(1, 0, 1, firstLine?.length ?? 0)
   }
 
   private declarationFor(document: DocumentNode, context?: Partial<LintContext>): string {

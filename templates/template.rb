@@ -440,6 +440,46 @@ module Herb
       end
     end
 
+    class WarningType
+      class Field
+        attr_reader :name
+
+        def initialize(config)
+          @name = config.fetch("name")
+          @nullable = config.fetch("nullable", false)
+          type = config.fetch("type")
+
+          raise "Warnings only support string fields, got #{type.inspect} for #{@name}" unless type == "string"
+        end
+
+        def nullable? = @nullable
+        def ruby_type = nullable? ? "String?" : "String"
+        def typescript_type = nullable? ? "string | null" : "string"
+        def rust_type = nullable? ? "Option<String>" : "String"
+
+        def camel_case
+          first, *rest = @name.split("_")
+
+          [first, *rest.map(&:capitalize)].join
+        end
+      end
+
+      attr_reader :name, :type, :struct_type, :human, :fields
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @human = Template.underscore(@name).downcase
+        @type = @human.upcase
+        @struct_type = "#{@type}_T"
+        @only = config["only"]
+        @fields = config.fetch("fields", []).map { |field| Field.new(field) }
+      end
+
+      def for?(language)
+        @only.nil? || @only.include?(language.to_s)
+      end
+    end
+
     class NodeType
       include ConfigType
 
@@ -462,6 +502,14 @@ module Herb
 
           type.new(name: field_name, kind: kind, writable: field.fetch("writable", false))
         end
+      end
+
+      def child_fields
+        fields.grep_v(BorrowedNodeField)
+      end
+
+      def borrowed_fields
+        fields.grep(BorrowedNodeField)
       end
 
       def erb_tag?
@@ -742,24 +790,192 @@ module Herb
       end
     end
 
+    class HTMLContentModel
+      CATEGORIES = [
+        "metadata", "flow", "sectioning", "heading", "phrasing", "embedded", "interactive", "palpable",
+        "script-supporting", "listed", "labelable", "submittable", "resettable", "form-associated"
+      ].freeze
+
+      attr_reader :categories, :elements, :forbidden_categories, :forbidden_elements, :parents, :ancestors
+
+      def initialize(config)
+        allow = config.fetch("allow")
+        forbid = config.fetch("forbid", [])
+
+        @transparent = allow.include?("transparent")
+        @text = allow.intersect?(["text", "flow", "phrasing"])
+        @categories, @elements = (allow - ["text", "transparent"]).partition { |term| CATEGORIES.include?(term) }
+        @forbidden_categories, @forbidden_elements = forbid.partition { |term| CATEGORIES.include?(term) }
+        @parents = config.fetch("parents", [])
+        @ancestors = config.fetch("ancestors", [])
+      end
+
+      def text? = @text
+      def transparent? = @transparent
+
+      def element_names
+        elements + forbidden_elements + parents + ancestors
+      end
+    end
+
+    class HTMLOptionalEndTag
+      attr_reader :before, :not_before, :at_end_of, :invalid_before, :invalid_at_end_of
+
+      def initialize(config)
+        @before = config.fetch("before", [])
+        @not_before = config.fetch("not_before", [])
+        @at_end_of = config.fetch("at_end_of", [])
+        @invalid_before = config.fetch("invalid_before", [])
+        @invalid_at_end_of = config.fetch("invalid_at_end_of", [])
+
+        contradictions = (@before & @invalid_before) + (@at_end_of & @invalid_at_end_of)
+
+        raise "An optional end tag can't be both valid and invalid for #{contradictions.inspect}" if contradictions.any?
+        raise "An optional end tag needs either `before` or `not_before`" if @not_before.any? && (@before + @invalid_before).any?
+      end
+
+      def element_names
+        before + not_before + at_end_of + invalid_before + invalid_at_end_of
+      end
+    end
+
     class HTMLElement
-      attr_reader :name, :description, :categories, :conditional_categories
+      attr_reader :name, :description, :docs, :categories, :conditional_categories, :content, :content_conditions, :optional_end_tag
 
       def initialize(config)
         @name = config.fetch("name")
         @description = config.fetch("description")
+        @docs = config["docs"]
         @void = config.fetch("void", false)
         @deprecated = config.fetch("deprecated", false)
         @whitespace_preserving = config.fetch("whitespace_preserving", false)
         @inline = config.fetch("inline", false)
         @categories = config.fetch("categories", [])
         @conditional_categories = config.fetch("conditional_categories", [])
+
+        content = config.fetch("content") { @void ? { "allow" => [] } : nil }
+
+        @content = content && HTMLContentModel.new(content)
+        @content_conditions = content ? content.fetch("when", []).map { |condition| HTMLContentModel.new(condition) } : []
+
+        @optional_end_tag = config["optional_end_tag"] && HTMLOptionalEndTag.new(config["optional_end_tag"])
+
+        unknown = (@categories - HTMLContentModel::CATEGORIES) + (@conditional_categories - @categories)
+
+        raise "Unknown categories #{unknown.inspect} for #{@name}" if unknown.any?
+        raise "A content condition of #{@name} needs parents or ancestors" if @content_conditions.any? { |condition| condition.parents.empty? && condition.ancestors.empty? }
+      end
+
+      def content_models
+        [content, *content_conditions].compact
       end
 
       def void? = @void
       def deprecated? = @deprecated
       def whitespace_preserving? = @whitespace_preserving
       def inline? = @inline
+    end
+
+    class ForeignElement < HTMLElement
+      INTEGRATION_POINTS = ["html", "mathml_text"].freeze
+
+      attr_reader :integration_point, :integration_point_encodings
+
+      def initialize(config)
+        super
+
+        @integration_point = config["integration_point"]
+        @integration_point_encodings = config.fetch("integration_point_encodings", [])
+        @mathml_in_text = config.fetch("mathml_in_text", false)
+
+        raise "Unknown integration point #{@integration_point.inspect} for #{name}" unless [nil, *INTEGRATION_POINTS].include?(@integration_point)
+        raise "The encodings of #{name} need the integration point \"html\"" if @integration_point_encodings.any? && @integration_point != "html"
+      end
+
+      def mathml_in_text? = @mathml_in_text
+    end
+
+    class HTMLAttribute
+      TYPES = ["string", "boolean", "number", "enum"].freeze
+
+      attr_reader :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions, :replacement
+
+      def initialize(config, value_types)
+        @name = config.fetch("name")
+        @description = config.fetch("description")
+        @docs = config["docs"]
+        @value_type = config.fetch("type")
+
+        definition = value_types.fetch(@value_type) { config.merge("base" => @value_type, "description" => nil) }
+
+        @type = definition.fetch("base")
+        @value_description = definition["description"]
+        @values = definition.fetch("values", [])
+        @suggestions = config.fetch("suggestions") { definition.fetch("suggestions", []) }
+        @deprecated = config.fetch("deprecated", false)
+        @replacement = config["replacement"]
+        @experimental = config.fetch("experimental", false)
+        @presence = config.fetch("presence", @type == "boolean")
+
+        raise "Unknown attribute type #{@type.inspect} for #{@name}" unless TYPES.include?(@type)
+        raise "Attribute #{@name} needs values exactly when its type is \"enum\"" unless (@type == "enum") == @values.any?
+        raise "Attribute #{@name} has a replacement but isn't deprecated" if @replacement && !@deprecated
+      end
+
+      def deprecated? = @deprecated
+      def experimental? = @experimental
+      def presence? = @presence
+    end
+
+    class ForeignAttribute < HTMLAttribute
+      attr_reader :elements
+
+      def initialize(config, value_types)
+        super
+
+        @elements = config.fetch("elements", [])
+      end
+    end
+
+    class ForeignVocabulary
+      attr_reader :elements, :global_attributes, :element_attributes
+
+      def initialize(config, html_value_types)
+        value_types = html_value_types.merge(config.fetch("value_types")) do |name|
+          raise "Value type #{name.inspect} is already defined for HTML"
+        end
+
+        @elements = config.fetch("elements").map { |element| ForeignElement.new(element) }
+        @global_attributes = config.fetch("global_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
+        @element_attributes = config.fetch("element_attributes").map { |attribute| ForeignAttribute.new(attribute, value_types) }
+
+        validate!
+      end
+
+      def integration_points(kind)
+        elements.select { |element| element.integration_point == kind && element.integration_point_encodings.empty? }.map { |element| element.name.downcase }
+      end
+
+      def encoded_integration_points
+        elements.select { |element| element.integration_point_encodings.any? }
+      end
+
+      private
+
+      def validate!
+        pairs = element_attributes.flat_map { |attribute| attribute.elements.map { |element| "#{element} #{attribute.name}" } }
+        unknown = element_attributes.flat_map(&:elements).uniq - elements.map(&:name)
+        incomplete = element_attributes.select { |attribute| attribute.elements.empty? }.map(&:name)
+
+        raise "Unknown elements in attributes: #{unknown.inspect}" if unknown.any?
+        raise "Attributes without elements: #{incomplete.inspect}" if incomplete.any?
+
+        [elements.map(&:name), global_attributes.map(&:name), pairs].each do |names|
+          duplicates = names.map(&:downcase).tally.select { |_name, count| count > 1 }.keys
+
+          raise "Defined more than once: #{duplicates.inspect}" if duplicates.any?
+        end
+      end
     end
 
     class ForeignContentElement
@@ -1149,7 +1365,7 @@ module Herb
                       end
 
       rendered_template = read_template(template_path.to_s).result_with_hash(
-        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, boolean_attributes: boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
+        { nodes: nodes, errors: errors, warnings: warnings, parser_warnings: warnings.select { |warning| warning.for?(:c) }, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, svg: svg, mathml: mathml, boolean_attributes: boolean_attributes, event_handler_attributes: event_handler_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
       )
       content = heading_for(name, template_file_display) + rendered_template
 
@@ -1243,7 +1459,7 @@ module Herb
       end
 
       def pointer?
-        @type == "pointer_uint32"
+        ["pointer_uint32", "pointer_array"].include?(@type)
       end
 
       def nullable?
@@ -1339,6 +1555,7 @@ module Herb
       def c_type
         return "bool" if boolean?
         return "uint64_t" if uint64?
+        return "hb_array_T*" if @type == "pointer_array"
         return "uint32_t*" if pointer?
         return "const hb_string_T*" if string_array?
 
@@ -1437,6 +1654,10 @@ module Herb
       (config.dig("errors", "types") || []).map { |node| ErrorType.new(node) }
     end
 
+    def self.warnings
+      (config.dig("warnings", "types") || []).map { |warning| WarningType.new(warning) }
+    end
+
     def self.helpers
       Dir.glob("config/action_view_helpers/**/*.yml").map do |file|
         HelperType.new(YAML.load_file(file))
@@ -1468,11 +1689,57 @@ module Herb
     end
 
     def self.html_elements
-      YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new(element) }
+      elements = YAML.load_file("config/html_elements.yml")["elements"].map { |element| HTMLElement.new(element) }
+      references = elements.flat_map(&:content_models) + elements.filter_map(&:optional_end_tag)
+      unknown = references.flat_map(&:element_names).uniq - elements.map(&:name)
+
+      raise "Unknown names in the content or the optional end tags of HTML elements: #{unknown.inspect}" if unknown.any?
+
+      elements
     end
 
     def self.boolean_attributes
-      YAML.load_file("config/html_elements.yml")["boolean_attributes"]
+      [*global_attributes, *element_attributes.values.flatten].select(&:presence?).map(&:name).uniq.sort
+    end
+
+    def self.action_view_boolean_attributes
+      attributes = YAML.load_file("config/action_view_boolean_attributes.yml")["boolean_attributes"]
+
+      attributes.reject { |attribute| attribute["since"] }.map { |attribute| attribute["name"] }
+    end
+
+    def self.html_attributes
+      @html_attributes ||= YAML.load_file("config/html_attributes.yml")
+    end
+
+    def self.global_attributes
+      build_html_attributes(html_attributes["global_attributes"])
+    end
+
+    def self.event_handler_attributes
+      html_attributes["event_handler_attributes"]
+    end
+
+    def self.aria_attributes
+      build_html_attributes(html_attributes["aria_attributes"])
+    end
+
+    def self.element_attributes
+      html_attributes["element_attributes"].transform_values { |attributes| build_html_attributes(attributes) }
+    end
+
+    def self.svg
+      @svg ||= ForeignVocabulary.new(YAML.load_file("config/svg.yml"), html_attributes["value_types"])
+    end
+
+    def self.mathml
+      @mathml ||= ForeignVocabulary.new(YAML.load_file("config/mathml.yml"), html_attributes["value_types"])
+    end
+
+    def self.build_html_attributes(attributes)
+      value_types = html_attributes["value_types"]
+
+      attributes.map { |attribute| HTMLAttribute.new(attribute, value_types) }
     end
 
     def self.whitespace_preserving_elements

@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require "prism"
-
 require_relative "ruby_locals_index/local"
 require_relative "ruby_locals_index/state_locals"
 require_relative "ruby_locals_index/named_reference"

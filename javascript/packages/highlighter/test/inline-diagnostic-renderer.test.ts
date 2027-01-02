@@ -33,6 +33,27 @@ describe("InlineDiagnosticRenderer", () => {
     return stripAnsiColors(renderer.render("/test/file.erb", content, diagnostics, showLineNumbers, false))
   }
 
+  it.each([
+    ["an emoji", "\u{1f600}", 2],
+    ["an emoji made of several emoji", "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}", 2],
+    ["Japanese text", "\u65e5\u672c", 4],
+    ["halfwidth katakana with a voiced mark", "\uff76\uff9e", 2],
+    ["a Deseret letter", "\u{10400}", 1],
+  ])("aligns the marker after %s", (_name, prefix, cells) => {
+    const column = Array.from(prefix).length
+    const diagnostic = createDiagnostic({ location: Location.from(1, column, 1, column + 5) })
+    const pointer = render(`${prefix}<DIV>`, [diagnostic], false).split("\n")[1]
+
+    expect(pointer).toBe(`${" ".repeat(cells)}~~~~~`)
+  })
+
+  it("marks every cell of wide characters", () => {
+    const diagnostic = createDiagnostic({ location: Location.from(1, 1, 1, 3) })
+    const pointer = render("<\u65e5\u672c>", [diagnostic], false).split("\n")[1]
+
+    expect(pointer).toBe(" ~~~~")
+  })
+
   it("renders a single-line diagnostic with its message under the marker", () => {
     const content = dedent`
       line 1

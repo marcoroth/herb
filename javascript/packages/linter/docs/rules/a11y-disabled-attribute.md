@@ -2,13 +2,27 @@
 
 **Rule:** `a11y-disabled-attribute`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable a11y-disabled-attribute
+```
+
+```shell [herb]
+bundle exec herb lint --enable a11y-disabled-attribute
+```
+:::
+
 ## Description
 
 The `disabled` attribute is only valid on certain HTML elements. Using it on other elements has no effect and may confuse users or assistive technologies.
 
 ## Rationale
 
-The HTML `disabled` attribute is a boolean attribute that only applies to form-related elements: `button`, `input`, `textarea`, `option`, `select`, `fieldset`, `optgroup`, and `task-lists`. Applying it to other elements like `<a>`, `<div>`, or `<span>` has no native browser behavior and can be misleading.
+The HTML `disabled` attribute is a boolean attribute that only applies to `<button>`, `<fieldset>`, `<input>`, `<link>`, `<optgroup>`, `<option>`, `<select>` and `<textarea>`. The rule also allows it on GitHub's [`<task-lists>`](https://github.com/github/task-lists-element) custom element. Applying it to other elements like `<a>`, `<div>`, or `<span>` has no native browser behavior and can be misleading.
 
 ## Examples
 

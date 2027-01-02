@@ -5,23 +5,23 @@ module Herb
       #
       module ComponentDefinitions
         COMPONENTS = {
-<%- slots_components.each do |component| -%>
+          <%- slots_components.each do |component| -%>
           <%= component.name.inspect %> => {
             void: <%= component.void? %>,
             deferred: <%= component.deferred? %>,
             parents: <%= component.parents ? "[#{component.parents.map(&:inspect).join(", ")}].freeze" : "nil" %>,
             description: <%= component.description.inspect %>,
-<%- if component.attributes.empty? -%>
+            <%- if component.attributes.empty? -%>
             attributes: {}, #: Hash[String, Hash[Symbol, String]]
-<%- else -%>
+            <%- else -%>
             attributes: {
-<%- component.attributes.each do |attribute| -%>
+              <%- component.attributes.each do |attribute| -%>
               <%= attribute.name.inspect %> => { type: <%= attribute.type.inspect %>, description: <%= attribute.description.inspect %> }.freeze,
-<%- end -%>
+              <%- end -%>
             }.freeze,
-<%- end -%>
+            <%- end -%>
           }.freeze,
-<%- end -%>
+          <%- end -%>
         }.freeze #: Hash[String, { void: bool, deferred: bool, parents: Array[String]?, description: String, attributes: Hash[String, Hash[Symbol, String]] }]
 
         BUILT_IN = COMPONENTS.keys.freeze #: Array[String]

@@ -174,6 +174,23 @@ export class FileProcessor {
   }
 
   /**
+   * Returns the sorted names of all built-in and custom rules that don't run with the given config,
+   * because they are disabled, not enabled by default, or newer than the configured version.
+   *
+   * @param additionalRuleNames - Rule names provided by a CLI on top of the built-in rules (e.g. Stimulus rules)
+   */
+  async findDisabledRules(config: Config, context?: ProcessingContext, formatOption: FormatOption = 'detailed', additionalRuleNames: string[] = []): Promise<string[]> {
+    const customRules = await this.loadCustomRulesOnce(context, formatOption)
+    const availableRules = [...rules, ...(customRules || [])]
+    const { enabled } = Linter.filterRulesByConfig(availableRules, config.linter?.rules, config.configVersion)
+
+    const disabledRules = availableRules.filter(ruleClass => !enabled.includes(ruleClass)).map(ruleClass => ruleClass.ruleName)
+    const disabledAdditionalRules = additionalRuleNames.filter(ruleName => config.isRuleDisabled(ruleName))
+
+    return [...disabledRules, ...disabledAdditionalRules].sort()
+  }
+
+  /**
    * Suggests the closest matching rule name for a rule name that doesn't exist.
    * Prefers rule names that contain (or are contained in) the given name, so partial
    * names like `erb-no-silent` suggest `erb-no-silent-statement`. Names that are too

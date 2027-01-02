@@ -19,7 +19,7 @@ const RENDER_MARKER: &str = "render";
 const YIELD_MARKER: &str = "yield";
 const DOCUMENT_ROOT_TAG: &str = "html";
 const OUTPUT_TAGS: [&str; 2] = ["<%=", "<%=="];
-const ANCESTOR_CONTEXT_ATTRIBUTES: [&str; 1] = ["class"];
+const ANCESTOR_CONTEXT_ATTRIBUTES: [&str; 2] = ["class", "encoding"];
 
 pub struct CollectedCallSites {
   pub unresolved: usize,

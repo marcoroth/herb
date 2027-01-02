@@ -15,9 +15,9 @@ use std::fmt;
 <% options.each do |key, config| -%>
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum <%= pascal_case(key) %> {
-<% config["values"].each do |value| -%>
+  <%- config["values"].each do |value| -%>
   <%= title_case(value) %>,
-<% end -%>
+  <%- end -%>
 }
 
 impl Default for <%= pascal_case(key) %> {

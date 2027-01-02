@@ -1,0 +1,137 @@
+---
+source: "Parser::OptionalClosingTagsTest#test_0146_colgroup keeps a template"
+input: "<table><colgroup><col><template></template><tr><td>Cell</table>"
+---
+@ DocumentNode (location: (1:0)-(1:63))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:63))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:7))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "table" (location: (1:1)-(1:6))
+        │       ├── tag_closing: ">" (location: (1:6)-(1:7))
+        │       ├── children: []
+        │       └── is_void: false
+        │
+        ├── tag_name: "table" (location: (1:1)-(1:6))
+        ├── body: (2 items)
+        │   ├── @ HTMLElementNode (location: (1:7)-(1:43))
+        │   │   ├── errors: (1 error)
+        │   │   │   └── @ OmittedClosingTagError (location: (1:7)-(1:17))
+        │   │   │       ├── message: "Element `<colgroup>` at (1:8) has its closing tag omitted. While valid HTML, consider adding an explicit `</colgroup>` closing tag at (1:43) for clarity, or set `strict: false` to allow this."
+        │   │   │       ├── opening_tag: "colgroup" (location: (1:8)-(1:16))
+        │   │   │       └── insertion_point: (1:43)
+        │   │   │
+        │   │   ├── open_tag:
+        │   │   │   └── @ HTMLOpenTagNode (location: (1:7)-(1:17))
+        │   │   │       ├── tag_opening: "<" (location: (1:7)-(1:8))
+        │   │   │       ├── tag_name: "colgroup" (location: (1:8)-(1:16))
+        │   │   │       ├── tag_closing: ">" (location: (1:16)-(1:17))
+        │   │   │       ├── children: []
+        │   │   │       └── is_void: false
+        │   │   │
+        │   │   ├── tag_name: "colgroup" (location: (1:8)-(1:16))
+        │   │   ├── body: (2 items)
+        │   │   │   ├── @ HTMLElementNode (location: (1:17)-(1:22))
+        │   │   │   │   ├── open_tag:
+        │   │   │   │   │   └── @ HTMLOpenTagNode (location: (1:17)-(1:22))
+        │   │   │   │   │       ├── tag_opening: "<" (location: (1:17)-(1:18))
+        │   │   │   │   │       ├── tag_name: "col" (location: (1:18)-(1:21))
+        │   │   │   │   │       ├── tag_closing: ">" (location: (1:21)-(1:22))
+        │   │   │   │   │       ├── children: []
+        │   │   │   │   │       └── is_void: false
+        │   │   │   │   │
+        │   │   │   │   ├── tag_name: "col" (location: (1:18)-(1:21))
+        │   │   │   │   ├── body: []
+        │   │   │   │   ├── close_tag: ∅
+        │   │   │   │   ├── is_void: true
+        │   │   │   │   └── element_source: "HTML"
+        │   │   │   │
+        │   │   │   └── @ HTMLElementNode (location: (1:22)-(1:43))
+        │   │   │       ├── open_tag:
+        │   │   │       │   └── @ HTMLOpenTagNode (location: (1:22)-(1:32))
+        │   │   │       │       ├── tag_opening: "<" (location: (1:22)-(1:23))
+        │   │   │       │       ├── tag_name: "template" (location: (1:23)-(1:31))
+        │   │   │       │       ├── tag_closing: ">" (location: (1:31)-(1:32))
+        │   │   │       │       ├── children: []
+        │   │   │       │       └── is_void: false
+        │   │   │       │
+        │   │   │       ├── tag_name: "template" (location: (1:23)-(1:31))
+        │   │   │       ├── body: []
+        │   │   │       ├── close_tag:
+        │   │   │       │   └── @ HTMLCloseTagNode (location: (1:32)-(1:43))
+        │   │   │       │       ├── tag_opening: "</" (location: (1:32)-(1:34))
+        │   │   │       │       ├── tag_name: "template" (location: (1:34)-(1:42))
+        │   │   │       │       ├── children: []
+        │   │   │       │       └── tag_closing: ">" (location: (1:42)-(1:43))
+        │   │   │       │
+        │   │   │       ├── is_void: false
+        │   │   │       └── element_source: "HTML"
+        │   │   │
+        │   │   ├── close_tag:
+        │   │   │   └── @ HTMLOmittedCloseTagNode (location: (1:43)-(1:43))
+        │   │   │       └── tag_name: "colgroup" (location: (1:8)-(1:16))
+        │   │   │
+        │   │   ├── is_void: false
+        │   │   └── element_source: "HTML"
+        │   │
+        │   └── @ HTMLElementNode (location: (1:43)-(1:55))
+        │       ├── errors: (1 error)
+        │       │   └── @ OmittedClosingTagError (location: (1:43)-(1:47))
+        │       │       ├── message: "Element `<tr>` at (1:44) has its closing tag omitted. While valid HTML, consider adding an explicit `</tr>` closing tag at (1:55) for clarity, or set `strict: false` to allow this."
+        │       │       ├── opening_tag: "tr" (location: (1:44)-(1:46))
+        │       │       └── insertion_point: (1:55)
+        │       │
+        │       ├── open_tag:
+        │       │   └── @ HTMLOpenTagNode (location: (1:43)-(1:47))
+        │       │       ├── tag_opening: "<" (location: (1:43)-(1:44))
+        │       │       ├── tag_name: "tr" (location: (1:44)-(1:46))
+        │       │       ├── tag_closing: ">" (location: (1:46)-(1:47))
+        │       │       ├── children: []
+        │       │       └── is_void: false
+        │       │
+        │       ├── tag_name: "tr" (location: (1:44)-(1:46))
+        │       ├── body: (1 item)
+        │       │   └── @ HTMLElementNode (location: (1:47)-(1:55))
+        │       │       ├── errors: (1 error)
+        │       │       │   └── @ OmittedClosingTagError (location: (1:47)-(1:51))
+        │       │       │       ├── message: "Element `<td>` at (1:48) has its closing tag omitted. While valid HTML, consider adding an explicit `</td>` closing tag at (1:55) for clarity, or set `strict: false` to allow this."
+        │       │       │       ├── opening_tag: "td" (location: (1:48)-(1:50))
+        │       │       │       └── insertion_point: (1:55)
+        │       │       │
+        │       │       ├── open_tag:
+        │       │       │   └── @ HTMLOpenTagNode (location: (1:47)-(1:51))
+        │       │       │       ├── tag_opening: "<" (location: (1:47)-(1:48))
+        │       │       │       ├── tag_name: "td" (location: (1:48)-(1:50))
+        │       │       │       ├── tag_closing: ">" (location: (1:50)-(1:51))
+        │       │       │       ├── children: []
+        │       │       │       └── is_void: false
+        │       │       │
+        │       │       ├── tag_name: "td" (location: (1:48)-(1:50))
+        │       │       ├── body: (1 item)
+        │       │       │   └── @ HTMLTextNode (location: (1:51)-(1:55))
+        │       │       │       └── content: "Cell"
+        │       │       │
+        │       │       ├── close_tag:
+        │       │       │   └── @ HTMLOmittedCloseTagNode (location: (1:55)-(1:55))
+        │       │       │       └── tag_name: "td" (location: (1:48)-(1:50))
+        │       │       │
+        │       │       ├── is_void: false
+        │       │       └── element_source: "HTML"
+        │       │
+        │       ├── close_tag:
+        │       │   └── @ HTMLOmittedCloseTagNode (location: (1:55)-(1:55))
+        │       │       └── tag_name: "tr" (location: (1:44)-(1:46))
+        │       │
+        │       ├── is_void: false
+        │       └── element_source: "HTML"
+        │
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:55)-(1:63))
+        │       ├── tag_opening: "</" (location: (1:55)-(1:57))
+        │       ├── tag_name: "table" (location: (1:57)-(1:62))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:62)-(1:63))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

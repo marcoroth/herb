@@ -1,6 +1,7 @@
 #include "extension_helpers.h"
 #include "error_helpers.h"
 #include "nodes.h"
+#include "warning_helpers.h"
 
 #include "../../src/include/ast/ast_nodes.h"
 #include "../../src/include/herb.h"
@@ -15,9 +16,33 @@
 #include <stdlib.h>
 #include <string.h>
 
-jstring CreateStringFromHbString(JNIEnv* env, hb_string_T string) {
-  if (hb_string_is_null(string)) { return NULL; }
+static jobject utf8_charset(JNIEnv* env) {
+  jclass charsets_class = (*env)->FindClass(env, "java/nio/charset/StandardCharsets");
+  if (!charsets_class) { return NULL; }
 
+  jfieldID field = (*env)->GetStaticFieldID(env, charsets_class, "UTF_8", "Ljava/nio/charset/Charset;");
+  jobject charset = field ? (*env)->GetStaticObjectField(env, charsets_class, field) : NULL;
+
+  (*env)->DeleteLocalRef(env, charsets_class);
+
+  return charset;
+}
+
+static void throw_out_of_memory(JNIEnv* env) {
+  jclass error_class = (*env)->FindClass(env, "java/lang/OutOfMemoryError");
+  if (error_class) { (*env)->ThrowNew(env, error_class, "Herb could not allocate memory for a string."); }
+}
+
+static bool is_ascii_without_nul(hb_string_T string) {
+  for (uint32_t index = 0; index < string.length; index++) {
+    unsigned char byte = (unsigned char) string.data[index];
+    if (byte == 0 || byte >= 0x80) { return false; }
+  }
+
+  return true;
+}
+
+static jstring create_string_from_ascii(JNIEnv* env, hb_string_T string) {
   char* c_string = hb_string_to_c_string_using_malloc(string);
   if (!c_string) { return NULL; }
 
@@ -25,6 +50,77 @@ jstring CreateStringFromHbString(JNIEnv* env, hb_string_T string) {
   free(c_string);
 
   return result;
+}
+
+static jstring create_string_from_utf8(JNIEnv* env, hb_string_T string) {
+  jclass string_class = (*env)->FindClass(env, "java/lang/String");
+  if (!string_class) { return NULL; }
+
+  jmethodID constructor = (*env)->GetMethodID(env, string_class, "<init>", "([BLjava/nio/charset/Charset;)V");
+  jobject charset = constructor ? utf8_charset(env) : NULL;
+  jbyteArray bytes = charset ? (*env)->NewByteArray(env, (jsize) string.length) : NULL;
+  jstring result = NULL;
+
+  if (bytes) {
+    (*env)->SetByteArrayRegion(env, bytes, 0, (jsize) string.length, (const jbyte*) string.data);
+    result = (jstring) (*env)->NewObject(env, string_class, constructor, bytes, charset);
+  }
+
+  (*env)->DeleteLocalRef(env, bytes);
+  (*env)->DeleteLocalRef(env, charset);
+  (*env)->DeleteLocalRef(env, string_class);
+
+  return result;
+}
+
+jstring CreateStringFromHbString(JNIEnv* env, hb_string_T string) {
+  if (hb_string_is_null(string)) { return NULL; }
+  if (is_ascii_without_nul(string)) { return create_string_from_ascii(env, string); }
+
+  return create_string_from_utf8(env, string);
+}
+
+char* CreateUTF8FromJavaString(JNIEnv* env, jstring string, size_t* length) {
+  jclass string_class = (*env)->FindClass(env, "java/lang/String");
+  if (!string_class) { return NULL; }
+
+  jmethodID get_bytes = (*env)->GetMethodID(env, string_class, "getBytes", "(Ljava/nio/charset/Charset;)[B");
+  jobject charset = get_bytes ? utf8_charset(env) : NULL;
+  jbyteArray bytes = charset ? (jbyteArray) (*env)->CallObjectMethod(env, string, get_bytes, charset) : NULL;
+  char* result = NULL;
+
+  if (!(*env)->ExceptionCheck(env) && bytes) {
+    size_t byte_length = (size_t) (*env)->GetArrayLength(env, bytes);
+    result = malloc(byte_length + 1);
+
+    if (result) {
+      (*env)->GetByteArrayRegion(env, bytes, 0, (jsize) byte_length, (jbyte*) result);
+      result[byte_length] = '\0';
+      if (length) { *length = byte_length; }
+    } else {
+      throw_out_of_memory(env);
+    }
+  }
+
+  (*env)->DeleteLocalRef(env, bytes);
+  (*env)->DeleteLocalRef(env, charset);
+  (*env)->DeleteLocalRef(env, string_class);
+
+  return result;
+}
+
+void ThrowIllegalArgument(JNIEnv* env, const char* message) {
+  jclass exception_class = (*env)->FindClass(env, "java/lang/IllegalArgumentException");
+  if (!exception_class) { return; }
+
+  jmethodID constructor = (*env)->GetMethodID(env, exception_class, "<init>", "(Ljava/lang/String;)V");
+  if (!constructor) { return; }
+
+  jstring java_message = CreateStringFromHbString(env, hb_string_from_c_string(message));
+  if (!java_message) { return; }
+
+  jthrowable exception = (jthrowable) (*env)->NewObject(env, exception_class, constructor, java_message);
+  if (exception) { (*env)->Throw(env, exception); }
 }
 
 jobject CreatePosition(JNIEnv* env, position_T position) {
@@ -95,6 +191,8 @@ jobject CreateParseResult(JNIEnv* env, AST_DOCUMENT_NODE_T* root, jstring source
 
   jobject errorsList = (*env)->NewObject(env, arrayListClass, arrayListConstructor);
 
+  jobject warningsList = WarningsArrayFromCArray(env, options->warnings);
+
   jobject errorCount = NULL;
 
   if (options->error_count != NULL) {
@@ -108,8 +206,8 @@ jobject CreateParseResult(JNIEnv* env, AST_DOCUMENT_NODE_T* root, jstring source
       env,
       parseResultClass,
       "<init>",
-      "(Lorg/herb/ast/Node;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;)V"
+      "(Lorg/herb/ast/Node;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/List;)V"
   );
 
-  return (*env)->NewObject(env, parseResultClass, constructor, value, errorsList, source, errorCount);
+  return (*env)->NewObject(env, parseResultClass, constructor, value, errorsList, source, errorCount, warningsList);
 }

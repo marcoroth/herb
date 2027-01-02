@@ -9,7 +9,7 @@ members = [
 
 [package]
 name = "herb"
-version = "0.11.3"
+version = "0.12.0"
 edition = "2021"
 authors = ["Marco Roth <marco.roth@intergga.ch>"]
 description = "Rust bindings for Herb"
@@ -22,8 +22,10 @@ include = [
   "src/**/*",
   "vendor/**/*.c",
   "vendor/**/*.h",
+  "vendor/prism/LICENSE.md",
   "build.rs",
   "Cargo.toml",
+  "LICENSE.txt",
   "README.md"
 ]
 
@@ -50,6 +52,7 @@ colored = { version = "3", optional = true }
 colored = "3"
 insta = "1.40"
 cargo-insta = "1.43.2"
+serde_yaml = "0.9"
 
 [build-dependencies]
 cc = "1.0"

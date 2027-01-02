@@ -19,6 +19,7 @@ require_relative "statics"
 require_relative "state_directives"
 require_relative "render_bindings"
 require_relative "callee"
+require_relative "region_scope"
 
 module Herb
   class Engine
@@ -59,6 +60,7 @@ module Herb
         attr_reader :warnings #: Array[Herb::Warnings::Warning]
         attr_reader :static_markup #: String?
         attr_reader :slot_nodes #: Array[untyped]
+        attr_reader :region_key #: String?
 
         SLOTS_DIRECTIVE = /<%#-?\s*herb:slots\b(?<mode>[^%]*?)-?%>/ #: Regexp
         MODE_OPTION = /\b(server|client)\b/ #: Regexp
@@ -239,6 +241,7 @@ module Herb
 
           @markers = markers
           @mark = mark
+          @region_key = nil #: String?
           @degraded = false
           @deliver = deliver
           @capture_static_markup = static_markup
@@ -634,20 +637,28 @@ module Herb
         def manifest_bindings
           bindings = {} #: Hash[String, Hash[String, untyped]]
 
-          @render_bindings.each do |node, binding|
+          @render_bindings.each_key do |node|
             index = @indices[node]
+            entry = binding_entry(node)
 
-            next unless index
-            next if binding.fetch(:bound).empty?
-
-            bindings[index.to_s] = {
-              "identifier" => binding.fetch(:identifier),
-              "partial" => binding.fetch(:partial),
-              "states" => binding.fetch(:bound),
-            }
+            bindings[index.to_s] = entry if index && entry
           end
 
           bindings
+        end
+
+        #: (untyped) -> Hash[String, untyped]?
+        def binding_entry(node)
+          binding = @render_bindings[node]
+
+          return nil unless binding
+          return nil if binding.fetch(:bound).empty?
+
+          {
+            "identifier" => binding.fetch(:identifier),
+            "partial" => binding.fetch(:partial),
+            "states" => binding.fetch(:bound),
+          }
         end
 
         #: (String) -> bool
@@ -733,7 +744,17 @@ module Herb
 
         #: () -> String
         def occurrence_expression
-          "((#{OCCURRENCES} ||= ::Hash.new(0))[#{identifier.inspect}] += 1) - 1"
+          "::Herb::Engine::Slots::RegionScope.occurrence(#{RegionScope::SCOPE}, ((#{OCCURRENCES} ||= ::Hash.new(0))[#{identifier.inspect}] += 1) - 1)"
+        end
+
+        #: () -> String
+        def region_enter_code
+          "#{RegionScope::OUTER} = ::Herb::Engine::Slots::RegionScope.enter(self, #{OCCURRENCES.inspect}, (#{region_key}), #{RegionScope.namespace(identifier).inspect}); begin"
+        end
+
+        #: () -> String
+        def region_leave_code
+          "ensure; ::Herb::Engine::Slots::RegionScope.leave(self, #{OCCURRENCES.inspect}, #{RegionScope::OUTER}); end"
         end
 
         #: (Herb::Location?) -> Herb::RubyProgram::Resolved?
@@ -750,6 +771,7 @@ module Herb
 
         def visit_document_node(node)
           @document = node
+          @region_key = RegionScope.key_expression_in(node.children)
 
           if declares_slots?(node)
             transform_components(node)
@@ -794,6 +816,12 @@ module Herb
 
           return unless @mark
 
+          mark_document(node)
+          scope_region(node)
+        end
+
+        #: (Herb::AST::DocumentNode) -> void
+        def mark_document(node)
           return wrap_region(node) if @degraded
 
           insert_markers(node)
@@ -1465,6 +1493,8 @@ module Herb
             next if branching_shape?(shapes.fetch(0))
 
             positions = signatures.map { |_, found| found }
+            next unless positions.map { |found| found.map { |slot| binding_entry(slot.node) } }.uniq.one?
+
             shared = positions.fetch(0)
 
             annotation.dropped = true
@@ -1552,11 +1582,7 @@ module Herb
           @listener_written[node] = written unless written.empty?
 
           if type == :collection && key_source == :index
-            @warnings << Herb::Warnings::UnkeyedCollectionWarning.new(
-              node.location,
-              expression_for(node),
-              tag_name: keyable_tag_name_for(node)
-            )
+            @warnings << unkeyed_collection_warning(node)
           end
 
           if !annotation.anchored?
@@ -1716,6 +1742,8 @@ module Herb
         def if_predicate_source(node)
           source = "#{node.content&.value}\nend"
           return nil if Herb::Engine::Helpers.heredoc?(source)
+
+          require "prism"
 
           result = Prism.parse(source)
           return nil unless result.success?
@@ -1903,6 +1931,26 @@ module Herb
           [:index, nil]
         end
 
+        #: (untyped) -> Herb::Warnings::UnkeyedCollectionWarning
+        def unkeyed_collection_warning(node)
+          tag_name = keyable_tag_name_for(node)
+
+          remediation =
+            if tag_name
+              "Add a `herb-key` or `id` attribute to `<#{tag_name}>`"
+            else
+              "Add a `<%# herb:key ... %>` directive to this collection, or wrap each row in a single element with a `herb-key` or `id` attribute,"
+            end
+
+          Herb::Warnings::UnkeyedCollectionWarning.new(
+            "unkeyed_collection",
+            node.location,
+            "#{remediation} so rows can be matched across updates. Without a key, inserting or reordering the collection re-renders every following row and discards its focus, scroll, and input state.",
+            expression_for(node),
+            tag_name
+          )
+        end
+
         #: (untyped) -> String?
         def keyable_tag_name_for(node)
           elements = collection_body(node).grep(Herb::AST::HTMLElementNode)
@@ -2088,7 +2136,7 @@ module Herb
           annotation = @standing[body[0]]&.survivor
           return nil unless annotation
           return nil unless annotation.type == :child
-          return nil if @render_bindings.key?(body[0])
+          return nil if @render_bindings.key?(context.replacements.original_of(body[0]))
 
           annotation.index
         end
@@ -2479,6 +2527,14 @@ module Herb
           )
 
           document_node.children.push(comment_node(@markers.region_close(identifier)))
+        end
+
+        #: (Herb::AST::DocumentNode) -> void
+        def scope_region(document_node)
+          return unless region_key
+
+          document_node.children.unshift(erb_code_node(region_enter_code))
+          document_node.children.push(erb_code_node(region_leave_code))
         end
 
         #: () -> void

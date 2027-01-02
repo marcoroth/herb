@@ -66,7 +66,7 @@ module Herb
       missing = missing_dependency
 
       if missing
-        logger.call("Herb dev server not started. The '#{missing}' gem is required, add it to the Gemfile.")
+        logger.call("Herb dev server not started. #{missing_dependency_message(missing)}")
 
         return nil
       end
@@ -164,6 +164,17 @@ module Herb
     end
 
     private_class_method :missing_dependency
+
+    #: (String) -> String
+    def self.missing_dependency_message(name)
+      requirement = Herb::Dependencies.requirement(name)
+
+      return "The '#{name}' gem is required, add it to the Gemfile." unless requirement
+
+      "The '#{name}' gem (#{requirement}) is required, add it to the Gemfile or run `bundle update #{name}`."
+    end
+
+    private_class_method :missing_dependency_message
 
     #: (Watcher::Event, Classifier::Classification?) -> String?
     def self.activity_line(event, classification)

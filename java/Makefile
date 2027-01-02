@@ -9,7 +9,7 @@ ifeq ($(os),Darwin)
   JNI_INCLUDES += -I$(JAVA_HOME)/include/darwin
   JNI_LIB_EXT = dylib
   JNI_LIB_PREFIX = lib
-  LLVM_PATH = $(shell brew --prefix llvm@21)
+  LLVM_PATH = $(shell brew --prefix llvm@23)
   CC = $(LLVM_PATH)/bin/clang
 else ifeq ($(os),Linux)
   JNI_INCLUDES += -I$(JAVA_HOME)/include/linux
@@ -40,7 +40,7 @@ HERB_SOURCES = $(shell find $(SRC_DIR) -name '*.c')
 HERB_OBJECTS = $(filter-out $(SRC_DIR)/main.o, $(HERB_SOURCES:.c=.o))
 
 JNI_SOURCES = herb_jni.c extension_helpers.c
-JNI_GENERATED_SOURCES = nodes.c error_helpers.c parser_options_helpers.c
+JNI_GENERATED_SOURCES = nodes.c error_helpers.c parser_options_helpers.c warning_helpers.c
 
 JNI_OBJECTS = $(JNI_SOURCES:.c=.o) $(JNI_GENERATED_SOURCES:.c=.o)
 
@@ -128,7 +128,7 @@ cli: all
 clean:
 	rm -f $(JNI_OBJECTS) $(JNI_OBJECTS:.o=.d) $(JNI_LIB) $(CFLAGS_STAMP)
 	rm -rf target/
-	rm -f nodes.o error_helpers.o
+	rm -f nodes.o error_helpers.o warning_helpers.o
 
 .PHONY: help
 help:

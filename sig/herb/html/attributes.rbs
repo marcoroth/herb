@@ -1,0 +1,67 @@
+# Generated from lib/herb/html/attributes.rb with RBS::Inline
+
+module Herb
+  module HTML
+    module Attributes
+      class Attribute < Data
+        attr_reader name(): String
+
+        attr_reader description(): String
+
+        attr_reader docs(): String?
+
+        attr_reader type(): Symbol
+
+        attr_reader value_type(): Symbol
+
+        attr_reader value_description(): String?
+
+        attr_reader values(): Array[String]
+
+        attr_reader suggestions(): Array[String]
+
+        attr_reader deprecated(): bool
+
+        attr_reader replacement(): String?
+
+        attr_reader experimental(): bool
+
+        def self.new: (String name, String description, String? docs, Symbol type, Symbol value_type, String? value_description, Array[String] values, Array[String] suggestions, bool deprecated, String? replacement, bool experimental) -> instance
+                    | (name: String, description: String, docs: String?, type: Symbol, value_type: Symbol, value_description: String?, values: Array[String], suggestions: Array[String], deprecated: bool, replacement: String?, experimental: bool) -> instance
+
+        def self.members: () -> [ :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions, :deprecated, :replacement, :experimental ]
+
+        def members: () -> [ :name, :description, :docs, :type, :value_type, :value_description, :values, :suggestions, :deprecated, :replacement, :experimental ]
+      end
+
+      class Attribute
+        # : () -> bool
+        def deprecated?: () -> bool
+
+        # : () -> bool
+        def experimental?: () -> bool
+
+        # : () -> bool
+        def boolean?: () -> bool
+      end
+
+      NONE: Array[String]
+
+      GLOBAL: Hash[String, Attribute]
+
+      ELEMENTS: Hash[String, Hash[String, Attribute]]
+
+      # Looks up an attribute as it applies to an element. Attributes specific to the
+      # element take precedence over global attributes with the same name.
+      #
+      # : (String, String) -> Attribute?
+      def self.find: (String, String) -> Attribute?
+
+      # Checks an attribute as it applies to an element, with the same rules as the
+      # `validate_attributes` parser option. Without a value, only the name is checked.
+      #
+      # : (String, String, ?String?) -> Herb::Warnings::Warning?
+      def self.check_attribute: (String, String, ?String?) -> Herb::Warnings::Warning?
+    end
+  end
+end

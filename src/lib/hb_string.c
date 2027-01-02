@@ -4,7 +4,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 hb_string_T hb_string_from_c_string(const char* null_terminated_c_string) {
   if (null_terminated_c_string == NULL) { return HB_STRING_NULL; }
@@ -113,6 +112,8 @@ hb_string_T hb_string_copy(hb_string_T string, hb_allocator_T* allocator) {
   if (hb_string_is_empty(string)) { return HB_STRING_EMPTY; }
 
   char* copy = hb_allocator_strndup(allocator, string.data, string.length);
+
+  if (!copy) { return HB_STRING_NULL; }
 
   return (hb_string_T) { .data = copy, .length = string.length };
 }

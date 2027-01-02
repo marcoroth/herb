@@ -58,6 +58,35 @@ describe("DiagnosticRenderer", () => {
       expect(result).toMatchSnapshot()
     })
 
+    it.each([
+      ["an emoji", "\u{1f600}", 2],
+      ["an emoji made of several emoji", "\u{1f468}\u200d\u{1f469}\u200d\u{1f467}", 2],
+      ["Japanese text", "\u65e5\u672c", 4],
+      ["a Deseret letter", "\u{10400}", 1],
+    ])("aligns the marker after %s", (_name, prefix, cells) => {
+      const column = Array.from(prefix).length
+      const diagnostic = createDiagnostic({ location: Location.from(1, column, 1, column + 5) })
+      const result = stripAnsiColors(renderer.renderSingle("view.html.erb", diagnostic, `${prefix}<DIV>`, {
+        showDiagnostic: false,
+        showLineNumbers: false,
+      }))
+
+      expect(result).toBe(`${prefix}<DIV>\n${" ".repeat(cells)}~~~~~\n`)
+    })
+
+    it("aligns the marker after an emoji in a truncated line", () => {
+      const content = `\u{1f600}<DIV>${"a".repeat(100)}`
+      const diagnostic = createDiagnostic({ location: Location.from(1, 1, 1, 6) })
+      const result = stripAnsiColors(renderer.renderSingle("view.html.erb", diagnostic, content, {
+        showDiagnostic: false,
+        showLineNumbers: false,
+        truncateLines: true,
+        maxWidth: 40,
+      }))
+
+      expect(result.split("\n")[1]).toBe("  ~~~~~")
+    })
+
     it("should render a single error diagnostic", () => {
       const diagnostic = createDiagnostic()
       const content = dedent`

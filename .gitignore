@@ -9,6 +9,7 @@ docs/docs/linter/rules/
 # Herb output
 /herb
 /run_herb_tests
+/build/run_herb_tests_sanitize
 /bench_allocs
 
 # Herb Ruby extension
@@ -100,18 +101,26 @@ ext/herb/parser_options_helpers.h
 ext/herb/error_helpers.h
 ext/herb/nodes.c
 ext/herb/nodes.h
+ext/herb/warning_helpers.c
+ext/herb/warning_helpers.h
 src/include/parser/foreign_content_elements.h
 src/include/util/html_elements.h
+src/util/html_attributes.c
+src/util/html_element_info.c
+src/util/svg_mathml.c
 java/error_helpers.c
 java/parser_options_helpers.c
 java/parser_options_helpers.h
 java/error_helpers.h
+java/warning_helpers.c
+java/warning_helpers.h
 java/nodes.c
 java/nodes.h
 java/org/herb/ast/Errors.java
 java/org/herb/ast/HelperRegistry.java
 java/org/herb/ast/HelperType.java
 java/org/herb/ParserOptions.java
+java/org/herb/Warnings.java
 java/org/herb/ast/Nodes.java
 java/org/herb/ast/NodeVisitor.java
 java/org/herb/ast/Visitor.java
@@ -125,19 +134,25 @@ javascript/packages/core/src/config.ts
 javascript/packages/core/src/parser-options.ts
 javascript/packages/core/src/errors.ts
 javascript/packages/core/src/foreign-content-elements.ts
+javascript/packages/core/src/html-attributes.ts
 javascript/packages/core/src/html-elements.ts
 javascript/packages/core/src/html-constants.ts
 javascript/packages/core/src/html-entities.json
+javascript/packages/core/src/svg-mathml.ts
 javascript/packages/core/src/node-type-guards.ts
 javascript/packages/core/src/nodes.ts
 javascript/packages/core/src/visitor.ts
+javascript/packages/core/src/warnings.ts
 javascript/packages/dev-tools/src/dev-server/trusted-hosts.ts
+javascript/packages/ts-content-mapper/src/elements.ts
 javascript/packages/node/extension/error_helpers.cpp
 javascript/packages/node/extension/error_helpers.h
 javascript/packages/node/extension/nodes.cpp
 javascript/packages/node/extension/nodes.h
 javascript/packages/node/extension/parser_options_helpers.cpp
 javascript/packages/node/extension/parser_options_helpers.h
+javascript/packages/node/extension/warning_helpers.cpp
+javascript/packages/node/extension/warning_helpers.h
 lib/herb/action_view/helper_registry.rb
 lib/herb/dev/trusted_hosts.rb
 lib/herb/engine/slots/component_definitions.rb
@@ -147,14 +162,18 @@ lib/herb/engine/slots/state_predicates.rb
 lib/herb/engine/slots/state_transforms.rb
 lib/herb/ast/nodes.rb
 lib/herb/errors.rb
+lib/herb/html/attributes.rb
 lib/herb/html/elements.rb
+lib/herb/html/svg_mathml.rb
 lib/herb/parser_options.rb
 lib/herb/visitor.rb
+lib/herb/warnings.rb
 rust/herb-printer/src/printer_visitor.rs
 rust/src/action_view_helpers.rs
 rust/src/ast/nodes.rs
 rust/src/config.rs
 rust/src/errors.rs
+rust/src/warnings.rs
 rust/src/parser_options.rs
 rust/src/nodes.rs
 rust/src/prism/generated_deserialize.rs
@@ -163,6 +182,7 @@ rust/src/union_types.rs
 rust/src/visitor.rs
 sig/serialized_ast_errors.rbs
 sig/serialized_ast_nodes.rbs
+sig/serialized_warnings.rbs
 src/analyze/action_view/generated_handlers.c
 src/analyze/action_view/generated_handlers.h
 src/analyze/action_view/helper_registry.c
@@ -181,14 +201,18 @@ src/include/ast/ast_nodes.h
 src/include/ast/ast_pretty_print.h
 src/include/errors.h
 src/include/parser/parser_options.h
+src/include/warnings.h
 src/include/prism_version.h
 src/include/lib/hb_foreach.h
 src/parser/match_tags.c
 src/visitor.c
+src/warnings.c
 wasm/error_helpers.cpp
 wasm/parser_options_helpers.cpp
 wasm/parser_options_helpers.h
 wasm/error_helpers.h
+wasm/warning_helpers.cpp
+wasm/warning_helpers.h
 wasm/nodes.cpp
 wasm/nodes.h
 

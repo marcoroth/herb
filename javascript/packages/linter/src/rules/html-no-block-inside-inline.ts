@@ -1,11 +1,9 @@
 import { BaseRuleVisitor, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { isHTMLOpenTagNode } from "@herb-tools/core"
+import { SVG_HTML_INTEGRATION_POINTS, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, HTMLElementNode, ParseResult } from "@herb-tools/core"
-
-const SVG_HTML_INTEGRATION_POINTS = new Set(["foreignobject", "desc", "title"])
 
 // TODO: refactor using ElementStackVisitor
 class BlockInsideInlineVisitor extends BaseRuleVisitor {

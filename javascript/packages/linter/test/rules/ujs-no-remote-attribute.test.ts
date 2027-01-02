@@ -88,6 +88,18 @@ describe("ujs-no-remote-attribute", () => {
       assertOffenses(`<%= tag.a "Load posts", href: posts_path, data: { remote: true } %>`)
     })
 
+    test("passes for the `remote:` option on `tag.form`", () => {
+      expectNoOffenses(`<%= tag.form remote: true %>`)
+    })
+
+    test("passes for the `remote:` option on `content_tag`", () => {
+      expectNoOffenses(`<%= content_tag :form, "Content", remote: true %>`)
+    })
+
+    test("passes for the `remote:` option on `tag.attributes`", () => {
+      expectNoOffenses(`<form <%= tag.attributes(remote: true) %>></form>`)
+    })
+
     test("passes for a `remote:` keyword on a non-helper call", () => {
       expectNoOffenses(`<%= presenter.build(remote: true) %>`)
     })

@@ -1,12 +1,12 @@
 export type BuiltInComponent =
-<%- slots_components.each do |component| -%>
+  <%- slots_components.each do |component| -%>
   | <%= component.name.inspect %>
-<%- end -%>
+  <%- end -%>
 
 export type ComponentAttributeType =
-<%- slots_components.flat_map { |component| component.attributes.map(&:type) }.uniq.each do |type| -%>
+  <%- slots_components.flat_map { |component| component.attributes.map(&:type) }.uniq.each do |type| -%>
   | <%= type.inspect %>
-<%- end -%>
+  <%- end -%>
 
 export interface ComponentAttributeDefinition {
   name: string
@@ -24,24 +24,24 @@ export interface ComponentDefinition {
 }
 
 export const COMPONENT_DEFINITIONS: Readonly<Record<BuiltInComponent, ComponentDefinition>> = {
-<%- slots_components.each do |component| -%>
+  <%- slots_components.each do |component| -%>
   <%= component.name %>: {
     name: <%= component.name.inspect %>,
     void: <%= component.void? %>,
     deferred: <%= component.deferred? %>,
     parents: <%= component.parents ? "[#{component.parents.map(&:inspect).join(", ")}]" : "null" %>,
     description: <%= component.description.inspect %>,
-<%- if component.attributes.empty? -%>
+    <%- if component.attributes.empty? -%>
     attributes: [],
-<%- else -%>
+    <%- else -%>
     attributes: [
-<%- component.attributes.each do |attribute| -%>
+      <%- component.attributes.each do |attribute| -%>
       { name: <%= attribute.name.inspect %>, type: <%= attribute.type.inspect %>, description: <%= attribute.description.inspect %> },
-<%- end -%>
+      <%- end -%>
     ],
-<%- end -%>
+    <%- end -%>
   },
-<%- end -%>
+  <%- end -%>
 }
 
 export const BUILT_IN_COMPONENTS: readonly BuiltInComponent[] = Object.keys(COMPONENT_DEFINITIONS) as BuiltInComponent[]

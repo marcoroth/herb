@@ -415,6 +415,15 @@ describe("ProjectIndex", () => {
       expect(index.callers?.callersOf("app/views/posts/index.html.erb").map(site => site.caller)).toEqual([layout])
     })
 
+    test("records the encoding of the ancestors", async () => {
+      const index = await analyzerFor({
+        "app/views/posts/index.html.erb": `<math><annotation-xml encoding="text/html"><%= render "posts/note" %></annotation-xml></math>`,
+        "app/views/posts/_note.html.erb": `<p></p>`,
+      }, true)
+
+      expect(index.callers?.callersOf("app/views/posts/_note.html.erb").map(site => site.ancestorAttributes)).toEqual([[{}, { encoding: "text/html" }]])
+    })
+
     test("refreshes the ancestor attributes when only those change in the layout", async () => {
       const index = await analyzerFor({
         "app/views/layouts/application.html.erb": `<body class="one"><%= yield %></body>`,

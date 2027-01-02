@@ -149,3 +149,25 @@ describe("a boolean attribute driven by a combined state condition", () => {
     `)
   })
 })
+
+describe("attributes HTML defines for some elements only", () => {
+  test("flags boolean attributes that Action View renders by value", () => {
+    expectError('Boolean attribute `webkitdirectory` should not have a value. Use `webkitdirectory` instead of `webkitdirectory="true"`.')
+
+    assertOffenses(`<input type="file" webkitdirectory="true">`)
+  })
+
+  test("allows a filename in download", () => {
+    expectNoOffenses(`<a href="/report" download="report.pdf">Report</a>`)
+  })
+
+  test("allows values on attributes a custom element defines itself", () => {
+    expectNoOffenses(`<my-component selected="settings"></my-component>`)
+  })
+
+  test("flags global attributes on custom elements", () => {
+    expectError('Boolean attribute `hidden` should not have a value. Use `hidden` instead of `hidden="hidden"`.')
+
+    assertOffenses(`<my-component hidden="hidden"></my-component>`)
+  })
+})

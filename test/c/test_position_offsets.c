@@ -112,6 +112,21 @@ TEST(test_source_offsets_position_at_matches_reference)
   }
 END
 
+TEST(test_position_from_source_with_offset_matches_reference)
+  for (size_t index = 0; index < sizeof(position_offset_sources) / sizeof(position_offset_sources[0]); index++) {
+    const char* source = position_offset_sources[index];
+    size_t length = strlen(source);
+
+    for (size_t offset = 0; offset <= length; offset++) {
+      position_T expected = reference_position_at(source, offset);
+      position_T actual = position_from_source_with_offset(source, offset);
+
+      ck_assert_uint_eq(actual.line, expected.line);
+      ck_assert_uint_eq(actual.column, expected.column);
+    }
+  }
+END
+
 TEST(test_source_offsets_offset_at_matches_reference)
   for (size_t index = 0; index < sizeof(position_offset_sources) / sizeof(position_offset_sources[0]); index++) {
     const char* source = position_offset_sources[index];
@@ -180,6 +195,7 @@ TCase *position_offsets_tests(void) {
   TCase *position_offsets = tcase_create("Position Offsets");
 
   tcase_add_test(position_offsets, test_source_offsets_position_at_matches_reference);
+  tcase_add_test(position_offsets, test_position_from_source_with_offset_matches_reference);
   tcase_add_test(position_offsets, test_source_offsets_offset_at_matches_reference);
   tcase_add_test(position_offsets, test_source_offsets_round_trip_character_starts);
   tcase_add_test(position_offsets, test_source_offsets_without_source);

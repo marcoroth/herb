@@ -6,7 +6,7 @@ import { ParserService } from "./parser_service"
 import { elementSelector, erbLabel, defaultNodeLabelOptions } from "./node_labels"
 
 import type { NodeLabelOptions } from "./node_labels"
-import { lspPosition } from "./range_utils"
+import { documentPosition } from "./range_utils"
 
 import type {
   ERBEndNode,
@@ -42,7 +42,7 @@ export class InlayHintProvider {
 
   getInlayHints(textDocument: TextDocument, options: InlayHintOptions = {}): InlayHint[] {
     const parseResult = this.parserService.parseDocument(textDocument)
-    const collector = new InlayHintCollector(options)
+    const collector = new InlayHintCollector(textDocument, options)
 
     collector.visit(parseResult.document)
 
@@ -53,12 +53,14 @@ export class InlayHintProvider {
 export class InlayHintCollector extends Visitor {
   public hints: InlayHint[] = []
 
+  private readonly document: TextDocument
   private options: InlayHintOptions
   private minimumLines: number
 
-  constructor(options: InlayHintOptions = {}) {
+  constructor(document: TextDocument, options: InlayHintOptions = {}) {
     super()
 
+    this.document = document
     this.options = options
     this.minimumLines = options.minimumLines ?? defaultInlayHintOptions.minimumLines
   }
@@ -73,7 +75,7 @@ export class InlayHintCollector extends Visitor {
 
         if (label) {
           this.hints.push({
-            position: lspPosition(node.close_tag.location.end),
+            position: documentPosition(this.document, node.close_tag.location.end),
             label: ` ${label}`,
             kind: InlayHintKind.Parameter,
             paddingLeft: true,
@@ -143,7 +145,7 @@ export class InlayHintCollector extends Visitor {
     if (endLine - nodeLine < this.minimumLines) return
 
     this.hints.push({
-      position: lspPosition(endNode.tag_closing.location.end),
+      position: documentPosition(this.document, endNode.tag_closing.location.end),
       label: ` ${label}`,
       kind: InlayHintKind.Parameter,
       paddingLeft: true,

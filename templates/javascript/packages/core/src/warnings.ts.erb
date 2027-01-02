@@ -1,0 +1,96 @@
+import { Location, SerializedLocation } from "./location.js"
+
+export type HerbWarningType =
+  <%- parser_warnings.each do |warning| -%>
+  | "<%= warning.type %>"
+  <%- end -%>
+
+export interface SerializedHerbWarning {
+  type: string
+  message: string
+  location: SerializedLocation
+}
+
+export class HerbWarning {
+  readonly type: string
+  readonly message: string
+  readonly location: Location
+
+  static from(warning: SerializedHerbWarning): HerbWarning {
+    return fromSerializedWarning(warning)
+  }
+
+  constructor(type: string, message: string, location: Location) {
+    this.type = type
+    this.message = message
+    this.location = location
+  }
+
+  toJSON(): SerializedHerbWarning {
+    return {
+      type: this.type,
+      message: this.message,
+      location: this.location.toJSON(),
+    }
+  }
+}
+<%- parser_warnings.each do |warning| -%>
+
+export interface Serialized<%= warning.name %> extends SerializedHerbWarning {
+  type: "<%= warning.type %>"
+  <%- warning.fields.each do |field| -%>
+  <%= field.name %>: <%= field.typescript_type %>
+  <%- end -%>
+}
+
+export interface <%= warning.name %>Props {
+  message: string
+  location: Location
+  <%- warning.fields.each do |field| -%>
+  <%= field.name %>: <%= field.typescript_type %>
+  <%- end -%>
+}
+
+export class <%= warning.name %> extends HerbWarning {
+  declare readonly type: "<%= warning.type %>"
+  <%- warning.fields.each do |field| -%>
+  readonly <%= field.name %>: <%= field.typescript_type %>
+  <%- end -%>
+
+  static from(warning: Serialized<%= warning.name %>): <%= warning.name %> {
+    return new <%= warning.name %>({
+      ...warning,
+      location: Location.from(warning.location),
+    })
+  }
+
+  constructor(props: <%= warning.name %>Props) {
+    super("<%= warning.type %>", props.message, props.location)
+
+    <%- warning.fields.each do |field| -%>
+    this.<%= field.name %> = props.<%= field.name %>
+    <%- end -%>
+  }
+
+  toJSON(): Serialized<%= warning.name %> {
+    return {
+      ...super.toJSON(),
+      type: this.type,
+      <%- warning.fields.each do |field| -%>
+      <%= field.name %>: this.<%= field.name %>,
+      <%- end -%>
+    }
+  }
+}
+<%- end -%>
+
+export function fromSerializedWarning(warning: SerializedHerbWarning): HerbWarning {
+  switch (warning.type) {
+    <%- parser_warnings.each do |warning| -%>
+    case "<%= warning.type %>": return <%= warning.name %>.from(warning as Serialized<%= warning.name %>)
+    <%- end -%>
+
+    default:
+      return new HerbWarning(warning.type, warning.message, Location.from(warning.location))
+  }
+}

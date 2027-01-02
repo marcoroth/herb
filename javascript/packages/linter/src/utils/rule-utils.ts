@@ -1,20 +1,26 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isLiteralNode, isRubyLiteralNode, Position, SourceOffsets } from "@herb-tools/core"
+import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, isDetachedBlock, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
+import { isStoredBlockCall, openedBlockCall } from "./prism-rule-utils.js"
 import { staticAncestorAttributes } from "@herb-tools/analysis"
 
 import type * as Nodes from "@herb-tools/core"
 import type { DiagnosticTag } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, LintSeverity, BaseAutofixContext } from "../types.js"
 
+export { isDetachedBlock }
+
 export enum ControlFlowType {
   CONDITIONAL,
   LOOP
 }
+
+const JAVASCRIPT_TAG_HELPER = new Set(["javascript_tag"])
+
 
 const NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS = new Set([
   "button",
@@ -51,6 +57,125 @@ export function isKeyboardFocusableElement(node: HTMLElementNode | HTMLOpenTagNo
   if (tagName === "a") return hasAttribute(node, "href")
 
   return NATIVELY_KEYBOARD_FOCUSABLE_ELEMENTS.has(tagName)
+}
+
+/**
+ * Whether an ERB block opens with a call to one of the given helpers.
+ *
+ * A block node's content is its opening statement, so the helper being called
+ * is the leading identifier. Anchoring there keeps `my_content_for` and
+ * `helper.content_for` out without needing to guard the boundaries.
+ */
+function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean {
+  const [call] = (node.content?.value ?? "").trim().split(/[\s(]/, 1)
+
+  return helpers.has(call)
+}
+
+/**
+ * Whether an ERB block is a `javascript_tag ... do` block whose body Action
+ * View renders inside a `<script>` element. Blocks whose top-level `type`
+ * option is `"text/html"` are excluded, matching how
+ * `<script type="text/html">` templates are treated. Reading the option needs
+ * the block's Prism node, so rules using this should enable `prism_nodes`.
+ */
+export function isJavaScriptTagBlock(node: Nodes.ERBBlockNode): boolean {
+  if (!blockOpensWith(node, JAVASCRIPT_TAG_HELPER)) return false
+
+  return javaScriptTagTypeOption(node)?.toLowerCase() !== "text/html"
+}
+
+/**
+ * The nodes of a `javascript_tag` block that end up inside the `<script>`
+ * element: its body and the statements of its `rescue`, `else` and `ensure`
+ * clauses.
+ */
+export function javaScriptTagBlockContent(node: Nodes.ERBBlockNode): Node[] {
+  const nodes = [...node.body]
+
+  for (let rescue = node.rescue_clause; rescue; rescue = rescue.subsequent) {
+    nodes.push(...rescue.statements)
+  }
+
+  if (node.else_clause) nodes.push(...node.else_clause.statements)
+  if (node.ensure_clause) nodes.push(...node.ensure_clause.statements)
+
+  return nodes
+}
+
+const NON_HASH_LITERAL_NODE_TYPES = [
+  "StringNode",
+  "InterpolatedStringNode",
+  "SymbolNode",
+  "InterpolatedSymbolNode",
+  "NilNode",
+  "TrueNode",
+  "FalseNode",
+  "IntegerNode",
+  "FloatNode",
+] as const
+
+/**
+ * The static value of the top-level `type` option passed to a
+ * `javascript_tag ... do` call, in any of the `type: "..."`,
+ * `:type => "..."` or `"type" => "..."` forms. Options nested in another
+ * hash, such as `data: { type: "..." }`, are ignored.
+ *
+ * With a block, Action View takes the options from the first argument when
+ * it is a Hash, and from the second argument otherwise. So the first argument
+ * is read when it is a hash literal and the second when the first is some
+ * other literal; for anything else, such as a variable, the value is unknown.
+ */
+function javaScriptTagTypeOption(node: Nodes.ERBBlockNode): string | null {
+  const call = openedBlockCall(node)
+  if (!call || call.receiver || !JAVASCRIPT_TAG_HELPER.has(call.name)) return null
+
+  const args: PrismNode[] = call.arguments_?.arguments_ ?? []
+  const [first, second] = args
+
+  if (isHashArgument(first)) return hashTypeOption(first)
+
+  if (first && NON_HASH_LITERAL_NODE_TYPES.some(type => isPrismNodeType(first, type)) && isHashArgument(second)) {
+    return hashTypeOption(second)
+  }
+
+  return null
+}
+
+function isHashArgument(node: PrismNode | undefined): boolean {
+  return !!node && (isPrismNodeType(node, "KeywordHashNode") || isPrismNodeType(node, "HashNode"))
+}
+
+/**
+ * The static value of the `type` key in a hash literal. Elements are read in
+ * order, as Ruby applies them: a later `type` wins, and a `**splat` or a key
+ * that isn't a literal symbol or string after it could replace it, so the
+ * value is unknown unless another `type` follows.
+ */
+function hashTypeOption(hash: PrismNode): string | null {
+  let type: string | null = null
+
+  for (const element of hash.elements) {
+    if (isPrismNodeType(element, "AssocSplatNode")) {
+      type = null
+      continue
+    }
+
+    if (!isPrismNodeType(element, "AssocNode")) continue
+
+    const key = element.key
+
+    if (!isPrismNodeType(key, "SymbolNode") && !isPrismNodeType(key, "StringNode")) {
+      type = null
+      continue
+    }
+
+    if (key.unescaped?.value !== "type") continue
+
+    type = isPrismNodeType(element.value, "StringNode") ? element.value.unescaped?.value ?? null : null
+  }
+
+  return type
 }
 
 /**
@@ -450,137 +575,15 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 }
 
-/**
- * Common HTML element categorization
- */
-export const HTML_BLOCK_ELEMENTS = new Set([
-  "address", "article", "aside", "blockquote", "canvas", "dd", "div", "dl",
-  "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2",
-  "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "noscript",
-  "ol", "p", "pre", "section", "table", "tfoot", "ul", "video"
-])
+function isAlwaysInCategory(element: HTMLElementInfo, category: HTMLContentCategory): boolean {
+  return element.categories.includes(category) && !element.conditionalCategories.includes(category)
+}
+
+export const HEADING_TAGS = new Set(HTML_ELEMENTS.filter(element => isAlwaysInCategory(element, "heading")).map(element => element.name))
 
 export { HTML_BOOLEAN_ATTRIBUTES, isBooleanAttribute } from "@herb-tools/core"
 export { HTML_INLINE_ELEMENTS, isInlineElement } from "@herb-tools/core"
 export { HTML_ELEMENTS, HTML_ELEMENT_NAMES, HTML_VOID_ELEMENTS, HTML_DEPRECATED_ELEMENTS, isKnownHTMLElement, isVoidElement, isDeprecatedElement, isCustomElement } from "@herb-tools/core"
-
-export const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"])
-
-/**
- * SVG elements that use camelCase naming
- */
-export const SVG_CAMEL_CASE_ELEMENTS = new Set([
-  "animateMotion",
-  "animateTransform",
-  "clipPath",
-  "feBlend",
-  "feColorMatrix",
-  "feComponentTransfer",
-  "feComposite",
-  "feConvolveMatrix",
-  "feDiffuseLighting",
-  "feDisplacementMap",
-  "feDistantLight",
-  "feDropShadow",
-  "feFlood",
-  "feFuncA",
-  "feFuncB",
-  "feFuncG",
-  "feFuncR",
-  "feGaussianBlur",
-  "feImage",
-  "feMerge",
-  "feMergeNode",
-  "feMorphology",
-  "feOffset",
-  "fePointLight",
-  "feSpecularLighting",
-  "feSpotLight",
-  "feTile",
-  "feTurbulence",
-  "foreignObject",
-  "glyphRef",
-  "linearGradient",
-  "radialGradient",
-  "textPath"
-])
-
-/**
- * Mapping from lowercase SVG element names to their correct camelCase versions
- * Generated dynamically from SVG_CAMEL_CASE_ELEMENTS
- */
-export const SVG_LOWERCASE_TO_CAMELCASE = new Map(
-  Array.from(SVG_CAMEL_CASE_ELEMENTS).map(element => [element.toLowerCase(), element])
-)
-
-/**
- * All known SVG elements (lowercase), including both camelCase and lowercase-only elements
- */
-export const SVG_KNOWN_ELEMENTS = new Set([
-  ...Array.from(SVG_CAMEL_CASE_ELEMENTS).map(element => element.toLowerCase()),
-  "a", "animate", "circle", "defs", "desc", "ellipse", "g", "image", "line",
-  "marker", "mask", "metadata", "path", "pattern", "polygon", "polyline",
-  "rect", "stop", "switch", "symbol", "text", "title", "tspan", "use",
-  "filter", "set", "style",
-])
-
-export function isKnownSVGElement(tagName: string): boolean {
-  return SVG_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
-
-/**
- * All known MathML elements
- */
-export const MATHML_KNOWN_ELEMENTS = new Set([
-  "annotation", "annotation-xml",
-  "maction", "math", "menclose", "merror", "mfenced", "mfrac",
-  "mglyph", "mi", "mlabeledtr", "mmultiscripts", "mn", "mo",
-  "mover", "mpadded", "mphantom", "mprescripts", "mroot", "mrow",
-  "ms", "mspace", "msqrt", "mstyle", "msub", "msubsup", "msup",
-  "mtable", "mtd", "mtext", "mtr", "munder", "munderover",
-  "none", "semantics",
-])
-
-export function isKnownMathMLElement(tagName: string): boolean {
-  return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
-
-function decodeCodePoint(codePoint: number): string {
-  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-    return String.fromCodePoint(0xfffd)
-  }
-
-  return String.fromCodePoint(codePoint)
-}
-
-/**
- * Replaces the character references in `text` with the characters they stand for.
- * Unknown named references are kept as written.
- */
-export function decodeCharacterReferences(text: string): string {
-  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
-    if (hex) return decodeCodePoint(parseInt(hex, 16))
-    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
-
-    return (name && getNamedCharacterReference(name)?.characters) ?? reference
-  })
-}
-
-/**
- * Decodes the character references in a static attribute value the way a browser does.
- * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings,
- * so they are returned as written. Their separator is `:` or `=>`, or a synthetic `=` positioned
- * at the start of the attribute. Values read from a rendered page are already decoded, and their
- * `=` is positioned the same way or has no location.
- */
-export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
-  const { equals } = attribute
-
-  if (equals?.value.trim() !== "=") return value
-  if (!equals.location || isPositionEqual(equals.location.start, attribute.location.start)) return value
-
-  return decodeCharacterReferences(value)
-}
 
 /**
  * Splits a `role` value into its tokens on ASCII whitespace, keeping their case.
@@ -624,6 +627,385 @@ export const VALID_ARIA_ROLES = new Set([
   "doc-pagelist", "doc-part", "doc-preface", "doc-prologue", "doc-pullquote", "doc-qna",
   "doc-subtitle", "doc-tip", "doc-toc"
 ]);
+
+/**
+ * Returns the role a browser picks from a `role` attribute, which is the first recognized token.
+ * Returns `undefined` when there is no recognized role, and `null` when the value is dynamic.
+ * @see https://w3c.github.io/aria/#host_general_role
+ */
+export function getRoleToken(roleAttribute: HTMLAttributeNode | null): string | null | undefined {
+  if (!roleAttribute) return undefined
+  if (roleAttribute.value?.children && !hasStaticAttributeValue(roleAttribute)) return null
+
+  const value = decodeAttributeValue(getStaticAttributeValue(roleAttribute) ?? "", roleAttribute)
+  const tokens = getRoleTokens(value).map(asciiLowercase)
+
+  return tokens.find(token => VALID_ARIA_ROLES.has(token))
+}
+
+/**
+ * Attributes that give an element its accessible name.
+ */
+export const LABEL_ATTRIBUTES = ["aria-label", "aria-labelledby"] as const
+
+const NON_RENDERED_ELEMENTS = new Set(["script", "style", "template"])
+
+/**
+ * Returns the static value of an attribute with its character references decoded.
+ */
+export function getDecodedAttributeValue(attribute: HTMLAttributeNode): string {
+  return decodeAttributeValue(getStaticAttributeValue(attribute) ?? "", attribute)
+}
+
+/**
+ * Whether an attribute has a value that is dynamic or contains more than whitespace.
+ */
+export function hasNonBlankValue(attribute: HTMLAttributeNode | null): boolean {
+  if (!attribute?.value) return false
+  if (!hasStaticAttributeValue(attribute)) return true
+
+  return getDecodedAttributeValue(attribute).trim() !== ""
+}
+
+/**
+ * The node that holds the attributes of an element, and the content that follows it.
+ */
+export interface ElementBranch {
+  container: HTMLElementNode | HTMLOpenTagNode
+  body: Node[]
+}
+
+/**
+ * Returns the index after the close tag that matches the open tag at `index`, or -1 when the
+ * nodes don't close it.
+ */
+function indexAfterCloseTag(nodes: Node[], index: number): number {
+  const tagName = getTagLocalName(nodes[index] as HTMLOpenTagNode)
+  let depth = 0
+
+  for (let current = index; current < nodes.length; current++) {
+    const node = nodes[current]
+
+    if (isHTMLOpenTagNode(node) && getTagLocalName(node) === tagName) depth++
+    if (isHTMLCloseTagNode(node) && getTagLocalName(node) === tagName) depth--
+    if (depth === 0) return current + 1
+  }
+
+  return -1
+}
+
+function withoutHiddenContent(nodes: Node[]): Node[] {
+  const visible: Node[] = []
+  let index = 0
+
+  while (index < nodes.length) {
+    const node = nodes[index]
+
+    if (isHTMLOpenTagNode(node) && isHiddenFromAccessibilityTree(node)) {
+      index = Math.max(indexAfterCloseTag(nodes, index), index + 1)
+    } else {
+      visible.push(node)
+      index++
+    }
+  }
+
+  return visible
+}
+
+function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
+  const { conditional } = node
+  if (!conditional) return []
+  if (isERBUnlessNode(conditional)) return [conditional.statements, conditional.else_clause?.statements ?? []]
+
+  const branches: Node[][] = []
+  let current: Node | null = conditional
+
+  while (current && (isERBIfNode(current) || isERBElseNode(current))) {
+    branches.push(current.statements)
+    current = isERBIfNode(current) ? current.subsequent : null
+  }
+
+  return branches
+}
+
+/**
+ * Returns the index of the open tag that a branch leaves open for the rest of the element, or -1.
+ */
+function findWrapperIndex(statements: Node[], tagName: string | null): number {
+  return statements.findIndex((statement, position) =>
+    isHTMLOpenTagNode(statement) && getTagLocalName(statement) === tagName && indexAfterCloseTag(statements, position) === -1
+  )
+}
+
+/**
+ * Returns one branch per open tag of an element. An element has a single branch, unless its open
+ * tag is conditional. The body of a branch includes the content between its open tag and the end
+ * of the condition.
+ */
+export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return [{ container: node, body: node.body }]
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    if (index === -1) return []
+
+    const container = statements[index] as HTMLOpenTagNode
+
+    return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
+  })
+}
+
+/**
+ * Returns the visible nodes that the branches of a conditional open tag have before their open tag.
+ */
+function getNodesBeforeConditionalOpenTag(node: HTMLElementNode): Node[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return []
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    return index === -1 ? [] : withoutHiddenContent(statements.slice(0, index))
+  })
+}
+
+function pairVisibleElements(nodes: Node[]): ElementBranch[] {
+  const elements: ElementBranch[] = []
+  let index = 0
+
+  while (index < nodes.length) {
+    const node = nodes[index]
+
+    if (isHTMLOpenTagNode(node)) {
+      const end = indexAfterCloseTag(nodes, index)
+
+      if (end !== -1 && isHiddenFromAccessibilityTree(node)) {
+        index = end
+        continue
+      }
+
+      if (end !== -1) {
+        elements.push({ container: node, body: withoutHiddenContent(nodes.slice(index + 1, end - 1)) })
+      }
+    } else if (isHTMLElementNode(node)) {
+      if (!isHiddenFromAccessibilityTree(node)) {
+        elements.push({ container: node, body: withoutHiddenContent(node.body) }, ...pairVisibleElements(node.body))
+      }
+    } else {
+      elements.push(...pairVisibleElements(node.compactChildNodes()))
+    }
+
+    index++
+  }
+
+  return elements
+}
+
+/**
+ * Returns the visible elements inside the branches of a conditional open tag. The parser keeps
+ * the tags in a branch as a flat list, so only elements built by an Action View helper have an
+ * `HTMLElementNode` as their container.
+ */
+export function getElementsInConditionalOpenTag(node: HTMLElementNode): ElementBranch[] {
+  if (!isHTMLConditionalOpenTagNode(node.open_tag)) return []
+
+  const tagName = getTagLocalName(node)
+
+  return getConditionalStatements(node.open_tag).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    if (index === -1) return []
+
+    const elementsBefore = pairVisibleElements(statements.slice(0, index))
+
+    if (isHiddenFromAccessibilityTree(statements[index] as HTMLOpenTagNode)) return elementsBefore
+
+    return [...elementsBefore, ...pairVisibleElements(statements.slice(index + 1))]
+  })
+}
+
+/**
+ * Whether an element and its content are kept out of the accessibility tree.
+ */
+export function isHiddenFromAccessibilityTree(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  if (NON_RENDERED_ELEMENTS.has(getTagLocalName(node))) return true
+  if (getAttribute(node, "hidden")) return true
+
+  const ariaHidden = getAttribute(node, "aria-hidden")
+
+  return ariaHidden !== null && getDecodedAttributeValue(ariaHidden).trim().toLowerCase() === "true"
+}
+
+/**
+ * Returns the ids a static attribute refers to, split on ASCII whitespace.
+ * @see https://html.spec.whatwg.org/multipage/common-microsyntaxes.html#space-separated-tokens
+ */
+export function getIdReferences(attribute: HTMLAttributeNode): string[] {
+  return getDecodedAttributeValue(attribute).split(/[\t\n\f\r ]+/).filter(id => id.length > 0)
+}
+
+function onlyReferencesItself(node: HTMLElementNode | HTMLOpenTagNode, labelledBy: HTMLAttributeNode): boolean {
+  const id = getAttribute(node, "id")
+
+  if (!id || !hasStaticAttributeValue(id) || !hasStaticAttributeValue(labelledBy)) return false
+
+  const ownId = getDecodedAttributeValue(id)
+
+  return getIdReferences(labelledBy).every(reference => reference === ownId)
+}
+
+/**
+ * Whether an element is named by its `aria-label`, or by an `aria-labelledby` that refers to
+ * something other than the element itself.
+ */
+export function hasLabel(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  if (hasNonBlankValue(getAttribute(node, "aria-label"))) return true
+
+  const labelledBy = getAttribute(node, "aria-labelledby")
+
+  return labelledBy !== null && hasNonBlankValue(labelledBy) && !onlyReferencesItself(node, labelledBy)
+}
+
+/**
+ * ARIA attributes that apply to every element, including the ones with deprecated global use.
+ * @see https://www.w3.org/TR/wai-aria-1.2/#global_states
+ */
+const GLOBAL_ARIA_ATTRIBUTES = new Set([
+  "aria-atomic",
+  "aria-busy",
+  "aria-controls",
+  "aria-current",
+  "aria-describedby",
+  "aria-details",
+  "aria-disabled",
+  "aria-dropeffect",
+  "aria-errormessage",
+  "aria-flowto",
+  "aria-grabbed",
+  "aria-haspopup",
+  "aria-hidden",
+  "aria-invalid",
+  "aria-keyshortcuts",
+  "aria-label",
+  "aria-labelledby",
+  "aria-live",
+  "aria-owns",
+  "aria-relevant",
+  "aria-roledescription",
+])
+
+/**
+ * Whether an open tag has attributes that depend on ERB, such as an attribute in an `<% if %>`.
+ */
+function hasConditionalAttributes(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  const openTag = isHTMLOpenTagNode(node) ? node : node.open_tag
+
+  if (!isHTMLOpenTagNode(openTag) && !isERBOpenTagNode(openTag)) return false
+
+  return openTag.children.some(child => !isHTMLAttributeNode(child) && !isWhitespaceNode(child) && !isCommentNode(child))
+}
+
+/**
+ * Whether an image is removed from the accessibility tree by its role. Browsers ignore a
+ * `presentation` or `none` role on elements that are focusable or have global ARIA attributes.
+ * Returns `false` when ERB in the open tag can add such an attribute.
+ * @see https://www.w3.org/TR/wai-aria-1.2/#conflict_resolution_presentation_none
+ */
+function isPresentationalImage(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  const role = getRoleToken(getAttribute(node, "role"))
+
+  if (role !== "presentation" && role !== "none") return false
+  if (hasAttribute(node, "tabindex") || hasConditionalAttributes(node)) return false
+
+  return !getAttributes(node).some(attribute => GLOBAL_ARIA_ATTRIBUTES.has(getAttributeName(attribute) ?? ""))
+}
+
+function isNamedImage(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  return getTagLocalName(node) === "img" && hasNonBlankValue(getAttribute(node, "alt")) && !isPresentationalImage(node)
+}
+
+class AccessibleContentVisitor extends Visitor {
+  hasAccessibleContent = false
+
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    this.visitAll(getNodesBeforeConditionalOpenTag(node))
+
+    const branches = getElementBranches(node).filter(({ container }) => !isHiddenFromAccessibilityTree(container))
+
+    if (branches.some(({ container }) => isNamedImage(container) || hasLabel(container))) {
+      this.hasAccessibleContent = true
+      return
+    }
+
+    for (const { body } of branches) {
+      this.visitAll(body)
+    }
+  }
+
+  visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
+    if (isNamedImage(node) || hasLabel(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLTextNode(node: Nodes.HTMLTextNode): void {
+    this.checkText(decodeCharacterReferences(node.content))
+  }
+
+  visitLiteralNode(node: Nodes.LiteralNode): void {
+    this.checkText(node.content)
+  }
+
+  visitRubyLiteralNode(_node: Nodes.RubyLiteralNode): void {
+    this.hasAccessibleContent = true
+  }
+
+  visitRubyParameterNode(_node: Nodes.RubyParameterNode): void {}
+
+  visitERBBlockNode(node: Nodes.ERBBlockNode): void {
+    if (isStoredBlockCall(node.prismNode, isERBOutputNode(node))) return
+
+    super.visitERBBlockNode(node)
+  }
+
+  visitERBNode(node: Nodes.ERBNode): void {
+    if (isERBOutputNode(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    if (LABEL_ATTRIBUTES.some(name => name === getAttributeName(node)) && hasNonBlankValue(node)) {
+      this.hasAccessibleContent = true
+    }
+  }
+
+  visitHTMLCommentNode(_node: Nodes.HTMLCommentNode): void {}
+
+  private checkText(content: string): void {
+    if (content.trim() !== "") {
+      this.hasAccessibleContent = true
+    }
+  }
+}
+
+/**
+ * Whether any of the nodes provides content for assistive technologies: text, ERB output,
+ * an image with `alt` text, or a labelled element, in any control flow branch. Content that a
+ * block stores for later, as in `content_for`, is only left out when the nodes were parsed with
+ * `prism_nodes`.
+ */
+export function hasAccessibleContent(nodes: Node[]): boolean {
+  const visitor = new AccessibleContentVisitor()
+
+  visitor.visitAll(nodes)
+
+  return visitor.hasAccessibleContent
+}
 
 /**
  * Abstract ARIA roles used to support the WAI-ARIA Roles Model.
@@ -682,56 +1064,23 @@ export interface DynamicAttributeDynamicValueParams {
   combinedValue?: string | null
 }
 
-export const ARIA_ATTRIBUTES =  new Set([
-  'aria-activedescendant',
-  'aria-atomic',
-  'aria-autocomplete',
-  'aria-busy',
-  'aria-checked',
-  'aria-colcount',
-  'aria-colindex',
-  'aria-colspan',
-  'aria-controls',
-  'aria-current',
-  'aria-describedby',
-  'aria-details',
-  'aria-disabled',
-  'aria-dropeffect',
-  'aria-errormessage',
-  'aria-expanded',
-  'aria-flowto',
-  'aria-grabbed',
-  'aria-haspopup',
-  'aria-hidden',
-  'aria-invalid',
-  'aria-keyshortcuts',
-  'aria-label',
-  'aria-labelledby',
-  'aria-level',
-  'aria-live',
-  'aria-modal',
-  'aria-multiline',
-  'aria-multiselectable',
-  'aria-orientation',
-  'aria-owns',
-  'aria-placeholder',
-  'aria-posinset',
-  'aria-pressed',
-  'aria-readonly',
-  'aria-relevant',
-  'aria-required',
-  'aria-roledescription',
-  'aria-rowcount',
-  'aria-rowindex',
-  'aria-rowspan',
-  'aria-selected',
-  'aria-setsize',
-  'aria-sort',
-  'aria-valuemax',
-  'aria-valuemin',
-  'aria-valuenow',
-  'aria-valuetext',
-])
+export const ARIA_ATTRIBUTES = new Set(HTML_ARIA_ATTRIBUTES.map(attribute => attribute.name))
+
+/**
+ * The length of `text` in characters, the way Herb locations count columns.
+ */
+export function characterCount(text: string): number {
+  return Array.from(text).length
+}
+
+/**
+ * Locates the first line of `source`.
+ */
+export function firstLineLocation(source: string): Location {
+  const [firstLine] = source.split("\n")
+
+  return Location.from(1, 0, 1, characterCount(firstLine))
+}
 
 /**
  * Helper function to create a location at the end of the source with a 1-character range
@@ -740,7 +1089,7 @@ export function createEndOfFileLocation(source: string): Location {
   const lines = source.split('\n')
   const lastLineNumber = lines.length
   const lastLine = lines[lines.length - 1]
-  const lastColumnNumber = lastLine.length
+  const lastColumnNumber = characterCount(lastLine)
 
   const startColumn = lastColumnNumber > 0 ? lastColumnNumber - 1 : 0
 
@@ -748,10 +1097,24 @@ export function createEndOfFileLocation(source: string): Location {
 }
 
 /**
- * Checks if an element is block-level
+ * The elements of HTML that have an attribute, without the ones that only have it as a global attribute
+ */
+export function elementsWithAttribute(attributeName: string): string[] {
+  return [...HTML_ELEMENT_ATTRIBUTES]
+    .filter(([_element, attributes]) => attributes.some(attribute => attribute.name === attributeName))
+    .map(([element]) => element)
+}
+
+/**
+ * Checks if an element is block-level, so it is or holds flow content but isn't allowed in phrasing content
  */
 export function isBlockElement(tagName: string): boolean {
-  return HTML_BLOCK_ELEMENTS.has(tagName.toLowerCase())
+  const element = getHTMLElement(tagName)
+
+  if (!element) return false
+  if (element.categories.includes("phrasing") || element.categories.includes("metadata")) return false
+
+  return element.categories.includes("flow") || element.content?.categories.includes("flow") === true
 }
 
 /**
@@ -1114,72 +1477,16 @@ export function findParent(root: Node, target: Node): Node | null {
   return parentNode
 }
 
-export const DOCUMENT_ONLY_TAG_NAMES = new Set<string>([
-  "html"
-])
-
-export const HTML_ONLY_TAG_NAMES = new Set<string>([
-  "head", "body"
-])
-
-export const HEAD_ONLY_TAG_NAMES = new Set<string>([
-  "base",
-  "title",
-  "style",
-  "meta",
-  "link",
-])
-
-export const HEAD_AND_BODY_TAG_NAMES = new Set<string>([
-  "script",
-  "noscript",
-  "template",
-])
-
-export function isDocumentOnlyTag(tagName: string): boolean {
-  return DOCUMENT_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
-
-export function isHtmlOnlyTag(tagName: string): boolean {
-  return HTML_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+export const DOCUMENT_STRUCTURE_TAGS = new Set(["html", "head", "body"])
 
 export function isHeadOnlyTag(tagName: string): boolean {
-  return HEAD_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+  const element = getHTMLElement(tagName)
 
-export function isHeadAndBodyTag(tagName: string): boolean {
-  return HEAD_AND_BODY_TAG_NAMES.has(tagName.toLowerCase())
+  return element !== null && isAlwaysInCategory(element, "metadata") && !isAlwaysInCategory(element, "phrasing")
 }
 
 export function isBodyOnlyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    !isHeadOnlyTag(tag) &&
-    !isHeadAndBodyTag(tag)
-  )
-}
-
-export function isBodyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isBodyOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
-}
-
-export function isHeadTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isHeadOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
+  return !DOCUMENT_STRUCTURE_TAGS.has(tagName.toLowerCase()) && !getHTMLElement(tagName)?.categories.includes("metadata")
 }
 
 /**
@@ -1188,17 +1495,7 @@ export function isHeadTag(tagName: string): boolean {
  * the position relative to a node's start position.
  */
 export function locationFromContentOffset(startLine: number, startColumn: number, content: string, offset: number): Location {
-  let line = startLine
-  let column = startColumn
-
-  for (let index = 0; index < offset; index++) {
-    if (content[index] === "\n") {
-      line++
-      column = 0
-    } else {
-      column++
-    }
-  }
+  const { line, column } = positionAfter(new Position(startLine, startColumn), content.slice(0, offset))
 
   return Location.from(line, column, line, column + 1)
 }
@@ -1244,12 +1541,7 @@ export function locationFromContentRange(start: Position, content: string, offse
  * Locates a Prism location, which counts UTF-8 bytes, in `source`.
  */
 export function locationFromPrismLocation(source: string, location: PrismLocation): Location {
-  const offsets = SourceOffsets.for(source)
-  const start = offsets.stringIndexFromByteOffset(location.startOffset)
-  const end = offsets.stringIndexFromByteOffset(location.startOffset + location.length)
-  const { line, column } = offsets.positionFromStringIndex(start)
-
-  return locationFromContentRange(new Position(line, 0), source.slice(start - column), column, end - start)
+  return locationFromByteOffset(source, location.startOffset, location.length)
 }
 
 /**

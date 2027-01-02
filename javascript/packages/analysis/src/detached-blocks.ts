@@ -6,7 +6,7 @@ const DETACHED_BLOCK_HELPERS = ["content_for", "javascript_tag", "provide"]
 const DETACHED_SILENT_BLOCK_HELPERS = [...DETACHED_BLOCK_HELPERS, "capture"]
 
 class OpenBlockVisitor extends PrismVisitor {
-  readonly owners: PrismNode[] = []
+  readonly calls: PrismNode[] = []
 
   private readonly from: number
   private readonly to: number
@@ -20,7 +20,7 @@ class OpenBlockVisitor extends PrismVisitor {
 
   visitCallNode(node: PrismNode): void {
     if (isPrismNodeType(node.block, "BlockNode") && this.isLeftOpen(node.block)) {
-      this.owners.push(node)
+      this.calls.push(node)
     }
 
     this.visitChildNodes(node)
@@ -33,7 +33,7 @@ class OpenBlockVisitor extends PrismVisitor {
   }
 }
 
-function openBlockOwners(node: ERBBlockNode): PrismNode[] {
+function openedBlockCalls(node: ERBBlockNode): PrismNode[] {
   const range = node.content?.range
   const prismNode = node.prismNode
 
@@ -42,7 +42,17 @@ function openBlockOwners(node: ERBBlockNode): PrismNode[] {
   const visitor = new OpenBlockVisitor(range.from, range.to)
   visitor.visit(prismNode)
 
-  return visitor.owners
+  return visitor.calls
+}
+
+/**
+ * The call that an ERB block tag opens a block for, as in `capture` for `<% body = capture do %>`. The
+ * Prism node of the tag covers everything up to the closing tag, so an assignment before the call or Ruby
+ * after `end`, such as `end.html_safe` or `end || fallback`, makes the outer node a different one. The call
+ * is found by its block, which is still open where the tag ends.
+ */
+export function openedBlockCall(node: ERBBlockNode): PrismNode | null {
+  return openedBlockCalls(node).at(-1) ?? null
 }
 
 /**
@@ -60,8 +70,8 @@ export function isDetachedBlock(node: ERBBlockNode): boolean {
 
   if (!helpers.some(helper => words.includes(helper))) return false
 
-  const owners = openBlockOwners(node)
-  if (owners.length === 0) return true
+  const calls = openedBlockCalls(node)
+  if (calls.length === 0) return true
 
-  return owners.some(owner => !owner.receiver && helpers.includes(owner.name))
+  return calls.some(call => !call.receiver && helpers.includes(call.name))
 }

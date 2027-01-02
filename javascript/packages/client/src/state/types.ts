@@ -23,7 +23,7 @@ export interface Conditional {
   else: number | null
 }
 
-import type { ApplyReport, Item, Payload, Region, Slot } from "../types"
+import type { ApplyReport, Item, Occurrence, Payload, Region, Slot } from "../types"
 import type { StateKind, StateValue } from "./values"
 
 export type StateMode = "identity" | "structural" | "derived"
@@ -41,6 +41,11 @@ export type ResolvedStateOptions = Required<Omit<StateOptions, "transport" | "re
 
 export type StateBucket = Map<string, StateValue>
 export type ScopeStore = Map<Region, Map<string, StateBucket>>
+
+export interface Announcement {
+  value: StateValue
+  position: number
+}
 
 export interface DeclaredState {
   name: string
@@ -108,7 +113,7 @@ export interface StateChangeDetail {
   value: StateValue
   previous: StateValue
   file: string
-  occurrence: number
+  occurrence: Occurrence
   key: string | null
 }
 

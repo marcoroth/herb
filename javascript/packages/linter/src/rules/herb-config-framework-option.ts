@@ -1,6 +1,6 @@
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, firstLineLocation } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { Location, PrismVisitor, getHelper } from "@herb-tools/core"
+import { PrismVisitor, getHelper } from "@herb-tools/core"
 
 import type { ERBStrictLocalsNode, ParseResult, ParserOptions, PrismNode } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -102,7 +102,7 @@ export class HerbConfigFrameworkOptionRule extends ParserRule {
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
     if (context?.framework) return []
 
-    return [this.createOffense(this.messageFor(result, context), this.firstLineOf(result))]
+    return [this.createOffense(this.messageFor(result, context), firstLineLocation(result.value.source ?? ""))]
   }
 
   private messageFor(result: ParseResult, context?: Partial<LintContext>): string {
@@ -121,12 +121,6 @@ export class HerbConfigFrameworkOptionRule extends ParserRule {
     }
 
     return `${MISSING_OPTION} ${SET_ANY_FRAMEWORK}`
-  }
-
-  private firstLineOf(result: ParseResult): Location {
-    const [firstLine] = (result.value.source ?? "").split("\n")
-
-    return Location.from(1, 0, 1, firstLine?.length ?? 0)
   }
 
   private findHelperCall(result: ParseResult): PrismNode | null {

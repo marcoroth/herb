@@ -243,7 +243,7 @@ module Herb
           "<%= helper.implicit_attribute.source %>",
           <%= helper.implicit_attribute.source_with_block ? "\"#{helper.implicit_attribute.source_with_block}\"" : "nil" %>,
           "<%= helper.implicit_attribute.wrapper %>",
-          [<%= helper.implicit_attribute.skip_wrapping_for.map { |s| "\"#{s}\"" }.join(", ") %>]<%= helper.implicit_attribute.splat_override ? ",\n          :#{helper.implicit_attribute.splat_override}" : "" %>
+          [<%= helper.implicit_attribute.skip_wrapping_for.map { |tag_name| "\"#{tag_name}\"" }.join(", ") %>]<%= helper.implicit_attribute.splat_override ? ",\n          :#{helper.implicit_attribute.splat_override}" : "" %>
         ),
       <%- else -%>
         implicit_attribute: nil,
@@ -268,22 +268,22 @@ module Herb
         splat: nil,
       <%- end -%>
         arguments: [
-        <%- helper.arguments.each do |arg| -%>
-          HelperArgument.new("<%= arg.name %>", <%= arg.position %>, "<%= arg.type_display %>", <%= arg.optional %>, <%= arg.default ? "\"#{arg.escaped_default}\"" : "nil" %>, <%= arg.splat %>, "<%= arg.escaped_description %>"),
+        <%- helper.arguments.each do |argument| -%>
+          HelperArgument.new("<%= argument.name %>", <%= argument.position %>, "<%= argument.type_display %>", <%= argument.optional %>, <%= argument.default ? "\"#{argument.escaped_default}\"" : "nil" %>, <%= argument.splat %>, "<%= argument.escaped_description %>"),
         <%- end -%>
         ],
         options: [
-        <%- helper.options.each do |opt| -%>
-          HelperOption.new("<%= opt.name %>", "<%= opt.type_display %>", <%= opt.maps_to ? "\"#{opt.maps_to}\"" : "nil" %>, "<%= opt.escaped_description %>"),
+        <%- helper.options.each do |option| -%>
+          HelperOption.new("<%= option.name %>", "<%= option.type_display %>", <%= option.maps_to ? "\"#{option.maps_to}\"" : "nil" %>, "<%= option.escaped_description %>"),
         <%- end -%>
         ],
         block_arguments: [
-        <%- helper.block_arguments.each do |arg| -%>
-          HelperBlockArgument.new("<%= arg.name %>", <%= arg.position %>, "<%= arg.type_display %>", <%= arg.optional %>, "<%= arg.escaped_description %>"),
+        <%- helper.block_arguments.each do |argument| -%>
+          HelperBlockArgument.new("<%= argument.name %>", <%= argument.position %>, "<%= argument.type_display %>", <%= argument.optional %>, "<%= argument.escaped_description %>"),
         <%- end -%>
         ],
         special_behaviors: [<%= helper.special_behaviors.map { |b| ":#{b}" }.join(", ") %>],
-        aliases: [<%= helper.aliases.map { |a| "\"#{a}\"" }.join(", ") %>],
+        aliases: [<%= helper.aliases.map { |alias_name| "\"#{alias_name}\"" }.join(", ") %>],
       ).freeze #: HelperEntry
 
     <%- end -%>

@@ -186,6 +186,8 @@ module Engine
     test "compile with slots emits markers" do
       template = "<div><%= name %></div>"
 
+      capture_io { Herb::Engine::Slots::Visitor.new }
+
       with_temp_file(template) do |file_path|
         assert_raises(SystemExit) do
           Herb::CLI.new(["compile", file_path, "--slots"]).call

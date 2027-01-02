@@ -1,37 +1,58 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { isTagAttributesCall, isConditionalTagAttributesCall } from "../utils/action-view-utils.js"
-import { isERBNode, isERBOutputNode, isERBContentNode } from "@herb-tools/core"
+import { isERBOutputNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, HTMLOpenTagNode, ParserOptions } from "@herb-tools/core"
+import type { ParseResult, ERBContentNode, HTMLAttributeNode, HTMLOpenTagNode, ParserOptions } from "@herb-tools/core"
 
 class ERBNoOutputInAttributePositionVisitor extends BaseRuleVisitor {
+  private inAttributePosition = false
+
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
-    for (const child of node.children) {
-      if (!isERBNode(child)) continue
-      if (!isERBOutputNode(child)) continue
-      if (!isERBContentNode(child)) continue
+    this.withAttributePosition(true, () => super.visitHTMLOpenTagNode(node))
+  }
 
-      const prismNode = child.prismNode
-      if (prismNode && isTagAttributesCall(prismNode)) continue
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    this.withAttributePosition(false, () => super.visitHTMLAttributeNode(node))
+  }
 
-      if (prismNode && isConditionalTagAttributesCall(prismNode)) {
-        this.addOffense(
-          "Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.",
-          child.location,
-        )
-
-        continue
-      }
-
-      this.addOffense(
-        "Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.",
-        child.location,
-      )
+  visitERBContentNode(node: ERBContentNode): void {
+    if (this.inAttributePosition) {
+      this.checkOutput(node)
     }
 
-    super.visitHTMLOpenTagNode(node)
+    super.visitERBContentNode(node)
+  }
+
+  private withAttributePosition(value: boolean, callback: () => void): void {
+    const previous = this.inAttributePosition
+    this.inAttributePosition = value
+
+    callback()
+
+    this.inAttributePosition = previous
+  }
+
+  private checkOutput(node: ERBContentNode): void {
+    if (!isERBOutputNode(node)) return
+
+    const prismNode = node.prismNode
+    if (prismNode && isTagAttributesCall(prismNode)) return
+
+    if (prismNode && isConditionalTagAttributesCall(prismNode)) {
+      this.addOffense(
+        "Avoid using conditional `tag.attributes` in attribute position. Use `<% if ... %><%= tag.attributes(...) %><% end %>` instead.",
+        node.location,
+      )
+
+      return
+    }
+
+    this.addOffense(
+      "Avoid `<%= %>` in attribute position. Use `<% if ... %>` with static attributes instead.",
+      node.location,
+    )
   }
 }
 

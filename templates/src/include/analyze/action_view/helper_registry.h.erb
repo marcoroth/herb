@@ -7,9 +7,9 @@
 #include <stddef.h>
 
 typedef enum {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   HELPER_<%= helper.constant_name %>,
-<%- end -%>
+  <%- end -%>
 } helper_type_T;
 
 #define HELPER_COUNT <%= helpers.size %>
@@ -48,7 +48,7 @@ typedef struct {
 
 typedef struct {
   const char* source;
-  int arg_position;
+  int argument_position;
   bool skip_if_hash;
   bool to_s_suffix_when_single;
   int positional_arguments_with_block;

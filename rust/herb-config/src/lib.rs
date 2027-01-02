@@ -22,7 +22,10 @@ pub use defaults::DEFAULT_VERSION;
 pub use glob::{is_path_excluded, is_path_matching};
 pub use merge::deep_merge;
 #[cfg(feature = "yerba")]
-pub use mutation::{add_yaml_spacing, apply_mutation_to_yaml_string, create_config_yaml_string, mutate_config_file};
+pub use mutation::{
+  add_yaml_spacing, apply_mutation_to_yaml_string, create_config_yaml_string, disable_rules, enable_rules, mutate_config_file, DisableRulesResult,
+  EnableRulesResult,
+};
 pub use semver::{compare_semver, parse_semver, semver_greater_than, UNRELEASED_VERSION};
 pub use severity::{resolve_severity, LinterMode, Severity, SeverityConfig};
 pub use validation::{validate_config_text, ConfigValidationError, ValidateOptions, ValidationSeverity};

@@ -35,6 +35,18 @@ module Parser
       assert_empty timeout_errors
     end
 
+    test "pairing closing tags stops at the timeout" do
+      closing_tags = Array.new(30_000) { |index| "</y-#{index}>" }.join
+      source = ("<x-aaa>" * 30_000) + closing_tags
+
+      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      result = Herb.parse(source, timeout: 0.5)
+      duration = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
+
+      assert_equal [Herb::Errors::TimeoutError], result.errors.map(&:class)
+      assert_operator duration, :<, 1.5
+    end
+
     test "tight timeout produces TimeoutError" do
       source = "<div>" * 100_000
       result = Herb.parse(source, timeout: 0.001)

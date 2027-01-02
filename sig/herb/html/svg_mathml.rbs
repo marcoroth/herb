@@ -1,0 +1,77 @@
+# Generated from lib/herb/html/svg_mathml.rb with RBS::Inline
+
+module Herb
+  module HTML
+    # An element of SVG or MathML.
+    class ForeignElement < Data
+      attr_reader name(): String
+
+      attr_reader description(): String
+
+      attr_reader docs(): String?
+
+      attr_reader deprecated(): bool
+
+      def self.new: (String name, String description, String? docs, bool deprecated) -> instance
+                  | (name: String, description: String, docs: String?, deprecated: bool) -> instance
+
+      def self.members: () -> [ :name, :description, :docs, :deprecated ]
+
+      def members: () -> [ :name, :description, :docs, :deprecated ]
+    end
+
+    class ForeignElement
+      # : () -> bool
+      def deprecated?: () -> bool
+    end
+
+    # : (Array[[Array[String], Attributes::Attribute]]) -> Hash[String, Hash[String, Attributes::Attribute]]
+    def self.group_by_element: (Array[[ Array[String], Attributes::Attribute ]]) -> Hash[String, Hash[String, Attributes::Attribute]]
+
+    module SVG
+      # The lowercase names of the elements that hold HTML.
+      HTML_INTEGRATION_POINTS: Array[String]
+
+      ELEMENTS: Hash[String, ForeignElement]
+
+      GLOBAL_ATTRIBUTES: Hash[String, Attributes::Attribute]
+
+      ELEMENT_ATTRIBUTES: Hash[String, Hash[String, Attributes::Attribute]]
+
+      # Looks up an element in any case, the way the HTML parser does. The name of the result
+      # is written the way it is in the DOM.
+      #
+      # : (String) -> ForeignElement?
+      def self.find_element: (String) -> ForeignElement?
+
+      # Looks up an attribute as it applies to an element, in any case. Attributes specific to
+      # the element take precedence over global attributes with the same name.
+      #
+      # : (String, String) -> Attributes::Attribute?
+      def self.find_attribute: (String, String) -> Attributes::Attribute?
+    end
+
+    module MathML
+      # The lowercase names of the elements that hold HTML.
+      TEXT_INTEGRATION_POINTS: Array[String]
+
+      ELEMENTS: Hash[String, ForeignElement]
+
+      GLOBAL_ATTRIBUTES: Hash[String, Attributes::Attribute]
+
+      ELEMENT_ATTRIBUTES: Hash[String, Hash[String, Attributes::Attribute]]
+
+      # Looks up an element in any case, the way the HTML parser does. The name of the result
+      # is written the way it is in the DOM.
+      #
+      # : (String) -> ForeignElement?
+      def self.find_element: (String) -> ForeignElement?
+
+      # Looks up an attribute as it applies to an element, in any case. Attributes specific to
+      # the element take precedence over global attributes with the same name.
+      #
+      # : (String, String) -> Attributes::Attribute?
+      def self.find_attribute: (String, String) -> Attributes::Attribute?
+    end
+  end
+end

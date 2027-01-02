@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::severity::{Severity, SeverityConfig};
 
@@ -20,8 +20,23 @@ pub struct ParserConfig {
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub erb_openers: Option<Vec<String>>,
 
-  #[serde(default, skip_serializing_if = "Option::is_none")]
+  #[serde(default, deserialize_with = "deserialize_ruby_version", skip_serializing_if = "Option::is_none")]
   pub ruby_version: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged, expecting = "`ruby_version` must be a Ruby version such as \"3.4\"")]
+enum RubyVersion {
+  Number(f64),
+  Text(String),
+}
+
+/// YAML reads an unquoted version such as `3.4` as a number.
+fn deserialize_ruby_version<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<String>, D::Error> {
+  Ok(Option::<RubyVersion>::deserialize(deserializer)?.map(|version| match version {
+    RubyVersion::Number(number) => format!("{number:?}"),
+    RubyVersion::Text(text) => text,
+  }))
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

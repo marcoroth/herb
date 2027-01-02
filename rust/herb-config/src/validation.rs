@@ -69,7 +69,7 @@ pub fn validate_config_text(text: &str, options: &ValidateOptions) -> Vec<Config
     }
   };
 
-  if let Err(error) = parsed.apply_merge() {
+  if let Err(error) = crate::merge::resolve_merge_keys(&mut parsed) {
     errors.push(ConfigValidationError {
       message: error.to_string(),
       path: Vec::new(),

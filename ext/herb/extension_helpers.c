@@ -10,6 +10,7 @@
 #include "extension_helpers.h"
 #include "nodes.h"
 #include "parser_options_helpers.h"
+#include "warning_helpers.h"
 
 #include "../../src/include/herb.h"
 #include "../../src/include/lexer/token.h"
@@ -132,9 +133,9 @@ VALUE create_lex_result(hb_array_T* tokens, VALUE source) {
     if (token != NULL) { rb_ary_push(value, rb_token_from_c_struct(token, &HERB_DEFAULT_PARSER_OPTIONS)); }
   }
 
-  VALUE args[4] = { value, source, warnings, errors };
+  VALUE arguments[4] = { value, source, warnings, errors };
 
-  return rb_class_new_instance(4, args, cLexResult);
+  return rb_class_new_instance(4, arguments, cLexResult);
 }
 
 static VALUE rb_prism_source_for_parser(
@@ -220,16 +221,16 @@ VALUE create_parse_result(AST_DOCUMENT_NODE_T* root, VALUE source, const parser_
   VALUE value = rb_node_from_c_struct((AST_NODE_T*) root, options, prism_sources);
   RB_GC_GUARD(prism_sources);
 
-  VALUE warnings = rb_ary_new();
+  VALUE warnings = rb_warnings_array_from_c_array(options->warnings);
   VALUE errors = rb_ary_new();
   VALUE kwargs = herb_build_parser_options_hash(options);
 
-  VALUE parser_options_args[1] = { kwargs };
-  VALUE parser_options = rb_class_new_instance_kw(1, parser_options_args, cParserOptions, RB_PASS_KEYWORDS);
+  VALUE parser_options_arguments[1] = { kwargs };
+  VALUE parser_options = rb_class_new_instance_kw(1, parser_options_arguments, cParserOptions, RB_PASS_KEYWORDS);
 
   VALUE error_count = options->error_count != NULL ? UINT2NUM(*options->error_count) : Qnil;
 
-  VALUE args[6] = { value, source, warnings, errors, parser_options, error_count };
+  VALUE arguments[6] = { value, source, warnings, errors, parser_options, error_count };
 
-  return rb_class_new_instance(6, args, cParseResult);
+  return rb_class_new_instance(6, arguments, cParseResult);
 }

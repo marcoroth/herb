@@ -1,0 +1,9 @@
+---
+source: "Engine::ConditionalElementTest#test_0019_multiple nested tags in single conditional with condition true"
+input: "{source: \"<% if @wrapped %>\\n  <div class=\\\"outer\\\">\\n    <div class=\\\"inner\\\">\\n<% end %>\\n  <span>Body</span>\\n<% if @wrapped %>\\n    </div>\\n  </div>\\n<% end %>\\n\", locals: {\"@wrapped\": true}, options: {escape: false}}"
+---
+  <div class="outer">
+    <div class="inner">
+  <span>Body</span>
+    </div>
+  </div>

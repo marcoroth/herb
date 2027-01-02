@@ -29,6 +29,7 @@ module Herb
       #: (server: untyped, ?configuration: Herb::Configuration?, ?compiler: ^() -> Herb::Dev::_Compiler?) -> void
       def initialize(server:, configuration: nil, compiler: -> { Herb::Dev.compiler })
         @server = server
+        @parser_options = configuration&.parser_options || {} #: Hash[Symbol, untyped]
         @classifier = Classifier.new(configuration: configuration)
         @compiler = compiler
         @versions = {} #: Hash[String, String?]
@@ -45,18 +46,39 @@ module Herb
         @on_classified = block
       end
 
+      # Returns the templates that don't parse.
+      #
       #: (Hash[String, String]) -> Array[String]
       def remember_broken(sources)
-        sources.each do |file, source|
-          errors = Herb.parse(source, strict: true, analyze: true).errors
+        sources.filter_map do |file, source|
+          errors = Herb.parse(source, strict: true, analyze: true, **@parser_options).errors
 
           next if errors.empty?
 
           @file_state[file] = :parse_error
           @broken[file] = Protocol.broken(file: file, source: source, errors: errors)
-        end
 
-        broken_files
+          file
+        end
+      end
+
+      # Checks every template again with another configuration. The browsers hear about the
+      # templates that are no longer covered, the ones that parse now, and the ones with other
+      # parse errors than before.
+      #
+      #: (Herb::Configuration, Hash[String, String]) -> void
+      def reconfigure(configuration, sources)
+        previous = parse_errors
+
+        @parser_options = configuration.parser_options
+        @classifier = Classifier.new(configuration: configuration)
+
+        forget_all_except(sources.keys)
+
+        unparsable = remember_broken(sources)
+
+        sources.slice(*(previous.keys - unparsable)).each { |file, source| recover(file, source) }
+        broadcast_changed_errors(previous)
       end
 
       #: () -> Array[String]
@@ -90,20 +112,49 @@ module Herb
 
       private
 
-      #: (Watcher::Event) -> void
-      def handle_removed(event)
-        file = event.relative_path
+      #: () -> Hash[String, Hash[Symbol, untyped]]
+      def parse_errors
+        @broken.select { |file, _| @file_state[file] == :parse_error }
+      end
+
+      #: (Hash[String, Hash[Symbol, untyped]]) -> void
+      def broadcast_changed_errors(previous)
+        parse_errors.each do |file, entry|
+          broadcast({ type: "error", **entry }) unless entry == previous[file]
+        end
+      end
+
+      #: (Array[String]) -> void
+      def forget_all_except(files)
+        ((@file_state.keys | @versions.keys) - files).each { |file| forget(file) }
+      end
+
+      # Nothing says how the template changed since it last compiled, so the slots it had then
+      # are dropped and can't be mapped to the new ones.
+      #
+      #: (String, String) -> void
+      def recover(file, source)
+        @slot_entries.delete(file)
+
+        event = Watcher::Event.new(kind: :changed, path: file, relative_path: file, previous: source, current: source)
+        classification = Classifier::Classification.new(kind: :dynamic, operations: [], node_path: [], errors: [])
+
+        handle_content_change(event, classification)
+      end
+
+      #: (String) -> void
+      def forget(file)
         was_broken = @file_state[file] && @file_state[file] != :ok
         from = @versions[file]
 
-        @versions.delete(file)
-        @slot_entries.delete(file)
-        @state_manifests.delete(file)
-        @statics.delete(file)
-        @file_state.delete(file)
-        @broken.delete(file)
+        [@versions, @slot_entries, @state_manifests, @statics, @file_state, @broken].each { |known| known.delete(file) }
 
         broadcast(Protocol.schema(file: file, mode: nil, from: from, to: nil)) if was_broken
+      end
+
+      #: (Watcher::Event) -> void
+      def handle_removed(event)
+        forget(event.relative_path)
 
         notify(event, nil)
       end

@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "minitest/mock"
+
 require_relative "test_helper"
 
 class DependenciesTest < Minitest::Spec
@@ -19,6 +21,18 @@ class DependenciesTest < Minitest::Spec
     end
 
     assert_equal 'Herb needs the `herb-test-gem-that-does-not-exist` gem. Add `gem "herb-test-gem-that-does-not-exist"` to the Gemfile.', error.message
+  end
+
+  test "ensure_installed refuses a version that is too old" do
+    error = assert_raises(LoadError) do
+      Herb::Dependencies.stub(:requirement, ">= 9999") { Herb::Dependencies.ensure_installed("parallel") }
+    end
+
+    assert_equal 'Herb needs the `parallel` gem. Add `gem "parallel", ">= 9999"` to the Gemfile.', error.message
+  end
+
+  test "only cruise has a minimum version" do
+    assert_equal([">= 0.5.1", nil], ["cruise", "websocket"].map { |name| Herb::Dependencies.requirement(name) })
   end
 
   test "bundled? is true while a bundle is active" do

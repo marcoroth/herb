@@ -1,22 +1,12 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor } from "../utils/rule-utils.js"
-import { PrismVisitor, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
+import { ElementStackVisitor, isJavaScriptTagBlock } from "../utils/rule-utils.js"
+import { isStoredBlockCall, openedBlockCall } from "../utils/prism-rule-utils.js"
+import { PrismVisitor, RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, isERBOutputNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { ParseResult, ParserOptions, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
+import type { ParseResult, ParserOptions, ERBBlockNode, ERBContentNode, PrismNode, Location } from "@herb-tools/core"
 
-const RAW_TEXT_ELEMENTS = new Set([
-  "title",
-  "textarea",
-  "script",
-  "style",
-  "xmp",
-  "iframe",
-  "noembed",
-  "noframes",
-  "listing",
-  "plaintext",
-])
+const TEXT_ONLY_ELEMENTS = [...RAW_TEXT_ELEMENTS, ...RCDATA_ELEMENTS]
 
 function isHTMLSafeOnStringLiteral(node: PrismNode): boolean {
   return isPrismNodeType(node.receiver, "StringNode")
@@ -46,8 +36,25 @@ class UnsafeRawCallCollector extends PrismVisitor {
 }
 
 class ERBNoUnsafeRawVisitor extends ElementStackVisitor {
+  private isInsideJavaScriptTag = false
+
+  visitERBBlockNode(node: ERBBlockNode): void {
+    const wasInsideJavaScriptTag = this.isInsideJavaScriptTag
+
+    if (isJavaScriptTagBlock(node)) {
+      this.isInsideJavaScriptTag = true
+    } else if (this.isInsideJavaScriptTag && isStoredBlockCall(openedBlockCall(node), isERBOutputNode(node))) {
+      this.isInsideJavaScriptTag = false
+    }
+
+    super.visitERBBlockNode(node)
+
+    this.isInsideJavaScriptTag = wasInsideJavaScriptTag
+  }
+
   visitERBContentNode(node: ERBContentNode): void {
-    if (this.isInsideElementAcrossCallers(...RAW_TEXT_ELEMENTS) === "always") return
+    if (this.isInsideJavaScriptTag) return
+    if (this.isInsideElementAcrossCallers(...TEXT_ONLY_ELEMENTS) === "always") return
     if (!isERBOutputNode(node)) return
 
     const prismNode = node.prismNode

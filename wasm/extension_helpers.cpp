@@ -6,6 +6,7 @@
 #include <string>
 
 #include "nodes.h"
+#include "warning_helpers.h"
 
 extern "C" {
 #include "../src/include/lib/hb_array.h"
@@ -117,7 +118,7 @@ val CreateParseResult(AST_DOCUMENT_NODE_T *root, const std::string& source, pars
   val result = Object.new_();
   val value = NodeFromCStruct((AST_NODE_T*)root, options);
   val errorsArray = Array.new_();
-  val warningsArray = Array.new_();
+  val warningsArray = WarningsArrayFromCArray(options->warnings);
 
   result.set("value", value);
   result.set("source", val(source));
@@ -137,6 +138,7 @@ val CreateParseResult(AST_DOCUMENT_NODE_T *root, const std::string& source, pars
   options_object.set("prism_program", val(options->prism_program));
   options_object.set("dot_notation_tags", val(options->dot_notation_tags));
   options_object.set("html", val(options->html));
+  options_object.set("validate_attributes", val(options->validate_attributes));
   options_object.set("ruby_version", options->ruby_version[0] != '\0' ? val(std::string(options->ruby_version)) : val::null());
 
   result.set("options", options_object);

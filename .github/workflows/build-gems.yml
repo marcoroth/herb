@@ -15,6 +15,10 @@ on:
       - "Gemfile.lock"
       - "Makefile"
       - "Rakefile"
+      - "herb.gemspec"
+      - "bin/verify_gems"
+      - "Aptfile"
+      - ".github/actions/install-apt-packages/**"
       - ".ruby-version"
       - "config.yml"
 
@@ -27,6 +31,10 @@ on:
       - "Gemfile.lock"
       - "Makefile"
       - "Rakefile"
+      - "herb.gemspec"
+      - "bin/verify_gems"
+      - "Aptfile"
+      - ".github/actions/install-apt-packages/**"
       - ".ruby-version"
       - "config.yml"
 
@@ -56,23 +64,15 @@ jobs:
           - x86-linux-gnu
           - x86-linux-musl
 
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v7
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Setup Ruby
         uses: ruby/setup-ruby@v1
@@ -96,6 +96,13 @@ jobs:
             bundle exec rake gem:${{ matrix.target }}
           fi
 
+      - name: Verify gem contents
+        run: bundle exec bin/verify_gems pkg/*.gem
+
+      - name: Install and load gem
+        if: matrix.target == 'default' || matrix.target == 'x86_64-linux-gnu'
+        run: bundle exec bin/verify_gems --install pkg/*.gem
+
       - name: Upload gem artifacts
         if: github.event_name == 'release'
         uses: actions/upload-artifact@v7
@@ -110,8 +117,7 @@ jobs:
     if: github.event_name == 'release' && github.repository_owner == 'marcoroth'
     needs: build
     timeout-minutes: 30
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
       id-token: write

@@ -64,6 +64,29 @@ A `with_*` call on an object yielded by any ERB block is treated the same way, s
 <% end %>
 ```
 
+The last expression of a block is its return value. It isn't flagged when the result of the block call is used, for example by assigning it, and nothing is rendered after the expression:
+
+```erb
+<% data = Rails.cache.fetch("stats") do %>
+  <% count = User.count %>
+  <% build_stats(count) %>
+<% end %>
+
+<%= data[:count] %>
+```
+
+The same goes for the last expression in each branch of an `if`, `unless`, `case` or `begin` with a result that is used:
+
+```erb
+<% title = if admin? %>
+  <% t(".admin") %>
+<% else %>
+  <% t(".home") %>
+<% end %>
+
+<%= title %>
+```
+
 ### 🚫 Bad
 
 ```erb
@@ -88,4 +111,10 @@ A `with_*` call on an object yielded by any ERB block is treated the same way, s
 
 ```erb
 <% User.count %>
+```
+
+```erb
+<% @users.each do |user| %>
+  <% user.name %>
+<% end %>
 ```

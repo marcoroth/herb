@@ -33,6 +33,27 @@ describe("erb-no-unused-block-argument", () => {
     `)
   })
 
+  it("flags an unused lambda argument", () => {
+    expectError(
+      'Block argument `item` is never used. Remove it, or prefix it with an underscore as `_item` to show it is intentionally unused.',
+      [1, 17]
+    )
+
+    assertOffenses(dedent`
+      <% callback = ->(item) do %>
+        <p>Hello</p>
+      <% end %>
+    `)
+  })
+
+  it("does not flag a lambda argument used in an output tag", () => {
+    expectNoOffenses(dedent`
+      <% callback = ->(item) do %>
+        <%= item.name %>
+      <% end %>
+    `)
+  })
+
   it("does not flag a block argument used in an output tag", () => {
     expectNoOffenses(dedent`
       <% @users.each do |user| %>

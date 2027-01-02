@@ -1,0 +1,139 @@
+---
+source: "Analyze::ConditionalElementTest#test_0046_non-matching: separate conditional elements closed in the wrong order"
+input: |2-
+<% if first %><div><% end %>
+  Title
+<% if second %><span><% end %>
+  Content
+<% if first %></div><% end %>
+  Footer
+<% if second %></span><% end %>
+---
+@ DocumentNode (location: (1:0)-(8:0))
+└── children: (4 items)
+    ├── @ HTMLConditionalElementNode (location: (1:0)-(5:29))
+    │   ├── condition: "first"
+    │   ├── open_conditional:
+    │   │   └── @ ERBIfNode (location: (1:0)-(1:28))
+    │   │       ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   │       ├── content: " if first " (location: (1:2)-(1:12))
+    │   │       ├── tag_closing: "%>" (location: (1:12)-(1:14))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (1 item)
+    │   │       │   └── @ HTMLOpenTagNode (location: (1:14)-(1:19))
+    │   │       │       ├── tag_opening: "<" (location: (1:14)-(1:15))
+    │   │       │       ├── tag_name: "div" (location: (1:15)-(1:18))
+    │   │       │       ├── tag_closing: ">" (location: (1:18)-(1:19))
+    │   │       │       ├── children: []
+    │   │       │       └── is_void: false
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (1:19)-(1:28))
+    │   │               ├── tag_opening: "<%" (location: (1:19)-(1:21))
+    │   │               ├── content: " end " (location: (1:21)-(1:26))
+    │   │               └── tag_closing: "%>" (location: (1:26)-(1:28))
+    │   │
+    │   │
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:14)-(1:19))
+    │   │       ├── tag_opening: "<" (location: (1:14)-(1:15))
+    │   │       ├── tag_name: "div" (location: (1:15)-(1:18))
+    │   │       ├── tag_closing: ">" (location: (1:18)-(1:19))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── body: (3 items)
+    │   │   ├── @ HTMLTextNode (location: (1:28)-(3:0))
+    │   │   │   └── content: "\n  Title\n"
+    │   │   │
+    │   │   ├── @ ERBIfNode (location: (3:0)-(3:30))
+    │   │   │   ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   │   │   ├── content: " if second " (location: (3:2)-(3:13))
+    │   │   │   ├── tag_closing: "%>" (location: (3:13)-(3:15))
+    │   │   │   ├── then_keyword: ∅
+    │   │   │   ├── statements: (1 item)
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (3:15)-(3:21))
+    │   │   │   │       ├── errors: (1 error)
+    │   │   │   │       │   └── @ MissingClosingTagError (location: (3:15)-(3:21))
+    │   │   │   │       │       ├── message: "Opening tag `<span>` at (3:16) doesn't have a matching closing tag `</span>` in the same scope."
+    │   │   │   │       │       └── opening_tag: "span" (location: (3:16)-(3:20))
+    │   │   │   │       │
+    │   │   │   │       ├── tag_opening: "<" (location: (3:15)-(3:16))
+    │   │   │   │       ├── tag_name: "span" (location: (3:16)-(3:20))
+    │   │   │   │       ├── tag_closing: ">" (location: (3:20)-(3:21))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── subsequent: ∅
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (3:21)-(3:30))
+    │   │   │           ├── tag_opening: "<%" (location: (3:21)-(3:23))
+    │   │   │           ├── content: " end " (location: (3:23)-(3:28))
+    │   │   │           └── tag_closing: "%>" (location: (3:28)-(3:30))
+    │   │   │
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (3:30)-(5:0))
+    │   │       └── content: "\n  Content\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (5:14)-(5:20))
+    │   │       ├── tag_opening: "</" (location: (5:14)-(5:16))
+    │   │       ├── tag_name: "div" (location: (5:16)-(5:19))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (5:19)-(5:20))
+    │   │
+    │   ├── close_conditional:
+    │   │   └── @ ERBIfNode (location: (5:0)-(5:29))
+    │   │       ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   │       ├── content: " if first " (location: (5:2)-(5:12))
+    │   │       ├── tag_closing: "%>" (location: (5:12)-(5:14))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (1 item)
+    │   │       │   └── @ HTMLCloseTagNode (location: (5:14)-(5:20))
+    │   │       │       ├── tag_opening: "</" (location: (5:14)-(5:16))
+    │   │       │       ├── tag_name: "div" (location: (5:16)-(5:19))
+    │   │       │       ├── children: []
+    │   │       │       └── tag_closing: ">" (location: (5:19)-(5:20))
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (5:20)-(5:29))
+    │   │               ├── tag_opening: "<%" (location: (5:20)-(5:22))
+    │   │               ├── content: " end " (location: (5:22)-(5:27))
+    │   │               └── tag_closing: "%>" (location: (5:27)-(5:29))
+    │   │
+    │   │
+    │   ├── tag_name: "div" (location: (1:15)-(1:18))
+    │   └── element_source: "HTML"
+    │
+    ├── @ HTMLTextNode (location: (5:29)-(7:0))
+    │   └── content: "\n  Footer\n"
+    │
+    ├── @ ERBIfNode (location: (7:0)-(7:31))
+    │   ├── tag_opening: "<%" (location: (7:0)-(7:2))
+    │   ├── content: " if second " (location: (7:2)-(7:13))
+    │   ├── tag_closing: "%>" (location: (7:13)-(7:15))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLCloseTagNode (location: (7:15)-(7:22))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingOpeningTagError (location: (7:15)-(7:22))
+    │   │       │       ├── message: "Found closing tag `</span>` at (7:17) without a matching opening tag in the same scope."
+    │   │       │       └── closing_tag: "span" (location: (7:17)-(7:21))
+    │   │       │
+    │   │       ├── tag_opening: "</" (location: (7:15)-(7:17))
+    │   │       ├── tag_name: "span" (location: (7:17)-(7:21))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (7:21)-(7:22))
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (7:22)-(7:31))
+    │           ├── tag_opening: "<%" (location: (7:22)-(7:24))
+    │           ├── content: " end " (location: (7:24)-(7:29))
+    │           └── tag_closing: "%>" (location: (7:29)-(7:31))
+    │
+    │
+    └── @ HTMLTextNode (location: (7:31)-(8:0))
+        └── content: "\n"

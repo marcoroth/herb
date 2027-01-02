@@ -54,7 +54,7 @@ static VALUE rb_<%= error.human %>_from_c_struct(<%= error.struct_type %>* <%= e
   <%- end -%>
   <%- end -%>
 
-  VALUE args[<%= 3 + error.fields.count %>] = {
+  VALUE arguments[<%= 3 + error.fields.count %>] = {
     type,
     location,
     message<% if error.fields.any? %>,<% end %>
@@ -63,7 +63,7 @@ static VALUE rb_<%= error.human %>_from_c_struct(<%= error.struct_type %>* <%= e
     <%- end -%>
   };
 
-  return rb_class_new_instance(<%= 3 + error.fields.count %>, args, c<%= error.name %>);
+  return rb_class_new_instance(<%= 3 + error.fields.count %>, arguments, c<%= error.name %>);
 };
 
 <%- end -%>

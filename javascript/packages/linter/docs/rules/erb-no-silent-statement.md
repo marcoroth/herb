@@ -2,6 +2,20 @@
 
 **Rule:** `erb-no-silent-statement`
 
+**Default:** Disabled (opt-in)
+
+Enable this rule in your [`.herb.yml`](https://herb-tools.dev/configuration) by running:
+
+::: code-group
+```shell [npx]
+npx @herb-tools/linter --enable erb-no-silent-statement
+```
+
+```shell [herb]
+bundle exec herb lint --enable erb-no-silent-statement
+```
+:::
+
 ## Description
 
 Disallow silent ERB tags (`<% %>`) that execute statements whose return value is discarded. Logic like method calls should live in controllers, helpers, or presenters, not in views. Assignments are allowed since they are pragmatic for DRYing up templates.

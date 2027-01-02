@@ -1,0 +1,54 @@
+---
+source: "Parser::IterationBlockTest#test_0085_each block after a complete each block in the same ERB tag"
+input: |2-
+<% groups.each { |group| group }
+   items.each do |item| %>
+  <%= item %>
+<% end %>
+options: {iteration_nodes: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBIterationBlockNode (location: (1:0)-(4:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " groups.each { |group| group }
+    │      items.each do |item| " (location: (1:2)-(2:24))
+    │   ├── tag_closing: "%>" (location: (2:24)-(2:26))
+    │   ├── receiver: "items" (location: (2:3)-(2:8))
+    │   ├── call_operator: "." (location: (2:8)-(2:9))
+    │   ├── message: "each" (location: (2:9)-(2:13))
+    │   ├── arguments: []
+    │   ├── block_opening: "do" (location: (2:14)-(2:16))
+    │   ├── body: (3 items)
+    │   │   ├── @ HTMLTextNode (location: (2:26)-(3:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ ERBContentNode (location: (3:2)-(3:13))
+    │   │   │   ├── tag_opening: "<%=" (location: (3:2)-(3:5))
+    │   │   │   ├── content: " item " (location: (3:5)-(3:11))
+    │   │   │   ├── tag_closing: "%>" (location: (3:11)-(3:13))
+    │   │   │   ├── parsed: true
+    │   │   │   └── valid: true
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (3:13)-(4:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── block_arguments: (1 item)
+    │   │   └── @ RubyParameterNode (location: (2:18)-(2:22))
+    │   │       ├── name: "item" (location: (2:18)-(2:22))
+    │   │       ├── default_value: ∅
+    │   │       ├── kind: "positional"
+    │   │       └── required: true
+    │   │
+    │   ├── rescue_clause: ∅
+    │   ├── else_clause: ∅
+    │   ├── ensure_clause: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:0)-(4:9))
+    │           ├── tag_opening: "<%" (location: (4:0)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:7))
+    │           └── tag_closing: "%>" (location: (4:7)-(4:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:9)-(5:0))
+        └── content: "\n"

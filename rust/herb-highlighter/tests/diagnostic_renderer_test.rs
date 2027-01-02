@@ -535,3 +535,39 @@ fn respects_the_no_color_setting() {
 
   insta::assert_snapshot!(result);
 }
+
+fn underline(output: &str) -> &str {
+  output.lines().find(|line| line.contains('~')).unwrap()
+}
+
+#[test]
+fn aligns_the_marker_after_wide_characters() {
+  with_color();
+
+  let cases = [
+    ("an emoji", "\u{1f600}", 2),
+    ("an emoji made of several emoji", "\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467}", 2),
+    ("Japanese text", "\u{65e5}\u{672c}", 4),
+    ("halfwidth katakana with a voiced mark", "\u{ff76}\u{ff9e}", 2),
+    ("a Deseret letter", "\u{10400}", 1),
+  ];
+
+  for (name, prefix, cells) in cases {
+    let column = prefix.chars().count();
+    let mut diagnostic = diagnostic();
+    diagnostic.location = SerializedLocation::from(1, column, 1, column + 5);
+
+    let content = format!("{prefix}<DIV></DIV>");
+
+    let options = DiagnosticRenderOptions {
+      show_line_numbers: false,
+      ..DiagnosticRenderOptions::default()
+    };
+
+    let syntax_renderer = syntax_renderer();
+    let renderer = DiagnosticRenderer::new(&syntax_renderer);
+    let result = strip_ansi_colors(&renderer.render_single("/test/file.erb", &diagnostic, &content, &options));
+
+    assert_eq!(underline(&result), format!("{}~~~~~", " ".repeat(cells)), "{name}");
+  }
+}

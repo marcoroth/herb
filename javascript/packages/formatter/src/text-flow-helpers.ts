@@ -1,4 +1,4 @@
-import { isNode, getTagName, isERBNode, isERBOutputNode, isERBControlFlowNode } from "@herb-tools/core"
+import { isNode, isERBNode, isERBOutputNode, isERBControlFlowNode } from "@herb-tools/core"
 import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 import type { ContentUnitWithNode } from "./format-helpers.js"
@@ -26,7 +26,7 @@ import {
 export function isTextFlowNode(node: Node, children?: Node[], index?: number): boolean {
   if (isERBTagNode(node)) return !isOwnLineERBTag(node)
   if (isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content)) return true
-  if (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) return true
+  if (isInlineElement(node)) return true
 
   if (children && index !== undefined && isGluedControlFlowNode(children, index)) return true
 
@@ -91,7 +91,7 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
     const hasText = nodes.some(node => isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content))
     const hasAtomicContent = nodes.some((node, nodeIndex) =>
       isERBTagNode(node) ||
-      (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) ||
+      isInlineElement(node) ||
       isGluedControlFlowNode(nodes, nodeIndex)
     )
 
@@ -118,7 +118,7 @@ export function isInTextFlowContext(children: Node[]): boolean {
     if (isERBTagNode(child)) return true
 
     if (isNode(child, HTMLElementNode)) {
-      return isInlineElement(getTagName(child))
+      return isInlineElement(child)
     }
 
     return isGluedControlFlowNode(children, children.indexOf(child))
@@ -166,7 +166,7 @@ function flowRole(node: Node): FlowRole {
   if (isERBNode(node)) return 'transparent'
 
   if (isNode(node, HTMLElementNode)) {
-    return isInlineElement(getTagName(node)) ? 'visible' : 'separator'
+    return isInlineElement(node) ? 'visible' : 'separator'
   }
 
   return 'separator'
@@ -207,7 +207,7 @@ export function isGluedControlFlowNode(children: Node[], index: number): boolean
 }
 
 function endsInlineFlow(node: Node): boolean {
-  return isNode(node, HTMLElementNode) && !isInlineElement(getTagName(node))
+  return isNode(node, HTMLElementNode) && !isInlineElement(node)
 }
 
 export function hasFlowContentBefore(siblings: Node[], index: number): boolean {
@@ -243,6 +243,39 @@ export function hasFlowContentAfter(siblings: Node[], index: number): boolean {
   }
 
   return false
+}
+
+/**
+ * Check whether a node touches the content before it, so that a line break between the two adds a rendered space
+ */
+export function isGluedToPreviousSibling(siblings: Node[], index: number): boolean {
+  const previous = siblings[index - 1]
+
+  return (previous !== undefined && isERBControlFlowNode(previous)) || hasFlowContentBefore(siblings, index)
+}
+
+/**
+ * Check whether a node touches the content after it, so that a line break between the two adds a rendered space
+ */
+export function isGluedToNextSibling(siblings: Node[], index: number): boolean {
+  const next = siblings[index + 1]
+
+  return (next !== undefined && isERBControlFlowNode(next)) || hasFlowContentAfter(siblings, index)
+}
+
+/**
+ * Check whether a run of adjacent inline nodes starting at the given index touches the text before or after it.
+ * A run with an ERB tag that takes its own line is split at that tag, so it does not count as glued.
+ */
+export function isAdjacentRunGluedToText(children: Node[], startIndex: number, count: number): boolean {
+  const firstIndex = children.findIndex((child, index) => index >= startIndex && !isTextFlowWhitespace(child))
+  const previous = children[firstIndex - 1]
+  const next = children[firstIndex + count]
+
+  if (children.slice(firstIndex, firstIndex + count).some(isOwnLineERBTag)) return false
+
+  return (isNode(previous, HTMLTextNode) && !endsWithWhitespace(previous.content)) ||
+    (isNode(next, HTMLTextNode) && !startsWithWhitespace(next.content))
 }
 
 /**
@@ -409,15 +442,14 @@ export function wrapRemainingWords(words: string[], wrapWidth: number, indent: s
 
 /**
  * Try to merge text starting with punctuation to inline content.
- * Returns object with merged content and whether processing should stop.
+ * Returns the merged content and the lines of the text that did not fit next to it.
  */
-export function tryMergePunctuationText(inlineContent: string, trimmedText: string, wrapWidth: number, indent: string): { mergedContent: string, shouldStop: boolean, wrappedLines: string[] } {
+export function tryMergePunctuationText(inlineContent: string, trimmedText: string, wrapWidth: number, indent: string): { mergedContent: string, wrappedLines: string[] } {
   const combined = inlineContent + trimmedText
 
   if (combined.length <= wrapWidth) {
     return {
       mergedContent: inlineContent + trimmedText,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -427,7 +459,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (!match) {
     return {
       mergedContent: inlineContent,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -438,7 +469,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (!restText) {
     return {
       mergedContent: inlineContent + punctuation,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -463,7 +493,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
   if (mergedWordCount >= words.length) {
     return {
       mergedContent,
-      shouldStop: false,
       wrappedLines: []
     }
   }
@@ -473,7 +502,6 @@ export function tryMergePunctuationText(inlineContent: string, trimmedText: stri
 
   return {
     mergedContent,
-    shouldStop: true,
     wrappedLines
   }
 }

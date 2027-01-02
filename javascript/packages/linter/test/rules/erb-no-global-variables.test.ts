@@ -62,7 +62,7 @@ describe("erb-no-global-variables", () => {
   })
 
   test("flags a strict locals default after a supplementary character", () => {
-    expectError(readMessage("$theme"), [1, 33])
+    expectError(readMessage("$theme"), [1, 32])
 
     assertOffenses(dedent`
       <%# locals: (title: "😀", theme: $theme) %>

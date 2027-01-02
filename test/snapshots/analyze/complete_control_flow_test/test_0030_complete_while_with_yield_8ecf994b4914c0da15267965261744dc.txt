@@ -1,0 +1,20 @@
+---
+source: "Analyze::CompleteControlFlowTest#test_0030_complete while with yield"
+input: |2-
+<% while a
+     yield
+   end %>
+---
+@ DocumentNode (location: (1:0)-(4:0))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(3:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " while a
+    │        yield
+    │      end " (location: (1:2)-(3:7))
+    │   ├── tag_closing: "%>" (location: (3:7)-(3:9))
+    │   ├── parsed: true
+    │   └── valid: false
+    │
+    └── @ HTMLTextNode (location: (3:9)-(4:0))
+        └── content: "\n"

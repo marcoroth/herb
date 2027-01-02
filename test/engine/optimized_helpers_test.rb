@@ -115,7 +115,8 @@ module Engine
         before = GC.stat(:total_allocated_objects)
         context.instance_eval(compiled)
 
-        assert_operator GC.stat(:total_allocated_objects) - before, :<, 20
+        # TODO: Lower the limit back to 20 once we drop Ruby 3.3.
+        assert_operator GC.stat(:total_allocated_objects) - before, :<, 30
       end
 
       test "reports once however many times the template renders" do

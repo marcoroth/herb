@@ -1,0 +1,61 @@
+---
+source: "Analyze::CompleteControlFlowTest#test_0015_complete if before if with then"
+input: |2-
+<% if a
+     1
+   end
+   if x then %>
+  <p>hi</p>
+<% end %>
+---
+@ DocumentNode (location: (1:0)-(7:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(6:9))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " if a
+    │        1
+    │      end
+    │      if x then " (location: (1:2)-(4:13))
+    │   ├── tag_closing: "%>" (location: (4:13)-(4:15))
+    │   ├── then_keyword: (location: (4:8)-(4:12))
+    │   ├── statements: (3 items)
+    │   │   ├── @ HTMLTextNode (location: (4:15)-(5:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (5:2)-(5:11))
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (5:2)-(5:5))
+    │   │   │   │       ├── tag_opening: "<" (location: (5:2)-(5:3))
+    │   │   │   │       ├── tag_name: "p" (location: (5:3)-(5:4))
+    │   │   │   │       ├── tag_closing: ">" (location: (5:4)-(5:5))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "p" (location: (5:3)-(5:4))
+    │   │   │   ├── body: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (5:5)-(5:7))
+    │   │   │   │       └── content: "hi"
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLCloseTagNode (location: (5:7)-(5:11))
+    │   │   │   │       ├── tag_opening: "</" (location: (5:7)-(5:9))
+    │   │   │   │       ├── tag_name: "p" (location: (5:9)-(5:10))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── tag_closing: ">" (location: (5:10)-(5:11))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (5:11)-(6:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (6:0)-(6:9))
+    │           ├── tag_opening: "<%" (location: (6:0)-(6:2))
+    │           ├── content: " end " (location: (6:2)-(6:7))
+    │           └── tag_closing: "%>" (location: (6:7)-(6:9))
+    │
+    │
+    └── @ HTMLTextNode (location: (6:9)-(7:0))
+        └── content: "\n"

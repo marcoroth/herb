@@ -872,5 +872,61 @@ module Analyze::ActionView::TagHelper
         <%= tag.div title: "&amp;", data: { **attributes } %>
       HTML
     end
+
+    test "tag.script with HTML-like content in block followed by non-ASCII text" do
+      assert_parsed_snapshot(<<~HTML.chomp, action_view_helpers: true)
+        <%= tag.script do %>
+          n <o.length
+        <% end %>é😀
+      HTML
+    end
+
+    test "tag.input with attribute only Action View treats as boolean" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "checkbox", indeterminate: true %>
+      HTML
+    end
+
+    test "tag.input with boolean attribute that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input type: "file", webkitdirectory: false %>
+      HTML
+    end
+
+    test "tag.input with uppercase boolean attributes that Action View renders by value" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.input DISABLED: false, INDETERMINATE: true %>
+      HTML
+    end
+
+    test "tag.form with method and remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form method: "post", remote: true %>
+      HTML
+    end
+
+    test "tag.form with method and remote in a block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form method: "post", remote: true do %>Content<% end %>
+      HTML
+    end
+
+    test "tag.form with method nil and remote false" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form method: nil, remote: false %>
+      HTML
+    end
+
+    test "tag.form with method and remote in a data hash" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= tag.form data: { method: "post", remote: true } %>
+      HTML
+    end
+
+    test "tag.attributes with method and remote inside an HTML open tag" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <form <%= tag.attributes(method: "post", remote: true) %>></form>
+      HTML
+    end
   end
 end

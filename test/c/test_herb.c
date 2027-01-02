@@ -1,4 +1,5 @@
 #include "include/test.h"
+#include "../../src/include/ast/ast_pretty_print.h"
 #include "../../src/include/herb.h"
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_array.h"
@@ -13,9 +14,20 @@ static void* (*tracked_alloc)(hb_allocator_T* self, size_t size);
 static void* (*tracked_realloc)(hb_allocator_T* self, void* pointer, size_t old_size, size_t new_size);
 static size_t failing_size;
 static size_t failure_count;
+static size_t matching_count;
+static size_t failing_match;
 
 static void* alloc_unless_failing_size(hb_allocator_T* self, size_t size) {
   if (size == failing_size) {
+    failure_count++;
+    return NULL;
+  }
+
+  return tracked_alloc(self, size);
+}
+
+static void* alloc_unless_failing_match_of_size(hb_allocator_T* self, size_t size) {
+  if (size == failing_size && ++matching_count == failing_match) {
     failure_count++;
     return NULL;
   }
@@ -52,7 +64,7 @@ static void* realloc_unless_growing_from_failing_size(
 }
 
 TEST(test_herb_version)
-  ck_assert_str_eq(herb_version(), "0.11.3");
+  ck_assert_str_eq(herb_version(), "0.12.0");
 END
 
 TEST(test_herb_frees_an_error_with_an_empty_string_field)
@@ -187,10 +199,93 @@ TEST(test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case)
   }
 END
 
+TEST(test_herb_frees_pretty_printed_strings_that_start_with_a_null_byte)
+  const char* sources[] = {
+    "<%= \"\\0\" if condition %>",
+    "<%= \"\\0text\" if condition %>",
+    "<%= condition ? \"\\0\" : \"\\0text\" %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.action_view_helpers = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+
+    hb_buffer_T output;
+    ck_assert(hb_buffer_init(&output, 4096, &allocator));
+    ast_pretty_print_node((AST_NODE_T*) document, 0, 0, &output);
+    hb_buffer_free(&output);
+
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
+TEST(test_herb_frees_overlapping_conditional_elements)
+  const char* sources[] = {
+    "<% if a %><div><% end %>1<% if b %><div><% end %>2<% if a %></div><% end %>3<% if b %></div><% end %>",
+    "<% if a %><div><% end %><% if b %><span><% end %><% if a %></div><% end %><% if b %></span><% end %>",
+    "<% if c %><p><% end %><% if a %><div><% end %>1<% if b %><div><% end %>2<% if a %></div><% end %>3<% if b %></div><% end %><% if c %></p><% end %>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+    ck_assert_uint_eq(stats->untracked_deallocation_count, 0);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
 TEST(test_herb_frees_the_attributes_of_an_empty_tag_attributes_call)
   const char* sources[] = {
     "<div <%= tag.attributes(**options) %>></div>",
     "<div <%= tag.attributes(data: { \"#{controller}-target\": \"card\" }) %>></div>",
+  };
+
+  for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
+    parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+    options.action_view_helpers = true;
+
+    hb_allocator_T allocator = hb_allocator_with_tracking();
+
+    AST_DOCUMENT_NODE_T* document = herb_parse(sources[index], &options, &allocator);
+    ast_node_free((AST_NODE_T*) document, &allocator);
+
+    hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+    ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+    ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+    hb_allocator_destroy(&allocator);
+  }
+END
+
+TEST(test_herb_frees_the_nonce_attribute_of_a_tag_helper_with_nonce_false)
+  const char* sources[] = {
+    "<%= javascript_tag nonce: false %>",
+    "<%= javascript_tag nonce: false do %>x<% end %>",
+    "<%= javascript_include_tag \"a\", nonce: false %>",
+    "<%= javascript_include_tag \"a\", \"b\", nonce: false %>",
+    "<%= stylesheet_link_tag \"a\", nonce: false %>",
+    "<%= stylesheet_link_tag \"a\", \"b\", nonce: \"false\" %>",
   };
 
   for (size_t index = 0; index < sizeof(sources) / sizeof(sources[0]); index++) {
@@ -296,7 +391,7 @@ TEST(test_herb_matches_close_tags_when_their_names_cannot_be_stored)
   hb_allocator_T allocator = hb_allocator_with_tracking();
   tracked_realloc = allocator.realloc;
   allocator.realloc = realloc_unless_first_of_failing_size;
-  failing_size = sizeof(hb_string_T);
+  failing_size = sizeof(hb_string_T) + sizeof(size_t);
   failure_count = 0;
 
   AST_DOCUMENT_NODE_T* document = herb_parse("<div></div><span></span>", &options, &allocator);
@@ -330,13 +425,47 @@ TEST(test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored)
   hb_allocator_T allocator = hb_allocator_with_tracking();
   tracked_realloc = allocator.realloc;
   allocator.realloc = realloc_unless_growing_from_failing_size;
-  failing_size = 512;
+  failing_size = 768;
   failure_count = 0;
 
   AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
 
   ck_assert_uint_eq(hb_array_size(document->children), 18);
   ck_assert_uint_eq(failure_count, 1);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+
+  hb_allocator_tracking_stats_T* stats = hb_allocator_tracking_stats(&allocator);
+
+  ck_assert_uint_eq(stats->allocation_count, stats->deallocation_count);
+  ck_assert_uint_eq(stats->bytes_allocated, stats->bytes_deallocated);
+
+  hb_allocator_destroy(&allocator);
+END
+
+TEST(test_herb_keeps_the_nodes_when_a_shared_conditional_element_cannot_be_stored)
+  const char* source = "<% if a %><div><span><% end %>b<% if a %></span></div><% end %>";
+
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.transform_conditionals = true;
+
+  hb_allocator_T allocator = hb_allocator_with_tracking();
+  tracked_alloc = allocator.alloc;
+  allocator.alloc = alloc_unless_failing_match_of_size;
+  failing_size = sizeof(AST_HTML_CONDITIONAL_ELEMENT_NODE_T);
+  failure_count = 0;
+  matching_count = 0;
+  failing_match = 4;
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+
+  ck_assert_uint_eq(sizeof(AST_ERB_IF_NODE_T), failing_size);
+  ck_assert_uint_eq(matching_count, failing_match);
+  ck_assert_uint_eq(failure_count, 1);
+  ck_assert_uint_eq(hb_array_size(document->children), 3);
+  ck_assert_int_eq(((AST_NODE_T*) hb_array_pointer_get(document->children, 0))->type, AST_ERB_IF_NODE);
+  ck_assert_int_eq(((AST_NODE_T*) hb_array_pointer_get(document->children, 1))->type, AST_HTML_TEXT_NODE);
+  ck_assert_int_eq(((AST_NODE_T*) hb_array_pointer_get(document->children, 2))->type, AST_ERB_IF_NODE);
 
   ast_node_free((AST_NODE_T*) document, &allocator);
 
@@ -575,6 +704,37 @@ TEST(test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error)
   hb_allocator_destroy(&allocator);
 END
 
+TEST(test_herb_reports_a_missing_operand_after_a_deeply_nested_ruby_expression)
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  hb_buffer_T source;
+  hb_buffer_init(&source, 1024, &allocator);
+  hb_buffer_append(&source, "<%= value");
+
+  for (size_t index = 0; index < 200000; index++) {
+    hb_buffer_append(&source, ".call");
+  }
+
+  hb_buffer_append(&source, " + %>");
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(hb_buffer_value(&source), &options, &allocator);
+
+  ck_assert_int_eq(hb_array_size(document->children), 1);
+
+  AST_NODE_T* erb_node = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(hb_array_size(erb_node->errors), 1);
+
+  ERROR_T* error = hb_array_pointer_get(erb_node->errors, 0);
+
+  ck_assert_int_eq(error->type, RUBY_PARSE_ERROR);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_buffer_free(&source);
+  hb_allocator_destroy(&allocator);
+END
+
 TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
   parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
   hb_allocator_T allocator = hb_allocator_with_malloc();
@@ -603,6 +763,54 @@ TEST(test_herb_analyzes_a_deeply_nested_ruby_expression)
   hb_allocator_destroy(&allocator);
 END
 
+static void assert_attribute_equals(AST_NODE_T* node, const char* name, const char* value) {
+  AST_HTML_ATTRIBUTE_NODE_T* attribute = (AST_HTML_ATTRIBUTE_NODE_T*) node;
+  AST_LITERAL_NODE_T* name_literal = hb_array_pointer_get(attribute->name->children, 0);
+  AST_LITERAL_NODE_T* value_literal = hb_array_pointer_get(attribute->value->children, 0);
+
+  ck_assert(hb_string_equals(name_literal->content, hb_string_from_c_string(name)));
+  ck_assert(hb_string_equals(value_literal->content, hb_string_from_c_string(value)));
+}
+
+static void assert_image_tag_size(const char* size, const char* width, const char* height) {
+  parser_options_T options = HERB_DEFAULT_PARSER_OPTIONS;
+  options.action_view_helpers = true;
+
+  hb_allocator_T allocator = hb_allocator_with_malloc();
+
+  char source[256];
+  snprintf(source, sizeof(source), "<%%= image_tag \"a.png\", size: \"%s\" %%>", size);
+
+  AST_DOCUMENT_NODE_T* document = herb_parse(source, &options, &allocator);
+  AST_HTML_ELEMENT_NODE_T* element = hb_array_pointer_get(document->children, 0);
+
+  ck_assert_int_eq(element->base.type, AST_HTML_ELEMENT_NODE);
+
+  AST_ERB_OPEN_TAG_NODE_T* open_tag = (AST_ERB_OPEN_TAG_NODE_T*) element->open_tag;
+
+  ck_assert_int_eq(open_tag->base.type, AST_ERB_OPEN_TAG_NODE);
+  ck_assert_int_eq(hb_array_size(open_tag->children), 3);
+
+  assert_attribute_equals(hb_array_pointer_get(open_tag->children, 0), "width", width);
+  assert_attribute_equals(hb_array_pointer_get(open_tag->children, 1), "height", height);
+
+  ast_node_free((AST_NODE_T*) document, &allocator);
+  hb_allocator_destroy(&allocator);
+}
+
+TEST(test_herb_splits_an_image_tag_size)
+  assert_image_tag_size("16x32", "16", "32");
+  assert_image_tag_size("16", "16", "16");
+END
+
+TEST(test_herb_splits_an_image_tag_size_with_long_dimensions)
+  const char* number = "1234567890123456789012345678901234567890";
+
+  assert_image_tag_size("1234567890123456789012345678901234567890x1", number, "1");
+  assert_image_tag_size("1x1234567890123456789012345678901234567890", "1", number);
+  assert_image_tag_size(number, number, number);
+END
+
 TCase *herb_tests(void) {
   TCase *herb = tcase_create("Herb");
 
@@ -615,11 +823,15 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_reports_a_missing_value_for_an_erb_attribute_name);
   tcase_add_test(herb, test_herb_frees_the_helper_name_of_a_void_element_helper_with_a_block);
   tcase_add_test(herb, test_herb_frees_mixed_when_and_in_conditions_of_an_inline_case);
+  tcase_add_test(herb, test_herb_frees_pretty_printed_strings_that_start_with_a_null_byte);
+  tcase_add_test(herb, test_herb_frees_overlapping_conditional_elements);
   tcase_add_test(herb, test_herb_frees_the_attributes_of_an_empty_tag_attributes_call);
+  tcase_add_test(herb, test_herb_frees_the_nonce_attribute_of_a_tag_helper_with_nonce_false);
   tcase_add_test(herb, test_herb_frees_the_keyword_partial_of_a_render_call_with_a_positional_partial);
   tcase_add_test(herb, test_herb_keeps_nodes_when_a_replacement_cannot_be_stored);
   tcase_add_test(herb, test_herb_matches_close_tags_when_their_names_cannot_be_stored);
   tcase_add_test(herb, test_herb_skips_conditional_elements_when_their_open_tags_cannot_be_stored);
+  tcase_add_test(herb, test_herb_keeps_the_nodes_when_a_shared_conditional_element_cannot_be_stored);
   tcase_add_test(herb, test_herb_points_error_tokens_of_a_reparsed_helper_body_into_the_source);
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_state_directive);
   tcase_add_test(herb, test_herb_keeps_the_unclosed_tag_error_of_a_herb_directive);
@@ -629,7 +841,10 @@ TCase *herb_tests(void) {
   tcase_add_test(herb, test_herb_supports_sources_up_to_uint32_max_bytes);
   tcase_add_test(herb, test_herb_lexes_an_oversized_source_to_an_error_token);
   tcase_add_test(herb, test_herb_parses_an_oversized_source_to_an_empty_document_with_an_error);
+  tcase_add_test(herb, test_herb_reports_a_missing_operand_after_a_deeply_nested_ruby_expression);
   tcase_add_test(herb, test_herb_analyzes_a_deeply_nested_ruby_expression);
+  tcase_add_test(herb, test_herb_splits_an_image_tag_size);
+  tcase_add_test(herb, test_herb_splits_an_image_tag_size_with_long_dimensions);
 
   return herb;
 }

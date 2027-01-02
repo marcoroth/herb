@@ -1,4 +1,4 @@
-import { isNode, getTagName } from "@herb-tools/core"
+import { isNode } from "@herb-tools/core"
 import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 
@@ -19,6 +19,7 @@ import {
 
 import {
   collectTextFlowRun as collectTextFlowRunHelper,
+  isAdjacentRunGluedToText,
   isControlFlowGluedToOutput,
   isInTextFlowContext as isInTextFlowContextHelper,
   isTextFlowNode as isTextFlowNodeHelper,
@@ -67,7 +68,7 @@ export class TextFlowEngine {
 
     const adjacentInlineCount = countAdjacentInlineElements(children)
 
-    if (adjacentInlineCount >= 2) {
+    if (adjacentInlineCount >= 2 && !isAdjacentRunGluedToText(children, 0, adjacentInlineCount)) {
       const { processedIndices } = this.renderAdjacentInlineElements(children, adjacentInlineCount)
       this.visitRemainingChildrenAsTextFlow(children, processedIndices)
 
@@ -114,7 +115,7 @@ export class TextFlowEngine {
         continue
       }
 
-      if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
+      if (isInlineElement(child)) {
         const rendered = this.delegate.renderInlineElementAsString(child)
 
         if (rendered === null) {
@@ -139,7 +140,9 @@ export class TextFlowEngine {
 
           break
         }
-      } else if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
+      } else if (isOwnLineERBTag(child)) {
+        processedCount++
+      } else if (isERBTagNode(child)) {
         inlineContent += this.delegate.renderERBAsString(child)
         inlineNodes.push(child)
         processedCount++
@@ -148,54 +151,21 @@ export class TextFlowEngine {
       }
     }
 
-    if (inlineContent && lastProcessedIndex >= 0) {
-      for (let index = lastProcessedIndex + 1; index < children.length; index++) {
-        const child = children[index]
+    const next = children[lastProcessedIndex + 1]
 
-        if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
-          continue
-        }
+    if (inlineContent && isNode(next, HTMLTextNode) && /^[.!?:;%]/.test(next.content)) {
+      const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
+      const result = tryMergePunctuationTextHelper(inlineContent, trimAsciiWhitespace(next.content), wrapWidth, this.delegate.indent)
 
-        if (alreadyProcessed?.has(index)) {
-          break
-        }
+      lastProcessedIndex++
+      inlineContent = result.mergedContent
+      inlineNodes.push(next)
+      processedIndices.add(lastProcessedIndex)
+      pushInlineContent()
 
-        if (isERBTagNode(child) && !isOwnLineERBTag(child)) {
-          inlineContent += this.delegate.renderERBAsString(child)
-          inlineNodes.push(child)
-          processedIndices.add(index)
-          lastProcessedIndex = index
-          continue
-        }
+      result.wrappedLines.forEach(line => this.delegate.push(line))
 
-        if (isNode(child, HTMLTextNode)) {
-          const trimmed = trimAsciiWhitespace(child.content)
-
-          if (trimmed && /^[.!?:;%]/.test(trimmed)) {
-            const wrapWidth = this.delegate.maxLineLength - this.delegate.indent.length
-            const result = tryMergePunctuationTextHelper(inlineContent, trimmed, wrapWidth, this.delegate.indent)
-
-            inlineContent = result.mergedContent
-            inlineNodes.push(child)
-            processedIndices.add(index)
-            lastProcessedIndex = index
-
-            if (result.shouldStop) {
-              if (inlineContent) {
-                pushInlineContent()
-              }
-
-              result.wrappedLines.forEach(line => this.delegate.push(line))
-
-              if (result.wrappedLines.length > 0) this.delegate.markOutputEnd(child)
-
-              return { processedIndices, lastIndex: lastProcessedIndex }
-            }
-          }
-        }
-
-        break
-      }
+      if (result.wrappedLines.length > 0) this.delegate.markOutputEnd(next)
     }
 
     if (inlineContent) {
@@ -229,7 +199,8 @@ export class TextFlowEngine {
       }
 
       if (isAsciiWhitespaceNode(child) || isNode(child, WhitespaceNode)) {
-        textFlowBuffer.push(child)
+        if (textFlowBuffer.length > 0) textFlowBuffer.push(child)
+
         index++
         continue
       }
@@ -237,7 +208,7 @@ export class TextFlowEngine {
       const adjacentCount = remainingAdjacentCount || countAdjacentInlineElements(children, index, processedIndices)
       remainingAdjacentCount = 0
 
-      if (adjacentCount >= 2) {
+      if (adjacentCount >= 2 && !isAdjacentRunGluedToText(children, index, adjacentCount)) {
         flushTextFlow()
 
         const { processedIndices: newProcessedIndices, lastIndex } =

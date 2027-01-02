@@ -18,6 +18,7 @@ pub mod source_path;
 pub mod token;
 pub mod union_types;
 pub mod visitor;
+pub mod warnings;
 
 pub(crate) mod style;
 
@@ -33,10 +34,11 @@ pub use token::Token;
 pub use visitor::Visitor;
 
 pub use errors::{AnyError, ErrorNode, ErrorType};
+pub use warnings::AnyWarning;
 
 pub use herb::{
   diff, diff_with_options, extract_html, extract_ruby, extract_ruby_with_options, herb_version, lex, parse, parse_ruby, parse_with_options, prism_version,
   version, DiffOperation, DiffOptions, DiffResult, ExtractRubyOptions, ParserOptions, RubyParseResult,
 };
 
-pub const VERSION: &str = "0.11.3";
+pub const VERSION: &str = "0.12.0";

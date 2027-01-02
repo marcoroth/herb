@@ -1,5 +1,5 @@
 import { TextDocument } from "vscode-languageserver-textdocument"
-import { lspRangeFromLocation } from "./range_utils"
+import { documentRange } from "./range_utils"
 import { Diagnostic, DiagnosticSeverity } from "vscode-languageserver-types"
 import { Visitor, commentedERBTagPrefixes } from "@herb-tools/core"
 
@@ -9,6 +9,13 @@ import type { HerbBackend, Node, HerbError, DocumentNode, ParseResult, ParseOpti
 class ErrorVisitor extends Visitor {
   private readonly source = "Herb Parser "
   public diagnostics: Diagnostic[] = []
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitChildNodes(node: Node) {
     super.visitChildNodes(node)
@@ -20,7 +27,7 @@ class ErrorVisitor extends Visitor {
     const diagnostic: Diagnostic = {
       source: this.source,
       severity: DiagnosticSeverity.Error,
-      range: lspRangeFromLocation(error.location),
+      range: documentRange(this.document, error.location),
       message: error.message,
       code: error.type,
       data: {
@@ -110,7 +117,7 @@ export class ParserService {
     const result = this.parseContent(content, undefined, textDocument.uri)
 
     const diagnostics = this.#remember(`diagnostics\u0000${this.#cacheKey(content, undefined, textDocument.uri)}`, () => {
-      const errorVisitor = new ErrorVisitor()
+      const errorVisitor = new ErrorVisitor(textDocument)
       result.visit(errorVisitor)
 
       return errorVisitor.diagnostics

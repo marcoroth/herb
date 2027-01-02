@@ -182,10 +182,15 @@ module Herb
       def add_debug_attributes_to_element(open_tag_node)
         return if @debug_attributes_applied
 
-        view_type = determine_view_type
+        open_tags_for(open_tag_node).each { |open_tag| open_tag.children.concat(debug_attributes_for_element) }
 
+        @debug_attributes_applied = true
+      end
+
+      #: () -> Array[Herb::AST::HTMLAttributeNode]
+      def debug_attributes_for_element
         debug_attributes = [
-          create_debug_attribute("data-herb-debug-outline-type", view_type),
+          create_debug_attribute("data-herb-debug-outline-type", determine_view_type),
           create_debug_attribute("data-herb-debug-file-name", component_display_name),
           create_debug_attribute("data-herb-debug-file-relative-path", relative_file_path),
           create_debug_attribute("data-herb-debug-file-full-path", filename&.to_s || "unknown")
@@ -197,9 +202,7 @@ module Herb
           debug_attributes << create_debug_attribute("data-herb-debug-attach-to-parent", "true")
         end
 
-        open_tag_node.children.concat(debug_attributes)
-
-        @debug_attributes_applied = true
+        debug_attributes
       end
 
       def create_debug_node_attribute

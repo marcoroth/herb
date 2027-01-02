@@ -50,6 +50,8 @@ module Herb
 
     #: (String, String) -> untyped
     def self.load_result(source, blob)
+      require "prism"
+
       reference = reference_for(blob)
 
       raise ArgumentError, "load_result takes the prism_node of a DocumentNode, use load for #{reference.type}" if reference && reference.type != :program_node

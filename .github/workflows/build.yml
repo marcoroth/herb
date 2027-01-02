@@ -12,30 +12,20 @@ permissions:
 jobs:
   build:
     name: Build
-    # TODO: Go back to ubuntu-latest once ruby/setup-ruby ships Ruby 4.0.2 for ubuntu-26.04
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Add LLVM apt Repo
-        timeout-minutes: 5
-        run: |-
-          wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | sudo apt-key add -
-          sudo add-apt-repository "deb http://apt.llvm.org/$(lsb_release -cs)/ llvm-toolchain-$(lsb_release -cs)-21 main"
-          sudo apt update
-
       - name: Install APT dependencies
-        timeout-minutes: 5
-        run: grep -v emscripten Aptfile | xargs sudo apt-get install -y --no-install-recommends
+        timeout-minutes: 10
+        uses: $/.github/actions/install-apt-packages
 
       - name: Install valgrind
         timeout-minutes: 5
-        run: |-
-          sudo apt install -y libc6-dbg
-          sudo snap install --classic valgrind
+        run: sudo snap install --classic valgrind
 
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
@@ -48,21 +38,14 @@ jobs:
       - name: Render Templates
         run: bundle exec rake templates
 
-      # TODO: Drop `BUNDLE_GEMFILE` and the separate cop test run once https://github.com/rubocop/rubocop-ast/pull/420 is released.
       - name: RuboCop
-        env:
-          BUNDLE_GEMFILE: gemfiles/rubocop.gemfile
-        run: |-
-          bundle install
-          bundle exec rubocop
-          bundle exec ruby test/rubocop/anonymous_parameters_test.rb
-          bundle exec ruby test/rubocop/includes_assertion_test.rb
+        run: bundle exec rubocop
 
       - name: Yerba
         run: bundle exec yerba check
 
       - name: clang-format version
-        run: clang-format-21 --version
+        run: clang-format-23 --version
 
       - name: Lint
         run: bin/lint
@@ -82,7 +65,7 @@ jobs:
         run: bundle exec rake rbs_inline
 
       - name: clang-tidy version
-        run: clang-tidy-21 --version
+        run: clang-tidy-23 --version
 
       - name: Tidy
         run: bin/tidy
@@ -108,6 +91,11 @@ jobs:
       - name: Run C tests
         run: ./run_herb_tests
 
+      - name: Run C tests with sanitizers
+        env:
+          ASAN_SYMBOLIZER_PATH: /usr/lib/llvm-23/bin/llvm-symbolizer
+        run: make -j4 test_sanitize
+
       - name: Run allocation benchmark
         run: make bench_allocs
 
@@ -116,3 +104,39 @@ jobs:
 
       - name: Run valgrind on examples/ with the tracking allocator
         run: ./bin/valgrind_check_allocations
+
+  ruby:
+    name: Ruby ${{ matrix.ruby }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        ruby:
+          - "3.3"
+          - "3.4"
+          - "4.0"
+          - "4.1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: ${{ matrix.ruby }}
+          bundler-cache: true
+
+      - name: Render Templates
+        run: bundle exec rake templates
+
+      - name: Vendor Prism
+        run: bundle exec rake prism:vendor
+
+      - name: Compile Ruby extension
+        run: bundle exec rake compile
+
+      - name: Run Ruby Tests
+        run: bundle exec rake test:all

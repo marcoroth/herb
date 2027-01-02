@@ -8,7 +8,7 @@ plugins:
 AllCops:
   NewCops: enable
   SuggestExtensions: false
-  TargetRubyVersion: 3.2
+  TargetRubyVersion: 3.3
   Exclude:
     - 'pkg/**/*'
     - 'vendor/**/*'
@@ -130,6 +130,7 @@ Metrics/AbcSize:
     - lib/herb/prism_inspect.rb
     - lib/herb/project.rb
     - lib/herb/token.rb
+    - rakelib/html_data.rake
     - templates/template.rb
     - test/engine/action_view/action_view_test_helper.rb
     - test/engine/rails_compatibility_test.rb
@@ -144,6 +145,7 @@ Metrics/ClassLength:
     - lib/herb/ast/nodes.rb
     - lib/herb/cli.rb
     - lib/herb/configuration.rb
+    - lib/herb/configuration/sync.rb
     - lib/herb/dev/pipeline.rb
     - lib/herb/dev/runner.rb
     - lib/herb/dev/server_entry.rb
@@ -157,6 +159,7 @@ Metrics/ClassLength:
     - lib/herb/source_path.rb
     - lib/herb/visitor.rb
     - lib/herb/visitor/stack.rb
+    - rakelib/html_data.rake
     - templates/template.rb
     - test/**/*_test.rb
 
@@ -166,7 +169,11 @@ Metrics/ModuleLength:
     - templates/**/*.rb
     - bin/lib/compare_helpers.rb
     - bench/**/*
+    - lib/herb/dev.rb
     - lib/herb/dev/protocol.rb
+    - lib/herb/html/attributes.rb
+    - lib/herb/html/elements.rb
+    - lib/herb/html/svg_mathml.rb
     - lib/herb/prism_nodes.rb
 
 Metrics/BlockLength:
@@ -197,9 +204,9 @@ Metrics/ParameterLists:
     - lib/herb/errors.rb
     - lib/herb/parse_result.rb
     - lib/herb/parser_options.rb
-    - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
     - lib/herb/visitor/diagnostics.rb
+    - lib/herb/warnings.rb
     - lib/herb/engine/visitors/optimize_visitor.rb
     - test/engine/runtime/journal_test.rb
 
@@ -221,6 +228,7 @@ Metrics/PerceivedComplexity:
     - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
     - lib/herb/project.rb
+    - rakelib/html_data.rake
     - templates/template.rb
     - test/**/*.rb
 

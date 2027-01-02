@@ -4,6 +4,7 @@ import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
 import { isERBOutputNode, isPrismNodeType } from "@herb-tools/core"
 import { isAssignmentNode, isAttributeWriteCall, isDebugOutputCall, isSleepCall, isStringEvalCall, isCallOnLocal, isSlotSetterCall, blockArgumentNames, SIDE_EFFECT_METHODS } from "../utils/prism-rule-utils.js"
+import { UsedValues } from "../utils/used-values-utils.js"
 import { StateScopeMap } from "../utils/state-directives-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -31,10 +32,12 @@ class UnusedExpressionCollector extends PrismVisitor {
   private readonly blockLocalNames: Set<string>
   private readonly slotBuilderNames: Set<string>
   private readonly stateNames: Set<string>
+  private readonly usedValues: UsedValues
 
-  constructor(blockLocalNames: Set<string> = new Set(), slotBuilderNames: Set<string> = new Set(), stateNames: Set<string> = new Set()) {
+  constructor(usedValues: UsedValues, blockLocalNames: Set<string> = new Set(), slotBuilderNames: Set<string> = new Set(), stateNames: Set<string> = new Set()) {
     super()
 
+    this.usedValues = usedValues
     this.blockLocalNames = blockLocalNames
     this.slotBuilderNames = slotBuilderNames
     this.stateNames = stateNames
@@ -42,6 +45,7 @@ class UnusedExpressionCollector extends PrismVisitor {
 
   override visit(node: PrismNode): void {
     if (!node) return
+    if (this.usedValues.isUsed(node)) return
 
     if (isPrismNodeType(node, "ProgramNode") || isPrismNodeType(node, "StatementsNode")) {
       super.visit(node)
@@ -116,13 +120,15 @@ class UnusedExpressionCollector extends PrismVisitor {
 class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
   private exemptLocalNames: Set<string> = new Set()
   private blockLocalNames: Set<string> = new Set()
+  private readonly usedValues: UsedValues
   private states: StateScopeMap
   private scopeStack: (ERBBlockNode | null)[] = [null]
 
-  constructor(ruleName: string, states: StateScopeMap, context?: Partial<LintContext>) {
+  constructor(ruleName: string, states: StateScopeMap, usedValues: UsedValues, context?: Partial<LintContext>) {
     super(ruleName, context)
 
     this.states = states
+    this.usedValues = usedValues
   }
 
   visitERBRenderNode(node: ERBRenderNode): void {
@@ -176,7 +182,7 @@ class ERBNoUnusedExpressionsVisitor extends BaseRuleVisitor {
     const source = node.source
     if (!source) return
 
-    const collector = new UnusedExpressionCollector(this.exemptLocalNames, this.blockLocalNames, new Set(this.states.namesIn(this.scopeStack)))
+    const collector = new UnusedExpressionCollector(this.usedValues, this.exemptLocalNames, this.blockLocalNames, new Set(this.states.namesIn(this.scopeStack)))
     collector.visit(prismNode)
 
     const tagOpening = node.tag_opening?.value ?? "<%"
@@ -220,12 +226,13 @@ export class ERBNoUnusedExpressionsRule extends ParserRule {
   get parserOptions(): Partial<ParserOptions> {
     return {
       prism_nodes: true,
+      prism_program: true,
       render_nodes: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new ERBNoUnusedExpressionsVisitor(this.ruleName, StateScopeMap.collect(result.value), context)
+    const visitor = new ERBNoUnusedExpressionsVisitor(this.ruleName, StateScopeMap.collect(result.value), UsedValues.collect(result.value), context)
 
     visitor.visit(result.value)
 

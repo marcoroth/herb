@@ -17,26 +17,26 @@ Gem::Specification.new do |spec|
   spec.homepage = "https://herb-tools.dev"
   spec.license = "MIT"
 
-  spec.required_ruby_version = ">= 3.2.0"
+  spec.required_ruby_version = ">= 3.3.0"
   spec.require_paths = ["lib"]
 
   spec.files = Dir[
     "herb.gemspec",
     "LICENSE.txt",
-    "Makefile",
-    "Rakefile",
     "README.md",
-    "config.yml",
-    "config/**/*.yml",
+    "config/options.yml",
     "lib/**/*.rb",
     "lib/**/*.yml",
     "sig/**/*.rbs",
     "sig/manifest.yaml",
     "src/**/*.{c,h}",
     "ext/**/*.{c,h}",
-    "templates/**/*.{rb,erb}",
-    "vendor/prism/**/*",
+    "vendor/prism/LICENSE.md",
+    "vendor/prism/{include,src}/**/*.{c,h}",
     "exe/*"
+  ] - [
+    "vendor/prism/src/json.c",
+    "vendor/prism/src/prettyprint.c"
   ]
 
   spec.bindir = "exe"

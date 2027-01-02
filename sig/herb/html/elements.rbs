@@ -11,11 +11,117 @@ module Herb
 
       BOOLEAN_ATTRIBUTES: Array[String]
 
+      EVENT_HANDLER_ATTRIBUTES: Array[String]
+
       WHITESPACE_PRESERVING_ELEMENTS: Array[String]
 
       INLINE_ELEMENTS: Array[String]
 
       METADATA_ELEMENTS: Array[String]
+
+      # What an element may contain. Categories and elements apply to its direct children, the
+      # forbidden ones to all descendants. Transparent content also allows what the parent allows.
+      class ContentModel < Data
+        attr_reader categories(): Array[Symbol]
+
+        attr_reader elements(): Array[String]
+
+        attr_reader text(): bool
+
+        attr_reader transparent(): bool
+
+        attr_reader forbidden_categories(): Array[Symbol]
+
+        attr_reader forbidden_elements(): Array[String]
+
+        def self.new: (Array[Symbol] categories, Array[String] elements, bool text, bool transparent, Array[Symbol] forbidden_categories, Array[String] forbidden_elements) -> instance
+                    | (categories: Array[Symbol], elements: Array[String], text: bool, transparent: bool, forbidden_categories: Array[Symbol], forbidden_elements: Array[String]) -> instance
+
+        def self.members: () -> [ :categories, :elements, :text, :transparent, :forbidden_categories, :forbidden_elements ]
+
+        def members: () -> [ :categories, :elements, :text, :transparent, :forbidden_categories, :forbidden_elements ]
+      end
+
+      # A content model that applies in place of the usual one below one of the parents or ancestors.
+      class ContentCondition < Data
+        attr_reader parents(): Array[String]
+
+        attr_reader ancestors(): Array[String]
+
+        attr_reader content(): ContentModel
+
+        def self.new: (Array[String] parents, Array[String] ancestors, ContentModel content) -> instance
+                    | (parents: Array[String], ancestors: Array[String], content: ContentModel) -> instance
+
+        def self.members: () -> [ :parents, :ancestors, :content ]
+
+        def members: () -> [ :parents, :ancestors, :content ]
+      end
+
+      # Where an element ends without an end tag. It ends before the start tags in `before`, or before all
+      # except the ones in `not_before`, and at the end tags of the parents in `at_end_of`. Browsers also end it
+      # at the ones in `invalid_before` and `invalid_at_end_of`, although HTML requires the end tag there.
+      class OptionalEndTag < Data
+        attr_reader before(): Array[String]
+
+        attr_reader not_before(): Array[String]
+
+        attr_reader at_end_of(): Array[String]
+
+        attr_reader invalid_before(): Array[String]
+
+        attr_reader invalid_at_end_of(): Array[String]
+
+        def self.new: (Array[String] before, Array[String] not_before, Array[String] at_end_of, Array[String] invalid_before, Array[String] invalid_at_end_of) -> instance
+                    | (before: Array[String], not_before: Array[String], at_end_of: Array[String], invalid_before: Array[String], invalid_at_end_of: Array[String]) -> instance
+
+        def self.members: () -> [ :before, :not_before, :at_end_of, :invalid_before, :invalid_at_end_of ]
+
+        def members: () -> [ :before, :not_before, :at_end_of, :invalid_before, :invalid_at_end_of ]
+      end
+
+      class Element < Data
+        attr_reader name(): String
+
+        attr_reader description(): String
+
+        attr_reader docs(): String?
+
+        attr_reader void(): bool
+
+        attr_reader deprecated(): bool
+
+        attr_reader categories(): Array[Symbol]
+
+        attr_reader conditional_categories(): Array[Symbol]
+
+        attr_reader content(): ContentModel?
+
+        attr_reader content_conditions(): Array[ContentCondition]
+
+        attr_reader optional_end_tag(): OptionalEndTag?
+
+        def self.new: (String name, String description, String? docs, bool void, bool deprecated, Array[Symbol] categories, Array[Symbol] conditional_categories, ContentModel? content, Array[ContentCondition] content_conditions, OptionalEndTag? optional_end_tag) -> instance
+                    | (name: String, description: String, docs: String?, void: bool, deprecated: bool, categories: Array[Symbol], conditional_categories: Array[Symbol], content: ContentModel?, content_conditions: Array[ContentCondition], optional_end_tag: OptionalEndTag?) -> instance
+
+        def self.members: () -> [ :name, :description, :docs, :void, :deprecated, :categories, :conditional_categories, :content, :content_conditions, :optional_end_tag ]
+
+        def members: () -> [ :name, :description, :docs, :void, :deprecated, :categories, :conditional_categories, :content, :content_conditions, :optional_end_tag ]
+      end
+
+      NO_CATEGORIES: Array[Symbol]
+
+      NO_ELEMENTS: Array[String]
+
+      NO_CONDITIONS: Array[ContentCondition]
+
+      ELEMENTS: Hash[String, Element]
+
+      # Looks up an element of HTML. Its content is nil when HTML doesn't restrict it, and its optional
+      # end tag is nil when it always needs one.
+      #
+      # : (String) -> Element?
+      def self.find: (String) -> Element?
     end
   end
 end

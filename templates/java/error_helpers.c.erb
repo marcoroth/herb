@@ -50,9 +50,9 @@ jobject ErrorsArrayFromCArray(JNIEnv* env, hb_array_T* array) {
       ERROR_T* error = (ERROR_T*) hb_array_pointer_get(array, i);
 
       if (error) {
-        jobject errorObj = ErrorFromCStruct(env, error);
-        if (errorObj) {
-          (*env)->CallBooleanMethod(env, javaList, addMethod, errorObj);
+        jobject errorObject = ErrorFromCStruct(env, error);
+        if (errorObject) {
+          (*env)->CallBooleanMethod(env, javaList, addMethod, errorObject);
         }
       }
     }

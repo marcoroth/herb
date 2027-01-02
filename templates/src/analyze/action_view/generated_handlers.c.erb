@@ -1,6 +1,9 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
 #include "../../include/lib/hb_allocator.h"
 #include "../../include/lib/hb_string.h"
+#include "../../include/util/ruby_util.h"
+
+#include "generated_handlers.h"
 
 #include <prism.h>
 #include <stdbool.h>
@@ -73,8 +76,6 @@ static char* extract_<%= helper.safe_name %>_tag_name(pm_call_node_t* call_node,
   return NULL;
 }
 <%- elsif helper.name == "tag" -%>
-
-extern bool is_ruby_introspection_method(hb_string_T method_name);
 
 static char* extract_<%= helper.safe_name %>_tag_name(pm_call_node_t* call_node, pm_parser_t* parser, hb_allocator_T* allocator) {
   if (!call_node || !call_node->name) { return NULL; }
@@ -154,14 +155,14 @@ static char* extract_<%= helper.safe_name %>_content(pm_call_node_t* call_node, 
   char* block_content = extract_inline_block_content(call_node, parser, allocator);
   if (block_content) { return block_content; }
 
-  <%- arg_index = (content.arg_position || 1) - 1 -%>
+  <%- argument_index = (content.arg_position || 1) - 1 -%>
 
   <%- if content.arg_position -%>
   if (call_node->arguments) {
     pm_arguments_node_t* arguments = call_node->arguments;
 
     if (arguments->arguments.size >= <%= content.arg_position %>) {
-      pm_node_t* argument = arguments->arguments.nodes[<%= arg_index %>];
+      pm_node_t* argument = arguments->arguments.nodes[<%= argument_index %>];
 
       <%- if content.skip_if_hash -%>
       if (argument->type != PM_KEYWORD_HASH_NODE) {
@@ -198,7 +199,7 @@ static char* extract_<%= helper.safe_name %>_content(pm_call_node_t* call_node, 
       <%- end -%>
     }
   }
-<%- end -%>
+  <%- end -%>
 
   return NULL;
 }

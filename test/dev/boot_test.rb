@@ -73,7 +73,7 @@ module Dev
         end
 
         assert_nil Herb::Dev.booted
-        assert_equal ["Herb dev server not started. The 'cruise' gem is required, add it to the Gemfile."], logged
+        assert_equal ["Herb dev server not started. The 'cruise' gem (>= 0.5.1) is required, add it to the Gemfile or run `bundle update cruise`."], logged
       end
     end
 

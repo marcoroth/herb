@@ -60,6 +60,10 @@ function createMockDelegate(options: { indent?: string, maxLineLength?: number }
       return `<${tagName}>${bodyText}</${tagName}>`
     },
 
+    tryRenderGluedInlineElement(): string | null {
+      return null
+    },
+
     tryRenderControlFlowInline(): string | null {
       return null
     },
@@ -416,6 +420,7 @@ describe("TextFlowEngine", () => {
         tryRenderInlineElement(element: HTMLElementNode) {
           return `<${getTagName(element)}>x</${getTagName(element)}>`
         },
+        tryRenderGluedInlineElement() { return null },
         tryRenderControlFlowInline() { return null },
         visit(node: Node) { this.visitedNodes.push(node) },
       }

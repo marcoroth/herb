@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagTest#test_0117_tag.form with method nil and remote false"
+input: "{source: \"<%= tag.form method: nil, remote: false %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<form remote="false"></form>'.freeze

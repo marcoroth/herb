@@ -189,7 +189,7 @@ errors:
 
     - name: "ConditionalElementMultipleTagsError"
       message:
-        template: "Conditional element pattern detected at (%zu:%zu) but the conditional block contains multiple HTML tags. Each conditional element must wrap exactly one opening and one closing tag. Consider nesting the conditionals individually."
+        template: "Conditional element pattern detected at (%zu:%zu) but the conditional block contains multiple HTML tags that can't be paired up. Close the elements in reverse order under the same condition, or consider nesting the conditionals individually."
         arguments:
           - "line"
           - "column"
@@ -695,8 +695,62 @@ errors:
           type: "size_t"
 
 warnings:
-  fields: []
-  types: []
+  fields:
+    - name: "message"
+      type: "string"
+
+    - name: "start"
+      type: "position"
+
+    - name: "end"
+      type: "position"
+
+  types:
+    - name: "UnkeyedCollectionWarning"
+      only: ["ruby"]
+      fields:
+        - name: "expression"
+          type: "string"
+          nullable: true
+
+        - name: "tag_name"
+          type: "string"
+          nullable: true
+
+    - name: "UnknownAttributeWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
+
+        - name: "attribute_name"
+          type: "string"
+
+        - name: "suggestion"
+          type: "string"
+          nullable: true
+
+    - name: "MisplacedAttributeWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
+
+        - name: "attribute_name"
+          type: "string"
+
+    - name: "InvalidAttributeValueWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
+
+        - name: "attribute_name"
+          type: "string"
+
+        - name: "attribute_value"
+          type: "string"
+
+        - name: "suggestion"
+          type: "string"
+          nullable: true
 
 parser_options:
   fields:
@@ -810,6 +864,11 @@ parser_options:
       default: false
       description: "Whether postfix conditional transformation was enabled during parsing."
 
+    - name: "validate_attributes"
+      type: "boolean"
+      default: false
+      description: "Whether HTML attributes were checked during parsing. Problems are returned as warnings."
+
   internal_fields:
     - name: "deadline_ms"
       type: "uint64"
@@ -825,6 +884,9 @@ parser_options:
     - name: "start_line"
       type: "uint32"
       default: 0
+
+    - name: "warnings"
+      type: "pointer_array"
 
 nodes:
   # fields:
@@ -1014,6 +1076,7 @@ nodes:
             - "LiteralNode"
             - "ERBContentNode"
             - "ERBCommentNode"
+            - "HerbDirectiveNode"
 
     - name: "HTMLAttributeNode"
       fields:

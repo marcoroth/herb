@@ -1,17 +1,11 @@
 #include "../../include/analyze/action_view/tag_helper_handler.h"
+#include "../../include/analyze/action_view/tag_helper_sources.h"
 #include "../../include/lib/hb_allocator.h"
+
+#include "generated_handlers.h"
 
 #include <stdbool.h>
 #include <stdlib.h>
-
-extern const tag_helper_handler_T content_tag_handler;
-extern const tag_helper_handler_T tag_handler;
-extern const tag_helper_handler_T link_to_handler;
-extern const tag_helper_handler_T turbo_frame_tag_handler;
-extern const tag_helper_handler_T javascript_tag_handler;
-extern const tag_helper_handler_T javascript_include_tag_handler;
-extern const tag_helper_handler_T image_tag_handler;
-extern const tag_helper_handler_T stylesheet_link_tag_handler;
 
 static const tag_helper_handler_T* const static_handlers[] = {
   &content_tag_handler,    &tag_handler,

@@ -1,6 +1,8 @@
 import { ParserRule } from "../types.js"
 import { ElementStackVisitor } from "../utils/rule-utils.js"
 
+import { getSVGElement } from "@herb-tools/core"
+
 import type {
   UnboundLintOffense,
   LintContext,
@@ -13,25 +15,6 @@ import type {
   ParseResult,
   ParserOptions,
 } from "@herb-tools/core"
-
-export const DEPRECATED_SVG_ELEMENTS = [
-  "altGlyph",
-  "altGlyphDef",
-  "altGlyphItem",
-  "cursor",
-  "font",
-  "font-face",
-  "font-face-format",
-  "font-face-name",
-  "font-face-src",
-  "font-face-uri",
-  "glyph",
-  "glyphRef",
-  "hkern",
-  "missing-glyph",
-  "tref",
-  "vkern",
-] as const
 
 class SVGNoDeprecatedTagsVisitor extends ElementStackVisitor {
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
@@ -48,15 +31,7 @@ class SVGNoDeprecatedTagsVisitor extends ElementStackVisitor {
     if (this.isInsideElementAcrossCallers("svg") !== "always") return
 
     const tagName = tagNameToken?.value
-    if (
-      !tagName ||
-      !DEPRECATED_SVG_ELEMENTS.some(
-        (deprecatedTagName) =>
-          deprecatedTagName.toLowerCase() === tagName.toLowerCase(),
-      )
-    ) {
-      return
-    }
+    if (!tagName || !getSVGElement(tagName)?.isDeprecated) return
 
     this.addOffense(
       `SVG element \`<${tagName}>\` is deprecated and no longer supported in modern browsers.`,

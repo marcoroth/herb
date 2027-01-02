@@ -35,7 +35,7 @@ jobject <%= node.name %>FromCStruct(JNIEnv* env, <%= node.struct_type %>* <%= no
   <%- elsif field.is_a?(Herb::Template::NodeField) || field.is_a?(Herb::Template::BorrowedNodeField) -%>
   jobject <%= field.name %> = <%= node.human %>-><%= field.name %> ? NodeFromCStruct(env, (AST_NODE_T*) <%= node.human %>-><%= field.name %>, options) : NULL;
   <%- elsif field.is_a?(Herb::Template::ElementSourceField) -%>
-  jstring <%= field.name %> = <%= node.human %>-><%= field.name %>.data ? (*env)->NewStringUTF(env, <%= node.human %>-><%= field.name %>.data) : NULL;
+  jstring <%= field.name %> = CreateStringFromHbString(env, <%= node.human %>-><%= field.name %>);
   <%- elsif field.is_a?(Herb::Template::LocationField) -%>
   jobject <%= field.name %> = (options->track_locations && <%= node.human %>-><%= field.name %>) ? CreateLocation(env, *<%= node.human %>-><%= field.name %>) : NULL;
   <%- elsif field.is_a?(Herb::Template::PrismSerializedField) -%>
@@ -66,7 +66,7 @@ jobject <%= node.name %>FromCStruct(JNIEnv* env, <%= node.struct_type %>* <%= no
   <%- end -%>
   <%- end -%>
 
-  const char* constructor_signature = "(Ljava/lang/String;Lorg/herb/Location;Ljava/util/List;<%- node.fields.each do |f| -%><%- unless f.is_a?(Herb::Template::AnalyzedRubyField) || f.is_a?(Herb::Template::PrismContextField) -%><%- if f.is_a?(Herb::Template::StringField) -%>Ljava/lang/String;<%- elsif f.is_a?(Herb::Template::TokenField) -%>Lorg/herb/Token;<%- elsif f.is_a?(Herb::Template::BooleanField) -%>Z<%- elsif f.is_a?(Herb::Template::ArrayField) -%>Ljava/util/List;<%- elsif f.is_a?(Herb::Template::NodeField) -%>Lorg/herb/ast/<%= f.specific_kind || 'Node' %>;<%- elsif f.is_a?(Herb::Template::ElementSourceField) -%>Ljava/lang/String;<%- elsif f.is_a?(Herb::Template::LocationField) -%>Lorg/herb/Location;<%- elsif f.is_a?(Herb::Template::PrismSerializedField) || f.is_a?(Herb::Template::PrismNodeField) -%>[B<%- end -%><%- end -%><%- end -%>)V";
+  const char* constructor_signature = "(Ljava/lang/String;Lorg/herb/Location;Ljava/util/List;<%- node.fields.each do |field| -%><%- unless field.is_a?(Herb::Template::AnalyzedRubyField) || field.is_a?(Herb::Template::PrismContextField) -%><%- if field.is_a?(Herb::Template::StringField) -%>Ljava/lang/String;<%- elsif field.is_a?(Herb::Template::TokenField) -%>Lorg/herb/Token;<%- elsif field.is_a?(Herb::Template::BooleanField) -%>Z<%- elsif field.is_a?(Herb::Template::ArrayField) -%>Ljava/util/List;<%- elsif field.is_a?(Herb::Template::NodeField) -%>Lorg/herb/ast/<%= field.specific_kind || 'Node' %>;<%- elsif field.is_a?(Herb::Template::ElementSourceField) -%>Ljava/lang/String;<%- elsif field.is_a?(Herb::Template::LocationField) -%>Lorg/herb/Location;<%- elsif field.is_a?(Herb::Template::PrismSerializedField) || field.is_a?(Herb::Template::PrismNodeField) -%>[B<%- end -%><%- end -%><%- end -%>)V";
   jmethodID constructor = (*env)->GetMethodID(env, nodeClass, "<init>", constructor_signature);
   if (!constructor) { return NULL; }
 
@@ -105,8 +105,8 @@ jobject NodesArrayFromCArray(JNIEnv* env, hb_array_T* array, const parser_option
     AST_NODE_T* child_node = (AST_NODE_T*) hb_array_pointer_get(array, i);
 
     if (child_node) {
-      jobject nodeObj = NodeFromCStruct(env, child_node, options);
-      (*env)->CallBooleanMethod(env, javaList, addMethod, nodeObj);
+      jobject nodeObject = NodeFromCStruct(env, child_node, options);
+      (*env)->CallBooleanMethod(env, javaList, addMethod, nodeObject);
     }
   }
 
