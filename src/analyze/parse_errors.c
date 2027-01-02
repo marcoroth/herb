@@ -196,8 +196,19 @@ void herb_analyze_parse_errors(
       }
     }
 
-    RUBY_PARSE_ERROR_T* parse_error =
-      ruby_parse_error_from_prism_error(error, (AST_NODE_T*) document, source, extracted_ruby->parser, allocator);
+    RUBY_PARSE_ERROR_T* parse_error = NULL;
+
+    if (source_offsets) {
+      pm_location_t location = pm_diagnostic_location(error);
+      position_T start = source_offsets_position_at(source_offsets, location.start);
+      position_T end = source_offsets_position_at(source_offsets, herb_prism_location_end(location));
+
+      parse_error = ruby_parse_error_from_prism_error_with_positions(error, start, end, allocator);
+    } else {
+      parse_error =
+        ruby_parse_error_from_prism_error(error, (AST_NODE_T*) document, source, extracted_ruby->parser, allocator);
+    }
+
     hb_array_pointer_append_lazy(&document->base.errors, parse_error, allocator);
   }
 
