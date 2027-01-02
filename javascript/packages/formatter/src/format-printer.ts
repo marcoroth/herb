@@ -1157,6 +1157,13 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     return remainingStart === 0 ? body : body.slice(remainingStart)
   }
 
+  /**
+   * Count the blank lines to print for the ones the author wrote before the node at the given index.
+   */
+  preservedBlankLinesBetween(body: Node[], index: number): number {
+    return normalizeBlankLineCount(this.spacingAnalyzer.blankLinesBetween(body, index))
+  }
+
   private visitTextFlowRunInChildren(body: Node[], index: number, lastMeaningfulNode: Node | null, hasHandledSpacing: boolean): ChildVisitResult | null {
     const child = body[index]
 
@@ -1167,7 +1174,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     if (!run) return null
 
     if (lastMeaningfulNode && !hasHandledSpacing) {
-      const blankLinesBefore = normalizeBlankLineCount(this.spacingAnalyzer.blankLinesBetween(body, index))
+      const blankLinesBefore = this.preservedBlankLinesBetween(body, index)
 
       for (let blankLine = 0; blankLine < blankLinesBefore; blankLine++) {
         this.push("")

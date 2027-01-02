@@ -29,6 +29,7 @@ function createMockDelegate(options: { indent?: string, maxLineLength?: number }
     },
 
     markOutputEnd() {},
+    preservedBlankLinesBetween: () => 0,
     collectMarks: (callback: () => any) => ({ result: callback(), targets: [] }),
     deferMarks() {},
 
@@ -407,6 +408,7 @@ describe("TextFlowEngine", () => {
         lines: [],
         visitedNodes: [],
         markOutputEnd() {},
+        preservedBlankLinesBetween: () => 0,
         collectMarks: (callback: () => any) => ({ result: callback(), targets: [] }),
         deferMarks() {},
         get indent() { return "  " },

@@ -527,6 +527,160 @@ describe("@herb-tools/formatter", () => {
 
       expectFormattedToMatch(result, { passes: 2 })
     })
+
+    test("keeps a blank line before a short ERB tag", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          Copyright header
+          more lines
+        %>
+
+        <%= t("greeting") %> <%= @name %> and friends
+      `, { passes: 2 })
+    })
+
+    test("keeps a blank line before an ERB tag that exceeds the maximum line length", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          Copyright header
+          more lines
+        %>
+
+        <%= t("text_work_package_watcher_added", id: @work_package.formatted_id, watcher: @watcher) %>
+        and friends
+      `, { passes: 2 })
+    })
+
+    test("keeps a blank line before text", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          Copyright header
+          more lines
+        %>
+
+        Hello <%= @name %>
+      `, { passes: 2 })
+    })
+
+    test("keeps a blank line after a heredoc", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%= render <<~TEXT
+            Hello
+          TEXT
+          %>
+
+          <b>Hi</b> there
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("keeps a blank line before adjacent inline elements", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          <%#
+            Copyright header
+            more lines
+          %>
+
+          <b>One</b><i>Two</i> three
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("keeps the blank lines between consecutive comments", () => {
+      expectFormattedToMatch(dedent`
+        <div>
+          Hello <%= @name %>
+          <%#
+            Copyright header
+            more lines
+          %>
+
+          <%#
+            Copyright header
+            more lines
+          %>
+
+          Goodbye
+        </div>
+      `, { passes: 2 })
+    })
+
+    test("keeps two blank lines", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          Copyright header
+          more lines
+        %>
+
+
+        Hello <%= @name %>
+      `, { passes: 2 })
+    })
+
+    test("collapses more than two blank lines into one", () => {
+      const source = dedent`
+        <%#
+          Copyright header
+          more lines
+        %>
+
+
+
+        Hello <%= @name %>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <%#
+          Copyright header
+          more lines
+        %>
+
+        Hello <%= @name %>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("does not add a blank line when the source has none", () => {
+      expectFormattedToMatch(dedent`
+        <%#
+          Copyright header
+          more lines
+        %>
+        Hello <%= @name %>
+      `, { passes: 2 })
+    })
+
+    test("does not keep a blank line after a comment that ends the element", () => {
+      const source = dedent`
+        <div>
+          Hello <%= @name %>
+          <%#
+            Copyright header
+            more lines
+          %>
+
+        </div>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <div>
+          Hello <%= @name %>
+          <%#
+            Copyright header
+            more lines
+          %>
+        </div>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
   })
 
   describe("preserves deliberately formatted ERB comments", () => {
