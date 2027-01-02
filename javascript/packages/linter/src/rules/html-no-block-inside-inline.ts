@@ -1,14 +1,14 @@
 import { BaseRuleVisitor, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { SVG_HTML_INTEGRATION_POINTS, isHTMLOpenTagNode } from "@herb-tools/core"
+import { elementNamespace, getStaticAttributeValue, isHTMLOpenTagNode, markupContent } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLOpenTagNode, HTMLElementNode, ParseResult } from "@herb-tools/core"
+import type { HTMLOpenTagNode, HTMLElementNode, MarkupContent, ParseResult } from "@herb-tools/core"
 
 // TODO: refactor using ElementStackVisitor
 class BlockInsideInlineVisitor extends BaseRuleVisitor {
   private inlineStack: string[] = []
-  private insideSVG = false
+  private content: MarkupContent = "html"
 
   private getElementType(tagName: string): { isInline: boolean; isBlock: boolean; isUnknown: boolean } {
     const isInline = isInlineElement(tagName)
@@ -34,21 +34,10 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
     this.inlineStack.pop()
   }
 
-  private visitBlockElement(node: HTMLElementNode): void {
+  private visitWithEmptyInlineStack(node: HTMLElementNode): void {
     const savedStack = [...this.inlineStack]
     this.inlineStack = []
     super.visitHTMLElementNode(node)
-    this.inlineStack = savedStack
-  }
-
-  private visitSVGElement(node: HTMLElementNode): void {
-    const savedStack = this.inlineStack
-    const wasInsideSVG = this.insideSVG
-
-    this.inlineStack = []
-    this.insideSVG = true
-    super.visitHTMLElementNode(node)
-    this.insideSVG = wasInsideSVG
     this.inlineStack = savedStack
   }
 
@@ -65,27 +54,25 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
       return
     }
 
-    if (this.insideSVG) {
-      if (SVG_HTML_INTEGRATION_POINTS.has(tagName)) {
-        this.insideSVG = false
-        super.visitHTMLElementNode(node)
-        this.insideSVG = true
-        return
-      }
+    const surrounding = this.content
+    const namespace = elementNamespace(tagName, surrounding)
 
-      super.visitHTMLElementNode(node)
-      return
+    this.content = markupContent(tagName, namespace, getStaticAttributeValue(node, "encoding"))
+
+    if (namespace === "html") {
+      this.visitHTMLNamespaceElement(node, node.open_tag, tagName)
+    } else {
+      this.visitWithEmptyInlineStack(node)
     }
 
-    if (tagName === "svg") {
-      this.visitSVGElement(node)
-      return
-    }
+    this.content = surrounding
+  }
 
+  private visitHTMLNamespaceElement(node: HTMLElementNode, openTag: HTMLOpenTagNode, tagName: string): void {
     const { isInline, isBlock, isUnknown } = this.getElementType(tagName)
 
     if ((isBlock || isUnknown) && this.inlineStack.length > 0) {
-      this.addOffenseMessage(tagName, isBlock, node.open_tag)
+      this.addOffenseMessage(tagName, isBlock, openTag)
     }
 
     if (isInline) {
@@ -93,7 +80,7 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
       return
     }
 
-    this.visitBlockElement(node)
+    this.visitWithEmptyInlineStack(node)
   }
 }
 

@@ -284,6 +284,20 @@ describe("html-no-experimental-attributes", () => {
       assertOffenses(`<math><mtext><button interestfor="hint">Save</button></mtext></math>`)
     })
 
+    test.each(["mglyph", "malignmark"])("fails for an experimental MathML attribute on %s inside of a MathML text element", tagName => {
+      expectInfo(message("drawable", `MathML \`<${tagName}>\``))
+
+      assertOffenses(`<math><mtext><${tagName} drawable></${tagName}></mtext></math>`)
+    })
+
+    test("passes for mglyph inside of an HTML element in a MathML text element", () => {
+      expectNoOffenses(`<math><mtext><b><mglyph drawable></mglyph></b></mtext></math>`)
+    })
+
+    test("passes for an HTML element inside of mglyph in a MathML text element", () => {
+      expectNoOffenses(`<math><mtext><mglyph><button interestfor="hint">Save</button></mglyph></mtext></math>`)
+    })
+
     test("fails for experimental HTML attributes inside of an annotation with HTML", () => {
       expectInfo(message("interestfor", "`<button>`"))
 

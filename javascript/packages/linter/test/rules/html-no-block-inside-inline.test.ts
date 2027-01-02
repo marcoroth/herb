@@ -75,6 +75,29 @@ describe("html-no-block-inside-inline", () => {
     assertOffenses(`<svg><${integrationPoint}><span><div>Invalid block</div></span></${integrationPoint}></svg>`)
   })
 
+  test("passes for MathML inside inline elements", () => {
+    expectNoOffenses(`<span><math><mfrac><mi>a</mi><mi>b</mi></mfrac></math></span>`)
+  })
+
+  test("passes for an HTML element directly inside of MathML", () => {
+    expectNoOffenses(`<math><annotation-xml><span><div>Annotation</div></span></annotation-xml></math>`)
+  })
+
+  test("still fails for block elements after MathML inside inline elements", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><math><mi>x</mi></math><div>Invalid block</div></span>`)
+  })
+
+  test("resumes HTML checks inside of a MathML text element", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<math><mtext><span><div>Invalid block</div></span></mtext></math>`)
+  })
+
+  test("resumes HTML checks inside of an annotation with HTML", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<math><annotation-xml encoding="text/html"><span><div>Invalid block</div></span></annotation-xml></math>`)
+  })
+
   test("does not carry an outer inline constraint into SVG integration points", () => {
     expectNoOffenses(`<span><svg><foreignObject><div>Valid HTML inside SVG</div></foreignObject></svg></span>`)
   })
