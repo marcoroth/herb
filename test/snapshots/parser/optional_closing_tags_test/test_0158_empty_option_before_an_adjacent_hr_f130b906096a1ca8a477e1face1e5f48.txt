@@ -1,0 +1,65 @@
+---
+source: "Parser::OptionalClosingTagsTest#test_0158_empty option before an adjacent hr"
+input: "<select><option><hr></select>"
+---
+@ DocumentNode (location: (1:0)-(1:29))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:29))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:8))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "select" (location: (1:1)-(1:7))
+        │       ├── tag_closing: ">" (location: (1:7)-(1:8))
+        │       ├── children: []
+        │       └── is_void: false
+        │
+        ├── tag_name: "select" (location: (1:1)-(1:7))
+        ├── body: (2 items)
+        │   ├── @ HTMLElementNode (location: (1:8)-(1:16))
+        │   │   ├── errors: (1 error)
+        │   │   │   └── @ OmittedClosingTagError (location: (1:8)-(1:16))
+        │   │   │       ├── message: "Element `<option>` at (1:9) has its closing tag omitted. While valid HTML, consider adding an explicit `</option>` closing tag at (1:16) for clarity, or set `strict: false` to allow this."
+        │   │   │       ├── opening_tag: "option" (location: (1:9)-(1:15))
+        │   │   │       └── insertion_point: (1:16)
+        │   │   │
+        │   │   ├── open_tag:
+        │   │   │   └── @ HTMLOpenTagNode (location: (1:8)-(1:16))
+        │   │   │       ├── tag_opening: "<" (location: (1:8)-(1:9))
+        │   │   │       ├── tag_name: "option" (location: (1:9)-(1:15))
+        │   │   │       ├── tag_closing: ">" (location: (1:15)-(1:16))
+        │   │   │       ├── children: []
+        │   │   │       └── is_void: false
+        │   │   │
+        │   │   ├── tag_name: "option" (location: (1:9)-(1:15))
+        │   │   ├── body: []
+        │   │   ├── close_tag:
+        │   │   │   └── @ HTMLOmittedCloseTagNode (location: (1:16)-(1:16))
+        │   │   │       └── tag_name: "option" (location: (1:9)-(1:15))
+        │   │   │
+        │   │   ├── is_void: false
+        │   │   └── element_source: "HTML"
+        │   │
+        │   └── @ HTMLElementNode (location: (1:16)-(1:20))
+        │       ├── open_tag:
+        │       │   └── @ HTMLOpenTagNode (location: (1:16)-(1:20))
+        │       │       ├── tag_opening: "<" (location: (1:16)-(1:17))
+        │       │       ├── tag_name: "hr" (location: (1:17)-(1:19))
+        │       │       ├── tag_closing: ">" (location: (1:19)-(1:20))
+        │       │       ├── children: []
+        │       │       └── is_void: false
+        │       │
+        │       ├── tag_name: "hr" (location: (1:17)-(1:19))
+        │       ├── body: []
+        │       ├── close_tag: ∅
+        │       ├── is_void: true
+        │       └── element_source: "HTML"
+        │
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:20)-(1:29))
+        │       ├── tag_opening: "</" (location: (1:20)-(1:22))
+        │       ├── tag_name: "select" (location: (1:22)-(1:28))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:28)-(1:29))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

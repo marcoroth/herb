@@ -1,5 +1,5 @@
 ---
-source: "Parser::OptionalClosingTagsTest#test_0142_p element with an explicit closing tag keeps a dialog"
+source: "Parser::OptionalClosingTagsTest#test_0147_p element with an explicit closing tag keeps a dialog"
 input: "<p>Text<dialog>Dialog</dialog></p>"
 ---
 @ DocumentNode (location: (1:0)-(1:34))

@@ -40,7 +40,7 @@ describe("getHTMLElement", () => {
     })
 
     expect(getHTMLElement("colgroup")?.optionalEndTag?.notBefore).toEqual(["col", "template"])
-    expect(getHTMLElement("dt")?.optionalEndTag?.invalidAtEndOf).toEqual(["dl"])
+    expect(getHTMLElement("dt")?.optionalEndTag?.invalidAtEndOf).toEqual(["div", "dl"])
   })
 
   test("tells apart what HTML allows before an omitted end tag and what only browsers do", () => {

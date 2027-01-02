@@ -1805,16 +1805,78 @@ static void parser_parse_in_data_state(parser_T* parser, hb_array_T* children, h
   }
 }
 
-static size_t find_matching_close_tag(
+typedef struct {
+  hb_string_T tag_name;
+  size_t next_close_index;
+} unmatched_close_tags_T;
+
+static unmatched_close_tags_T* find_unmatched_close_tags(const hb_array_T* unmatched, hb_string_T tag_name) {
+  for (size_t i = 0; i < hb_array_size(unmatched); i++) {
+    unmatched_close_tags_T* entry = hb_array_get(unmatched, i);
+    if (hb_string_equals_case_insensitive(entry->tag_name, tag_name)) { return entry; }
+  }
+
+  return NULL;
+}
+
+static bool collect_close_tag_indices(hb_array_T* nodes, hb_array_T* close_tag_indices, hb_allocator_T* allocator) {
+  size_t no_index = (size_t) -1;
+
+  for (size_t i = 0; i < hb_array_size(nodes); i++) {
+    if (!hb_array_append(close_tag_indices, &no_index)) { return false; }
+  }
+
+  hb_array_T unmatched;
+  hb_array_init(&unmatched, sizeof(unmatched_close_tags_T), 0, allocator);
+  bool collected = true;
+
+  for (size_t index = hb_array_size(nodes); index-- > 0;) {
+    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
+    if (node == NULL) { continue; }
+
+    if (node->type == AST_HTML_CLOSE_TAG_NODE) {
+      hb_string_T tag_name = ((AST_HTML_CLOSE_TAG_NODE_T*) node)->tag_name->value;
+      unmatched_close_tags_T* entry = find_unmatched_close_tags(&unmatched, tag_name);
+
+      if (entry != NULL) {
+        hb_array_set(close_tag_indices, index, &entry->next_close_index);
+        entry->next_close_index = index;
+      } else {
+        unmatched_close_tags_T new_entry = { .tag_name = tag_name, .next_close_index = index };
+
+        if (!hb_array_append(&unmatched, &new_entry)) {
+          collected = false;
+          break;
+        }
+      }
+    } else if (node->type == AST_HTML_OPEN_TAG_NODE) {
+      hb_string_T tag_name = ((AST_HTML_OPEN_TAG_NODE_T*) node)->tag_name->value;
+      unmatched_close_tags_T* entry = find_unmatched_close_tags(&unmatched, tag_name);
+
+      if (entry != NULL && entry->next_close_index != no_index) {
+        size_t close_index = entry->next_close_index;
+
+        entry->next_close_index = *(size_t*) hb_array_get(close_tag_indices, close_index);
+        hb_array_set(close_tag_indices, index, &close_index);
+      }
+    }
+  }
+
+  hb_array_deinit(&unmatched);
+
+  return collected;
+}
+
+static size_t scan_for_matching_close_tag(
   hb_array_T* nodes,
-  size_t start_index,
+  size_t open_index,
   size_t end_index,
   hb_string_T tag_name,
   const parser_options_T* options
 ) {
   int depth = 0;
 
-  for (size_t index = start_index + 1; index < end_index; index++) {
+  for (size_t index = open_index + 1; index < end_index; index++) {
     if (parser_options_past_deadline(options)) { return (size_t) -1; }
 
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
@@ -1837,7 +1899,31 @@ static size_t find_matching_close_tag(
   return (size_t) -1;
 }
 
-static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, size_t end_index, hb_string_T tag_name) {
+static size_t find_matching_close_tag(
+  hb_array_T* nodes,
+  const hb_array_T* close_tag_indices,
+  size_t open_index,
+  size_t end_index,
+  hb_string_T tag_name,
+  const parser_options_T* options
+) {
+  if (close_tag_indices == NULL) {
+    return scan_for_matching_close_tag(nodes, open_index, end_index, tag_name, options);
+  }
+
+  size_t close_index = *(size_t*) hb_array_get(close_tag_indices, open_index);
+
+  return close_index < end_index ? close_index : (size_t) -1;
+}
+
+static size_t find_implicit_close_index(
+  hb_array_T* nodes,
+  const hb_array_T* close_tag_indices,
+  size_t start_index,
+  size_t end_index,
+  hb_string_T tag_name,
+  const parser_options_T* options
+) {
   const html_element_info_T* element_info = html_element_info_find(tag_name);
   if (element_info == NULL || element_info->optional_end_tag == NULL) { return (size_t) -1; }
 
@@ -1852,6 +1938,10 @@ static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, s
       hb_string_T next_tag_name = open->tag_name->value;
 
       if (should_implicitly_close(optional_end_tag, next_tag_name)) { return index; }
+
+      size_t nested_close_index =
+        find_matching_close_tag(nodes, close_tag_indices, index, end_index, next_tag_name, options);
+      if (nested_close_index != (size_t) -1) { index = nested_close_index; }
     } else if (node->type == AST_HTML_ELEMENT_NODE) {
       AST_HTML_ELEMENT_NODE_T* element = (AST_HTML_ELEMENT_NODE_T*) node;
 
@@ -1871,6 +1961,7 @@ static size_t find_implicit_close_index(hb_array_T* nodes, size_t start_index, s
 
 static void parser_build_elements_in_range(
   hb_array_T* nodes,
+  const hb_array_T* close_tag_indices,
   size_t from,
   size_t to,
   hb_array_T* result,
@@ -1879,32 +1970,9 @@ static void parser_build_elements_in_range(
   hb_allocator_T* allocator
 );
 
-static bool has_close_tag_for_name(const hb_array_T* close_tag_names, hb_string_T tag_name) {
-  for (size_t i = 0; i < hb_array_size(close_tag_names); i++) {
-    const hb_string_T* name = hb_array_get(close_tag_names, i);
-    if (hb_string_equals_case_insensitive(*name, tag_name)) { return true; }
-  }
-
-  return false;
-}
-
-static bool collect_close_tag_names(hb_array_T* nodes, size_t from, size_t to, hb_array_T* close_tag_names) {
-  for (size_t i = from; i < to; i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, i);
-    if (node == NULL || node->type != AST_HTML_CLOSE_TAG_NODE) { continue; }
-
-    AST_HTML_CLOSE_TAG_NODE_T* close_tag = (AST_HTML_CLOSE_TAG_NODE_T*) node;
-
-    if (!has_close_tag_for_name(close_tag_names, close_tag->tag_name->value)) {
-      if (!hb_array_append(close_tag_names, &close_tag->tag_name->value)) { return false; }
-    }
-  }
-
-  return true;
-}
-
 static void parser_build_elements_in_range(
   hb_array_T* nodes,
+  const hb_array_T* close_tag_indices,
   size_t from,
   size_t to,
   hb_array_T* result,
@@ -1913,9 +1981,6 @@ static void parser_build_elements_in_range(
   hb_allocator_T* allocator
 ) {
   bool strict = options ? options->strict : false;
-  hb_array_T close_tag_names;
-  hb_array_init(&close_tag_names, sizeof(hb_string_T), 0, allocator);
-  bool collected_all_names = collect_close_tag_names(nodes, from, to, &close_tag_names);
 
   for (size_t index = from; index < to; index++) {
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
@@ -1930,19 +1995,16 @@ static void parser_build_elements_in_range(
       AST_HTML_OPEN_TAG_NODE_T* open_tag = (AST_HTML_OPEN_TAG_NODE_T*) node;
       hb_string_T tag_name = open_tag->tag_name->value;
 
-      size_t close_index = (size_t) -1;
-
-      if (!collected_all_names || has_close_tag_for_name(&close_tag_names, tag_name)) {
-        close_index = find_matching_close_tag(nodes, index, to, tag_name, options);
-      }
+      size_t close_index = find_matching_close_tag(nodes, close_tag_indices, index, to, tag_name, options);
 
       if (close_index == (size_t) -1) {
-        size_t implicit_close_index = find_implicit_close_index(nodes, index, to, tag_name);
+        size_t implicit_close_index = find_implicit_close_index(nodes, close_tag_indices, index, to, tag_name, options);
 
-        if (implicit_close_index != (size_t) -1 && implicit_close_index > index + 1) {
+        if (implicit_close_index != (size_t) -1) {
           hb_array_T* processed_body = hb_array_pointer_new(implicit_close_index - index - 1, allocator);
           parser_build_elements_in_range(
             nodes,
+            close_tag_indices,
             index + 1,
             implicit_close_index,
             processed_body,
@@ -2015,7 +2077,16 @@ static void parser_build_elements_in_range(
         AST_HTML_CLOSE_TAG_NODE_T* close_tag = (AST_HTML_CLOSE_TAG_NODE_T*) hb_array_pointer_get(nodes, close_index);
 
         hb_array_T* processed_body = hb_array_pointer_new(close_index - index - 1, allocator);
-        parser_build_elements_in_range(nodes, index + 1, close_index, processed_body, errors, options, allocator);
+        parser_build_elements_in_range(
+          nodes,
+          close_tag_indices,
+          index + 1,
+          close_index,
+          processed_body,
+          errors,
+          options,
+          allocator
+        );
 
         hb_array_T* element_errors = NULL;
 
@@ -2057,8 +2128,6 @@ static void parser_build_elements_in_range(
       hb_array_pointer_append(result, node);
     }
   }
-
-  hb_array_deinit(&close_tag_names);
 }
 
 static AST_DOCUMENT_NODE_T* parser_parse_document(parser_T* parser) {
@@ -2146,8 +2215,23 @@ void match_tags_in_node_array(
   if (nodes == NULL || hb_array_size(nodes) == 0) { return; }
 
   if (needs_element_building(nodes) || parser_options_past_deadline(options)) {
+    hb_array_T close_tag_indices;
+    hb_array_init(&close_tag_indices, sizeof(size_t), hb_array_size(nodes), allocator);
+    bool collected_all_indices = collect_close_tag_indices(nodes, &close_tag_indices, allocator);
+
     hb_array_T* processed = hb_array_pointer_new(hb_array_size(nodes), allocator);
-    parser_build_elements_in_range(nodes, 0, hb_array_size(nodes), processed, errors, options, allocator);
+    parser_build_elements_in_range(
+      nodes,
+      collected_all_indices ? &close_tag_indices : NULL,
+      0,
+      hb_array_size(nodes),
+      processed,
+      errors,
+      options,
+      allocator
+    );
+
+    hb_array_deinit(&close_tag_indices);
 
     nodes->size = 0;
 

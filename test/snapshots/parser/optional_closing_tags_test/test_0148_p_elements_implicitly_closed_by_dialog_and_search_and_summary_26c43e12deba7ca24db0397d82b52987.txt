@@ -1,5 +1,5 @@
 ---
-source: "Parser::OptionalClosingTagsTest#test_0143_p elements implicitly closed by dialog and search and summary"
+source: "Parser::OptionalClosingTagsTest#test_0148_p elements implicitly closed by dialog and search and summary"
 input: |2-
 <p>Before dialog
 <dialog>Dialog</dialog>

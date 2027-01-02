@@ -1,5 +1,5 @@
 ---
-source: "Parser::OptionalClosingTagsTest#test_0145_table with an omitted tbody start tag and implicit caption and row closing"
+source: "Parser::OptionalClosingTagsTest#test_0150_table with an omitted tbody start tag and implicit caption and row closing"
 input: |2-
 <table>
   <caption>Caption

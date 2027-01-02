@@ -72,7 +72,7 @@ module HTML
       assert_equal Elements::OptionalEndTag.new(["hr", "optgroup", "option"], [], ["datalist", "optgroup", "select"], [], []), option
       assert_equal [true, false], [paragraph.before.include?("dialog"), paragraph.invalid_before.include?("dialog")]
       assert_equal [false, true], [paragraph.before.include?("summary"), paragraph.invalid_before.include?("summary")]
-      assert_equal ["dl"], Elements.find("dt").optional_end_tag.invalid_at_end_of
+      assert_equal ["div", "dl"], Elements.find("dt").optional_end_tag.invalid_at_end_of
       assert_equal ["col", "template"], Elements.find("colgroup").optional_end_tag.not_before
     end
 

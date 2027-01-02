@@ -414,7 +414,9 @@ module Parser
 
     {
       "li" => ["dir"],
-      "p" => ["address", "caption", "center", "dialog", "dir", "dl", "dt", "h1", "h2", "h3", "h4", "h5", "h6", "hgroup", "listing", "menu", "ol", "pre", "search", "summary", "ul"],
+      "dd" => ["div"],
+      "dt" => ["div"],
+      "p" => ["address", "canvas", "caption", "center", "dialog", "dir", "dl", "dt", "h1", "h2", "h3", "h4", "h5", "h6", "hgroup", "listing", "menu", "object", "ol", "pre", "search", "slot", "summary", "ul"],
       "rb" => ["ruby"],
       "rt" => ["rtc"],
       "rp" => ["rtc"],
@@ -474,6 +476,54 @@ module Parser
               <td>Cell 2
         </table>
       HTML
+    end
+
+    test "colgroup ends after a template with a nested element" do
+      assert_parsed_snapshot(%(<table><colgroup><col><template><div></div></template><tr><td>Cell</table>))
+    end
+
+    test "td keeps an empty nested table" do
+      assert_parsed_snapshot(%(<table><tr><td><table></table></tr></table>))
+    end
+
+    test "td keeps a nested table with rows" do
+      assert_parsed_snapshot(%(<table><tr><td>Outer<table><tr><td>Inner</td></tr></table></tr></table>))
+    end
+
+    test "li keeps a nested list with closing tags" do
+      assert_parsed_snapshot(<<~HTML)
+        <ul>
+          <li>Item 1
+            <ul>
+              <li>Nested</li>
+            </ul>
+          <li>Item 2
+        </ul>
+      HTML
+    end
+
+    test "dd keeps a nested div" do
+      assert_parsed_snapshot(%(<dl><div><dt>Term<dd><div>Nested</div>Details</div></dl>))
+    end
+
+    test "p ends after a template" do
+      assert_parsed_snapshot(%(<div><p>Text<template><p>Nested</p></template>More</div>))
+    end
+
+    test "empty p before an adjacent hr" do
+      assert_parsed_snapshot(%(<div><p><hr></div>))
+    end
+
+    test "empty option before an adjacent hr" do
+      assert_parsed_snapshot(%(<select><option><hr></select>))
+    end
+
+    test "empty li elements next to each other" do
+      assert_parsed_snapshot(%(<ul><li><li></ul>))
+    end
+
+    test "nested elements with the same name and case differences" do
+      assert_parsed_snapshot(%(<DIV><div><Div>Text</DIV></div></div>))
     end
 
     private

@@ -283,7 +283,7 @@ elements:
       allow: ["flow"]
     optional_end_tag:
       before: ["dd", "dt"]
-      at_end_of: ["dl"]
+      at_end_of: ["div", "dl"]
 
   - name: "del"
     description: "Deleted text"
@@ -350,7 +350,7 @@ elements:
       forbid: ["header", "footer", "sectioning", "heading"]
     optional_end_tag:
       before: ["dd", "dt"]
-      invalid_at_end_of: ["dl"]
+      invalid_at_end_of: ["div", "dl"]
 
   - name: "em"
     description: "Emphasis"
@@ -755,7 +755,7 @@ elements:
       allow: ["phrasing"]
     optional_end_tag:
       before: ["address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "main", "menu", "nav", "ol", "p", "pre", "search", "section", "table", "ul"]
-      at_end_of: ["address", "article", "aside", "blockquote", "body", "caption", "center", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "li", "listing", "main", "menu", "nav", "ol", "pre", "search", "section", "summary", "td", "template", "th", "ul"]
+      at_end_of: ["address", "article", "aside", "blockquote", "body", "canvas", "caption", "center", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "li", "listing", "main", "menu", "nav", "object", "ol", "pre", "search", "section", "slot", "summary", "td", "template", "th", "ul"]
       invalid_before: ["center", "dd", "dir", "dt", "li", "listing", "plaintext", "summary", "xmp"]
 
   - name: "param"

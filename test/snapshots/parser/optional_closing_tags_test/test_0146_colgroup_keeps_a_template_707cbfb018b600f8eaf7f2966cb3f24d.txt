@@ -1,5 +1,5 @@
 ---
-source: "Parser::OptionalClosingTagsTest#test_0141_colgroup keeps a template"
+source: "Parser::OptionalClosingTagsTest#test_0146_colgroup keeps a template"
 input: "<table><colgroup><col><template></template><tr><td>Cell</table>"
 ---
 @ DocumentNode (location: (1:0)-(1:63))
