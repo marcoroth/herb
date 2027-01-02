@@ -24,7 +24,7 @@
     "playwright": "^1.65.2",
     "postcss": "^8.5.35",
     "prettier": "^3.10.3",
-    "rimraf": "^6.1.5",
+    "rimraf": "^6.1.7",
     "rolldown": "^1.6.0",
     "rollup-plugin-postcss": "^4.0.2",
     "tsx": "^4.23.15",
