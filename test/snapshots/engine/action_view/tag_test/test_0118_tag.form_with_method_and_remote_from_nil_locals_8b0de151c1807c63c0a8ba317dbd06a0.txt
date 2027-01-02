@@ -2,5 +2,5 @@
 source: "Engine::ActionView::TagTest#test_0118_tag.form with method and remote from nil locals"
 input: "{source: \"<%= tag.form method: verb, remote: remote %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {verb: nil, remote: nil}}}"
 ---
-_buf = ::String.new; _buf << '<form'.freeze; unless (__herb_attribute = (verb)).nil?; _buf << ' method="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.tag_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; unless (__herb_attribute = (remote)).nil?; _buf << ' remote="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.tag_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></form>'.freeze;
+_buf = ::String.new; _buf << '<form'.freeze; unless (__herb_attribute = (verb)).nil?; _buf << ' method="'.freeze; _buf << ::Herb::Engine.helper_attr((::Herb::Engine.tag_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; unless (__herb_attribute = (remote)).nil?; _buf << ' remote="'.freeze; _buf << ::Herb::Engine.helper_attr((::Herb::Engine.tag_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></form>'.freeze;
 _buf.to_s

@@ -31,6 +31,8 @@ module Herb
 
     ATTRIBUTE_ESCAPE_TABLE: untyped
 
+    HELPER_ATTRIBUTE_ESCAPE_FUNCTIONS: untyped
+
     def initialize: (untyped input, ?untyped properties) -> untyped
 
     def self.h: (untyped value) -> untyped
@@ -39,6 +41,8 @@ module Herb
     def self.raw: (untyped) -> String
 
     def self.attr: (untyped value) -> untyped
+
+    def self.helper_attr: (untyped value) -> untyped
 
     def self.js: (untyped value) -> untyped
 
@@ -56,7 +60,9 @@ module Herb
 
     def self.join_attribute_tokens: (untyped tokens) -> untyped
 
-    def self.html_safe?: (untyped string) -> untyped
+    def self.encode_safe_quotes: (untyped value) -> untyped
+
+    def self.html_safe?: (untyped value) -> untyped
 
     def self.spaced_attributes: (untyped value) -> untyped
 

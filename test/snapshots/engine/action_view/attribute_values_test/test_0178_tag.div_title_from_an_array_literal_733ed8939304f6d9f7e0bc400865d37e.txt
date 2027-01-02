@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0178_tag.div title from an array literal"
+input: "{source: \"<%= tag.div title: [value, 'b'] %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: \"a\"}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = ([value, 'b'])).nil?; _buf << ' title="'.freeze; _buf << ::Herb::Engine.helper_attr((::Herb::Engine.tag_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></div>'.freeze;
+_buf.to_s

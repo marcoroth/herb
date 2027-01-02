@@ -17,6 +17,8 @@ module Engine
         "an array of numbers and symbols" => [1, :a],
         "an empty array" => [],
         "a hash" => { a: true, b: false },
+        "an array with an html_safe string" => ["a &amp; b".html_safe, '"c"'.html_safe, "it's".html_safe, "d & e"],
+        "an html_safe string" => 'a &amp; "b" &copy;'.html_safe,
         "a regular expression" => /a"b/,
         "a string" => "a & b",
         "an empty string" => "",
@@ -79,6 +81,27 @@ module Engine
         engine = Herb::Engine.new('<div title="<%= value %>"></div>', escape: false, visitors: [Herb::Engine::OptimizeVisitor.new])
 
         assert_equal '<div title="[&quot;a&quot;, &quot;b&quot;]"></div>', action_view_eval(engine.src, { value: ["a", "b"] })
+      end
+
+      test "tag.div class from an array literal is escaped once" do
+        assert_optimized_output_match('<%= tag.div class: [value, "d"] %>', { value: "a & b" })
+        assert_optimized_output_match('<%= tag.div class: [value, "d"] %>', { value: "a &amp; b".html_safe })
+      end
+
+      test "plain HTML attribute from an html_safe local is escaped" do
+        engine = Herb::Engine.new('<div title="<%= value %>"></div>', escape: false, visitors: [Herb::Engine::OptimizeVisitor.new])
+
+        assert_equal '<div title="a&quot; onload=&quot;b"></div>', action_view_eval(engine.src, { value: 'a" onload="b'.html_safe })
+      end
+
+      test "html_safe array items with escape: true" do
+        engine = Herb::Engine.new("<%= tag.div title: value %>", escape: true, visitors: [Herb::Engine::OptimizeVisitor.new])
+
+        assert_equal '<div title="a &amp; b c &amp; d"></div>', action_view_eval(engine.src, { value: ["a &amp; b".html_safe, "c & d"] })
+      end
+
+      test "tag.div title with a custom attrfunc" do
+        assert_compiled_snapshot("<%= tag.div title: value %>", escape: false, attrfunc: "CustomEscape.attribute", visitors: [Herb::Engine::OptimizeVisitor.new])
       end
 
       test "html_safe array items are kept and the others are escaped" do

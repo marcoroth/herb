@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0176_tag.div aria hash from an empty array local"
+input: "{source: \"<%= tag.div aria: { labelledby: value } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: []}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = ::Herb::Engine.aria_attribute_value((value))).nil?; _buf << ' aria-labelledby="'.freeze; _buf << ::Herb::Engine.helper_attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '></div>'.freeze;
+_buf.to_s

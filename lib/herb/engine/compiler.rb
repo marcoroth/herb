@@ -256,7 +256,13 @@ module Herb
       end
 
       def visit_ruby_literal_node(node)
-        add_expression(@attribute_values.fetch(node) { node.content })
+        value = @attribute_values[node]
+
+        return add_expression(node.content) unless value
+
+        push_context(:helper_attribute_value)
+        add_expression(value)
+        pop_context
       end
 
       def visit_ruby_html_attributes_splat_node(node)
@@ -1028,7 +1034,7 @@ module Herb
       end
 
       def context_aware_context?(context)
-        [:attribute_value, :script_content, :style_content].include?(context)
+        [:attribute_value, :helper_attribute_value, :script_content, :style_content].include?(context)
       end
 
       def context_escaped?(context)

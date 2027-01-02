@@ -1,6 +1,0 @@
----
-source: "Engine::ActionView::AttributeValuesTest#test_0156_tag.div data hash from an array local"
-input: "{source: \"<%= tag.div data: { x: value } %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: [\"a\", \"b\"]}}}"
----
-_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (value)).nil?; _buf << ' data-x="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.nested_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></div>'.freeze;
-_buf.to_s

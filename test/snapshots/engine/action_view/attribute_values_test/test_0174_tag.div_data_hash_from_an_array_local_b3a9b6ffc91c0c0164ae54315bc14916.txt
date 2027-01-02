@@ -1,5 +1,5 @@
 ---
-source: "Engine::ActionView::AttributeValuesTest#test_0156_tag.div data hash from an array local"
+source: "Engine::ActionView::AttributeValuesTest#test_0174_tag.div data hash from an array local"
 input: "{source: \"<%= tag.div data: { x: value } %>\", locals: {value: [\"a\", \"b\"]}, options: {action_view_helpers: true}}"
 ---
 <div data-x="[&quot;a&quot;,&quot;b&quot;]"></div>

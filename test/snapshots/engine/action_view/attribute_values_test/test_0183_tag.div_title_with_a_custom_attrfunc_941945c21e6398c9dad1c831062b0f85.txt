@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0183_tag.div title with a custom attrfunc"
+input: "{source: \"<%= tag.div title: value %>\", options: {escape: false, attrfunc: \"CustomEscape.attribute\", visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (value)).nil?; _buf << ' title="'.freeze; _buf << CustomEscape.attribute((::Herb::Engine.tag_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></div>'.freeze;
+_buf.to_s
