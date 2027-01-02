@@ -1,0 +1,12 @@
+module Herb
+  <%- warnings.each_with_index do |warning, index| -%>
+  <%- if index.positive? -%>
+
+  <%- end -%>
+  type serialized_<%= warning.human %> = serialized_warning & {
+    <%- warning.fields.each do |field| -%>
+    <%= field.name %>: <%= field.ruby_type %>,
+    <%- end -%>
+  }
+  <%- end -%>
+end

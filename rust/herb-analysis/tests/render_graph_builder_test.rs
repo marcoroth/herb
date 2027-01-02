@@ -103,6 +103,22 @@ fn captures_a_static_class_attribute_from_an_ancestor() {
 }
 
 #[test]
+fn captures_a_static_encoding_attribute_from_an_ancestor() {
+  let project = Project::new("encoding");
+  project.write("app/views/posts/_note.html.erb", "<p></p>");
+  let entry = project.write(
+    "app/views/posts/index.html.erb",
+    r#"<math><annotation-xml encoding="text/html"><%= render "posts/note" %></annotation-xml></math>"#,
+  );
+
+  let (sites, _) = collect(&project, &entry, &fs::read_to_string(&entry).expect("read"));
+  let call_site = sites.values().next().expect("site").first().expect("first");
+  let attributes = call_site.ancestor_attributes.as_ref().expect("attributes");
+
+  assert_eq!(attributes[1].get("encoding"), Some(&"text/html".to_string()));
+}
+
+#[test]
 fn counts_a_render_it_cannot_resolve_to_a_partial() {
   let project = Project::new("unresolved");
   let entry = project.write("app/views/posts/index.html.erb", r#"<%= render "posts/missing" %>"#);

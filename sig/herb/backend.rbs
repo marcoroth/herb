@@ -35,6 +35,9 @@ module Herb
       # : (String) -> untyped
       def leak_check: (String) -> untyped
 
+      # : (String, String, String?) -> Herb::Warnings::Warning?
+      def check_attribute: (String, String, String?) -> Herb::Warnings::Warning?
+
       # : () -> Array[String]
       def default_erb_openings: () -> Array[String]
 

@@ -377,4 +377,43 @@ public class HerbTest {
     assertEquals(1, openTags.get());
     assertEquals(1, result.recursiveErrors().size());
   }
+
+  @Test
+  void testAttributesAreNotCheckedByDefault() {
+    ParseResult result = Herb.parse("<input plceholder=\"Name\">");
+
+    assertTrue(result.warnings.isEmpty());
+  }
+
+  @Test
+  void testValidateAttributes() {
+    String source = "<input plceholder=\"Ñame\" href=\"/\" type=\"🌿\">";
+    ParseResult result = Herb.parse(source, ParserOptions.create().validateAttributes(true));
+
+    assertTrue(result.isSuccessful());
+    assertFalse(result.hasErrors());
+    assertEquals(3, result.warnings.size());
+
+    Warnings.UnknownAttributeWarning unknown = (Warnings.UnknownAttributeWarning) result.warnings.get(0);
+    assertEquals("UNKNOWN_ATTRIBUTE_WARNING", unknown.type);
+    assertEquals("Unknown attribute `plceholder` on `<input>`. Did you mean `placeholder`?", unknown.message);
+    assertEquals(new Location(new Position(1, 7), new Position(1, 17)), unknown.location);
+    assertEquals("input", unknown.tagName);
+    assertEquals("plceholder", unknown.attributeName);
+    assertEquals("placeholder", unknown.suggestion);
+
+    Warnings.MisplacedAttributeWarning misplaced = (Warnings.MisplacedAttributeWarning) result.warnings.get(1);
+    assertEquals("href", misplaced.attributeName);
+
+    Warnings.InvalidAttributeValueWarning invalid = (Warnings.InvalidAttributeValueWarning) result.warnings.get(2);
+    assertEquals("🌿", invalid.attributeValue);
+    assertNull(invalid.suggestion);
+  }
+
+  @Test
+  void testManyWarningsAreAllReported() {
+    ParseResult result = Herb.parse("<input foo>".repeat(10_000), ParserOptions.create().validateAttributes(true));
+
+    assertEquals(10_000, result.warnings.size());
+  }
 }

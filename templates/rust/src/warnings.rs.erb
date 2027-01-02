@@ -1,0 +1,97 @@
+use crate::bindings::*;
+use crate::convert::string_from_hb_string;
+use crate::Location;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum AnyWarning {
+  <%- parser_warnings.each do |warning| -%>
+  <%= warning.name %>(<%= warning.name %>),
+  <%- end -%>
+}
+
+impl AnyWarning {
+  pub fn warning_type(&self) -> &'static str {
+    match self {
+      <%- parser_warnings.each do |warning| -%>
+      AnyWarning::<%= warning.name %>(_) => "<%= warning.type %>",
+      <%- end -%>
+    }
+  }
+
+  pub fn message(&self) -> &str {
+    match self {
+      <%- parser_warnings.each do |warning| -%>
+      AnyWarning::<%= warning.name %>(warning) => &warning.message,
+      <%- end -%>
+    }
+  }
+
+  pub fn location(&self) -> Location {
+    match self {
+      <%- parser_warnings.each do |warning| -%>
+      AnyWarning::<%= warning.name %>(warning) => warning.location,
+      <%- end -%>
+    }
+  }
+}
+<%- parser_warnings.each do |warning| -%>
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct <%= warning.name %> {
+  pub message: String,
+  pub location: Location,
+  <%- warning.fields.each do |field| -%>
+  pub <%= field.name %>: <%= field.rust_type %>,
+  <%- end -%>
+}
+<%- end -%>
+
+<%- if parser_warnings.flat_map(&:fields).any?(&:nullable?) -%>
+unsafe fn optional_string(string: hb_string_T) -> Option<String> {
+  if string.data.is_null() {
+    None
+  } else {
+    Some(string_from_hb_string(string))
+  }
+}
+
+<%- end -%>
+unsafe fn warning_from_c(pointer: *const WARNING_T) -> Option<AnyWarning> {
+  let base = &*pointer;
+  let message = string_from_hb_string(base.message);
+  let location = base.location.into();
+
+  match base.type_ {
+    <%- parser_warnings.each do |warning| -%>
+    <%= warning.type %> => {
+      let warning = &*(pointer as *const <%= warning.struct_type %>);
+
+      Some(AnyWarning::<%= warning.name %>(<%= warning.name %> {
+        message,
+        location,
+        <%- warning.fields.each do |field| -%>
+        <%= field.name %>: <%= field.nullable? ? "optional_string" : "string_from_hb_string" %>(warning.<%= field.name %>),
+        <%- end -%>
+      }))
+    }
+    <%- end -%>
+    _ => None,
+  }
+}
+
+/// Converts a C array of warnings.
+///
+/// # Safety
+///
+/// The caller must ensure that `array` is null or points to a valid array of `WARNING_T` pointers.
+pub unsafe fn warnings_from_c(array: *const hb_array_T) -> Vec<AnyWarning> {
+  if array.is_null() {
+    return Vec::new();
+  }
+
+  (0..hb_array_size(array))
+    .map(|index| hb_array_pointer_get(array, index) as *const WARNING_T)
+    .filter(|pointer| !pointer.is_null())
+    .filter_map(|pointer| warning_from_c(pointer))
+    .collect()
+}

@@ -89,7 +89,7 @@ Accepts a number.
 
 Background color
 
-**Obsolete.** Avoid it in new markup.
+**Obsolete.** Set \`background-color: red\` with CSS instead.
 
 Accepts a color.
 

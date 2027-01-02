@@ -1,0 +1,48 @@
+#ifndef HERB_WARNINGS_H
+#define HERB_WARNINGS_H
+
+#include "lib/hb_allocator.h"
+#include "lib/hb_array.h"
+#include "lib/hb_string.h"
+#include "location/location.h"
+
+#define INITIAL_WARNINGS_CAPACITY 8
+
+typedef enum {
+  <%- parser_warnings.each do |warning| -%>
+  <%= warning.type %>,
+  <%- end -%>
+} warning_type_T;
+
+typedef struct WARNING_STRUCT {
+  warning_type_T type;
+  location_T location;
+  hb_string_T message;
+} WARNING_T;
+<%- parser_warnings.each do |warning| -%>
+
+typedef struct {
+  WARNING_T base;
+  <%- warning.fields.each do |field| -%>
+  hb_string_T <%= field.name %>;
+  <%- end -%>
+} <%= warning.struct_type %>;
+
+void append_<%= warning.human %>(
+  hb_string_T message,
+  <%- warning.fields.each do |field| -%>
+  hb_string_T <%= field.name %>,
+  <%- end -%>
+  location_T location,
+  hb_array_T* warnings,
+  hb_allocator_T* allocator
+);
+<%- end -%>
+
+bool warning_has_location(const WARNING_T* warning);
+hb_string_T warning_type_to_string(const WARNING_T* warning);
+
+void warning_free(WARNING_T* warning, hb_allocator_T* allocator);
+void warnings_free(hb_array_T** warnings, hb_allocator_T* allocator);
+
+#endif

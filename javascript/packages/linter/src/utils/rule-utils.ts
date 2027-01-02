@@ -72,6 +72,13 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
 }
 
 /**
+ * Whether the contents of an ERB block render somewhere else, such as `content_for`.
+ */
+export function isDetachedBlock(node: Nodes.ERBBlockNode): boolean {
+  return blockOpensWith(node, DETACHED_BLOCK_HELPERS)
+}
+
+/**
  * Whether an ERB block is a `javascript_tag ... do` block whose body Action
  * View renders inside a `<script>` element. Blocks whose top-level `type`
  * option is `"text/html"` are excluded, matching how
@@ -373,7 +380,7 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 
   visitERBBlockNode(node: Nodes.ERBBlockNode): void {
-    const isDetached = blockOpensWith(node, DETACHED_BLOCK_HELPERS)
+    const isDetached = isDetachedBlock(node)
     if (isDetached) this.detachedBlockDepth++
 
     super.visitERBBlockNode(node)

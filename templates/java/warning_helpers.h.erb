@@ -1,0 +1,18 @@
+#ifndef HERB_JNI_WARNING_HELPERS_H
+#define HERB_JNI_WARNING_HELPERS_H
+
+#include <jni.h>
+
+#include "../../src/include/lib/hb_array.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+jobject WarningsArrayFromCArray(JNIEnv* env, const hb_array_T* array);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
