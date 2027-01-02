@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0007_postfix conditional with a heredoc in the condition"
+input: "{source: \"<%= tag.div if y == <<~M\\n  x\\nM\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {y: \"x\\n\"}}}"
+---
+_buf = ::String.new; _buf << (tag.div if y == <<~M
+  x
+M
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

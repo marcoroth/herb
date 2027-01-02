@@ -148,6 +148,18 @@ static bool append_branch_statement(
   return true;
 }
 
+bool ternary_drops_heredoc(
+  const pm_if_node_t* if_node,
+  const uint8_t* source,
+  static_output_node_type_T static_node_type
+) {
+  const pm_else_node_t* else_node = (const pm_else_node_t*) if_node->subsequent;
+
+  return herb_prism_node_contains_heredoc(if_node->predicate, source)
+      || statements_drop_heredoc(if_node->statements, source, static_node_type)
+      || (else_node && statements_drop_heredoc(else_node->statements, source, static_node_type));
+}
+
 AST_NODE_T* transform_ternary_expression(
   AST_ERB_CONTENT_NODE_T* erb_node,
   pm_if_node_t* if_node,
@@ -157,6 +169,9 @@ AST_NODE_T* transform_ternary_expression(
 ) {
   pm_else_node_t* else_node = (pm_else_node_t*) if_node->subsequent;
   if (!else_node) { return NULL; }
+  if (ternary_drops_heredoc(if_node, pm_parser_start(erb_node->analyzed_ruby->parser), static_node_type)) {
+    return NULL;
+  }
 
   char* condition_source =
     extract_condition_source(pm_parser_start(erb_node->analyzed_ruby->parser), if_node, allocator);
@@ -316,7 +331,11 @@ static void transform_ternary_blocks(const AST_NODE_T* node, analyze_ruby_contex
       break;
 
     case AST_HTML_ATTRIBUTE_VALUE_NODE:
-      transform_ternary_array(((AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)->children, context, STATIC_OUTPUT_NODE_LITERAL);
+      transform_ternary_array(
+        ((AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)->children,
+        context,
+        attribute_value_static_output_node_type((const AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)
+      );
       break;
     default: break;
   }

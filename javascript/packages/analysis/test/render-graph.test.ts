@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 
 import { RenderGraph } from "../src/render-graph"
+import { MAX_ANCESTOR_CHAINS } from "../src/render-graph-utils"
 
 import type { PartialCallSite } from "../src/render-graph-utils"
 
@@ -135,6 +136,41 @@ describe("RenderGraph", () => {
       callers.removeCallsTo(CARD)
 
       expect(callers.contextOf(CARD).resolved).toBe(false)
+    })
+  })
+
+  describe("truncated contexts", () => {
+    const distinctCallSites = (caller: string, count: number) =>
+      Array.from({ length: count }, (_, depth) => callSite(caller, Array.from({ length: depth }, () => "div")))
+
+    test("keeps as many chains as the limit allows", () => {
+      const context = index({ [CARD]: distinctCallSites(INDEX, MAX_ANCESTOR_CHAINS) }, [INDEX]).contextOf(CARD)
+
+      expect(context.chains).toHaveLength(MAX_ANCESTOR_CHAINS)
+      expect(context.resolved).toBe(true)
+      expect(context.truncated).toBeUndefined()
+    })
+
+    test("isn't truncated at the limit if a caller has no known callers", () => {
+      const context = index({ [CARD]: distinctCallSites(BADGE, MAX_ANCESTOR_CHAINS) }).contextOf(CARD)
+
+      expect(context.chains).toHaveLength(MAX_ANCESTOR_CHAINS)
+      expect(context.resolved).toBe(false)
+      expect(context.truncated).toBeUndefined()
+    })
+
+    test("is truncated if a chain is dropped", () => {
+      const context = index({ [CARD]: distinctCallSites(INDEX, MAX_ANCESTOR_CHAINS + 1) }, [INDEX]).contextOf(CARD)
+
+      expect(context.chains).toHaveLength(MAX_ANCESTOR_CHAINS)
+      expect(context.resolved).toBe(false)
+      expect(context.truncated).toBe(true)
+    })
+
+    test("is truncated if the context of a caller is", () => {
+      const callers = index({ [CARD]: distinctCallSites(INDEX, MAX_ANCESTOR_CHAINS + 1), [BADGE]: [callSite(CARD, ["span"])] }, [INDEX])
+
+      expect(callers.contextOf(BADGE).truncated).toBe(true)
     })
   })
 

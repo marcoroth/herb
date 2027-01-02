@@ -1,9 +1,9 @@
 import { ParserRule } from "../types.js"
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { isRubyLiteralNode, isRubyParameterNode, isPrismNodeType, substringFromByteOffset, getHelper } from "@herb-tools/core"
+import { PrismVisitor, SourceOffsets, isRubyLiteralNode, isRubyParameterNode, isPrismNodeType, substringFromByteOffset, getHelper } from "@herb-tools/core"
 
-import type { ERBBlockNode, HelperBlockArgument, HelperEntry, Node, ParseResult, ParserOptions, PrismNode, RubyParameterNode } from "@herb-tools/core"
+import type { ERBBlockNode, HelperBlockArgument, HelperEntry, Node, ParseResult, ParserOptions, PrismNode, PrismNodes, RubyParameterNode } from "@herb-tools/core"
 import type { FullRuleConfig, LintContext, UnboundLintOffense } from "../types.js"
 
 const IGNORED_PREFIX = "_"
@@ -12,7 +12,37 @@ const MAXIMUM_TAG_SUGGESTION_LENGTH = 60
 
 const TEMPLATE_DRIVEN_BLOCK = "block_arguments_from_template"
 
+class LambdaParametersCollector extends PrismVisitor {
+  readonly parameters: PrismNode[] = []
+
+  override visitLambdaNode(node: PrismNodes.LambdaNode): void {
+    if (node.parameters) this.parameters.push(node.parameters)
+
+    this.visitChildNodes(node)
+  }
+
+  override visitCallNode(node: PrismNodes.CallNode): void {
+    const isLambda = node.receiver === null && node.name === "lambda"
+
+    if (isLambda && isPrismNodeType(node.block, "BlockNode") && node.block.parameters) {
+      this.parameters.push(node.block.parameters)
+    }
+
+    this.visitChildNodes(node)
+  }
+}
+
 class NoUnusedBlockArgumentVisitor extends BaseRuleVisitor {
+  private readonly offsets: SourceOffsets
+  private readonly lambdaParameters: PrismNode[]
+
+  constructor(ruleName: string, context: Partial<LintContext> | undefined, offsets: SourceOffsets, lambdaParameters: PrismNode[]) {
+    super(ruleName, context)
+
+    this.offsets = offsets
+    this.lambdaParameters = lambdaParameters
+  }
+
   visitERBBlockNode(node: ERBBlockNode): void {
     this.checkBlockArguments(node)
 
@@ -26,7 +56,8 @@ class NoUnusedBlockArgumentVisitor extends BaseRuleVisitor {
     const source = this.rubySourceInBody(node)
     const reported = parameters.filter(parameter => REPORTED_KINDS.includes(parameter.kind))
 
-    const removable = reported.length > 0 && reported.every(parameter => this.isUnused(source, parameter))
+    const isLambda = this.lambdaParameters.some(lambdaParameters => this.declares(lambdaParameters, parameters[0]))
+    const removable = !isLambda && reported.length > 0 && reported.every(parameter => this.isUnused(source, parameter))
     const removal = removable ? this.removalSuggestion(node, reported.length === parameters.length) : null
     const indexArgument = removable ? null : this.eachWithIndexArgumentName(node)
 
@@ -51,6 +82,31 @@ class NoUnusedBlockArgumentVisitor extends BaseRuleVisitor {
     }
   }
 
+  private declares(declaration: PrismNode, parameter: RubyParameterNode): boolean {
+    if (!parameter.location) return false
+
+    const index = this.offsets.stringIndexFromCharacterPosition(parameter.location.start)
+    if (index === null) return false
+
+    const { startOffset, length } = declaration.location
+    const start = this.offsets.stringIndexFromByteOffset(startOffset)
+    const end = this.offsets.stringIndexFromByteOffset(startOffset + length)
+
+    return start <= index && index < end
+  }
+
+  private openCallFor(node: ERBBlockNode): PrismNode | null {
+    const call = node.prismNode
+    if (!isPrismNodeType(call, "CallNode")) return null
+
+    const declaration = (call.block as PrismNode)?.parameters
+    const parameter = node.block_arguments.find(isRubyParameterNode)
+
+    if (!declaration || !parameter) return null
+
+    return this.declares(declaration, parameter) ? call : null
+  }
+
   private yieldedArgumentFor(node: ERBBlockNode, name: string): { helper: HelperEntry, argument: HelperBlockArgument | null } | null {
     if (this.context.framework !== "actionview") return null
 
@@ -60,7 +116,7 @@ class NoUnusedBlockArgumentVisitor extends BaseRuleVisitor {
     if (!helper.supportsBlock) return null
     if (helper.specialBehaviors.includes(TEMPLATE_DRIVEN_BLOCK)) return null
 
-    const parameters = (node.prismNode?.block as PrismNode)?.parameters?.parameters
+    const parameters = (this.openCallFor(node)?.block as PrismNode)?.parameters?.parameters
 
     if (!isPrismNodeType(parameters, "ParametersNode")) return null
     if (parameters.optionals.length > 0) return null
@@ -75,7 +131,7 @@ class NoUnusedBlockArgumentVisitor extends BaseRuleVisitor {
   }
 
   private helperFor(node: ERBBlockNode): HelperEntry | null {
-    const call = node.prismNode
+    const call = this.openCallFor(node)
 
     if (!isPrismNodeType(call, "CallNode")) return null
 
@@ -130,7 +186,7 @@ class NoUnusedBlockArgumentVisitor extends BaseRuleVisitor {
   }
 
   private tagWithoutBlockArguments(node: ERBBlockNode): string | null {
-    const call = node.prismNode
+    const call = this.openCallFor(node)
     const source = node.source
 
     if (!source) return null
@@ -182,7 +238,7 @@ class NoUnusedBlockArgumentVisitor extends BaseRuleVisitor {
   }
 
   private plainBlockParameters(node: ERBBlockNode, method: string): PrismNode | null {
-    const call = node.prismNode
+    const call = this.openCallFor(node)
 
     if (!isPrismNodeType(call, "CallNode")) return null
     if (call.name !== method) return null
@@ -250,11 +306,19 @@ export class ERBNoUnusedBlockArgumentRule extends ParserRule {
   get parserOptions(): Partial<ParserOptions> {
     return {
       prism_nodes: true,
+      prism_program: true,
     }
   }
 
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
-    const visitor = new NoUnusedBlockArgumentVisitor(this.ruleName, context)
+    const source = result.value.source
+    if (!source) return []
+
+    const collector = new LambdaParametersCollector()
+    const program = result.value.prismNode
+    if (program) collector.visit(program)
+
+    const visitor = new NoUnusedBlockArgumentVisitor(this.ruleName, context, SourceOffsets.for(source), collector.parameters)
 
     visitor.visit(result.value)
 

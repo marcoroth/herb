@@ -554,6 +554,14 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 
   /**
+   * Whether this file renders in more places than the render graph keeps, so
+   * that some of them are missing from the verdicts above.
+   */
+  protected get hasOmittedCallers(): boolean {
+    return this.renderedContext.truncated === true
+  }
+
+  /**
    * The ancestors this file renders into.
    *
    * A file that already contains its own `<html>`, `<head>` or `<body>` is a

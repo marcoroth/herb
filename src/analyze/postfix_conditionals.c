@@ -110,14 +110,15 @@ static body_info_T extract_body_info(
   return info;
 }
 
-static char* extract_condition_source(const uint8_t* source, pm_node_t* conditional_node, hb_allocator_T* allocator) {
-  pm_node_t* predicate = NULL;
+static pm_node_t* conditional_predicate(pm_node_t* conditional_node) {
+  if (conditional_node->type == PM_IF_NODE) { return ((pm_if_node_t*) conditional_node)->predicate; }
+  if (conditional_node->type == PM_UNLESS_NODE) { return ((pm_unless_node_t*) conditional_node)->predicate; }
 
-  if (conditional_node->type == PM_IF_NODE) {
-    predicate = ((pm_if_node_t*) conditional_node)->predicate;
-  } else if (conditional_node->type == PM_UNLESS_NODE) {
-    predicate = ((pm_unless_node_t*) conditional_node)->predicate;
-  }
+  return NULL;
+}
+
+static char* extract_condition_source(const uint8_t* source, pm_node_t* conditional_node, hb_allocator_T* allocator) {
+  pm_node_t* predicate = conditional_predicate(conditional_node);
 
   if (!predicate) { return NULL; }
 
@@ -183,6 +184,19 @@ static pm_if_node_t* find_nested_ternary(pm_node_t* conditional_node) {
   return NULL;
 }
 
+static bool conditional_drops_heredoc(
+  pm_node_t* conditional_node,
+  const uint8_t* source,
+  static_output_node_type_T static_node_type
+) {
+  if (herb_prism_node_contains_heredoc(conditional_predicate(conditional_node), source)) { return true; }
+
+  pm_if_node_t* nested_ternary = find_nested_ternary(conditional_node);
+  if (nested_ternary) { return ternary_drops_heredoc(nested_ternary, source, static_node_type); }
+
+  return statements_drop_heredoc(conditional_statements(conditional_node), source, static_node_type);
+}
+
 static bool append_body_statement(
   hb_array_T* statements,
   pm_node_t* conditional_node,
@@ -244,6 +258,10 @@ static AST_NODE_T* transform_conditional(
   const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
+  if (conditional_drops_heredoc(conditional_node, pm_parser_start(erb_node->analyzed_ruby->parser), static_node_type)) {
+    return NULL;
+  }
+
   char* condition_source =
     extract_condition_source(pm_parser_start(erb_node->analyzed_ruby->parser), conditional_node, allocator);
   if (!condition_source) { return NULL; }
@@ -396,7 +414,7 @@ static void transform_conditional_blocks(const AST_NODE_T* node, analyze_ruby_co
       transform_conditional_array(
         ((AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)->children,
         context,
-        STATIC_OUTPUT_NODE_LITERAL
+        attribute_value_static_output_node_type((const AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)
       );
       break;
     default: break;

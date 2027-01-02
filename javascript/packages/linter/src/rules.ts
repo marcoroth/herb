@@ -153,7 +153,6 @@ import { HTMLNavigationHasLabelRule } from "./rules/html-navigation-has-label.js
 import { HTMLNoAbstractRolesRule } from "./rules/html-no-abstract-roles.js"
 import { HTMLNoAriaHiddenOnBodyRule } from "./rules/html-no-aria-hidden-on-body.js"
 import { HTMLNoAriaHiddenOnFocusableRule } from "./rules/html-no-aria-hidden-on-focusable.js"
-import { HTMLNoBlockInsideInlineRule } from "./rules/html-no-block-inside-inline.js"
 import { HTMLNoDeprecatedAttributesRule } from "./rules/html-no-deprecated-attributes.js"
 import { HTMLNoDuplicateAttributesRule } from "./rules/html-no-duplicate-attributes.js"
 import { HTMLNoDuplicateIdsRule } from "./rules/html-no-duplicate-ids.js"
@@ -354,7 +353,6 @@ export const rules: RuleClass[] = [
   HTMLNoAbstractRolesRule,
   HTMLNoAriaHiddenOnBodyRule,
   HTMLNoAriaHiddenOnFocusableRule,
-  HTMLNoBlockInsideInlineRule,
   HTMLNoDeprecatedAttributesRule,
   HTMLNoDuplicateAttributesRule,
   HTMLNoDuplicateIdsRule,

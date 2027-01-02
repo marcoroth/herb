@@ -15,7 +15,7 @@ import { browserRules } from "./browser/rules.js"
 
 import type { DOMNodeLike } from "./browser/dom-to-ast.js"
 
-import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
+import { ParserNoErrorsRule, hasTimeoutError } from "./rules/parser-no-errors.js"
 
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
 import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
@@ -780,8 +780,18 @@ export class Linter {
       })
     }
 
+    let hasReportedTimeout = hasTimeoutError(parseResult)
+
     for (const [index, { ruleClass, rule }] of regularRuleInstances.entries()) {
       const parseResult = this.parseCache.get(source, sharedParserOptions[index])
+
+      if (!hasReportedTimeout && hasTimeoutError(parseResult)) {
+        hasReportedTimeout = true
+
+        if (this.findRuleClass("parser-no-errors")) {
+          this.offenses.push(...new ParserNoErrorsRule().checkTimeouts(parseResult))
+        }
+      }
 
       if (this.isParserRuleClass(ruleClass)) {
         if (parseResult.recursiveErrors().length > 0 && !ruleClass.consumesParserErrors) continue

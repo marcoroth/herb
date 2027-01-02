@@ -5,7 +5,6 @@
 #include "../../include/lib/hb_buffer.h"
 #include "../../include/lib/hb_string.h"
 #include "../../include/prism/prism_helpers.h"
-#include "../../include/prism/prism_walk.h"
 #include "../../include/util/html_util.h"
 #include "../../include/util/util.h"
 
@@ -452,40 +451,182 @@ static pm_node_t* find_option_value(pm_call_node_t* call_node, const char* optio
 }
 
 typedef struct {
-  const uint8_t* source;
-  bool found;
-} heredoc_search_T;
+  const char* name;
+  size_t first_folded_argument;
+  size_t options_start;
+  bool skips_keyword_hash;
+  const char* const* source_options;
+} helper_arguments_T;
 
-static pm_visit_result_t search_heredoc(const pm_node_t* node, void* data) {
-  heredoc_search_T* search = (heredoc_search_T*) data;
-  pm_location_t opening = { 0 };
+static const char* const IMAGE_TAG_SOURCE_OPTIONS[] = { "size", "skip_pipeline", NULL };
+static const char* const ASSET_TAG_SOURCE_OPTIONS[] = { "extname", "host", "protocol", "skip_pipeline", NULL };
 
-  switch (node->type) {
-    case PM_STRING_NODE: opening = ((const pm_string_node_t*) node)->opening_loc; break;
-    case PM_INTERPOLATED_STRING_NODE: opening = ((const pm_interpolated_string_node_t*) node)->opening_loc; break;
-    case PM_X_STRING_NODE: opening = ((const pm_x_string_node_t*) node)->opening_loc; break;
-    case PM_INTERPOLATED_X_STRING_NODE: opening = ((const pm_interpolated_x_string_node_t*) node)->opening_loc; break;
-    default: break;
+static const helper_arguments_T HELPER_ARGUMENTS[] = {
+  { .name = "content_tag", .first_folded_argument = 1, .options_start = 2, .skips_keyword_hash = true },
+  { .name = "image_tag", .first_folded_argument = 1, .options_start = 1, .source_options = IMAGE_TAG_SOURCE_OPTIONS },
+  { .name = "javascript_include_tag",
+    .first_folded_argument = 1,
+    .options_start = 1,
+    .source_options = ASSET_TAG_SOURCE_OPTIONS },
+  { .name = "javascript_tag", .first_folded_argument = 0, .options_start = 1, .skips_keyword_hash = true },
+  { .name = "link_to", .first_folded_argument = 0, .options_start = 2 },
+  { .name = "stylesheet_link_tag",
+    .first_folded_argument = 1,
+    .options_start = 1,
+    .source_options = ASSET_TAG_SOURCE_OPTIONS },
+  { .name = "tag", .first_folded_argument = 0, .options_start = 1, .skips_keyword_hash = true },
+  { .name = "turbo_frame_tag", .first_folded_argument = 0, .options_start = 1 },
+};
+
+static bool find_helper_arguments(
+  const pm_call_node_t* call_node,
+  const char* helper_name,
+  helper_arguments_T* helper_arguments
+) {
+  size_t count = sizeof(HELPER_ARGUMENTS) / sizeof(HELPER_ARGUMENTS[0]);
+
+  for (size_t index = 0; index < count; index++) {
+    if (strcmp(HELPER_ARGUMENTS[index].name, helper_name) != 0) { continue; }
+
+    *helper_arguments = HELPER_ARGUMENTS[index];
+
+    if (strcmp(helper_name, "link_to") == 0 && call_node->block && call_node->block->type == PM_BLOCK_NODE) {
+      helper_arguments->options_start = 1;
+    }
+
+    return true;
   }
 
-  if (opening.length > 2 && memcmp(search->source + opening.start, "<<", 2) == 0) { search->found = true; }
-
-  return search->found ? PM_VISIT_STOP : PM_VISIT_DESCEND;
+  return false;
 }
 
-bool option_contains_heredoc(
-  pm_call_node_t* call_node,
+static bool is_source_option(const helper_arguments_T* helper_arguments, const char* option_name) {
+  if (!helper_arguments->source_options) { return false; }
+
+  for (const char* const* option = helper_arguments->source_options; *option; option++) {
+    if (strcmp(*option, option_name) == 0) { return true; }
+  }
+
+  return false;
+}
+
+static bool value_folds_heredocs(const pm_node_t* value, const uint8_t* source, bool is_nested) {
+  if (!herb_prism_node_contains_heredoc(value, source)) { return true; }
+
+  switch (value->type) {
+    case PM_STRING_NODE: return true;
+    case PM_ARRAY_NODE: return !is_nested && is_static_string_array((pm_array_node_t*) value);
+
+    case PM_INTERPOLATED_STRING_NODE: {
+      const pm_node_list_t* parts = &((const pm_interpolated_string_node_t*) value)->parts;
+
+      for (size_t index = 0; index < parts->size; index++) {
+        const pm_node_t* part = parts->nodes[index];
+
+        if (part->type == PM_STRING_NODE) { continue; }
+        if (part->type != PM_EMBEDDED_STATEMENTS_NODE) { return false; }
+        if (herb_prism_node_contains_heredoc(part, source)) { return false; }
+      }
+
+      return true;
+    }
+
+    default: return false;
+  }
+}
+
+static bool options_fold_heredocs(
+  const pm_node_list_t* elements,
+  const helper_arguments_T* helper_arguments,
   const uint8_t* source,
-  const char* option_name,
+  bool is_nested,
   hb_allocator_T* allocator
 ) {
-  pm_node_t* value = find_option_value(call_node, option_name, allocator);
-  if (!value) { return false; }
+  for (size_t index = 0; index < elements->size; index++) {
+    const pm_node_t* element = elements->nodes[index];
 
-  heredoc_search_T search = { .source = source, .found = false };
-  herb_prism_walk(value, search_heredoc, &search);
+    if (!herb_prism_node_contains_heredoc(element, source)) { continue; }
+    if (element->type != PM_ASSOC_NODE) { return false; }
 
-  return search.found;
+    const pm_assoc_node_t* assoc = (const pm_assoc_node_t*) element;
+    if (herb_prism_node_contains_heredoc(assoc->key, source)) { return false; }
+
+    char* key = extract_string_from_prism_node(assoc->key, allocator);
+    if (!key) { return false; }
+
+    bool is_source = !is_nested && is_source_option(helper_arguments, key);
+    bool is_prefix = !is_nested && (strcmp(key, "data") == 0 || strcmp(key, "aria") == 0);
+    hb_allocator_dealloc(allocator, key);
+
+    if (is_source) { return false; }
+
+    if (is_prefix && assoc->value->type == PM_HASH_NODE) {
+      const pm_node_list_t* nested = &((const pm_hash_node_t*) assoc->value)->elements;
+      if (!options_fold_heredocs(nested, helper_arguments, source, true, allocator)) { return false; }
+    } else if (!value_folds_heredocs(assoc->value, source, is_nested)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+static bool block_folds_heredocs(const pm_node_t* block, const uint8_t* source) {
+  if (!herb_prism_node_contains_heredoc(block, source)) { return true; }
+  if (block->type != PM_BLOCK_NODE) { return false; }
+
+  const pm_block_node_t* block_node = (const pm_block_node_t*) block;
+
+  if (herb_prism_node_contains_heredoc(block_node->parameters, source)) { return false; }
+  if (!block_node->body || block_node->body->type != PM_STATEMENTS_NODE) { return false; }
+
+  const pm_node_list_t* statements = &((const pm_statements_node_t*) block_node->body)->body;
+
+  return statements->size == 1 && statements->nodes[0]->type == PM_STRING_NODE;
+}
+
+bool call_folds_heredocs(
+  const pm_call_node_t* call_node,
+  const char* helper_name,
+  const uint8_t* source,
+  hb_allocator_T* allocator
+) {
+  if (!herb_prism_node_contains_heredoc((const pm_node_t*) call_node, source)) { return true; }
+
+  helper_arguments_T helper_arguments;
+
+  if (!find_helper_arguments(call_node, helper_name, &helper_arguments)) { return false; }
+  if (herb_prism_node_contains_heredoc(call_node->receiver, source)) { return false; }
+  if (!block_folds_heredocs(call_node->block, source)) { return false; }
+  if (!call_node->arguments) { return true; }
+
+  const pm_node_list_t* arguments = &call_node->arguments->arguments;
+
+  for (size_t index = 0; index < arguments->size; index++) {
+    const pm_node_t* argument = arguments->nodes[index];
+    bool is_last = index == arguments->size - 1;
+
+    if (!herb_prism_node_contains_heredoc(argument, source)) { continue; }
+
+    const pm_node_list_t* options = NULL;
+
+    if (is_last && argument->type == PM_KEYWORD_HASH_NODE
+        && (index >= helper_arguments.options_start || helper_arguments.skips_keyword_hash)) {
+      options = &((const pm_keyword_hash_node_t*) argument)->elements;
+    } else if (is_last && argument->type == PM_HASH_NODE && index >= helper_arguments.options_start) {
+      options = &((const pm_hash_node_t*) argument)->elements;
+    }
+
+    if (options) {
+      if (!options_fold_heredocs(options, &helper_arguments, source, false, allocator)) { return false; }
+      continue;
+    }
+
+    if (argument->type != PM_STRING_NODE) { return false; }
+    if (index < helper_arguments.first_folded_argument || index >= helper_arguments.options_start) { return false; }
+  }
+
+  return true;
 }
 
 char* extract_dynamic_option_as_receiver(

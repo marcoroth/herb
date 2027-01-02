@@ -1,13 +1,16 @@
 import { UJSAttributeVisitor } from "./ujs-base.js"
 import { ParserRule } from "../types.js"
 
-import { helperNamesForTags } from "../utils/action-view-utils.js"
-
 import type { UJSAttributeDescriptor } from "./ujs-base.js"
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
-const METHOD_OPTION_HELPERS = helperNamesForTags("a")
+const METHOD_OPTION_HELPERS = new Set([
+  "link_to",
+  "link_to_if",
+  "link_to_unless",
+  "link_to_unless_current",
+])
 
 const DESCRIPTOR: UJSAttributeDescriptor = {
   attribute: "data-method",
