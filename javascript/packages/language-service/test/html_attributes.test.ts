@@ -306,7 +306,8 @@ describe("HTML attributes", () => {
 
   describe("name completions", () => {
     it("offers the attributes of the element before the global ones", () => {
-      const names = completeNames(`<label |></label>`).map(item => item.label)
+      const items = completeNames(`<label |></label>`).sort((a, b) => a.sortText!.localeCompare(b.sortText!))
+      const names = items.map(item => item.label)
 
       expect(names.slice(0, 3)).toMatchInlineSnapshot(`
         [

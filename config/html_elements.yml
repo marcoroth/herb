@@ -32,24 +32,11 @@ foreign_content_elements:
     kind: "rcdata"
     html_only: true
 
-# https://html.spec.whatwg.org/multipage/indices.html#elements-3
-# https://html.spec.whatwg.org/multipage/dom.html#content-models
+# `conditional_categories` are the categories that depend on the attributes or position of an element.
 #
-# `categories` are the kinds of content an element belongs to. The ones that depend on its attributes
-# or its position are repeated in `conditional_categories`.
-#
-# `content` describes what an element may contain. `allow` lists its direct children and `forbid` lists
-# what must not appear at any depth. Both take categories and element names, and `allow` also takes `text`
-# and `transparent`. Text is part of `flow` and `phrasing`. An element with `transparent` content also
-# allows what its parent allows. The first entry of `when` with a matching parent or ancestor replaces
-# the whole model.
-#
-# Void elements allow nothing. Elements without `content` aren't restricted, which covers obsolete
-# elements, `svg`, `math`, and `template` because its children become a separate document fragment. The
-# order and number of children, and rules that depend on attributes, aren't described.
-#
-# https://html.spec.whatwg.org/multipage/rendering.html#the-page
-# https://html.spec.whatwg.org/multipage/obsolete.html#non-conforming-features
+# In `content`, `allow` lists the direct children and `forbid` what must not appear at any depth. The first
+# entry of `when` with a matching parent or ancestor replaces the whole model. Elements without `content`
+# aren't restricted.
 elements:
   - name: "a"
     description: "Hyperlink"
@@ -458,7 +445,6 @@ elements:
     description: "Heading group"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hgroup"
     categories: ["flow", "heading", "palpable"]
-    conditional_categories: ["heading"]
     content:
       allow: ["p", "h1", "h2", "h3", "h4", "h5", "h6", "script-supporting"]
 
@@ -677,8 +663,7 @@ elements:
     description: "Embedded object"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object"
     inline: true
-    categories: ["flow", "phrasing", "embedded", "interactive", "listed", "form-associated", "palpable"]
-    conditional_categories: ["interactive"]
+    categories: ["flow", "phrasing", "embedded", "listed", "form-associated", "palpable"]
     content:
       allow: ["transparent"]
 
@@ -845,7 +830,6 @@ elements:
     description: "Selected content placeholder"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/selectedcontent"
     categories: ["phrasing"]
-    conditional_categories: ["phrasing"]
     content:
       allow: []
 
@@ -975,8 +959,6 @@ elements:
   - name: "th"
     description: "Table header cell"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th"
-    categories: ["interactive"]
-    conditional_categories: ["interactive"]
     content:
       allow: ["flow"]
       forbid: ["header", "footer", "sectioning", "heading"]

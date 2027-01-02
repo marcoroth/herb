@@ -1,9 +1,5 @@
 ---
-# https://www.w3.org/TR/mathml-core/
-# https://www.w3.org/TR/MathML3/
-# Links and most flags are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
-#
-# The elements and attributes that are available inside of <math>, described the same way as in svg.yml.
+# Names, links and flags are updated with `rake html_data:sync`
 #
 # An element with the `integration_point` "mathml_text" holds HTML too, but the elements with
 # `mathml_in_text` are still MathML directly inside of it. An integration point with
@@ -213,6 +209,11 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/displaystyle"
     type: "true_false"
 
+  - name: "drawable"
+    description: "Whether the element can be drawn into a canvas"
+    type: "boolean"
+    experimental: true
+
   - name: "href"
     description: "URL of the linked resource"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/href"
@@ -227,6 +228,10 @@ global_attributes:
   - name: "intent"
     description: "How assistive technologies read the element"
     type: "string"
+
+  - name: "lang"
+    description: "Language of the element's content"
+    type: "language"
 
   - name: "mathbackground"
     description: "Background color"
@@ -409,6 +414,11 @@ element_attributes:
     type: "enum"
     values: ["block", "inline"]
 
+  - name: "download"
+    elements: ["a"]
+    description: "Whether to download the resource, and its filename"
+    type: "string"
+
   - name: "encoding"
     elements: ["annotation"]
     description: "Encoding of the annotation"
@@ -578,6 +588,21 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfenced#open"
     type: "string"
     deprecated: true
+
+  - name: "ping"
+    elements: ["a"]
+    description: "URLs notified when the link is followed"
+    type: "urls"
+
+  - name: "referrerpolicy"
+    elements: ["a"]
+    description: "Referrer information sent with requests"
+    type: "referrer_policy"
+
+  - name: "rel"
+    elements: ["a"]
+    description: "Relationship to the linked resource"
+    type: "link_relation"
 
   - name: "rowalign"
     elements: ["mtable"]

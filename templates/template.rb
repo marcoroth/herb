@@ -914,7 +914,6 @@ module Herb
       end
     end
 
-    # The elements and attributes of a language that is embedded in HTML, which is SVG or MathML.
     class ForeignVocabulary
       attr_reader :elements, :global_attributes, :element_attributes
 

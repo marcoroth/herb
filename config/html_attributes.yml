@@ -1,16 +1,10 @@
 ---
-# https://html.spec.whatwg.org/multipage/indices.html#attributes-3
-# https://html.spec.whatwg.org/multipage/obsolete.html#non-conforming-features
+# Names, links and flags are updated with `rake html_data:sync`
 # Attribute names are based on https://github.com/wooorm/html-element-attributes (MIT)
-# Obsolete flags and links are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
 #
-# type: "string" accepts any value, "boolean" is on whenever the attribute is present,
-# "number" accepts numeric values and "enum" accepts only the listed values. Any other
-# type is defined in value_types. suggestions are common values of an attribute that also
-# accepts others. presence marks an attribute that isn't a boolean but is also on whenever
-# it's present. Attributes with a value of their own, like download, don't have it. replacement
-# is the advice for a deprecated attribute. experimental marks attributes that MDN considers
-# experimental, because they come from a draft or few browsers support them.
+# `suggestions` are common values of an attribute that also accepts others. `presence` marks an attribute
+# that isn't a boolean but is also on whenever it's present. `replacement` is the advice for a deprecated
+# attribute.
 
 value_types:
   integer:
@@ -135,6 +129,12 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/accesskey"
     type: "string"
 
+  - name: "anchor"
+    description: "ID of the element that the element is positioned relative to"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/anchor"
+    type: "id"
+    experimental: true
+
   - name: "autocapitalize"
     description: "How entered text is capitalized"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/autocapitalize"
@@ -156,6 +156,18 @@ global_attributes:
     description: "Space-separated list of classes"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/class"
     type: "tokens"
+
+  - name: "containertiming"
+    description: "Name used to report when the content of the element is painted"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/containertiming"
+    type: "string"
+    experimental: true
+
+  - name: "containertimingignore"
+    description: "Whether the element is left out of its container's paint timing"
+    docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/containertimingignore"
+    type: "boolean"
+    experimental: true
 
   - name: "content"
     description: "Value of the metadata"
@@ -192,6 +204,18 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/draggable"
     type: "true_false"
 
+  - name: "drawable"
+    description: "Whether the element can be drawn into a canvas"
+    type: "boolean"
+    experimental: true
+
+  - name: "dropzone"
+    description: "What happens to items that are dropped on the element"
+    type: "tokens"
+    suggestions: ["copy", "move", "link"]
+    deprecated: true
+    replacement: "Handle the `dragenter` and `dragover` events with JavaScript instead."
+
   - name: "elementtiming"
     description: "Identifier for element timing measurements"
     type: "string"
@@ -207,6 +231,17 @@ global_attributes:
     description: "Shadow parts exposed to an outer tree"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/exportparts"
     type: "string"
+
+  - name: "focusgroup"
+    description: "How the arrow keys move the focus between the element's descendants"
+    type: "tokens"
+    suggestions: ["toolbar", "tablist", "radiogroup", "listbox", "menu", "menubar", "none"]
+    experimental: true
+
+  - name: "focusgroupstart"
+    description: "Whether the focus enters the focus group at the element"
+    type: "boolean"
+    experimental: true
 
   - name: "headingoffset"
     description: "Offset added to the levels of headings inside the element"
@@ -372,7 +407,6 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/writingsuggestions"
     type: "inherited_true_false"
 
-# https://www.w3.org/TR/wai-aria-1.2/#state_prop_def
 aria_attributes:
   - name: "aria-activedescendant"
     description: "Identifies the focused descendant of a composite widget"
@@ -419,6 +453,10 @@ aria_attributes:
     description: "Column position of the element in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-colindex"
     type: "integer"
+
+  - name: "aria-colindextext"
+    description: "Readable text for the column index"
+    type: "string"
 
   - name: "aria-colspan"
     description: "Number of columns a cell spans in a table or grid"
@@ -599,6 +637,10 @@ aria_attributes:
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowindex"
     type: "integer"
 
+  - name: "aria-rowindextext"
+    description: "Readable text for the row index"
+    type: "string"
+
   - name: "aria-rowspan"
     description: "Number of rows a cell spans in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowspan"
@@ -765,6 +807,11 @@ event_handler_attributes:
 
 element_attributes:
   a:
+    - name: "attributionsourceid"
+      description: "ID of the campaign that clicks are measured for"
+      type: "integer"
+      experimental: true
+
     - name: "attributionsrc"
       description: "URLs that receive attribution registrations"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#attributionsrc"
@@ -786,6 +833,18 @@ element_attributes:
       deprecated: true
       replacement: "Use an `<area>` element for the image map instead."
 
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "download"
       description: "Whether to download the resource, and its filename"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#download"
@@ -801,11 +860,22 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#hreflang"
       type: "language"
 
+    - name: "hreftranslate"
+      description: "Language that the linked page is translated to"
+      type: "language"
+      experimental: true
+
     - name: "interestfor"
       description: "ID of the element shown when the user shows interest"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#interestfor"
       type: "id"
       experimental: true
+
+    - name: "methods"
+      description: "HTTP methods that the linked resource supports"
+      type: "string"
+      deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "name"
       description: "Name of the element"
@@ -852,6 +922,12 @@ element_attributes:
       description: "Hint for the type of the linked resource"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#type"
       type: "mime_type"
+
+    - name: "urn"
+      description: "Persistent identifier of the linked resource"
+      type: "string"
+      deprecated: true
+      replacement: "Use the `href` attribute instead."
 
   applet:
     - name: "align"
@@ -914,6 +990,12 @@ element_attributes:
       description: "Text shown when the image is not available"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/area#alt"
       type: "string"
+
+    - name: "attributionsrc"
+      description: "URLs that receive attribution registrations"
+      type: "urls"
+      deprecated: true
+      replacement: "Remove it, it has no replacement."
 
     - name: "coords"
       description: "Coordinates of the shape"
@@ -1170,6 +1252,25 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#commandfor"
       type: "id"
 
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "disabled"
       description: "Whether the element is disabled"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#disabled"
@@ -1242,6 +1343,12 @@ element_attributes:
       description: "Height of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/canvas#height"
       type: "string"
+
+    - name: "moz-opaque"
+      description: "Whether the canvas has no transparency"
+      type: "boolean"
+      deprecated: true
+      replacement: "Pass `alpha: false` to `getContext` instead."
 
     - name: "width"
       description: "Width of the element"
@@ -1392,6 +1499,25 @@ element_attributes:
       deprecated: true
       replacement: "Use the CSS `text-align` property instead."
 
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
   dl:
     - name: "compact"
       description: "Whether the list is displayed more compactly"
@@ -1412,6 +1538,12 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed#height"
       type: "string"
 
+    - name: "hspace"
+      description: "Horizontal space around the element"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `margin` property instead."
+
     - name: "name"
       description: "Name of the element"
       type: "string"
@@ -1428,12 +1560,24 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed#type"
       type: "mime_type"
 
+    - name: "vspace"
+      description: "Vertical space around the element"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `margin` property instead."
+
     - name: "width"
       description: "Width of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/embed#width"
       type: "string"
 
   fieldset:
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "disabled"
       description: "Whether the element is disabled"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/fieldset#disabled"
@@ -1523,6 +1667,16 @@ element_attributes:
       type: "target"
 
   frame:
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+
     - name: "frameborder"
       description: "Whether a border is drawn around the frame"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/frame#frameborder"
@@ -1725,6 +1879,17 @@ element_attributes:
       deprecated: true
       replacement: "Use `allow=\"camera; microphone\"` instead."
 
+    - name: "browsingtopics"
+      description: "Whether the user's topics of interest are sent with the request"
+      type: "boolean"
+      deprecated: true
+      replacement: "Remove it, it has no replacement."
+
+    - name: "connectionallowlist"
+      description: "URLs that the embedded page may connect to"
+      type: "string"
+      experimental: true
+
     - name: "credentialless"
       description: "Whether the page loads without credentials"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#credentialless"
@@ -1737,6 +1902,18 @@ element_attributes:
       type: "string"
       experimental: true
 
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "fetchpriority"
       description: "Priority hint for fetching the resource"
       type: "fetch_priority"
@@ -1748,10 +1925,22 @@ element_attributes:
       deprecated: true
       replacement: "Use the CSS `border` property instead."
 
+    - name: "framespacing"
+      description: "Space around the frame"
+      type: "integer"
+      deprecated: true
+      replacement: "Use the CSS `margin` property instead."
+
     - name: "height"
       description: "Height of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#height"
       type: "string"
+
+    - name: "hspace"
+      description: "Horizontal space around the element"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "loading"
       description: "When the resource is loaded"
@@ -1790,6 +1979,11 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#name"
       type: "string"
 
+    - name: "privatetoken"
+      description: "Options for a private state token operation, as JSON"
+      type: "string"
+      experimental: true
+
     - name: "referrerpolicy"
       description: "Referrer information sent with requests"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#referrerpolicy"
@@ -1823,6 +2017,12 @@ element_attributes:
       description: "HTML of the embedded page"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/iframe#srcdoc"
       type: "string"
+
+    - name: "vspace"
+      description: "Vertical space around the element"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "webkitallowfullscreen"
       description: "Whether the embedded page may enter fullscreen in old WebKit versions"
@@ -1873,6 +2073,18 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#crossorigin"
       type: "cors"
 
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "decoding"
       description: "Hint for how the image is decoded"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/img#decoding"
@@ -1912,6 +2124,12 @@ element_attributes:
       type: "url"
       deprecated: true
       replacement: "Link to the description with an `<a>` element instead."
+
+    - name: "lowsrc"
+      description: "URL of a low resolution version of the image"
+      type: "url"
+      deprecated: true
+      replacement: "Use a progressive JPEG in the `src` attribute instead."
 
     - name: "name"
       description: "Name of the element"
@@ -1991,6 +2209,12 @@ element_attributes:
       deprecated: true
       replacement: "Remove it, it has no replacement."
 
+    - name: "border"
+      description: "Width of the border"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `border` property instead."
+
     - name: "capture"
       description: "Camera or microphone used to capture new media"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#capture"
@@ -2008,6 +2232,25 @@ element_attributes:
       type: "enum"
       values: ["limited-srgb", "display-p3"]
       experimental: true
+
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
 
     - name: "dirname"
       description: "Name of the field that submits the text direction"
@@ -2053,6 +2296,12 @@ element_attributes:
       description: "Height of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#height"
       type: "string"
+
+    - name: "hspace"
+      description: "Horizontal space around the element"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `margin` property instead."
 
     - name: "incremental"
       description: "Whether search events are sent while typing"
@@ -2177,6 +2426,12 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#value"
       type: "string"
 
+    - name: "vspace"
+      description: "Vertical space around the element"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `margin` property instead."
+
     - name: "webkitdirectory"
       description: "Whether the control selects directories"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#webkitdirectory"
@@ -2205,6 +2460,25 @@ element_attributes:
       deprecated: true
 
   label:
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "for"
       description: "ID of the labeled control"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/label#for"
@@ -2220,6 +2494,25 @@ element_attributes:
       type: "string"
       deprecated: true
       replacement: "Use the CSS `justify-self` property instead."
+
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
 
   li:
     - name: "type"
@@ -2302,6 +2595,12 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#media"
       type: "media_query"
 
+    - name: "methods"
+      description: "HTTP methods that the linked resource supports"
+      type: "string"
+      deprecated: true
+      replacement: "Remove it, it has no replacement."
+
     - name: "referrerpolicy"
       description: "Referrer information sent with requests"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#referrerpolicy"
@@ -2337,6 +2636,12 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/link#type"
       type: "mime_type"
 
+    - name: "urn"
+      description: "Persistent identifier of the linked resource"
+      type: "string"
+      deprecated: true
+      replacement: "Use the `href` attribute instead."
+
   map:
     - name: "name"
       description: "Name that usemap refers to"
@@ -2354,6 +2659,22 @@ element_attributes:
       description: "Background color"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee#bgcolor"
       type: "color"
+      deprecated: true
+
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
       deprecated: true
 
     - name: "direction"
@@ -2417,6 +2738,19 @@ element_attributes:
       type: "boolean"
       deprecated: true
       replacement: "Set the spacing with CSS instead."
+
+    - name: "label"
+      description: "Label of the menu"
+      type: "string"
+      deprecated: true
+      replacement: "Handle the `contextmenu` event with JavaScript instead."
+
+    - name: "type"
+      description: "Kind of menu"
+      type: "string"
+      suggestions: ["context", "toolbar"]
+      deprecated: true
+      replacement: "Remove it for a toolbar, or handle the `contextmenu` event with JavaScript for a context menu."
 
   meta:
     - name: "charset"
@@ -2512,6 +2846,12 @@ element_attributes:
       deprecated: true
       replacement: "Use the `data` and `type` attributes instead."
 
+    - name: "code"
+      description: "Class file of the applet"
+      type: "string"
+      deprecated: true
+      replacement: "Use the `data` and `type` attributes instead."
+
     - name: "codebase"
       description: "Base URL for the object's resources"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#codebase"
@@ -2530,6 +2870,25 @@ element_attributes:
       description: "URL of the resource"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object#data"
       type: "url"
+
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
 
     - name: "declare"
       description: "Whether the object is only declared"
@@ -2631,6 +2990,19 @@ element_attributes:
       type: "string"
 
   option:
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "disabled"
       description: "Whether the element is disabled"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/option#disabled"
@@ -2640,6 +3012,12 @@ element_attributes:
       description: "Label shown to the user"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/option#label"
       type: "string"
+
+    - name: "name"
+      description: "Name of the option"
+      type: "string"
+      deprecated: true
+      replacement: "Use the `id` attribute instead."
 
     - name: "selected"
       description: "Whether the option is selected by default"
@@ -2815,6 +3193,25 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#autocomplete"
       type: "autocomplete"
 
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "disabled"
       description: "Whether the element is disabled"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#disabled"
@@ -2887,6 +3284,26 @@ element_attributes:
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/source#width"
       type: "string"
 
+  span:
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
   style:
     - name: "blocking"
       description: "Operations to block while the resource loads"
@@ -2958,6 +3375,25 @@ element_attributes:
       deprecated: true
       replacement: "Use the CSS `border-spacing` property instead."
 
+    - name: "dataformatas"
+      description: "How the data is rendered"
+      type: "string"
+      suggestions: ["html", "plaintext"]
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datapagesize"
+      description: "Number of records shown at a time"
+      type: "integer"
+      deprecated: true
+      replacement: "Remove it, it has no replacement."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
     - name: "frame"
       description: "Which outer borders are shown"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#frame"
@@ -3026,6 +3462,12 @@ element_attributes:
       type: "string"
       deprecated: true
       replacement: "Remove it, it has no replacement."
+
+    - name: "height"
+      description: "Height of the element"
+      type: "string"
+      deprecated: true
+      replacement: "Use the CSS `height` property instead."
 
     - name: "valign"
       description: "Vertical alignment"
@@ -3166,6 +3608,12 @@ element_attributes:
       type: "enum"
       values: ["open", "closed"]
 
+    - name: "shadowrootreferencetarget"
+      description: "ID of the element in the shadow root that references to the host point to"
+      docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootreferencetarget"
+      type: "id"
+      experimental: true
+
     - name: "shadowrootserializable"
       description: "Whether the shadow root can be serialized"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/template#shadowrootserializable"
@@ -3187,6 +3635,18 @@ element_attributes:
       description: "Width in average characters"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#cols"
       type: "integer"
+
+    - name: "datafld"
+      description: "Field of the data source"
+      type: "string"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
+
+    - name: "datasrc"
+      description: "URL of the data source"
+      type: "url"
+      deprecated: true
+      replacement: "Load the data with JavaScript instead."
 
     - name: "dirname"
       description: "Name of the field that submits the text direction"

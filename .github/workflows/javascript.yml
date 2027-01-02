@@ -65,6 +65,10 @@ jobs:
       - name: yarn install
         run: yarn install --frozen-lockfile
 
+      - name: Check that the HTML data is up to date
+        if: github.event_name != 'workflow_dispatch'
+        run: bundle exec rake html_data:check
+
       - name: Install Playwright browsers
         run: yarn playwright install
 
