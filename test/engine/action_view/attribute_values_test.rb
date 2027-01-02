@@ -7,18 +7,36 @@ module Engine
     class AttributeValuesTest < Minitest::Spec
       include ActionViewTestHelper
 
+      class SafeJSON
+        def to_json(*)
+          '{"a":"b &amp; c"}'.html_safe
+        end
+      end
+
+      class SafeString
+        def to_s
+          'a" onload="b &amp; c'.html_safe
+        end
+      end
+
       VALUES = {
         "an array" => ["a", "b"],
         "an array with characters to escape" => ["a & b", "<c>", '"d"', "it's"],
         "an array with nil and blank strings" => ["a", nil, "", "b"],
+        "an array with a non-breaking space" => ["a", "\u00a0"],
+        "an array of non-breaking spaces" => ["\u00a0"],
         "an array with duplicates" => ["a", "a b"],
         "a nested array" => [["a", ["b"]], "c"],
         "an array with a hash" => ["a", { b: true, c: false }],
         "an array of numbers and symbols" => [1, :a],
         "an empty array" => [],
         "a hash" => { a: true, b: false },
+        "a hash with a false key" => { false => true, a: true },
+        "a hash with only a false key" => { false => true },
         "an array with an html_safe string" => ["a &amp; b".html_safe, '"c"'.html_safe, "it's".html_safe, "d & e"],
         "an html_safe string" => 'a &amp; "b" &copy;'.html_safe,
+        "an object with an html_safe to_s" => SafeString.new,
+        "an array with an object with an html_safe to_s" => [SafeString.new, "d & e"],
         "a regular expression" => /a"b/,
         "a string" => "a & b",
         "an empty string" => "",
@@ -40,14 +58,6 @@ module Engine
         "link_to rel" => '<%= link_to "D", "/d", rel: value %>',
         "image_tag alt" => '<%= image_tag "/image.png", alt: value %>',
       }.freeze
-
-      TEMPLATES.each do |template_name, template|
-        VALUES.each do |value_name, value|
-          test "#{template_name} with #{value_name}" do
-            assert_optimized_output_match(template, { value: value })
-          end
-        end
-      end
 
       test "tag.div title from an array local" do
         assert_optimized_snapshot("<%= tag.div title: value %>", { value: ["a", "b"] })
@@ -77,6 +87,29 @@ module Engine
         assert_optimized_snapshot("<%= tag.div title: [value, 'b'] %>", { value: "a" })
       end
 
+      test "tag.div title with a custom attrfunc" do
+        assert_compiled_snapshot("<%= tag.div title: value %>", escape: false, attrfunc: "CustomEscape.attribute", visitors: [Herb::Engine::OptimizeVisitor.new])
+      end
+
+      TEMPLATES.each do |template_name, template|
+        VALUES.each do |value_name, value|
+          test "#{template_name} with #{value_name}" do
+            assert_optimized_output_match(template, { value: value })
+          end
+        end
+      end
+
+      test "tag.div data hash from an object with an html_safe to_json" do
+        assert_optimized_output_match("<%= tag.div data: { x: value } %>", { value: SafeJSON.new })
+      end
+
+      test "quotes in html_safe values are encoded before a custom output buffer" do
+        assert_equal "{&quot;a&quot;:&quot;b &amp; c&quot;}", ::Herb::Engine.nested_attribute_value(SafeJSON.new)
+        assert_equal "a&quot; onload=&quot;b &amp; c", ::Herb::Engine.tag_attribute_value(SafeString.new)
+        assert_equal "a&quot; onload=&quot;b &amp; c", ::Herb::Engine.class_attribute_value(SafeString.new)
+        assert_equal "a&quot; onload=&quot;b &amp; c", ::Herb::Engine.aria_attribute_value(SafeString.new)
+      end
+
       test "plain HTML attribute from an array local uses to_s" do
         engine = Herb::Engine.new('<div title="<%= value %>"></div>', escape: false, visitors: [Herb::Engine::OptimizeVisitor.new])
 
@@ -98,10 +131,6 @@ module Engine
         engine = Herb::Engine.new("<%= tag.div title: value %>", escape: true, visitors: [Herb::Engine::OptimizeVisitor.new])
 
         assert_equal '<div title="a &amp; b c &amp; d"></div>', action_view_eval(engine.src, { value: ["a &amp; b".html_safe, "c & d"] })
-      end
-
-      test "tag.div title with a custom attrfunc" do
-        assert_compiled_snapshot("<%= tag.div title: value %>", escape: false, attrfunc: "CustomEscape.attribute", visitors: [Herb::Engine::OptimizeVisitor.new])
       end
 
       test "html_safe array items are kept and the others are escaped" do

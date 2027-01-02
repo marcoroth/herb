@@ -1,5 +1,5 @@
 ---
-source: "Engine::ActionView::AttributeValuesTest#test_0175_tag.div aria hash from an array local"
+source: "Engine::ActionView::AttributeValuesTest#test_0004_tag.div aria hash from an array local"
 input: "{source: \"<%= tag.div aria: { labelledby: value } %>\", locals: {value: [\"a\", \"b\"]}, options: {action_view_helpers: true}}"
 ---
 <div aria-labelledby="a b"></div>

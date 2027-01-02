@@ -62,6 +62,8 @@ module Herb
 
     def self.encode_safe_quotes: (untyped value) -> untyped
 
+    def self.blank?: (untyped value) -> untyped
+
     def self.html_safe?: (untyped value) -> untyped
 
     def self.spaced_attributes: (untyped value) -> untyped

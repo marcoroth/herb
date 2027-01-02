@@ -1,5 +1,5 @@
 ---
-source: "Engine::ActionView::AttributeValuesTest#test_0172_tag.div title from an array local"
+source: "Engine::ActionView::AttributeValuesTest#test_0001_tag.div title from an array local"
 input: "{source: \"<%= tag.div title: value %>\", locals: {value: [\"a\", \"b\"]}, options: {action_view_helpers: true}}"
 ---
 <div title="a b"></div>

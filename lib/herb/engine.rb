@@ -204,7 +204,7 @@ module Herb
     end
 
     def self.nested_attribute_value(value)
-      value.is_a?(::String) || value.is_a?(::Symbol) ? encode_safe_quotes(value.to_s) : value.to_json
+      encode_safe_quotes(value.is_a?(::String) || value.is_a?(::Symbol) ? value : value.to_json)
     end
 
     def self.tag_attribute_value(value)
@@ -229,15 +229,15 @@ module Herb
         tokens = attribute_tokens(value)
 
         tokens.empty? ? nil : join_attribute_tokens(tokens)
-      else encode_safe_quotes(value.to_s)
+      else encode_safe_quotes(value)
       end
     end
 
     def self.attribute_tokens(value)
       case value
-      when ::Hash then value.filter_map { |key, enabled| key.to_s if enabled && !key.to_s.strip.empty? }
+      when ::Hash then value.filter_map { |key, enabled| key.to_s if enabled && !blank?(key) }
       when ::Array then value.flat_map { |item| attribute_tokens(item) }
-      else value && !value.to_s.strip.empty? ? [value.to_s] : []
+      else blank?(value) ? [] : [value.to_s]
       end
     end
 
@@ -250,7 +250,15 @@ module Herb
     end
 
     def self.encode_safe_quotes(value)
-      html_safe?(value) ? raw(value.to_s.gsub('"', "&quot;")) : value
+      string = value.to_s
+
+      html_safe?(string) ? raw(string.gsub('"', "&quot;")) : string
+    end
+
+    def self.blank?(value)
+      return value.blank? if value.respond_to?(:blank?)
+
+      !value || value.to_s.match?(/\A[[:space:]]*\z/)
     end
 
     def self.html_safe?(value)
