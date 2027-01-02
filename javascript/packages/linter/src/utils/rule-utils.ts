@@ -1,7 +1,7 @@
-import { MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
+import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -581,54 +581,15 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 }
 
-/**
- * Common HTML element categorization
- */
-export const HTML_BLOCK_ELEMENTS = new Set([
-  "address", "article", "aside", "blockquote", "canvas", "dd", "div", "dl",
-  "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2",
-  "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "noscript",
-  "ol", "p", "pre", "section", "table", "tfoot", "ul", "video"
-])
+function isAlwaysInCategory(element: HTMLElementInfo, category: HTMLContentCategory): boolean {
+  return element.categories.includes(category) && !element.conditionalCategories.includes(category)
+}
+
+export const HEADING_TAGS = new Set(HTML_ELEMENTS.filter(element => isAlwaysInCategory(element, "heading")).map(element => element.name))
 
 export { HTML_BOOLEAN_ATTRIBUTES, isBooleanAttribute } from "@herb-tools/core"
 export { HTML_INLINE_ELEMENTS, isInlineElement } from "@herb-tools/core"
 export { HTML_ELEMENTS, HTML_ELEMENT_NAMES, HTML_VOID_ELEMENTS, HTML_DEPRECATED_ELEMENTS, isKnownHTMLElement, isVoidElement, isDeprecatedElement, isCustomElement } from "@herb-tools/core"
-
-export const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"])
-
-/**
- * SVG elements that use camelCase naming
- */
-export const SVG_CAMEL_CASE_ELEMENTS = new Set(
-  SVG_ELEMENTS.map(element => element.name).filter(name => name !== name.toLowerCase())
-)
-
-/**
- * Mapping from lowercase SVG element names to their correct camelCase versions
- * Generated dynamically from SVG_CAMEL_CASE_ELEMENTS
- */
-export const SVG_LOWERCASE_TO_CAMELCASE = new Map(
-  Array.from(SVG_CAMEL_CASE_ELEMENTS).map(element => [element.toLowerCase(), element])
-)
-
-/**
- * All known SVG elements (lowercase), including both camelCase and lowercase-only elements
- */
-export const SVG_KNOWN_ELEMENTS = new Set(SVG_ELEMENTS.map(element => element.name.toLowerCase()))
-
-export function isKnownSVGElement(tagName: string): boolean {
-  return SVG_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
-
-/**
- * All known MathML elements
- */
-export const MATHML_KNOWN_ELEMENTS = new Set(MATHML_ELEMENTS.map(element => element.name))
-
-export function isKnownMathMLElement(tagName: string): boolean {
-  return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
 
 /**
  * Splits a `role` value into its tokens on ASCII whitespace, keeping their case.
@@ -1109,56 +1070,7 @@ export interface DynamicAttributeDynamicValueParams {
   combinedValue?: string | null
 }
 
-export const ARIA_ATTRIBUTES =  new Set([
-  'aria-activedescendant',
-  'aria-atomic',
-  'aria-autocomplete',
-  'aria-busy',
-  'aria-checked',
-  'aria-colcount',
-  'aria-colindex',
-  'aria-colspan',
-  'aria-controls',
-  'aria-current',
-  'aria-describedby',
-  'aria-details',
-  'aria-disabled',
-  'aria-dropeffect',
-  'aria-errormessage',
-  'aria-expanded',
-  'aria-flowto',
-  'aria-grabbed',
-  'aria-haspopup',
-  'aria-hidden',
-  'aria-invalid',
-  'aria-keyshortcuts',
-  'aria-label',
-  'aria-labelledby',
-  'aria-level',
-  'aria-live',
-  'aria-modal',
-  'aria-multiline',
-  'aria-multiselectable',
-  'aria-orientation',
-  'aria-owns',
-  'aria-placeholder',
-  'aria-posinset',
-  'aria-pressed',
-  'aria-readonly',
-  'aria-relevant',
-  'aria-required',
-  'aria-roledescription',
-  'aria-rowcount',
-  'aria-rowindex',
-  'aria-rowspan',
-  'aria-selected',
-  'aria-setsize',
-  'aria-sort',
-  'aria-valuemax',
-  'aria-valuemin',
-  'aria-valuenow',
-  'aria-valuetext',
-])
+export const ARIA_ATTRIBUTES = new Set(HTML_ARIA_ATTRIBUTES.map(attribute => attribute.name))
 
 /**
  * The length of `text` in characters, the way Herb locations count columns.
@@ -1191,10 +1103,24 @@ export function createEndOfFileLocation(source: string): Location {
 }
 
 /**
- * Checks if an element is block-level
+ * The elements of HTML that have an attribute, without the ones that only have it as a global attribute
+ */
+export function elementsWithAttribute(attributeName: string): string[] {
+  return [...HTML_ELEMENT_ATTRIBUTES]
+    .filter(([_element, attributes]) => attributes.some(attribute => attribute.name === attributeName))
+    .map(([element]) => element)
+}
+
+/**
+ * Checks if an element is block-level, so it is or holds flow content but isn't allowed in phrasing content
  */
 export function isBlockElement(tagName: string): boolean {
-  return HTML_BLOCK_ELEMENTS.has(tagName.toLowerCase())
+  const element = getHTMLElement(tagName)
+
+  if (!element) return false
+  if (element.categories.includes("phrasing") || element.categories.includes("metadata")) return false
+
+  return element.categories.includes("flow") || element.content?.categories.includes("flow") === true
 }
 
 /**
@@ -1557,72 +1483,16 @@ export function findParent(root: Node, target: Node): Node | null {
   return parentNode
 }
 
-export const DOCUMENT_ONLY_TAG_NAMES = new Set<string>([
-  "html"
-])
-
-export const HTML_ONLY_TAG_NAMES = new Set<string>([
-  "head", "body"
-])
-
-export const HEAD_ONLY_TAG_NAMES = new Set<string>([
-  "base",
-  "title",
-  "style",
-  "meta",
-  "link",
-])
-
-export const HEAD_AND_BODY_TAG_NAMES = new Set<string>([
-  "script",
-  "noscript",
-  "template",
-])
-
-export function isDocumentOnlyTag(tagName: string): boolean {
-  return DOCUMENT_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
-
-export function isHtmlOnlyTag(tagName: string): boolean {
-  return HTML_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+const DOCUMENT_STRUCTURE_TAGS = new Set(["html", "head", "body"])
 
 export function isHeadOnlyTag(tagName: string): boolean {
-  return HEAD_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+  const element = getHTMLElement(tagName)
 
-export function isHeadAndBodyTag(tagName: string): boolean {
-  return HEAD_AND_BODY_TAG_NAMES.has(tagName.toLowerCase())
+  return element !== null && isAlwaysInCategory(element, "metadata") && !isAlwaysInCategory(element, "phrasing")
 }
 
 export function isBodyOnlyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    !isHeadOnlyTag(tag) &&
-    !isHeadAndBodyTag(tag)
-  )
-}
-
-export function isBodyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isBodyOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
-}
-
-export function isHeadTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isHeadOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
+  return !DOCUMENT_STRUCTURE_TAGS.has(tagName.toLowerCase()) && !getHTMLElement(tagName)?.categories.includes("metadata")
 }
 
 /**

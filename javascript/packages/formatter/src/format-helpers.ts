@@ -257,7 +257,7 @@ export function buildLineWithWord(currentLine: string, word: string): string {
  * Check if a node is an inline element or ERB node
  */
 export function isInlineOrERBNode(node: Node): boolean {
-  return isERBNode(node) || (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node)))
+  return isERBNode(node) || isInlineElement(node)
 }
 
 export { isInlineElement }
@@ -383,7 +383,7 @@ export function shouldAppendToLastLine(child: Node, siblings: Node[], index: num
     return isInlineOrERBNode(previousNode)
   }
 
-  if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
+  if (isInlineElement(child)) {
     return isAdjacentToPreviousInline(siblings, index)
   }
 
@@ -486,7 +486,7 @@ export function hasMultilineTextContent(children: Node[]): boolean {
 export function areAllNestedElementsInline(children: Node[]): boolean {
   for (const child of children) {
     if (isNode(child, HTMLElementNode)) {
-      if (!isInlineElement(getTagName(child))) {
+      if (!isInlineElement(child)) {
         return false
       }
 
@@ -536,7 +536,7 @@ export function hasMixedTextAndInlineContent(children: Node[]): boolean {
         hasText = true
       }
     } else if (isNode(child, HTMLElementNode)) {
-      if (isInlineElement(getTagName(child))) {
+      if (isInlineElement(child)) {
         hasInlineElements = true
       }
     }
@@ -591,7 +591,7 @@ export function countAdjacentInlineElements(children: Node[], startIndex = 0, pr
       break
     }
 
-    const isInlineOrERB = (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) || isERBTagNode(child)
+    const isInlineOrERB = isInlineElement(child) || isERBTagNode(child)
 
     if (!isInlineOrERB) {
       break

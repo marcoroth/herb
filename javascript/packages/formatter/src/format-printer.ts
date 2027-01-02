@@ -367,7 +367,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.inlineFlowContext.set(child, { before, after })
 
       const staysInline =
-        (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) ||
+        isInlineElement(child) ||
         isERBControlFlowNode(child) ||
         hasERBProperty(child, "statements")
 
@@ -2110,7 +2110,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const contained = this.captureNodes(() => this.visit(node))
 
     const hasBlockContent = contained.some(child =>
-      isNode(child, HTMLElementNode) && !isInlineElement(getTagName(child))
+      isNode(child, HTMLElementNode) && !isInlineElement(child)
     )
 
     if (hasBlockContent) return null
@@ -2335,7 +2335,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           return null
         }
       } else if (isNode(child, HTMLElementNode)) {
-        if (!isInlineElement(getTagName(child))) {
+        if (!isInlineElement(child)) {
           return null
         }
       } else if (isNode(child, ERBContentNode)) {

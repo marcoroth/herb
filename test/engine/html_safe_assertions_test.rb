@@ -20,6 +20,7 @@ module Engine
       assert_equal [:event_handler], violations("<svg/onload=alert(1)>")
       assert_equal [:event_handler], violations(%(<a ONCLICK="x()">link</a>))
       assert_equal [:event_handler], violations(%(<video onloadeddata="x()">))
+      assert_equal [:event_handler], violations(%(<body onlanguagechange="x()">))
     end
 
     test "reports a javascript URL" do

@@ -21,6 +21,7 @@ module Herb
       RCDATA_ELEMENTS = [<%= foreign_content_elements.select(&:rcdata?).map { |element| element.name.inspect }.join(", ") %>].freeze #: Array[String]
       VOID_ELEMENTS = [<%= html_elements.select(&:void?).map { |element| element.name.inspect }.join(", ") %>].freeze #: Array[String]
       BOOLEAN_ATTRIBUTES = [<%= boolean_attributes.map(&:inspect).join(", ") %>].freeze #: Array[String]
+      EVENT_HANDLER_ATTRIBUTES = [<%= event_handler_attributes.map(&:inspect).join(", ") %>].freeze #: Array[String]
       WHITESPACE_PRESERVING_ELEMENTS = [<%= whitespace_preserving_elements.map(&:inspect).join(", ") %>].freeze #: Array[String]
       INLINE_ELEMENTS = [<%= inline_elements.map(&:inspect).join(", ") %>].freeze #: Array[String]
       METADATA_ELEMENTS = [<%= metadata_elements.map(&:inspect).join(", ") %>].freeze #: Array[String]

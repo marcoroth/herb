@@ -1,6 +1,6 @@
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
-import { BaseRuleVisitor, ElementStackVisitor, findParent, SVG_CAMEL_CASE_ELEMENTS } from "../utils/rule-utils.js"
-import { getTagName, getOpenTag, isHTMLOpenTagNode, isHTMLElementNode, isKnownHTMLElement, isBuiltInComponent } from "@herb-tools/core"
+import { BaseRuleVisitor, ElementStackVisitor, findParent } from "../utils/rule-utils.js"
+import { getSVGElement, getTagName, getOpenTag, isHTMLOpenTagNode, isHTMLElementNode, isKnownHTMLElement, isBuiltInComponent } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, HTMLCloseTagNode, ParseResult, XMLDeclarationNode, Node } from "@herb-tools/core"
@@ -66,26 +66,26 @@ class TagNameLowercaseVisitor extends ElementStackVisitor<TagNameAutofixContext>
 
     if (isBuiltInComponent(tagName)) return
 
-    if (SVG_CAMEL_CASE_ELEMENTS.has(tagName) && this.isInsideElementAcrossCallers("svg") === "unknown") return
-
-    if (/^[A-Z]/.test(tagName) && /[a-z]/.test(tagName) && !isKnownHTMLElement(tagName.toLowerCase())) return
-
     const lowercaseTagName = tagName.toLowerCase()
+
+    if (tagName === lowercaseTagName) return
+
+    if (getSVGElement(tagName)?.name === tagName && this.isInsideElementAcrossCallers("svg") === "unknown") return
+
+    if (/^[A-Z]/.test(tagName) && /[a-z]/.test(tagName) && !isKnownHTMLElement(lowercaseTagName)) return
 
     const type = isHTMLOpenTagNode(node) ? "Opening" : "Closing"
     const open = isHTMLOpenTagNode(node) ? "<" : "</"
 
-    if (tagName !== lowercaseTagName) {
-      this.addOffense(
-        `${type} tag name \`${open}${tagName}>\` should be lowercase. Use \`${open}${lowercaseTagName}>\` instead.`,
-        node.tag_name!.location,
-        {
-          node,
-          tagName,
-          correctedTagName: lowercaseTagName
-        }
-      )
-    }
+    this.addOffense(
+      `${type} tag name \`${open}${tagName}>\` should be lowercase. Use \`${open}${lowercaseTagName}>\` instead.`,
+      node.tag_name!.location,
+      {
+        node,
+        tagName,
+        correctedTagName: lowercaseTagName
+      }
+    )
   }
 }
 

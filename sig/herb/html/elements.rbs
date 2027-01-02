@@ -11,6 +11,8 @@ module Herb
 
       BOOLEAN_ATTRIBUTES: Array[String]
 
+      EVENT_HANDLER_ATTRIBUTES: Array[String]
+
       WHITESPACE_PRESERVING_ELEMENTS: Array[String]
 
       INLINE_ELEMENTS: Array[String]
