@@ -177,6 +177,7 @@ This page contains documentation for all Herb Linter rules.
 - [`html-no-empty-attributes`](./html-no-empty-attributes.md) - Attributes must not have empty values
 - [`html-no-empty-css-rule`](./html-no-empty-css-rule.md) - No empty CSS rule in a `<style>` block.
 - [`html-no-empty-headings`](./html-no-empty-headings.md) - Disallow empty heading elements
+- [`html-no-erb-tags`](./html-no-erb-tags.md) - Disallow ERB tags in plain `.html` files
 - [`html-no-event-handler-attributes`](./html-no-event-handler-attributes.md) - Disallow inline event handler attributes
 - [`html-no-experimental-attributes`](./html-no-experimental-attributes.md) - Disallow attributes that MDN marks as experimental
 - [`html-no-inline-script-elements`](./html-no-inline-script-elements.md) - Disallow inline script elements

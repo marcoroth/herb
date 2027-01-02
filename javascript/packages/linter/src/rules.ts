@@ -160,6 +160,7 @@ import { HTMLNoDuplicateMetaNamesRule } from "./rules/html-no-duplicate-meta-nam
 import { HTMLNoEmptyAttributesRule } from "./rules/html-no-empty-attributes.js"
 import { HTMLNoEmptyCSSRuleRule } from "./rules/html-no-empty-css-rule.js"
 import { HTMLNoEmptyHeadingsRule } from "./rules/html-no-empty-headings.js"
+import { HTMLNoERBTagsRule } from "./rules/html-no-erb-tags.js"
 import { HTMLNoEventHandlerAttributesRule } from "./rules/html-no-event-handler-attributes.js"
 import { HTMLNoExperimentalAttributesRule } from "./rules/html-no-experimental-attributes.js"
 import { HTMLNoInlineScriptElementsRule } from "./rules/html-no-inline-script-elements.js"
@@ -359,6 +360,7 @@ export const rules: RuleClass[] = [
   HTMLNoEmptyAttributesRule,
   HTMLNoEmptyCSSRuleRule,
   HTMLNoEmptyHeadingsRule,
+  HTMLNoERBTagsRule,
   HTMLNoEventHandlerAttributesRule,
   HTMLNoExperimentalAttributesRule,
   HTMLNoInlineScriptElementsRule,
