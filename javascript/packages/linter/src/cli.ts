@@ -13,6 +13,7 @@ import { rules } from "./rules.js"
 import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories, exitOnDeprecatedCustomRule } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
 import { isStructuredFormat } from "./cli/output-format.js"
+import { replacementForRetiredRule } from "./retired-rules.js"
 import { FileProcessor } from "./cli/file-processor.js"
 import { OutputManager } from "./cli/output-manager.js"
 import { version } from "../package.json"
@@ -202,7 +203,9 @@ export class CLI {
 
     if (unknownRules.length === 0) return
 
-    const messages = unknownRules.map(({ name, suggestion }) => {
+    const messages = unknownRules.map(({ name, suggestion, replacement }) => {
+      if (replacement) return `✗ Rule ${colorize(name, "cyan")} passed to ${flag} was retired in favor of ${colorize(replacement, "cyan")}.`
+
       const suggestionText = suggestion ? ` Did you mean ${colorize(suggestion, "cyan")}?` : ""
 
       return `✗ Unknown rule ${colorize(name, "cyan")} passed to ${flag}.${suggestionText}`
@@ -213,6 +216,19 @@ export class CLI {
     }
 
     this.exitWithError(messages.filter(Boolean).join("\n"), formatOption)
+  }
+
+  private async warnAboutRetiredRules(config: Config, context: ProcessingContext, formatOption: FormatOption): Promise<void> {
+    if (isStructuredFormat(formatOption)) return
+
+    const retiredRules = Object.keys(config.linter?.rules ?? {}).filter(replacementForRetiredRule)
+    if (retiredRules.length === 0) return
+
+    const unknownRules = await this.fileProcessor.findUnknownRules(retiredRules, context, formatOption, this.additionalRuleNames())
+
+    for (const { name, replacement } of unknownRules) {
+      console.error(`⚠️  Rule ${colorize(name, "cyan")} in ${colorize(".herb.yml", "cyan")} was retired in favor of ${colorize(replacement!, "cyan")}.`)
+    }
   }
 
   private async setRulesEnabled(action: "enable" | "disable", ruleNames: string[], configFile: string | undefined, loadCustomRules: boolean, formatOption: FormatOption): Promise<never> {
@@ -640,6 +656,8 @@ export class CLI {
       if (only) {
         await this.rejectUnknownRules(only, "--only", { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
       }
+
+      await this.warnAboutRetiredRules(config, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
 
       const { files, explicitFiles } = await this.resolveFiles(patterns, config, force, formatOption)
 

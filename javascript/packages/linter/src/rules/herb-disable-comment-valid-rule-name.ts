@@ -2,6 +2,7 @@ import { ParserRule } from "../types.js"
 import { HerbDisableCommentParsedVisitor } from "./herb-disable-comment-base.js"
 
 import { didyoumean } from "@herb-tools/core"
+import { replacementForRetiredRule } from "../retired-rules.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HerbDirectiveNode, ParseResult } from "@herb-tools/core"
@@ -22,13 +23,8 @@ class HerbDisableCommentValidRuleNameVisitor extends HerbDisableCommentParsedVis
     const check = (name: string, offset: number, length: number) => {
       if (this.validRuleNames.has(name)) return
 
-      const suggestion = didyoumean(name, this.validRuleNamesList)
-      const message = suggestion
-        ? `Unknown rule \`${name}\`. Did you mean \`${suggestion}\`?`
-        : `Unknown rule \`${name}\`.`
-
       const location = this.createRuleNameLocation(node, { name, offset, length })
-      this.addOffenseWithFallback(message, location, node)
+      this.addOffenseWithFallback(this.messageFor(name), location, node)
     }
 
     herbDisable.ruleNameDetails.forEach(ruleDetail => {
@@ -38,6 +34,16 @@ class HerbDisableCommentValidRuleNameVisitor extends HerbDisableCommentParsedVis
     herbDisable.fileScopedEntries.forEach(entry => {
       check(entry.name, entry.nameOffset, entry.nameLength)
     })
+  }
+
+  private messageFor(name: string): string {
+    const replacement = replacementForRetiredRule(name)
+    if (replacement) return `Rule \`${name}\` was retired in favor of \`${replacement}\`.`
+
+    const suggestion = didyoumean(name, this.validRuleNamesList)
+    if (suggestion) return `Unknown rule \`${name}\`. Did you mean \`${suggestion}\`?`
+
+    return `Unknown rule \`${name}\`.`
   }
 }
 

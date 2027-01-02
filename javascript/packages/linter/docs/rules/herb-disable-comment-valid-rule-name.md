@@ -10,7 +10,7 @@ Ensures that all rule names specified in `<%# herb:disable ... %>` comments are
 
 Using invalid or misspelled rule names in `<%# herb:disable ... %>` comments can lead to confusion and unexpected behavior. The comment won't disable anything if the rule name doesn't exist, leaving developers wondering why linter warnings persist.
 
-By validating rule names, this rule helps catch typos early, identify removed or renamed rule and provide helpful suggestions for similar rule names using fuzzy matching.
+By validating rule names, this rule helps catch typos early, identify removed or renamed rule and provide helpful suggestions for similar rule names using fuzzy matching. When a rule was retired in favor of another one, the offense names the rule that replaces it.
 
 ## Examples
 

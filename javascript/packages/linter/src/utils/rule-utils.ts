@@ -681,12 +681,6 @@ export interface ElementBranch {
   body: Node[]
 }
 
-export interface ConditionalOpenTagBranch {
-  before: Node[]
-  openTag: HTMLOpenTagNode
-  after: Node[]
-}
-
 /**
  * Returns the index after the close tag that matches the open tag at `index`, or -1 when the
  * nodes don't close it.
@@ -770,22 +764,6 @@ export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
     const container = statements[index] as HTMLOpenTagNode
 
     return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
-  })
-}
-
-/**
- * Returns the parts of each branch of a conditional open tag. Nodes before the open tag aren't
- * inside the element yet.
- */
-export function getConditionalOpenTagBranches(node: Nodes.HTMLConditionalOpenTagNode): ConditionalOpenTagBranch[] {
-  const tagName = node.tag_name?.value.toLowerCase() ?? null
-
-  return getConditionalStatements(node).flatMap(statements => {
-    const index = findWrapperIndex(statements, tagName)
-
-    if (index === -1) return []
-
-    return [{ before: statements.slice(0, index), openTag: statements[index] as HTMLOpenTagNode, after: statements.slice(index + 1) }]
   })
 }
 
