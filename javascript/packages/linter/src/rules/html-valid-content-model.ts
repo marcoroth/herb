@@ -1,11 +1,30 @@
 import { BaseRuleVisitor, DOCUMENT_STRUCTURE_TAGS, isBodyOnlyTag, isDetachedBlock, isHeadOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
-import { RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, elementNamespace, getHTMLElement, getStaticAttributeValue, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode, markupContent } from "@herb-tools/core"
+import {
+  HTML_INTERACTIVE_CONDITIONS,
+  RAW_TEXT_ELEMENTS,
+  RCDATA_ELEMENTS,
+  Visitor,
+  decodeAttributeValue,
+  elementNamespace,
+  getAttribute,
+  getAttributeName,
+  getHTMLElement,
+  getHelpersForTag,
+  getStaticAttributeValue,
+  getTagLocalName,
+  isERBOpenTagNode,
+  isERBOutputNode,
+  isHTMLElementNode,
+  isHTMLOpenTagNode,
+  isRubyLiteralNode,
+  markupContent,
+} from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { AncestorChain } from "@herb-tools/analysis"
-import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBUnlessNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBNode, ERBOpenTagNode, ERBUnlessNode, HTMLAttributeNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions, RubyHTMLAttributesSplatNode } from "@herb-tools/core"
 
 type SurroundingContent = MarkupContent | "text"
 type ConditionMatch = "always" | "never" | "unknown"
@@ -27,6 +46,11 @@ interface ContentModelCandidate {
   condition: HTMLContentCondition | null
 }
 
+interface PlacedElement extends Pick<HTMLElementInfo, "name" | "categories" | "conditionalCategories"> {
+  interactiveAttribute?: string
+  hasTabindex?: boolean
+}
+
 const ELEMENTS_WITH_A_NESTING_RULE = new Set(["a", "form"])
 const GENERIC_TAGS = new Set(["div", "p", "span"])
 const SEPARATOR_TAGS = new Set(["br", "hr"])
@@ -34,6 +58,102 @@ const NON_WRAPPING_TAGS = new Set(["caption", "template"])
 
 function isDocumentStructureTag(tagName: string | null): boolean {
   return tagName !== null && DOCUMENT_STRUCTURE_TAGS.has(tagName)
+}
+
+function isWrittenByLinkHelper(node: HTMLElementNode | HTMLOpenTagNode): boolean {
+  return isHTMLElementNode(node) && getHelpersForTag("a").some(({ source }) => source === node.element_source)
+}
+
+class AttributeSourceFinder extends Visitor {
+  isFound = false
+
+  constructor(private readonly attributeName: string) {
+    super()
+  }
+
+  visitHTMLAttributeNode(node: HTMLAttributeNode): void {
+    const name = getAttributeName(node)
+
+    if (name === null || name === this.attributeName) this.isFound = true
+  }
+
+  visitRubyHTMLAttributesSplatNode({ prefix }: RubyHTMLAttributesSplatNode): void {
+    if (!prefix || this.attributeName.startsWith(`${prefix}-`)) this.isFound = true
+  }
+
+  visitERBNode(node: ERBNode): void {
+    if (isERBOutputNode(node)) this.isFound = true
+  }
+}
+
+function couldSetAttribute(nodes: Node[], attributeName: string): boolean {
+  const finder = new AttributeSourceFinder(attributeName)
+  finder.visitAll(nodes)
+
+  return finder.isFound
+}
+
+function openTagOf(node: HTMLElementNode | HTMLOpenTagNode): HTMLOpenTagNode | ERBOpenTagNode | null {
+  const openTag = isHTMLElementNode(node) ? node.open_tag : node
+
+  return isHTMLOpenTagNode(openTag) || isERBOpenTagNode(openTag) ? openTag : null
+}
+
+function couldReplaceAttribute(openTag: HTMLOpenTagNode | ERBOpenTagNode, attribute: HTMLAttributeNode, attributeName: string): boolean {
+  const position = openTag.children.indexOf(attribute)
+  const replacingNodes = isERBOpenTagNode(openTag) ? openTag.children.slice(position + 1) : openTag.children.slice(0, position)
+
+  return couldSetAttribute(replacingNodes, attributeName)
+}
+
+function couldBeNil({ value }: HTMLAttributeNode): boolean {
+  if (!value || value.open_quote) return false
+
+  return value.children.length === 1 && isRubyLiteralNode(value.children[0])
+}
+
+function isAttributeAlwaysPresent(node: HTMLElementNode | HTMLOpenTagNode, attributeName: string): boolean {
+  const openTag = openTagOf(node)
+  const attribute = getAttribute(node, attributeName)
+
+  if (!openTag || !attribute) return false
+  if (attributeName === "href" && isWrittenByLinkHelper(node)) return true
+
+  if (couldBeNil(attribute)) return false
+
+  return !isERBOpenTagNode(openTag) || !couldReplaceAttribute(openTag, attribute, attributeName)
+}
+
+function isAttributeNeverEqualTo(node: HTMLElementNode | HTMLOpenTagNode, attributeName: string, value: string): boolean {
+  const openTag = openTagOf(node)
+  if (!openTag) return false
+
+  const attribute = getAttribute(node, attributeName)
+
+  if (!attribute) return !couldSetAttribute(openTag.children, attributeName)
+  if (couldReplaceAttribute(openTag, attribute, attributeName)) return false
+  if (!attribute.value) return true
+
+  const staticValue = getStaticAttributeValue(attribute)
+
+  return staticValue !== null && decodeAttributeValue(staticValue, attribute).toLowerCase() !== value
+}
+
+function placeElement(node: HTMLElementNode | HTMLOpenTagNode, element: HTMLElementInfo): PlacedElement {
+  const hasTabindex = isAttributeAlwaysPresent(node, "tabindex")
+  const condition = HTML_INTERACTIVE_CONDITIONS.get(element.name)
+  if (!condition) return { ...element, hasTabindex }
+
+  const { attribute, except } = condition
+  const isInteractive = except === null ? isAttributeAlwaysPresent(node, attribute) : isAttributeNeverEqualTo(node, attribute, except)
+  if (!isInteractive) return { ...element, hasTabindex }
+
+  return {
+    ...element,
+    hasTabindex,
+    conditionalCategories: element.conditionalCategories.filter(category => category !== "interactive"),
+    interactiveAttribute: except === null ? attribute : undefined,
+  }
 }
 
 function findContainer(container: Container | null, predicate: (container: Container) => boolean): Container | null {
@@ -89,7 +209,7 @@ function contentModelCandidates(container: Container): ContentModelCandidate[] {
   return [...candidates, { model: element.content, condition: null }]
 }
 
-function allowsElement(container: Container, element: HTMLElementInfo): boolean {
+function allowsElement(container: Container, element: PlacedElement): boolean {
   const candidates = contentModelCandidates(container)
   if (candidates.length === 0) return true
 
@@ -104,15 +224,19 @@ function allowsElement(container: Container, element: HTMLElementInfo): boolean 
   })
 }
 
-function forbiddenCategory(model: HTMLContentModel, element: HTMLElementInfo): HTMLContentCategory | null {
+function forbiddenCategory(model: HTMLContentModel, element: PlacedElement): HTMLContentCategory | null {
   return model.forbiddenCategories.find(category => element.categories.includes(category) && !element.conditionalCategories.includes(category)) ?? null
 }
 
-function forbidsDescendant(container: Container, element: HTMLElementInfo): boolean {
+function forbidsTabindex(model: HTMLContentModel, { hasTabindex }: PlacedElement): boolean {
+  return hasTabindex === true && model.forbiddenCategories.includes("interactive")
+}
+
+function forbidsDescendant(container: Container, element: PlacedElement): boolean {
   const candidates = contentModelCandidates(container)
 
   return candidates.length > 0 && candidates.every(({ model }) =>
-    model.forbiddenElements.includes(element.name) || forbiddenCategory(model, element) !== null
+    model.forbiddenElements.includes(element.name) || forbiddenCategory(model, element) !== null || forbidsTabindex(model, element)
   )
 }
 
@@ -134,7 +258,7 @@ function describeAllowedContent(model: HTMLContentModel): string {
   return `only allows ${allowed.slice(0, -1).join(", ")} and ${allowed.at(-1)}`
 }
 
-function disallowedChildMessage(container: Container, element: HTMLElementInfo): string {
+function disallowedChildMessage(container: Container, element: PlacedElement): string {
   const message = `Element \`<${element.name}>\` cannot be placed inside element \`<${container.tagName}>\`.`
   const limiting = limitingContainer(container)
   const limit = contentModelCandidates(limiting).at(-1)
@@ -189,7 +313,7 @@ function collectContentTags(body: Node[]): ContentTagCollector {
   return collector
 }
 
-function accepts(container: Container | null, element: HTMLElementInfo): boolean {
+function accepts(container: Container | null, element: PlacedElement): boolean {
   if (!container) return true
 
   return allowsElement(container, element) && !findForbiddingContainer(container, element)
@@ -227,7 +351,7 @@ class ContentModelAdvisor {
 
   constructor(
     container: Container,
-    private readonly element: HTMLElementInfo,
+    private readonly element: PlacedElement,
     private readonly node: HTMLElementNode | HTMLOpenTagNode,
     private readonly body: Node[],
     private readonly blockImprovements: Map<Node[], boolean>,
@@ -253,6 +377,7 @@ class ContentModelAdvisor {
   }
 
   adviceForDescendant(forbidding: Container): string {
+    if (this.element.name === "a" && forbidding.tagName === "button") return this.adviceForLinkInButton(forbidding)
     if (this.element.name !== "button" || forbidding.tagName !== "a") return ""
 
     const canMoveOut = this.improvesInside(actualContainer(forbidding.parent))
@@ -263,6 +388,24 @@ class ContentModelAdvisor {
     if (canUnwrap) return " Remove the `<button>` and style the `<a>` like a button."
 
     return ""
+  }
+
+  private adviceForLinkInButton(button: Container): string {
+    const canMoveOut = this.improvesInside(actualContainer(button.parent))
+    const canUnwrap = this.improvesWithoutContainer(button)
+
+    if (canMoveOut && canUnwrap) return " Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button."
+    if (canMoveOut) return " Move the `<a>` out of the `<button>`."
+    if (canUnwrap) return " Remove the `<button>` and style the `<a>` like a button."
+
+    return ""
+  }
+
+  private improvesWithoutContainer(container: Container): boolean {
+    const { parent, content } = container
+    if (!content) return false
+
+    return PlacementSimulator.countContentOffenses(actualContainer(parent), content) < PlacementSimulator.countContentOffenses(container, content)
   }
 
   private improvesInside(container: Container | null, replacements: ReadonlyMap<string, string> = new Map()): boolean {
@@ -387,19 +530,29 @@ class ContentModelAdvisor {
   }
 }
 
-function forbiddenDescendantMessage(container: Container, element: HTMLElementInfo): string {
+function forbiddenDescendant(container: Container, element: PlacedElement): { attribute?: string, content: string } {
+  const { name, interactiveAttribute } = element
   const model = contentModelCandidates(container).at(-1)?.model
   const category = model ? forbiddenCategory(model, element) : null
-  const reason = category ? `${category} content` : `\`<${element.name}>\` elements`
 
-  return `Element \`<${element.name}>\` cannot be placed inside element \`<${container.tagName}>\`. \`<${container.tagName}>\` cannot contain ${reason} at any depth.`
+  if (category) return { attribute: category === "interactive" ? interactiveAttribute : undefined, content: `${category} content` }
+  if (!model || model.forbiddenElements.includes(name)) return { content: `\`<${name}>\` elements` }
+
+  return { attribute: "tabindex", content: "elements with a `tabindex` attribute" }
 }
 
-function findForbiddingContainer(container: Container | null, element: HTMLElementInfo): Container | null {
+function forbiddenDescendantMessage(container: Container, element: PlacedElement): string {
+  const { attribute, content: reason } = forbiddenDescendant(container, element)
+  const tag = attribute ? `${element.name} ${attribute}` : element.name
+
+  return `Element \`<${tag}>\` cannot be placed inside element \`<${container.tagName}>\`. \`<${container.tagName}>\` cannot contain ${reason} at any depth.`
+}
+
+function findForbiddingContainer(container: Container | null, element: PlacedElement): Container | null {
   return findContainer(container, container => forbidsDescendant(container, element) && !isReportedByOtherRule(container, element))
 }
 
-function isReportedByOtherRule(container: Container, element: HTMLElementInfo): boolean {
+function isReportedByOtherRule(container: Container, element: PlacedElement): boolean {
   return container.tagName === element.name && ELEMENTS_WITH_A_NESTING_RULE.has(element.name)
 }
 
@@ -494,11 +647,11 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     return getTagLocalName(node)
   }
 
-  protected adviceForChild(container: Container, element: HTMLElementInfo, node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): string {
+  protected adviceForChild(container: Container, element: PlacedElement, node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): string {
     return new ContentModelAdvisor(container, element, node, body, this.blockImprovements).adviceForChild()
   }
 
-  protected adviceForDescendant(forbidding: Container, element: HTMLElementInfo, node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): string {
+  protected adviceForDescendant(forbidding: Container, element: PlacedElement, node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): string {
     return this.container ? new ContentModelAdvisor(this.container, element, node, body, this.blockImprovements).adviceForDescendant(forbidding) : ""
   }
 
@@ -514,6 +667,8 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     const namespace = elementNamespace(tagName, content)
     const isHTML = namespace === "html"
     const isMisplaced = (isHTML || namespace !== content) && !this.checkElement(node, tagName, body)
+
+    if (!isHTML && namespace === content) this.checkTabindex(node, tagName, body)
 
     if (isHTML && tagName && isTextOnly(tagName)) return
 
@@ -544,9 +699,15 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   }
 
   private checkElement(node: HTMLElementNode | HTMLOpenTagNode, tagName: string | null, body: Node[]): boolean {
-    const element = tagName ? getHTMLElement(tagName) : null
+    const knownElement = tagName ? getHTMLElement(tagName) : null
 
-    if (!element || element.isDeprecated) return true
+    if (!knownElement || knownElement.isDeprecated) {
+      this.checkTabindex(node, tagName, body)
+      return true
+    }
+
+    const element = placeElement(node, knownElement)
+
     if (isHeadOnlyTag(element.name)) return true
     if (isBodyOnlyTag(element.name) && findContainer(this.container, container => container.tagName === "head")) return true
 
@@ -555,6 +716,18 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
       return false
     }
 
+    this.checkAncestors(node, element, body)
+
+    return true
+  }
+
+  private checkTabindex(node: HTMLElementNode | HTMLOpenTagNode, tagName: string | null, body: Node[]): void {
+    if (!tagName || !isAttributeAlwaysPresent(node, "tabindex")) return
+
+    this.checkAncestors(node, { name: tagName, categories: [], conditionalCategories: [], hasTabindex: true }, body)
+  }
+
+  private checkAncestors(node: HTMLElementNode | HTMLOpenTagNode, element: PlacedElement, body: Node[]): void {
     const forbiddingContainer = findForbiddingContainer(this.container, element)
 
     if (forbiddingContainer) {
@@ -562,11 +735,9 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     } else {
       this.checkCallSites(node, element)
     }
-
-    return true
   }
 
-  private checkCallSites(node: HTMLElementNode | HTMLOpenTagNode, element: HTMLElementInfo): void {
+  private checkCallSites(node: HTMLElementNode | HTMLOpenTagNode, element: PlacedElement): void {
     if (this.isDetached) return
 
     const containers = this.placements.map(({ container, content }) =>

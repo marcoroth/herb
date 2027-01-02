@@ -431,11 +431,187 @@ describe("html-valid-content-model", () => {
       assertOffenses(`<html><body><select><option><object data="movie.swf"></object></option></select></body></html>`)
     })
 
+    test("fails for elements that are interactive because of an attribute", () => {
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses(`<button><a href="/cart">Cart</a></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><input type="text"></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="/cart"><input></a>`)
+
+      expectError("Element `<img usemap>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="/map"><img src="map.png" alt="Map" usemap="#map"></a>`)
+
+      expectError("Element `<video controls>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="/movie"><video src="movie.mp4" controls></video></a>`)
+
+      expectError("Element `<audio controls>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><audio src="song.mp3" controls></audio></button>`)
+
+      expectError("Element `<a href>` cannot be placed inside element `<option>`. `<option>` cannot contain interactive content at any depth.")
+      assertOffenses(`<html><body><select><option><a href="/cart">Cart</a></option></select></body></html>`)
+    })
+
     test("passes for elements that are only interactive with certain attributes", () => {
       expectNoOffenses(`<button><input type="hidden" name="id"></button>`)
+      expectNoOffenses(`<button><input type="HIDDEN" name="id"></button>`)
       expectNoOffenses(`<button><a>Placeholder</a></button>`)
       expectNoOffenses(`<a href="#"><img src="photo.jpg" alt="Photo"></a>`)
       expectNoOffenses(`<a href="#"><video src="movie.mp4"></video></a>`)
+      expectNoOffenses(`<a href="#"><audio src="song.mp3"></audio></a>`)
+    })
+
+    test("fails for elements with a tabindex", () => {
+      expectError("Element `<span tabindex>` cannot be placed inside element `<a>`. `<a>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<a href="/cart"><span tabindex="0">Cart</span></a>`)
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<button><b><span tabindex="-1">Save</span></b></button>`)
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<option>`. `<option>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<html><body><select><option><span tabindex="0">One</span></option></select></body></html>`)
+
+      expectError("Element `<x-icon tabindex>` cannot be placed inside element `<a>`. `<a>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<a href="/cart"><x-icon tabindex="0"></x-icon></a>`)
+
+      expectError("Element `<svg tabindex>` cannot be placed inside element `<a>`. `<a>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<a href="/cart"><svg tabindex="0"></svg></a>`)
+
+      expectError("Element `<g tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<button><svg><g tabindex="0"></g></svg></button>`)
+    })
+
+    test("reports an interactive element with a tabindex once", () => {
+      expectError("Element `<select>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><select tabindex="0"></select></button>`)
+    })
+
+    test("passes for a tabindex outside of links and buttons", () => {
+      expectNoOffenses(`<div tabindex="0"><span tabindex="-1">Title</span></div>`)
+      expectNoOffenses(`<a href="/cart" tabindex="-1">Cart</a>`)
+      expectNoOffenses(`<label><span tabindex="0">Name</span></label>`)
+    })
+
+    test("passes when the decisive attribute is dynamic or conditional", () => {
+      expectNoOffenses(`<button><input type="<%= type %>"></button>`)
+      expectNoOffenses(`<button><input <%= attributes %>></button>`)
+      expectNoOffenses(`<button><input <%= name %>="hidden"></button>`)
+      expectNoOffenses(`<button><input <% if hidden? %>type="hidden"<% end %>></button>`)
+      expectNoOffenses(`<button><a <% if url %>href="<%= url %>"<% end %>>Cart</a></button>`)
+      expectNoOffenses(`<a href="/cart"><span <% if focusable? %>tabindex="0"<% end %>>Cart</span></a>`)
+    })
+
+    test("fails when the attribute is present with a dynamic value", () => {
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses(`<button><a href="<%= cart_path %>">Cart</a></button>`)
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<a>`. `<a>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<a href="/cart"><span tabindex="<%= index %>">Cart</span></a>`)
+    })
+
+    test("checks the attributes of Action View helpers", () => {
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses(`<button><%= link_to "Cart", cart_path %></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="/cart"><%= tag.input type: "checkbox" %></a>`)
+
+      expectError("Element `<video controls>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth.")
+      assertOffenses(`<a href="/movie"><%= tag.video controls: true %></a>`)
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<button><%= tag.span "Save", tabindex: 0 %></button>`)
+    })
+
+    test("fails when a helper option is an interpolated string", () => {
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses('<button><%= tag.a "Cart", href: "#{url}" %></button>')
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses('<button><%= tag.span "Save", tabindex: "#{index}" %></button>')
+
+      expectError("Element `<img usemap>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses('<button><%= image_tag "map.png", usemap: "#{map}" %></button>')
+    })
+
+    test("passes when an interpolated string is only one of the possible values", () => {
+      expectNoOffenses('<button><%= tag.a "Cart", href: ("#{url}" if url) %></button>')
+      expectNoOffenses('<button><a <%= tag.attributes(href: url) %>>Cart</a></button>')
+      expectNoOffenses('<button><%= tag.input type: "#{type}" %></button>')
+    })
+
+    test("passes when a later splat could replace the option of a helper", () => {
+      expectNoOffenses(`<button><%= tag.input type: "text", **options %></button>`)
+      expectNoOffenses(`<button><%= tag.a "Cart", href: "/cart", **options %></button>`)
+      expectNoOffenses(`<button><%= tag.span "Save", tabindex: 0, **options %></button>`)
+    })
+
+    test("fails when a splat can't replace the option of a helper", () => {
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><%= tag.input(**options, type: "text") %></button>`)
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<button><%= tag.span "Save", **options, tabindex: 0 %></button>`)
+
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses(`<button><%= link_to "Cart", "/cart", **options %></button>`)
+    })
+
+    test("fails when a splat only writes attributes with a prefix", () => {
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><%= tag.input type: "text", data: { **data } %></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><%= tag.input(aria: { **aria }) %></button>`)
+
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses(`<button><%= tag.a "Cart", href: "/cart", data: { **data } %></button>`)
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<button><%= tag.span "Save", tabindex: 0, aria: { **aria } %></button>`)
+    })
+
+    test("passes when an earlier attribute could decide the type of an input", () => {
+      expectNoOffenses(`<button><input <%= attributes %> type="text"></button>`)
+      expectNoOffenses(`<button><input <% if hidden? %>type="hidden"<% end %> type="text"></button>`)
+    })
+
+    test.fails("passes when the option name of a helper is dynamic", () => {
+      expectNoOffenses(`<button><%= tag.input(name => "hidden") %></button>`)
+    })
+
+    test.fails("passes when a helper option interpolates a variable without braces", () => {
+      expectNoOffenses('<button><%= tag.input type: "#@type" %></button>')
+    })
+
+    test("fails when dynamic attributes can't change the type of an input", () => {
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><input type="text" <%= attributes %>></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><input <% if locked? %>disabled<% end %>></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><%= tag.input type: "text", disabled: locked? %></button>`)
+    })
+
+    test("decodes character references in the type of an input", () => {
+      expectNoOffenses(`<button><input type="h&#105;dden"></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><%= tag.input type: "h&#105;dden" %></button>`)
+    })
+
+    test("passes when a helper could leave the attribute out", () => {
+      expectNoOffenses(`<button><%= tag.a "Cart", href: url %></button>`)
+      expectNoOffenses(`<button><%= tag.a "Cart", href: nil %></button>`)
+      expectNoOffenses(`<a href="/cart"><%= tag.span "Cart", tabindex: (0 if focusable?) %></a>`)
+      expectNoOffenses(`<a href="/movie"><%= tag.video controls: controls? %></a>`)
+      expectNoOffenses(`<button><%= tag.input(**options) %></button>`)
+      expectNoOffenses(`<button><%= tag.input type: type %></button>`)
+      expectNoOffenses(`<button><%= tag.input type: :hidden %></button>`)
     })
 
     test("checks the content of custom elements", () => {
@@ -901,6 +1077,12 @@ describe("html-valid-content-model", () => {
         [`<a href="/cart">Cart</a><button>Checkout</button>`, `<a href="/cart" class="button">Checkout</a>`],
       ],
       [
+        "a link inside a button",
+        `<button><a href="/cart">Cart</a></button>`,
+        `${disallowed("a href", "button")} \`<button>\` cannot contain interactive content at any depth. Move the \`<a>\` out of the \`<button>\`, or remove the \`<button>\` and style the \`<a>\` like a button.`,
+        [`<button>Save</button><a href="/cart">Cart</a>`, `<a href="/cart" class="button">Cart</a>`],
+      ],
+      [
         "an element directly inside a list",
         `<ul><a href="/">Home</a></ul>`,
         `${listItems("a", "ul")} Put the \`<a>\` inside an \`<li>\`.`,
@@ -1054,7 +1236,7 @@ describe("html-valid-content-model", () => {
 
     test("only suggests moving a button out of a link when the surrounding element allows it", () => {
       expectError(`${disallowed("button", "a")} \`<a>\` cannot contain interactive content at any depth. Remove the \`<button>\` and style the \`<a>\` like a button.`)
-      assertOffenses(`<button><a href="/"><span><button>Save</button></span></a></button>`)
+      assertOffenses(`<button><a><span><button>Save</button></span></a></button>`)
     })
 
     test("doesn't suggest anything when there is no clear alternative", () => {
