@@ -24,7 +24,7 @@ import { ParserRule } from "../types.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { AncestorChain } from "@herb-tools/analysis"
-import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBNode, ERBOpenTagNode, ERBUnlessNode, HTMLAttributeNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBNode, ERBOpenTagNode, ERBUnlessNode, HTMLAttributeNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions, RubyHTMLAttributesSplatNode } from "@herb-tools/core"
 
 type SurroundingContent = MarkupContent | "text"
 type ConditionMatch = "always" | "never" | "unknown"
@@ -77,8 +77,8 @@ class AttributeSourceFinder extends Visitor {
     if (name === null || name === this.attributeName) this.isFound = true
   }
 
-  visitRubyHTMLAttributesSplatNode(): void {
-    this.isFound = true
+  visitRubyHTMLAttributesSplatNode({ prefix }: RubyHTMLAttributesSplatNode): void {
+    if (!prefix || this.attributeName.startsWith(`${prefix}-`)) this.isFound = true
   }
 
   visitERBNode(node: ERBNode): void {

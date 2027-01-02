@@ -529,6 +529,20 @@ describe("html-valid-content-model", () => {
       assertOffenses(`<button><%= link_to "Cart", "/cart", **options %></button>`)
     })
 
+    test("fails when a splat only writes attributes with a prefix", () => {
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><%= tag.input type: "text", data: { **data } %></button>`)
+
+      expectError("Element `<input>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses(`<button><%= tag.input(aria: { **aria }) %></button>`)
+
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses(`<button><%= tag.a "Cart", href: "/cart", data: { **data } %></button>`)
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses(`<button><%= tag.span "Save", tabindex: 0, aria: { **aria } %></button>`)
+    })
+
     test("passes when an earlier attribute could decide the type of an input", () => {
       expectNoOffenses(`<button><input <%= attributes %> type="text"></button>`)
       expectNoOffenses(`<button><input <% if hidden? %>type="hidden"<% end %> type="text"></button>`)
