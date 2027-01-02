@@ -799,4 +799,90 @@ describe("ERBNoUnusedExpressionsRule", () => {
       `)
     })
   })
+
+  describe("control flow values", () => {
+    const callError = (call: string) => `Avoid unused expressions in silent ERB tags. \`<% ${call} %>\` is evaluated but its return value is discarded. Use \`<%= ${call} %>\` to output the value or remove the expression.`
+
+    test("passes for the branches of an assigned conditional", () => {
+      expectNoOffenses(dedent`
+        <% title = if condition %>
+          <% "Option A" %>
+        <% else %>
+          <% t(".option_b") %>
+        <% end %>
+        <%= tag.h1 title %>
+      `)
+    })
+
+    test("passes for the branches of an assigned case", () => {
+      expectNoOffenses(dedent`
+        <% title = case kind %>
+        <% when "primary" %>
+          <% t(".primary") %>
+        <% else %>
+          <% @fallback %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the branches of a conditional at the end of a block with a used result", () => {
+      expectNoOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% if item.name %>
+            <% build_row(item) %>
+          <% else %>
+            <% empty_row %>
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("passes for the last expression of a block that ends a block with a used result", () => {
+      expectNoOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% fetch(item) do %>
+            <% build_row(item) %>
+          <% end %>
+        <% end %>
+      `)
+    })
+
+    test("fails when text follows a block that ends in the expression", () => {
+      expectError(callError("build_row(item)"))
+
+      assertOffenses(dedent`
+        <% rows = items.map do |item| %>
+          <% fetch(item) do %>
+            <% build_row(item) %>
+          <% end %>
+          Text
+        <% end %>
+      `)
+    })
+
+    test("fails for the branches of a conditional that isn't assigned", () => {
+      expectError(callError('t(".option_a")'))
+      expectError(callError('t(".option_b")'))
+
+      assertOffenses(dedent`
+        <% if condition %>
+          <% t(".option_a") %>
+        <% else %>
+          <% t(".option_b") %>
+        <% end %>
+      `)
+    })
+
+    test("fails for the branches of a conditional in a block with an unused result", () => {
+      expectError(callError("card_title"))
+
+      assertOffenses(dedent`
+        <%= card_component do %>
+          <% if condition %>
+            <% card_title %>
+          <% end %>
+        <% end %>
+      `)
+    })
+  })
 })

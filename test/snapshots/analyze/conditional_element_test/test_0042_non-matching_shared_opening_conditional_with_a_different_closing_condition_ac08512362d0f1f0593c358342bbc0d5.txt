@@ -1,0 +1,118 @@
+---
+source: "Analyze::ConditionalElementTest#test_0042_non-matching: shared opening conditional with a different closing condition"
+input: |2-
+<% if first %><details><summary><% end %>
+  Title
+<% if second %></summary><% end %>
+  Content
+<% if first %></details><% end %>
+---
+@ DocumentNode (location: (1:0)-(6:0))
+├── errors: (1 error)
+│   └── @ ConditionalElementConditionMismatchError (location: (1:0)-(3:34))
+│       ├── message: "Conditional element `<summary>` has mismatched conditions: opening uses `first` at (1:0) but closing uses `second` at (3:0). Both conditions must be identical."
+│       ├── tag_name: "summary"
+│       ├── open_condition: "first"
+│       ├── open_line: 1
+│       ├── open_column: 0
+│       ├── close_condition: "second"
+│       ├── close_line: 3
+│       └── close_column: 0
+│
+└── children: (6 items)
+    ├── @ ERBIfNode (location: (1:0)-(1:41))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   ├── content: " if first " (location: (1:2)-(1:12))
+    │   ├── tag_closing: "%>" (location: (1:12)-(1:14))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (2 items)
+    │   │   ├── @ HTMLOpenTagNode (location: (1:14)-(1:23))
+    │   │   │   ├── errors: (1 error)
+    │   │   │   │   └── @ MissingClosingTagError (location: (1:14)-(1:23))
+    │   │   │   │       ├── message: "Opening tag `<details>` at (1:15) doesn't have a matching closing tag `</details>` in the same scope."
+    │   │   │   │       └── opening_tag: "details" (location: (1:15)-(1:22))
+    │   │   │   │
+    │   │   │   ├── tag_opening: "<" (location: (1:14)-(1:15))
+    │   │   │   ├── tag_name: "details" (location: (1:15)-(1:22))
+    │   │   │   ├── tag_closing: ">" (location: (1:22)-(1:23))
+    │   │   │   ├── children: []
+    │   │   │   └── is_void: false
+    │   │   │
+    │   │   └── @ HTMLOpenTagNode (location: (1:23)-(1:32))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingClosingTagError (location: (1:23)-(1:32))
+    │   │       │       ├── message: "Opening tag `<summary>` at (1:24) doesn't have a matching closing tag `</summary>` in the same scope."
+    │   │       │       └── opening_tag: "summary" (location: (1:24)-(1:31))
+    │   │       │
+    │   │       ├── tag_opening: "<" (location: (1:23)-(1:24))
+    │   │       ├── tag_name: "summary" (location: (1:24)-(1:31))
+    │   │       ├── tag_closing: ">" (location: (1:31)-(1:32))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (1:32)-(1:41))
+    │           ├── tag_opening: "<%" (location: (1:32)-(1:34))
+    │           ├── content: " end " (location: (1:34)-(1:39))
+    │           └── tag_closing: "%>" (location: (1:39)-(1:41))
+    │
+    │
+    ├── @ HTMLTextNode (location: (1:41)-(3:0))
+    │   └── content: "\n  Title\n"
+    │
+    ├── @ ERBIfNode (location: (3:0)-(3:34))
+    │   ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   ├── content: " if second " (location: (3:2)-(3:13))
+    │   ├── tag_closing: "%>" (location: (3:13)-(3:15))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLCloseTagNode (location: (3:15)-(3:25))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingOpeningTagError (location: (3:15)-(3:25))
+    │   │       │       ├── message: "Found closing tag `</summary>` at (3:17) without a matching opening tag in the same scope."
+    │   │       │       └── closing_tag: "summary" (location: (3:17)-(3:24))
+    │   │       │
+    │   │       ├── tag_opening: "</" (location: (3:15)-(3:17))
+    │   │       ├── tag_name: "summary" (location: (3:17)-(3:24))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (3:24)-(3:25))
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (3:25)-(3:34))
+    │           ├── tag_opening: "<%" (location: (3:25)-(3:27))
+    │           ├── content: " end " (location: (3:27)-(3:32))
+    │           └── tag_closing: "%>" (location: (3:32)-(3:34))
+    │
+    │
+    ├── @ HTMLTextNode (location: (3:34)-(5:0))
+    │   └── content: "\n  Content\n"
+    │
+    ├── @ ERBIfNode (location: (5:0)-(5:33))
+    │   ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   ├── content: " if first " (location: (5:2)-(5:12))
+    │   ├── tag_closing: "%>" (location: (5:12)-(5:14))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLCloseTagNode (location: (5:14)-(5:24))
+    │   │       ├── errors: (1 error)
+    │   │       │   └── @ MissingOpeningTagError (location: (5:14)-(5:24))
+    │   │       │       ├── message: "Found closing tag `</details>` at (5:16) without a matching opening tag in the same scope."
+    │   │       │       └── closing_tag: "details" (location: (5:16)-(5:23))
+    │   │       │
+    │   │       ├── tag_opening: "</" (location: (5:14)-(5:16))
+    │   │       ├── tag_name: "details" (location: (5:16)-(5:23))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (5:23)-(5:24))
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (5:24)-(5:33))
+    │           ├── tag_opening: "<%" (location: (5:24)-(5:26))
+    │           ├── content: " end " (location: (5:26)-(5:31))
+    │           └── tag_closing: "%>" (location: (5:31)-(5:33))
+    │
+    │
+    └── @ HTMLTextNode (location: (5:33)-(6:0))
+        └── content: "\n"

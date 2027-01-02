@@ -101,7 +101,7 @@ export function deserializePrismNode(bytes: Uint8Array, source: string): PrismNo
  * Creates a Location from a source string, a Prism byte offset, and a byte length.
  *
  * Prism reports `startOffset`/`length` as UTF-8 byte counts, so they're converted
- * to UTF-16 string indices before computing line/column positions.
+ * to columns that count characters (code points), like the locations of Herb nodes.
  *
  * @param source - The original source string the byte offset is relative to
  * @param startByteOffset - A UTF-8 byte offset, e.g. from `node.location.startOffset`

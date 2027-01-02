@@ -1,9 +1,10 @@
+import { SourceOffsets } from "@herb-tools/core"
+
 import type { DocumentNode } from "@herb-tools/core"
 import type { HTMLDocument } from "vscode-html-languageservice"
 
 import { HerbHTMLNode } from "./herb-html-node.js"
 import { adaptDocumentChildren } from "./ast-adapter.js"
-import { buildLineOffsetTable } from "./offset-utils.js"
 
 /**
  * Builds a vscode-html-languageservice-compatible HTMLDocument from
@@ -14,8 +15,8 @@ import { buildLineOffsetTable } from "./offset-utils.js"
  * so it can be passed directly to doComplete, doHover, etc.
  */
 export function buildHTMLDocument(herbDocument: DocumentNode, source: string, tokenListAttributes?: Set<string>): HTMLDocument {
-  const lineOffsets = buildLineOffsetTable(source)
-  const roots = adaptDocumentChildren(herbDocument, lineOffsets, source, tokenListAttributes)
+  const sourceOffsets = SourceOffsets.for(source)
+  const roots = adaptDocumentChildren(herbDocument, sourceOffsets, source, tokenListAttributes)
 
   const rootNode = new HerbHTMLNode({
     start: 0,

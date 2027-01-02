@@ -100,4 +100,11 @@ describe("computeDiagnosticMarkers", () => {
 
     expect(markers.map(marker => marker.line)).toEqual([1, 2])
   })
+
+  it("converts character columns after an emoji to string indices", () => {
+    const line = "😀<DIV>😀</DIV>"
+    const [{ start, end }] = computeDiagnosticMarkers(location(1, 9, 1, 12), [line])
+
+    expect(line.slice(start, end)).toBe("DIV")
+  })
 })

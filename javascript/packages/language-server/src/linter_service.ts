@@ -13,7 +13,7 @@ import { join } from "node:path"
 import { rules, ruleDocumentationUrl } from "@herb-tools/linter"
 import { loadCustomRules as loadCustomRulesFromFs } from "@herb-tools/linter/loader"
 import { customDefinitionDirectories, isConfigDocument, lintToDiagnosticSeverity, lintToDiagnosticTags } from "./utils"
-import { lspRangeFromLocation } from "@herb-tools/language-service"
+import { documentRange } from "@herb-tools/language-service"
 
 import type { RuleClass } from "@herb-tools/linter"
 import type { AncestorChain } from "@herb-tools/analysis"
@@ -233,7 +233,7 @@ export class LinterService {
     })
 
     const diagnostics: Diagnostic[] = lintResult.offenses.map(offense => {
-      const range = lspRangeFromLocation(offense.location)
+      const range = documentRange(textDocument, offense.location)
 
       const customRulePath = this.customRulePaths.get(offense.rule)
       const codeDescription: CodeDescription = {

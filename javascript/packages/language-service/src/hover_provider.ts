@@ -6,7 +6,9 @@ import { IdentityPrinter } from "@herb-tools/printer"
 import { ActionViewTagHelperToHTMLRewriter, cloneNode } from "@herb-tools/rewriter"
 import { isERBOpenTagNode, isHTMLElementNode, isERBCommentNode, isERBContentNode, getNamedCharacterReference, getTagLocalName, hasAttribute, getAttribute, isPositionEqual, HELPER_BY_SOURCE, HELPER_REGISTRY, CHARACTER_REFERENCE_PATTERN } from "@herb-tools/core"
 import { ParserService } from "./parser_service"
-import { lspPosition, isPositionInRange, rangeSize, hasSourceLocation, nodeToRange } from "./range_utils"
+import { documentRangeWithin, isPositionInRange, rangeSize, hasSourceLocation, nodeToRange } from "./range_utils"
+import { locateHTMLAttribute, locateHTMLElement } from "./html_attribute_locator"
+import { code, htmlAttributeDocumentation } from "./html_attribute_documentation"
 import { RubyLocalsIndex } from "./ruby_locals_index"
 import { collectStateDirectives } from "./herb_attribute_links"
 import { StateReadClassifier } from "./state_read_places"
@@ -22,6 +24,13 @@ import type { FrameworkOptions } from "./types.js"
 
 class ActionViewElementCollector extends Visitor {
   public elements: { node: HTMLElementNode; openTag: ERBOpenTagNode; range: Range }[] = []
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (node.element_source && node.element_source !== "HTML" && isERBOpenTagNode(node.open_tag)) {
@@ -35,14 +44,10 @@ class ActionViewElementCollector extends Visitor {
         const offset = content.value.indexOf(methodName)
 
         if (offset !== -1) {
-          const contentStart = lspPosition(content.location.start)
-          const start = Position.create(contentStart.line, contentStart.character + offset)
-          const end = Position.create(start.line, start.character + methodName.length)
-
           this.elements.push({
             node,
             openTag: node.open_tag,
-            range: Range.create(start, end),
+            range: documentRangeWithin(this.document, content.location.start, offset, methodName.length),
           })
         }
       }
@@ -60,6 +65,13 @@ interface ERBHelperMatch {
 
 class ERBHelperCollector extends Visitor {
   public matches: ERBHelperMatch[] = []
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitERBContentNode(node: ERBContentNode): void {
     this.scanContentToken(node, node.content)
@@ -80,7 +92,7 @@ class ERBHelperCollector extends Visitor {
     if (!hasSourceLocation(contentToken.location)) return
 
     const value = contentToken.value
-    const contentStart = lspPosition(contentToken.location.start)
+    const rangeAt = (offset: number, length: number) => documentRangeWithin(this.document, contentToken.location.start, offset, length)
 
     // Find all method calls that match registered helpers.
     // Matches: dom_id(, truncate(, link_to , csrf_meta_tags etc.
@@ -92,11 +104,7 @@ class ERBHelperCollector extends Visitor {
       const helper = HELPER_REGISTRY[methodName]
       if (!helper) continue
 
-      const offset = match.index
-      const start = Position.create(contentStart.line, contentStart.character + offset)
-      const end = Position.create(start.line, start.character + methodName.length)
-
-      this.matches.push({ node: node as any, helper, range: Range.create(start, end) })
+      this.matches.push({ node: node as any, helper, range: rangeAt(match.index, methodName.length) })
     }
 
     // Also match helpers at the end of content (no trailing paren/space),
@@ -107,16 +115,13 @@ class ERBHelperCollector extends Visitor {
       const helper = HELPER_REGISTRY[methodName]
 
       if (helper) {
-        const offset = value.lastIndexOf(methodName)
-        const start = Position.create(contentStart.line, contentStart.character + offset)
-        const end = Position.create(start.line, start.character + methodName.length)
-
-        const alreadyMatched = this.matches.some(m =>
-          m.range.start.character === start.character && m.range.start.line === start.line
+        const range = rangeAt(value.lastIndexOf(methodName), methodName.length)
+        const alreadyMatched = this.matches.some(match =>
+          match.range.start.line === range.start.line && match.range.start.character === range.start.character
         )
 
         if (!alreadyMatched) {
-          this.matches.push({ node: node as any, helper, range: Range.create(start, end) })
+          this.matches.push({ node: node as any, helper, range })
         }
       }
     }
@@ -144,12 +149,6 @@ const REFUSED_STATE_KINDS = new Set(["float", "array", "hash", "missing"])
 
 function declaredStateKind(kind: string): string {
   return LITERAL_STATE_KINDS.has(kind) || REFUSED_STATE_KINDS.has(kind) ? kind : "seeded"
-}
-
-function code(values: string[]): string {
-  const spelled = values.map(value => `\`${value}\``)
-
-  return spelled.length <= 1 ? spelled.join("") : `${spelled.slice(0, -1).join(", ")} and ${spelled[spelled.length - 1]}`
 }
 
 function stateOriginLine(declaration: StateDeclaration, derived: DerivedDefault | null): string {
@@ -202,11 +201,11 @@ function dependentsLines(serverReads: string[], dependents: string[]): string[] 
   return lines
 }
 
-function visibleStateKinds(entries: StateDirectiveEntry[], position: Position): Map<string, string> {
+function visibleStateKinds(document: TextDocument, entries: StateDirectiveEntry[], position: Position): Map<string, string> {
   const declared = new Map<string, string>()
 
   for (const entry of entries) {
-    if (entry.scope !== null && !isPositionInRange(position, nodeToRange(entry.scope))) continue
+    if (entry.scope !== null && !isPositionInRange(position, nodeToRange(document, entry.scope))) continue
 
     for (const declaration of entry.signature.declarations) {
       const derived = typeof declaration.derived === "object" && declaration.derived !== null ? declaration.derived : null
@@ -300,13 +299,20 @@ const SCOPED_STYLE_DOC = dedent(`
 
 class ScopedStyleCollector extends Visitor {
   readonly found: Range[] = []
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (getTagLocalName(node) === "style" && hasAttribute(node, "scoped")) {
       const attribute = getAttribute(node, "scoped")
 
       if (attribute && hasSourceLocation(attribute.location)) {
-        this.found.push(nodeToRange(attribute))
+        this.found.push(nodeToRange(this.document, attribute))
       }
     }
 
@@ -373,18 +379,12 @@ class DirectiveKeywordCollector extends Visitor {
   }
 }
 
-function contentTokenRange(node: ERBCommentNode, offset: number, length: number): Range {
+function contentTokenRange(document: TextDocument, node: ERBCommentNode, offset: number, length: number): Range {
   const content = node.content
 
-  if (!content) return Range.create(lspPosition(node.location.start), lspPosition(node.location.end))
+  if (!content) return nodeToRange(document, node)
 
-  const before = content.value.slice(0, offset)
-  const lines = before.split("\n")
-  const line = content.location.start.line + lines.length - 1
-  const column = lines.length === 1 ? content.location.start.column + before.length : lines[lines.length - 1].length
-  const from = lspPosition({ line, column })
-
-  return Range.create(from, Position.create(from.line, from.character + length))
+  return documentRangeWithin(document, content.location.start, offset, length)
 }
 
 export class HoverProvider {
@@ -404,7 +404,7 @@ export class HoverProvider {
     collector.visit(parsed.value)
 
     for (const { node, keyword, offset } of collector.found) {
-      const range = contentTokenRange(node, offset, keyword.length)
+      const range = contentTokenRange(textDocument, node, offset, keyword.length)
 
       if (!isPositionInRange(position, range)) continue
 
@@ -432,7 +432,7 @@ export class HoverProvider {
 
     if (entries.length === 0) return null
 
-    const scoped = entries.find(entry => entry.scope !== null && isPositionInRange(position, nodeToRange(entry.scope)))
+    const scoped = entries.find(entry => entry.scope !== null && isPositionInRange(position, nodeToRange(textDocument, entry.scope)))
     const entry = scoped ?? entries.find(candidate => candidate.scope === null) ?? entries[0]
     const declaration = entry.signature.declarations.find(candidate => candidate.name === local.name)
 
@@ -453,8 +453,8 @@ export class HoverProvider {
       .find(candidate => isPositionInRange(position, candidate))
 
     const text = textDocument.getText()
-    const declared = visibleStateKinds(directives, position)
-    const reads = new StateReadClassifier(this.parserService.parseContent(text, { prism_nodes: true }, textDocument.uri).value as DocumentNode, text, declared)
+    const declared = visibleStateKinds(textDocument, directives, position)
+    const reads = new StateReadClassifier(this.parserService.parseContent(text, { prism_nodes: true }, textDocument.uri).value as DocumentNode, textDocument, declared)
     const itemScoped = entry.scope !== null
 
     const placeAt = (at: Position): StateReadPlace | null => {
@@ -503,7 +503,7 @@ export class HoverProvider {
 
   private getScopedStyleHover(textDocument: TextDocument, position: Position): Hover | null {
     const parsed = this.parserService.parseContent(textDocument.getText(), { track_whitespace: true }, textDocument.uri)
-    const collector = new ScopedStyleCollector()
+    const collector = new ScopedStyleCollector(textDocument)
 
     collector.visit(parsed.value)
 
@@ -516,6 +516,34 @@ export class HoverProvider {
     return null
   }
 
+  private getHTMLElementHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
+    const parserOptions = { track_whitespace: true, action_view_helpers: options?.framework === "actionview" }
+    const parsed = this.parserService.parseContent(textDocument.getText(), parserOptions, textDocument.uri)
+    const located = locateHTMLElement(parsed.value, textDocument, position)
+
+    if (!located) return null
+
+    const { element, nameRange } = located
+    const lines = [`**\`<${element.name}>\`** element`, "", element.description]
+
+    if (element.isDeprecated) lines.push("", "**Obsolete.** Avoid it in new markup.")
+    if (element.docs) lines.push("", `[MDN Reference](${element.docs})`)
+
+    return { contents: { kind: MarkupKind.Markdown, value: lines.join("\n") }, range: nameRange }
+  }
+
+  private getHTMLAttributeHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
+    const parserOptions = { track_whitespace: true, action_view_helpers: options?.framework === "actionview" }
+    const parsed = this.parserService.parseContent(textDocument.getText(), parserOptions, textDocument.uri)
+    const located = locateHTMLAttribute(parsed.value, textDocument, position)
+
+    if (!located || !isPositionInRange(position, located.nameRange)) return null
+
+    const { attribute, tagName, replacement, nameRange } = located
+
+    return { contents: { kind: MarkupKind.Markdown, value: htmlAttributeDocumentation(tagName, attribute, replacement) }, range: nameRange }
+  }
+
   getHover(textDocument: TextDocument, position: Position, options?: FrameworkOptions): Hover | null {
     const state = this.getStateHover(textDocument, position)
     if (state) return state
@@ -526,6 +554,12 @@ export class HoverProvider {
     const scopedStyle = this.getScopedStyleHover(textDocument, position)
     if (scopedStyle) return scopedStyle
 
+    const attribute = this.getHTMLAttributeHover(textDocument, position, options)
+    if (attribute) return attribute
+
+    const element = this.getHTMLElementHover(textDocument, position, options)
+    if (element) return element
+
     if (options?.framework !== "actionview") {
       return this.getEntityHover(textDocument, position)
     }
@@ -535,7 +569,7 @@ export class HoverProvider {
       track_whitespace: true,
     }, textDocument.uri)
 
-    const collector = new ActionViewElementCollector()
+    const collector = new ActionViewElementCollector(textDocument)
     collector.visit(parseResult.value)
 
     let bestElement: { node: HTMLElementNode; openTag: ERBOpenTagNode; range: Range } | null = null
@@ -556,7 +590,7 @@ export class HoverProvider {
     // Only use the ERB helper hover if it matches a DIFFERENT range than the
     // outer action view element — meaning the cursor is on a nested call,
     // not on the outer helper name itself.
-    const erbHelperHover = this.getERBHelperHover(parseResult.value, position)
+    const erbHelperHover = this.getERBHelperHover(textDocument, parseResult.value, position)
 
     if (!bestElement) {
       return erbHelperHover ?? this.getEntityHover(textDocument, position)
@@ -616,8 +650,8 @@ export class HoverProvider {
     }
   }
 
-  private getERBHelperHover(root: Node, position: Position): Hover | null {
-    const collector = new ERBHelperCollector()
+  private getERBHelperHover(textDocument: TextDocument, root: Node, position: Position): Hover | null {
+    const collector = new ERBHelperCollector(textDocument)
     collector.visit(root)
 
     let bestMatch: ERBHelperMatch | null = null
@@ -669,7 +703,7 @@ export class HoverProvider {
     }, textDocument.uri)
 
     const rewriter = new ActionViewTagHelperToHTMLRewriter()
-    const collector = new ActionViewElementCollector()
+    const collector = new ActionViewElementCollector(textDocument)
 
     collector.visit(parseResult.value)
 

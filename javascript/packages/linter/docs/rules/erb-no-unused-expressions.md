@@ -75,6 +75,18 @@ The last expression of a block is its return value. It isn't flagged when the re
 <%= data[:count] %>
 ```
 
+The same goes for the last expression in each branch of an `if`, `unless`, `case` or `begin` with a result that is used:
+
+```erb
+<% title = if admin? %>
+  <% t(".admin") %>
+<% else %>
+  <% t(".home") %>
+<% end %>
+
+<%= title %>
+```
+
 ### 🚫 Bad
 
 ```erb

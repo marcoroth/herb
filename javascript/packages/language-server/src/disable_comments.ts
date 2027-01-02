@@ -54,11 +54,14 @@ export class DisableComments {
 
   /**
    * The line a comment for an offense starting at `position` belongs on, or `null` when there is none.
+   * Columns of `position` count UTF-16 code units, the way editors do.
    */
   lineFor(position: Position): number | null {
     if (position.line > this.lines.length) return null
 
-    const candidates = this.enclosingTags.disableLinesFor(position)
+    const index = this.offsets.stringIndexFromPosition(position)
+    const start = index === null ? position : this.offsets.characterPositionFromStringIndex(index)
+    const candidates = this.enclosingTags.disableLinesFor(start)
 
     return candidates.find(line => this.comments.has(line) || this.enclosingTags.allowsCommentAfter(line)) ?? null
   }

@@ -273,6 +273,48 @@ describe("CommentProvider", () => {
         expect(applyEdits(original, edits)).toBe(`<%# x = [1,\n  2,\n] %>`)
       })
 
+      it("comments each segment of an indented line", () => {
+        const comment = (original: string) => applyEdits(original, service.toggleLineComment(createDocument(original), lineRange(0)))
+
+        expect(comment(`  <% if a %>x<% end %>`)).toBe(`  <%# if a %><!-- x --><%# end %>`)
+        expect(comment(`\t<b>😀</b><% if a %>x<% end %>`)).toBe(`\t<!-- <b>😀</b> --><%# if a %><!-- x --><%# end %>`)
+        expect(comment(comment(`  <% if a %>x<% end %>`))).toBe(`  <% if a %>x<% end %>`)
+      })
+
+      it("comments each segment of a line that ends inside of a multiline ERB tag", () => {
+        const original = `<% if a %>x<% foo(\n  1) %><% end %>`
+        const document = createDocument(original)
+        const edits = service.toggleLineComment(document, lineRange(0))
+
+        expect(applyEdits(original, edits)).toBe(`<%# if a %><!-- x --><%# foo(\n  1) %><% end %>`)
+      })
+
+      it("toggles every tag of a line when the last one continues on the next line", () => {
+        const toggle = (original: string) => applyEdits(original, service.toggleLineComment(createDocument(original), lineRange(0)))
+
+        const commented = [
+          [`<% a %><% foo(\n  1) %>`, `<%# a %><%# foo(\n  1) %>`],
+          [`  <%= a %> x <%= foo(\n  1) %>`, `  <%#= a %><!--  x  --><%#= foo(\n  1) %>`],
+          [`<p>😀</p> <%= foo(\n  1) %>`, `<!-- <p>😀</p>  --><%#= foo(\n  1) %>`],
+        ]
+
+        expect(commented.map(([original]) => toggle(original))).toEqual(commented.map(([, result]) => result))
+        expect(commented.map(([, result]) => toggle(result))).toEqual(commented.map(([original]) => original))
+        expect(toggle(`<%# a %><%# = foo(\n  1) %>`)).toBe(`<% a %><%= foo(\n  1) %>`)
+      })
+
+      it("keeps the text of a line inside of a multiline HTML comment", () => {
+        const original = `<!-- a\nb\nc -->`
+        const document = createDocument(original)
+        const toggled = [0, 1, 2].map(line => applyEdits(original, service.toggleLineComment(document, lineRange(line))))
+
+        expect(toggled).toEqual([
+          `<% if false %><!-- a<% end %>\nb\nc -->`,
+          `<!-- a\n<% if false %>b<% end %>\nc -->`,
+          `<!-- a\nb\n<% if false %>c --><% end %>`,
+        ])
+      })
+
       it("comments internal Ruby lines around a blank line", () => {
         const original = `<%\n  a\n\n  b\n%>`
         const document = createDocument(original)

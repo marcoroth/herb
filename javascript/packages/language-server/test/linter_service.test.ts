@@ -88,6 +88,20 @@ describe("LinterService", () => {
       expect(result.diagnostics).toBeDefined()
     })
 
+    test("reports node and Prism offenses by UTF-16 position after an emoji", async () => {
+      const userSettings = new UserSettings(mockConnection, capabilities)
+      userSettings.getDocumentSettings = vi.fn().mockResolvedValue(null)
+
+      const linterService = new LinterService(mockConnection, userSettings, capabilities, projectFor(userSettings), index)
+      const textDocument = createTestDocument('😀<DIV></DIV>😀<%= eval("😀") %>\n')
+
+      const { diagnostics } = await linterService.lintDocument(textDocument)
+      const flagged = (code: string) => diagnostics.filter(diagnostic => diagnostic.code === code).map(({ range }) => textDocument.getText(range))
+
+      expect(flagged("html-tag-name-lowercase")).toEqual(["DIV", "DIV"])
+      expect(flagged("erb-no-eval")).toEqual(['eval("😀")'])
+    })
+
     test("respects linter.enabled = false", async () => {
       const userSettings = new UserSettings(mockConnection, capabilities)
       userSettings.getDocumentSettings = vi.fn().mockResolvedValue({

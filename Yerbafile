@@ -367,6 +367,7 @@ rules:
             - values
             - presence
             - deprecated
+            - replacement
             - experimental
 
       - sort:
@@ -397,6 +398,7 @@ rules:
             - values
             - presence
             - deprecated
+            - replacement
             - experimental
 
       - sort:
@@ -427,6 +429,7 @@ rules:
             - values
             - presence
             - deprecated
+            - replacement
             - experimental
 
       - collection_style:
@@ -455,6 +458,7 @@ rules:
             - values
             - presence
             - deprecated
+            - replacement
             - experimental
 
       - sort:
@@ -485,6 +489,7 @@ rules:
             - values
             - presence
             - deprecated
+            - replacement
             - experimental
 
       - sort:
@@ -525,6 +530,7 @@ rules:
             - values
             - presence
             - deprecated
+            - replacement
             - experimental
 
       - sort:
@@ -555,6 +561,7 @@ rules:
             - values
             - presence
             - deprecated
+            - replacement
             - experimental
 
       - sort:

@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
+import { MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
@@ -69,6 +69,13 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
   const [call] = (node.content?.value ?? "").trim().split(/[\s(]/, 1)
 
   return helpers.has(call)
+}
+
+/**
+ * Whether the contents of an ERB block render somewhere else, such as `content_for`.
+ */
+export function isDetachedBlock(node: Nodes.ERBBlockNode): boolean {
+  return blockOpensWith(node, DETACHED_BLOCK_HELPERS)
 }
 
 /**
@@ -373,7 +380,7 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 
   visitERBBlockNode(node: Nodes.ERBBlockNode): void {
-    const isDetached = blockOpensWith(node, DETACHED_BLOCK_HELPERS)
+    const isDetached = isDetachedBlock(node)
     if (isDetached) this.detachedBlockDepth++
 
     super.visitERBBlockNode(node)
@@ -593,41 +600,9 @@ export const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"])
 /**
  * SVG elements that use camelCase naming
  */
-export const SVG_CAMEL_CASE_ELEMENTS = new Set([
-  "animateMotion",
-  "animateTransform",
-  "clipPath",
-  "feBlend",
-  "feColorMatrix",
-  "feComponentTransfer",
-  "feComposite",
-  "feConvolveMatrix",
-  "feDiffuseLighting",
-  "feDisplacementMap",
-  "feDistantLight",
-  "feDropShadow",
-  "feFlood",
-  "feFuncA",
-  "feFuncB",
-  "feFuncG",
-  "feFuncR",
-  "feGaussianBlur",
-  "feImage",
-  "feMerge",
-  "feMergeNode",
-  "feMorphology",
-  "feOffset",
-  "fePointLight",
-  "feSpecularLighting",
-  "feSpotLight",
-  "feTile",
-  "feTurbulence",
-  "foreignObject",
-  "glyphRef",
-  "linearGradient",
-  "radialGradient",
-  "textPath"
-])
+export const SVG_CAMEL_CASE_ELEMENTS = new Set(
+  SVG_ELEMENTS.map(element => element.name).filter(name => name !== name.toLowerCase())
+)
 
 /**
  * Mapping from lowercase SVG element names to their correct camelCase versions
@@ -640,13 +615,7 @@ export const SVG_LOWERCASE_TO_CAMELCASE = new Map(
 /**
  * All known SVG elements (lowercase), including both camelCase and lowercase-only elements
  */
-export const SVG_KNOWN_ELEMENTS = new Set([
-  ...Array.from(SVG_CAMEL_CASE_ELEMENTS).map(element => element.toLowerCase()),
-  "a", "animate", "circle", "defs", "desc", "ellipse", "g", "image", "line",
-  "marker", "mask", "metadata", "path", "pattern", "polygon", "polyline",
-  "rect", "stop", "switch", "symbol", "text", "title", "tspan", "use",
-  "filter", "set", "style",
-])
+export const SVG_KNOWN_ELEMENTS = new Set(SVG_ELEMENTS.map(element => element.name.toLowerCase()))
 
 export function isKnownSVGElement(tagName: string): boolean {
   return SVG_KNOWN_ELEMENTS.has(tagName.toLowerCase())
@@ -655,55 +624,10 @@ export function isKnownSVGElement(tagName: string): boolean {
 /**
  * All known MathML elements
  */
-export const MATHML_KNOWN_ELEMENTS = new Set([
-  "annotation", "annotation-xml",
-  "maction", "math", "menclose", "merror", "mfenced", "mfrac",
-  "mglyph", "mi", "mlabeledtr", "mmultiscripts", "mn", "mo",
-  "mover", "mpadded", "mphantom", "mprescripts", "mroot", "mrow",
-  "ms", "mspace", "msqrt", "mstyle", "msub", "msubsup", "msup",
-  "mtable", "mtd", "mtext", "mtr", "munder", "munderover",
-  "none", "semantics",
-])
+export const MATHML_KNOWN_ELEMENTS = new Set(MATHML_ELEMENTS.map(element => element.name))
 
 export function isKnownMathMLElement(tagName: string): boolean {
   return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
-
-function decodeCodePoint(codePoint: number): string {
-  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-    return String.fromCodePoint(0xfffd)
-  }
-
-  return String.fromCodePoint(codePoint)
-}
-
-/**
- * Replaces the character references in `text` with the characters they stand for.
- * Unknown named references are kept as written.
- */
-export function decodeCharacterReferences(text: string): string {
-  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
-    if (hex) return decodeCodePoint(parseInt(hex, 16))
-    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
-
-    return (name && getNamedCharacterReference(name)?.characters) ?? reference
-  })
-}
-
-/**
- * Decodes the character references in a static attribute value the way a browser does.
- * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings,
- * so they are returned as written. Their separator is `:` or `=>`, or a synthetic `=` positioned
- * at the start of the attribute. Values read from a rendered page are already decoded, and their
- * `=` is positioned the same way or has no location.
- */
-export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
-  const { equals } = attribute
-
-  if (equals?.value.trim() !== "=") return value
-  if (!equals.location || isPositionEqual(equals.location.start, attribute.location.start)) return value
-
-  return decodeCharacterReferences(value)
 }
 
 /**
@@ -1237,13 +1161,29 @@ export const ARIA_ATTRIBUTES =  new Set([
 ])
 
 /**
+ * The length of `text` in characters, the way Herb locations count columns.
+ */
+export function characterCount(text: string): number {
+  return Array.from(text).length
+}
+
+/**
+ * Locates the first line of `source`.
+ */
+export function firstLineLocation(source: string): Location {
+  const [firstLine] = source.split("\n")
+
+  return Location.from(1, 0, 1, characterCount(firstLine))
+}
+
+/**
  * Helper function to create a location at the end of the source with a 1-character range
  */
 export function createEndOfFileLocation(source: string): Location {
   const lines = source.split('\n')
   const lastLineNumber = lines.length
   const lastLine = lines[lines.length - 1]
-  const lastColumnNumber = lastLine.length
+  const lastColumnNumber = characterCount(lastLine)
 
   const startColumn = lastColumnNumber > 0 ? lastColumnNumber - 1 : 0
 
@@ -1691,17 +1631,7 @@ export function isHeadTag(tagName: string): boolean {
  * the position relative to a node's start position.
  */
 export function locationFromContentOffset(startLine: number, startColumn: number, content: string, offset: number): Location {
-  let line = startLine
-  let column = startColumn
-
-  for (let index = 0; index < offset; index++) {
-    if (content[index] === "\n") {
-      line++
-      column = 0
-    } else {
-      column++
-    }
-  }
+  const { line, column } = positionAfter(new Position(startLine, startColumn), content.slice(0, offset))
 
   return Location.from(line, column, line, column + 1)
 }
@@ -1747,12 +1677,7 @@ export function locationFromContentRange(start: Position, content: string, offse
  * Locates a Prism location, which counts UTF-8 bytes, in `source`.
  */
 export function locationFromPrismLocation(source: string, location: PrismLocation): Location {
-  const offsets = SourceOffsets.for(source)
-  const start = offsets.stringIndexFromByteOffset(location.startOffset)
-  const end = offsets.stringIndexFromByteOffset(location.startOffset + location.length)
-  const { line, column } = offsets.positionFromStringIndex(start)
-
-  return locationFromContentRange(new Position(line, 0), source.slice(start - column), column, end - start)
+  return locationFromByteOffset(source, location.startOffset, location.length)
 }
 
 /**

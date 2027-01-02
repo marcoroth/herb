@@ -236,7 +236,7 @@ describe("actionview-no-current-attributes-in-partials", () => {
   })
 
   test("locates a strict locals default after a supplementary character", () => {
-    expectError("Avoid defaulting `user` to `Current.user` in partials. Make `user` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 32])
+    expectError("Avoid defaulting `user` to `Current.user` in partials. Make `user` a required local and pass it from the caller, since `Current` is reset outside of a request and the partial breaks when it is rendered from a job or a broadcast.", [1, 31])
 
     assertOffenses(dedent`
       <%# locals: (title: "😀", user: Current.user) %>
