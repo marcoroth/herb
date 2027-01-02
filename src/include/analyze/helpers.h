@@ -81,6 +81,12 @@ position_T erb_content_position_at(
   size_t offset_in_content
 );
 
+bool statements_drop_heredoc(
+  const pm_statements_node_t* body,
+  const uint8_t* source,
+  static_output_node_type_T node_type
+);
+
 bool append_static_output_node(
   hb_array_T* statements,
   const pm_statements_node_t* body,

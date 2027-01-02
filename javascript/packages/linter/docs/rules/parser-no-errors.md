@@ -6,6 +6,8 @@
 
 Report parser errors as linting offenses. This rule surfaces syntax errors, malformed HTML, and other parsing issues that prevent the document from being correctly parsed.
 
+It also reports when parsing a file takes longer than the parser's time limit. Most rules can't check such a file, so without this offense it would look like it had no problems.
+
 ## Rationale
 
 Parser errors indicate fundamental structural problems in HTML+ERB documents that can lead to unexpected rendering behavior, accessibility issues, and maintenance difficulties. These errors should be fixed before addressing other linting concerns as they represent invalid markup that browsers may interpret inconsistently.

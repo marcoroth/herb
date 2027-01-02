@@ -1327,6 +1327,19 @@ position_T erb_content_position_at(
   return position;
 }
 
+bool statements_drop_heredoc(
+  const pm_statements_node_t* body,
+  const uint8_t* source,
+  static_output_node_type_T node_type
+) {
+  if (!herb_prism_node_contains_heredoc((const pm_node_t*) body, source)) { return false; }
+  if (node_type == STATIC_OUTPUT_NODE_NONE || body->body.size != 1) { return true; }
+
+  hb_string_T content;
+
+  return !prism_node_static_output(source, body->body.nodes[0], &content);
+}
+
 bool append_static_output_node(
   hb_array_T* statements,
   const pm_statements_node_t* body,
