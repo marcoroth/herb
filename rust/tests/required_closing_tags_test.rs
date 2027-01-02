@@ -9,7 +9,7 @@ fn test_required_closing_tag_is_a_warning_without_strict_mode() {
   let result = parse_with_options("<dl><dt>Term</dl>", &options).unwrap();
 
   assert!(result.success());
-  assert!(matches!(&result.warnings()[..], [AnyWarning::MissingRequiredClosingTagWarning(warning)] if warning.tag_name == "dt"));
+  assert!(matches!(result.warnings(), [AnyWarning::MissingRequiredClosingTagWarning(warning)] if warning.tag_name == "dt"));
 }
 
 #[test]
