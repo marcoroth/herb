@@ -1058,7 +1058,7 @@ export class Linter {
     const unfixed: LintOffense[] = []
 
     if (parserOffenses.length > 0) {
-      const parseResult = this.parseCache.get(currentSource)
+      const parseResult = this.parseCache.get(currentSource, { strict: false })
       let needsReindent = false
 
       for (const offense of parserOffenses) {
