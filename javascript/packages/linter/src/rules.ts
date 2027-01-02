@@ -76,6 +76,8 @@ import { ERBNoShadowedBlockArgumentRule } from "./rules/erb-no-shadowed-block-ar
 import { ERBNoSilentStatementRule } from "./rules/erb-no-silent-statement.js"
 import { ERBNoSilentTagInAttributeNameRule } from "./rules/erb-no-silent-tag-in-attribute-name.js"
 import { ERBNoSleepRule } from "./rules/erb-no-sleep.js"
+import { ERBNoSplitCollectionValueRule } from "./rules/erb-no-split-collection-value.js"
+import { ERBNoSplitConditionalValueRule } from "./rules/erb-no-split-conditional-value.js"
 import { ERBNoStatementInScriptRule } from "./rules/erb-no-statement-in-script.js"
 import { ERBNoThenInControlFlowRule } from "./rules/erb-no-then-in-control-flow.js"
 import { ERBNoTrailingCommentRule } from "./rules/erb-no-trailing-comment.js"
@@ -275,6 +277,8 @@ export const rules: RuleClass[] = [
   ERBNoSilentStatementRule,
   ERBNoSilentTagInAttributeNameRule,
   ERBNoSleepRule,
+  ERBNoSplitCollectionValueRule,
+  ERBNoSplitConditionalValueRule,
   ERBNoStatementInScriptRule,
   ERBNoThenInControlFlowRule,
   ERBNoTrailingCommentRule,
