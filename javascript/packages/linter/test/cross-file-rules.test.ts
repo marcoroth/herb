@@ -499,6 +499,49 @@ describe("html-valid-content-model across files", () => {
     expect(offenses).toEqual([`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`])
   })
 
+  test.each([
+    ["a script", `<script type="text/template"><%= render "shared/button" %></script>`],
+    ["a textarea", `<textarea><%= render "shared/button" %></textarea>`],
+    ["an SVG and a MathML element", `<svg><%= render "shared/button" %></svg><math><%= render "shared/button" %></math>`],
+    ["an SVG and a script", `<svg><%= render "shared/button" %></svg><script type="text/template"><%= render "shared/button" %></script>`],
+  ])("stays quiet about the partial itself when it is only rendered into %s", async (_name, caller) => {
+    const source = `<a href="#"><button>Save</button></a>`
+
+    expect(await lintInProject({ [partial]: source, "app/views/posts/index.html.erb": caller }, HTMLValidContentModelRule, partial)).toEqual([])
+  })
+
+  test("still checks content_for blocks in a partial that is only rendered into a script", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<a href="#"><button>Save</button></a><% content_for :modal do %><a href="#"><button>Close</button></a><% end %>`,
+      "app/views/posts/index.html.erb": `<script type="text/template"><%= render "shared/button" %></script>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`])
+  })
+
+  test("reports the HTML inside the integration points of every namespace it is rendered into", async () => {
+    const offenses = await offensesInProject({
+      [partial]: `<foreignObject><a href="#"><button>Save</button></a></foreignObject>\n<mtext><a href="#"><button>Save</button></a></mtext>`,
+      "app/views/posts/index.html.erb": `<svg><%= render "shared/button" %></svg>`,
+      "app/views/posts/show.html.erb": `<math><%= render "shared/button" %></math>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses.map(offense => offense.location.start.line)).toEqual([1, 2])
+  })
+
+  test.each([
+    ["a script", `<script type="text/template"><%= render "shared/button" %></script>`],
+    ["an SVG", `<svg><%= render "shared/button" %></svg>`],
+  ])("reports content once when it is rendered as HTML and into %s", async (_name, caller) => {
+    const offenses = await lintInProject({
+      [partial]: `<a href="#"><button>Save</button></a><% content_for :modal do %><a href="#"><button>Close</button></a><% end %>`,
+      "app/views/posts/index.html.erb": caller,
+      "app/views/posts/show.html.erb": `<section><%= render "shared/button" %></section>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual(Array(2).fill(`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`))
+  })
+
   test("checks a content_for block as HTML in a partial rendered into an SVG", async () => {
     const offenses = await lintInProject({
       [partial]: `<% content_for :modal do %><a href="#"><button>Save</button></a><% end %>`,

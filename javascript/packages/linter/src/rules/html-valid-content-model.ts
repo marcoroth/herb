@@ -7,6 +7,7 @@ import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.j
 import type { AncestorChain } from "@herb-tools/analysis"
 import type { ERBBlockNode, ERBCaseMatchNode, ERBCaseNode, ERBIfNode, ERBUnlessNode, HTMLConditionalElementNode, HTMLContentCategory, HTMLContentCondition, HTMLContentModel, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, MarkupContent, Node, ParseResult, ParserOptions } from "@herb-tools/core"
 
+type SurroundingContent = MarkupContent | "text"
 type ConditionMatch = "always" | "never" | "unknown"
 
 interface Container {
@@ -18,7 +19,7 @@ interface Container {
 
 interface Placement {
   container: Container | null
-  content: MarkupContent
+  content: SurroundingContent
 }
 
 interface ContentModelCandidate {
@@ -406,7 +407,7 @@ function isTextOnly(tagName: string): boolean {
   return RAW_TEXT_ELEMENTS.has(tagName) || RCDATA_ELEMENTS.has(tagName)
 }
 
-function isForeignContent(content: MarkupContent): boolean {
+function isForeignContent(content: SurroundingContent): boolean {
   return content === "svg" || content === "mathml"
 }
 
@@ -418,7 +419,7 @@ function placementFromChain({ tags, attributes }: AncestorChain): Placement {
     const namespace = elementNamespace(tagName, content)
     const isHTML = namespace === "html"
 
-    if (isHTML && isTextOnly(tagName)) return { container: null, content: "html" }
+    if (isHTML && isTextOnly(tagName)) return { container: null, content: "text" }
 
     container = isHTML && tagName === "template" ? null : { tagName: isHTML ? tagName : null, parent: container }
     content = markupContent(tagName, namespace, attributes?.[index].encoding)
@@ -427,21 +428,27 @@ function placementFromChain({ tags, attributes }: AncestorChain): Placement {
   return { container, content }
 }
 
-function sharedContent(placements: Placement[]): MarkupContent {
-  const [first, ...others] = placements.map(({ content }) => content)
-
-  return first && others.every(content => content === first) ? first : "html"
-}
-
 class ValidContentModelVisitor extends BaseRuleVisitor {
   private readonly chains = this.sourceFile ? this.context.partialCallers?.contextOf(this.sourceFile).chains ?? [] : []
   private readonly placements = this.chains.map(placementFromChain)
-  private readonly surroundingContent = sharedContent(this.placements)
+  private readonly reportedNodes = new Set<Node>()
+  private surroundingContent: SurroundingContent = "html"
   private container: Container | null = null
-  private content = this.surroundingContent
+  private content: SurroundingContent = "html"
   private isDetached = false
   private isInsideConditional = false
   private readonly blockImprovements = new Map<Node[], boolean>()
+
+  visitInEverySurrounding(node: Node): void {
+    const surroundings = new Set(this.placements.map(({ content }) => content))
+
+    for (const content of surroundings.size > 0 ? surroundings : ["html"] as const) {
+      this.surroundingContent = content
+      this.content = content
+      this.blockImprovements.clear()
+      this.visit(node)
+    }
+  }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     this.visitElement(node, node.body)
@@ -496,10 +503,17 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   }
 
   protected visitElement(node: HTMLElementNode | HTMLOpenTagNode, body: Node[]): void {
+    const { content } = this
+
+    if (content === "text") {
+      this.visitAll(body)
+      return
+    }
+
     const tagName = this.tagNameOf(node)
-    const namespace = elementNamespace(tagName, this.content)
+    const namespace = elementNamespace(tagName, content)
     const isHTML = namespace === "html"
-    const isMisplaced = (isHTML || namespace !== this.content) && !this.checkElement(node, tagName, body)
+    const isMisplaced = (isHTML || namespace !== content) && !this.checkElement(node, tagName, body)
 
     if (isHTML && tagName && isTextOnly(tagName)) return
 
@@ -510,7 +524,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     this.within(container, markupContent(tagName, namespace, getStaticAttributeValue(node, "encoding")), () => this.visitAll(body))
   }
 
-  protected within(container: Container | null, content: MarkupContent, visitContent: () => void): void {
+  protected within(container: Container | null, content: SurroundingContent, visitContent: () => void): void {
     const { container: previousContainer, content: previousContent, isDetached: wasDetached } = this
 
     this.container = container
@@ -522,6 +536,13 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     this.isDetached = wasDetached
   }
 
+  private report(node: HTMLElementNode | HTMLOpenTagNode, message: string, chain: AncestorChain | null = null): void {
+    if (this.reportedNodes.has(node)) return
+
+    this.reportedNodes.add(node)
+    this.addOffenseWithChain(message, tagNameLocation(node), chain)
+  }
+
   private checkElement(node: HTMLElementNode | HTMLOpenTagNode, tagName: string | null, body: Node[]): boolean {
     const element = tagName ? getHTMLElement(tagName) : null
 
@@ -530,14 +551,14 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
     if (isBodyOnlyTag(element.name) && findContainer(this.container, container => container.tagName === "head")) return true
 
     if (this.container && !allowsElement(this.container, element)) {
-      this.addOffense(`${disallowedChildMessage(this.container, element)}${this.adviceForChild(this.container, element, node, body)}`, tagNameLocation(node))
+      this.report(node, `${disallowedChildMessage(this.container, element)}${this.adviceForChild(this.container, element, node, body)}`)
       return false
     }
 
     const forbiddingContainer = findForbiddingContainer(this.container, element)
 
     if (forbiddingContainer) {
-      this.addOffense(`${forbiddenDescendantMessage(forbiddingContainer, element)}${this.adviceForDescendant(forbiddingContainer, element, node, body)}`, tagNameLocation(node))
+      this.report(node, `${forbiddenDescendantMessage(forbiddingContainer, element)}${this.adviceForDescendant(forbiddingContainer, element, node, body)}`)
     } else {
       this.checkCallSites(node, element)
     }
@@ -564,7 +585,7 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
       const isInsideAtEveryCallSite = containers.every(container => findContainer(container, container => container.tagName === tagName))
       const callSites = isInsideAtEveryCallSite ? "Every call site renders" : "At least one call site renders"
 
-      this.addOffenseWithChain(`${forbiddenDescendantMessage(forbiddingContainer, element)} ${callSites} this file inside \`<${tagName}>\`.`, tagNameLocation(node), chain)
+      this.report(node, `${forbiddenDescendantMessage(forbiddingContainer, element)} ${callSites} this file inside \`<${tagName}>\`.`, chain)
       return
     }
   }
@@ -629,7 +650,7 @@ export class HTMLValidContentModelRule extends ParserRule {
   check(result: ParseResult, context?: Partial<LintContext>): UnboundLintOffense[] {
     const visitor = new ValidContentModelVisitor(this.ruleName, context)
 
-    visitor.visit(result.value)
+    visitor.visitInEverySurrounding(result.value)
 
     return visitor.offenses
   }
