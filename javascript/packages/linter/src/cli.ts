@@ -3,7 +3,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from "@herb-tools/config"
 
 import { existsSync, statSync } from "fs"
-import { dirname, resolve, relative } from "path"
+import { dirname, resolve, relative, sep } from "path"
 import { setFlagsFromString } from "node:v8"
 import { colorize } from "@herb-tools/highlighter"
 import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
@@ -85,53 +85,22 @@ export class CLI {
     }
   }
 
-  protected adjustPattern(pattern: string | undefined, configGlobPatterns: string[]): string {
-    if (!pattern) {
-      return configGlobPatterns.length === 1 ? configGlobPatterns[0] : `{${configGlobPatterns.join(',')}}`
-    }
-
-    const resolvedPattern = resolve(pattern)
-
-    if (existsSync(resolvedPattern)) {
-      const stats = statSync(resolvedPattern)
-
-      if (stats.isDirectory()) {
-        const relativeDir = relative(this.projectPath, resolvedPattern)
-
-        if (relativeDir) {
-          const scopedPatterns = configGlobPatterns.map(pattern => `${relativeDir}/${pattern}`)
-
-          return scopedPatterns.length === 1 ? scopedPatterns[0] : `{${scopedPatterns.join(',')}}`
-        }
-
-        return configGlobPatterns.length === 1 ? configGlobPatterns[0] : `{${configGlobPatterns.join(',')}}`
-      } else if (stats.isFile()) {
-        return relative(this.projectPath, resolvedPattern)
-      }
-    }
-
-    return pattern
-  }
-
   protected async resolvePatternToFiles(pattern: string, config: Config, force: boolean): Promise<{ files: string[], explicitFile: string | undefined }> {
     const resolvedPattern = resolve(pattern)
-    const isExplicitFile = existsSync(resolvedPattern) && statSync(resolvedPattern).isFile()
-    let explicitFile: string | undefined
+    const stats = existsSync(resolvedPattern) ? statSync(resolvedPattern) : undefined
 
-    if (isExplicitFile) {
-      explicitFile = pattern
+    if (stats?.isDirectory()) {
+      const directoryFiles = await config.findFilesForTool('linter', resolvedPattern)
+
+      return { files: directoryFiles.map(file => relative(this.projectPath, file).replaceAll(sep, "/")), explicitFile: undefined }
     }
 
-    const filesConfig = config.getFilesConfigForTool('linter')
-    const configGlobPatterns = filesConfig.include && filesConfig.include.length > 0
-      ? filesConfig.include
-      : ['**/*.html.erb']
+    const explicitFile = stats?.isFile() ? pattern : undefined
+    const projectPattern = explicitFile ? relative(this.projectPath, resolvedPattern) : pattern
 
-    const adjustedPattern = this.adjustPattern(pattern, configGlobPatterns)
-
-    let files = await glob(adjustedPattern, {
+    let files = await glob(projectPattern, {
       cwd: this.projectPath,
-      ignore: filesConfig.exclude || []
+      ignore: config.getFilesConfigForTool('linter').exclude || []
     })
 
     files.sort()
@@ -139,7 +108,7 @@ export class CLI {
     if (explicitFile && files.length === 0 && force) {
       console.error(`⚠️  Forcing linter on excluded file: ${explicitFile}`)
       console.error()
-      files = [adjustedPattern]
+      files = [projectPattern]
     }
 
     return { files, explicitFile }

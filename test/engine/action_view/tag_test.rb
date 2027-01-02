@@ -539,6 +539,18 @@ module Engine
       test "link_to with a class from a nil local and a splat" do
         assert_optimized_snapshot('<%= link_to "Home", "/", class: css_class, **attrs %>', { attrs: { id: "b" }, css_class: nil })
       end
+
+      test "tag.form with method and remote" do
+        assert_optimized_snapshot('<%= tag.form method: "post", remote: true %>')
+      end
+
+      test "tag.form with method nil and remote false" do
+        assert_optimized_snapshot("<%= tag.form method: nil, remote: false %>")
+      end
+
+      test "tag.form with method and remote from nil locals" do
+        assert_optimized_snapshot("<%= tag.form method: verb, remote: remote %>", { verb: nil, remote: nil })
+      end
     end
   end
 end

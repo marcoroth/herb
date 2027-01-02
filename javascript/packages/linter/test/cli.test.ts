@@ -2732,6 +2732,77 @@ describe("CLI Output Formatting", () => {
     })
   })
 
+  describe("Directory arguments", () => {
+    const { mkdirSync, writeFileSync } = require("fs")
+    const { dirname, join, resolve } = require("path")
+
+    function createProject(files: string[], config = ""): string {
+      const directory = outputDirectory()
+
+      writeFileSync(join(directory, ".herb.yml"), `framework: ruby\n${config}`)
+
+      for (const file of files) {
+        mkdirSync(dirname(join(directory, file)), { recursive: true })
+        writeFileSync(join(directory, file), "<img>\n")
+      }
+
+      return directory
+    }
+
+    function checkedFiles(directory: string, ...args: string[]): string[] {
+      const { spawnSync } = require("child_process")
+      const { realpathSync } = require("fs")
+      const { relative } = require("path")
+
+      const { stdout } = spawnSync(process.execPath, [resolve("bin/herb-lint"), ...args, "--only", "html-img-require-alt", "--json"], {
+        cwd: directory,
+        encoding: "utf-8",
+        env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+      })
+
+      const project = realpathSync(directory)
+      const filenames: string[] = JSON.parse(stdout).offenses.map((offense: { filename: string }) => offense.filename)
+
+      return filenames.map(filename => relative(project, realpathSync(resolve(project, filename)))).sort()
+    }
+
+    test.each([
+      ["no argument", () => []],
+      [".", () => ["."]],
+      ["./", () => ["./"]],
+      ["the absolute path", (directory: string) => [directory]],
+      ["the directory and a file in it", () => [".", "index.html.erb"]],
+    ])("checks every file in the project with %s", (_name, args) => {
+      const directory = createProject(["index.html.erb", "app/views/show.html.erb"])
+
+      expect(checkedFiles(directory, ...args(directory))).toEqual(["app/views/show.html.erb", "index.html.erb"])
+    })
+
+    test.each([[[]], [["."]]])("checks a project with templates only in its root with %j", (args) => {
+      const directory = createProject(["index.html.erb"])
+
+      expect(checkedFiles(directory, ...args)).toEqual(["index.html.erb"])
+    })
+
+    test.each([[[]], [["."]]])("checks included files of an excluded directory with %j", (args) => {
+      const directory = createProject(["vendor/keep/show.html.erb", "vendor/other/show.html.erb"], dedent`
+        linter:
+          include:
+            - "vendor/keep/**/*.html.erb"
+          exclude:
+            - "vendor/**"
+      `)
+
+      expect(checkedFiles(directory, ...args)).toEqual(["vendor/keep/show.html.erb"])
+    })
+
+    test.each(["app", "app/", "./app"])("checks files directly in a subdirectory and below it with %s", (argument) => {
+      const directory = createProject(["index.html.erb", "app/index.html.erb", "app/views/show.html.erb"])
+
+      expect(checkedFiles(directory, argument)).toEqual(["app/index.html.erb", "app/views/show.html.erb"])
+    })
+  })
+
   describe("Custom Rules from Project Root (issue #908)", () => {
     const { mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } = require("fs")
     const { join } = require("path")

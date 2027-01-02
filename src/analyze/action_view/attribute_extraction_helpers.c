@@ -597,8 +597,22 @@ static const pm_node_t* unwrap_parentheses(const pm_node_t* node) {
   return node;
 }
 
+static const char* mapped_attribute_name(const helper_registry_entry_T* helper, const char* option_name) {
+  if (!helper) { return NULL; }
+
+  for (size_t i = 0; i < helper->options_count; i++) {
+    const helper_option_T* option = &helper->options[i];
+
+    if (!option->maps_to || strchr(option->maps_to, '*')) { continue; }
+    if (strcmp(option->name, option_name) == 0) { return option->maps_to; }
+  }
+
+  return NULL;
+}
+
 AST_NODE_T* extract_html_attribute_from_assoc(
   pm_assoc_node_t* assoc,
+  const helper_registry_entry_T* helper,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -653,14 +667,11 @@ AST_NODE_T* extract_html_attribute_from_assoc(
     return attribute;
   }
 
-  // Rails converts `method:` and `remote:` to `data-*` attributes
-  if (strcmp(name_string, "method") == 0 || strcmp(name_string, "remote") == 0) {
-    size_t name_length = strlen(name_string);
-    size_t prefixed_length = 5 + name_length + 1;
-    char* prefixed = hb_allocator_alloc(allocator, prefixed_length);
-    snprintf(prefixed, prefixed_length, "data-%s", name_string);
+  const char* mapped_name = mapped_attribute_name(helper, name_string);
+
+  if (mapped_name) {
     hb_allocator_dealloc(allocator, name_string);
-    name_string = prefixed;
+    name_string = hb_allocator_strdup(allocator, mapped_name);
   }
 
   if ((strcmp(name_string, "data") == 0 || strcmp(name_string, "aria") == 0) && assoc->value->type == PM_HASH_NODE) {
@@ -681,6 +692,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 
 hb_array_T* extract_html_attributes_from_keyword_hash(
   pm_keyword_hash_node_t* keyword_hash,
+  const helper_registry_entry_T* helper,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -810,7 +822,7 @@ hb_array_T* extract_html_attributes_from_keyword_hash(
         }
       } else {
         AST_NODE_T* attribute =
-          extract_html_attribute_from_assoc(assoc, source, source_offsets, erb_content_offset, allocator);
+          extract_html_attribute_from_assoc(assoc, helper, source, source_offsets, erb_content_offset, allocator);
 
         if (attribute) { hb_array_pointer_append(attributes, attribute); }
       }
@@ -876,6 +888,7 @@ escape_option_T extract_escape_option(pm_call_node_t* call_node, bool ignores_ni
 
 hb_array_T* extract_html_attributes_from_call_node(
   pm_call_node_t* call_node,
+  const tag_helper_handler_T* handler,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -883,6 +896,7 @@ hb_array_T* extract_html_attributes_from_call_node(
 ) {
   if (!has_html_attributes_in_call(call_node)) { return NULL; }
 
+  const helper_registry_entry_T* helper = handler ? helper_registry_find_by_source(handler->source.data) : NULL;
   pm_arguments_node_t* arguments = call_node->arguments;
   pm_node_t* last_argument = arguments->arguments.nodes[arguments->arguments.size - 1];
 
@@ -890,11 +904,19 @@ hb_array_T* extract_html_attributes_from_call_node(
     pm_hash_node_t* hash_node = (pm_hash_node_t*) last_argument;
     pm_keyword_hash_node_t synthetic = { .base = hash_node->base, .elements = hash_node->elements };
 
-    return extract_html_attributes_from_keyword_hash(&synthetic, source, source_offsets, erb_content_offset, allocator);
+    return extract_html_attributes_from_keyword_hash(
+      &synthetic,
+      helper,
+      source,
+      source_offsets,
+      erb_content_offset,
+      allocator
+    );
   }
 
   return extract_html_attributes_from_keyword_hash(
     (pm_keyword_hash_node_t*) last_argument,
+    helper,
     source,
     source_offsets,
     erb_content_offset,

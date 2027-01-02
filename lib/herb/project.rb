@@ -37,6 +37,7 @@ module Herb
       "ConditionalElementConditionMismatchError",
       "InvalidCommentClosingTagError",
       "OmittedClosingTagError",
+      "MissingRequiredClosingTagError",
       "UnclosedOpenTagError",
       "UnclosedCloseTagError",
       "UnclosedQuoteError",

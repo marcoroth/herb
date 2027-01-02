@@ -212,9 +212,7 @@ static VALUE Herb_parse(int argc, VALUE* argv, VALUE self) {
 
   if (!hb_allocator_init(&arguments.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
 
-  if (parser_options.validate_attributes) {
-    parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &arguments.allocator);
-  }
+  parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &arguments.allocator);
 
   if (string != NULL) {
     arguments.input = hb_allocator_strndup(&arguments.allocator, string, (size_t) RSTRING_LEN(source));
