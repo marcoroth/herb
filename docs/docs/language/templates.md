@@ -117,6 +117,8 @@ In development, ReActionView shows the same message in an overlay on the page in
 
 HTML lets some elements leave out their closing tag, such as `<p>` and `<li>`. Herb reads these the way a browser does, and reports `OmittedClosingTagError` so the tag gets written out. Set the [`strict`](/parser-options) parser option to `false` to accept them.
 
+HTML doesn't allow this everywhere. A `<dt>` at the end of a `<dl>` needs its closing tag, for example, although browsers end the element there too. Herb reports `MissingRequiredClosingTagError` for these, or a warning if `strict` is `false`.
+
 ## Escaping follows the context
 
 `<%= %>` is escaped for where it sits. Erubi escapes every tag the same way, because it does not know where the tag is.

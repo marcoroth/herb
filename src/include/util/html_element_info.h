@@ -48,6 +48,7 @@ typedef struct HTML_OPTIONAL_END_TAG_STRUCT {
   html_name_list_T before;
   html_name_list_T not_before;
   html_name_list_T at_end_of;
+  html_name_list_T not_at_end_of;
   html_name_list_T invalid_before;
   html_name_list_T invalid_at_end_of;
 } html_optional_end_tag_T;

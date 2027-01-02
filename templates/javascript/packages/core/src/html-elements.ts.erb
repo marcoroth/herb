@@ -8,7 +8,7 @@
   build_optional_end_tag = lambda do |end_tag|
     next "null" unless end_tag
 
-    "{ before: #{end_tag.before.inspect}, notBefore: #{end_tag.not_before.inspect}, atEndOf: #{end_tag.at_end_of.inspect}, invalidBefore: #{end_tag.invalid_before.inspect}, invalidAtEndOf: #{end_tag.invalid_at_end_of.inspect} }"
+    "{ before: #{end_tag.before.inspect}, notBefore: #{end_tag.not_before.inspect}, atEndOf: #{end_tag.at_end_of.inspect}, notAtEndOf: #{end_tag.not_at_end_of.inspect}, invalidBefore: #{end_tag.invalid_before.inspect}, invalidAtEndOf: #{end_tag.invalid_at_end_of.inspect} }"
   end
 
   build_conditions = lambda do |conditions|
@@ -48,11 +48,13 @@ export interface HTMLContentCondition {
  * Where an element ends without an end tag. It ends before the start tags in `before`, or before all
  * except the ones in `notBefore`, and at the end tags of the parents in `atEndOf`. Browsers also end it
  * at the ones in `invalidBefore` and `invalidAtEndOf`, although HTML requires the end tag there.
+ * HTML also requires it at the end of the parents in `notAtEndOf`, and of custom elements if there are any.
  */
 export interface HTMLOptionalEndTag {
   before: readonly string[]
   notBefore: readonly string[]
   atEndOf: readonly string[]
+  notAtEndOf: readonly string[]
   invalidBefore: readonly string[]
   invalidAtEndOf: readonly string[]
 }

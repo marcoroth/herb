@@ -819,23 +819,24 @@ module Herb
     end
 
     class HTMLOptionalEndTag
-      attr_reader :before, :not_before, :at_end_of, :invalid_before, :invalid_at_end_of
+      attr_reader :before, :not_before, :at_end_of, :not_at_end_of, :invalid_before, :invalid_at_end_of
 
       def initialize(config)
         @before = config.fetch("before", [])
         @not_before = config.fetch("not_before", [])
         @at_end_of = config.fetch("at_end_of", [])
+        @not_at_end_of = config.fetch("not_at_end_of", [])
         @invalid_before = config.fetch("invalid_before", [])
         @invalid_at_end_of = config.fetch("invalid_at_end_of", [])
 
-        contradictions = (@before & @invalid_before) + (@at_end_of & @invalid_at_end_of)
+        contradictions = (@before & @invalid_before) + (@at_end_of & (@invalid_at_end_of + @not_at_end_of))
 
         raise "An optional end tag can't be both valid and invalid for #{contradictions.inspect}" if contradictions.any?
         raise "An optional end tag needs either `before` or `not_before`" if @not_before.any? && (@before + @invalid_before).any?
       end
 
       def element_names
-        before + not_before + at_end_of + invalid_before + invalid_at_end_of
+        before + not_before + at_end_of + not_at_end_of + invalid_before + invalid_at_end_of
       end
     end
 

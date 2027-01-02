@@ -62,9 +62,7 @@ Java_org_herb_Herb_parse(JNIEnv* env, jclass clazz, jstring source, jobject opti
   uint32_t error_count = 0;
   parser_options.error_count = &error_count;
 
-  if (parser_options.validate_attributes) {
-    parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &allocator);
-  }
+  parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &allocator);
 
   AST_DOCUMENT_NODE_T* ast = herb_parse(src, &parser_options, &allocator);
 

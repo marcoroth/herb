@@ -4,6 +4,13 @@ require_relative "../test_helper"
 
 module Parser
   class PerformanceTest < Minitest::Spec
+    def measure_cpu_time
+      started_at = Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID)
+      result = yield
+
+      [result, Process.clock_gettime(Process::CLOCK_PROCESS_CPUTIME_ID) - started_at]
+    end
+
     test "many unclosed tags parses within timeout" do
       source = "<div>" * 100_000
       result = Herb.parse(source, timeout: 2)
@@ -36,15 +43,14 @@ module Parser
     end
 
     test "pairing closing tags stops at the timeout" do
-      closing_tags = Array.new(30_000) { |index| "</y-#{index}>" }.join
-      source = ("<x-aaa>" * 30_000) + closing_tags
+      closing_tags = Array.new(20_000) { |index| "</y-#{index}>" }.join
+      source = ("<x-aaa>" * 20_000) + closing_tags
 
-      started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-      result = Herb.parse(source, timeout: 0.5)
-      duration = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started_at
+      result, limited = measure_cpu_time { Herb.parse(source, timeout: 0.1) }
+      _, unlimited = measure_cpu_time { Herb.parse(source, timeout: 0) }
 
       assert_equal [Herb::Errors::TimeoutError], result.errors.map(&:class)
-      assert_operator duration, :<, 1.5
+      assert_operator limited, :<, unlimited / 2
     end
 
     test "tight timeout produces TimeoutError" do
