@@ -427,6 +427,108 @@ describe("@herb-tools/formatter", () => {
     expectFormattedToMatch(result, { passes: 2 })
   })
 
+  describe("text after a tag that takes its own line", () => {
+    test("fills the first line up to the maximum line length", () => {
+      const source = dedent`
+        <p><b>B</b> <%# x
+        y %><i>I</i>, we sent something. It can take a minute to arrive, please check your inbox.</p>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <p>
+          <b>B</b>
+          <%#
+            x
+            y
+          %>
+          <i>I</i>, we sent something. It can take a minute to arrive, please check your
+          inbox.
+        </p>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("fills the first line when whitespace separates the text from the comment", () => {
+      const source = dedent`
+        <p>
+          <%#
+            x
+            y
+          %>
+          <i>I</i>, we sent something. It can take a minute to arrive, please check your inbox.
+        </p>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <p>
+          <%#
+            x
+            y
+          %>
+          <i>I</i>, we sent something. It can take a minute to arrive, please check your
+          inbox.
+        </p>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("fills the first line after a heredoc", () => {
+      const source = dedent`
+        <div>
+          <%= render <<~TEXT
+            Hello
+          TEXT
+          %>
+          <i>I</i>, we sent something. It can take a minute to arrive, please check your inbox.
+        </div>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <div>
+          <%= render <<~TEXT
+            Hello
+          TEXT
+          %>
+          <i>I</i>, we sent something. It can take a minute to arrive, please check your
+          inbox.
+        </div>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+
+    test("does not add a blank line before a first word that exceeds the maximum line length", () => {
+      const source = dedent`
+        <p>Some text <%# x
+        y %> <a href="https://example.com/a/very/long/path/that/does/not/fit/on/a/single/line/at/all">I</a> more</p>
+      `
+
+      const result = formatter.format(source)
+
+      expect(result).toEqual(dedent`
+        <p>
+          Some text
+          <%#
+            x
+            y
+          %>
+          <a href="https://example.com/a/very/long/path/that/does/not/fit/on/a/single/line/at/all">I</a>
+          more
+        </p>
+      `)
+
+      expectFormattedToMatch(result, { passes: 2 })
+    })
+  })
+
   describe("preserves deliberately formatted ERB comments", () => {
     test("single-line comment on its own line", () => {
       expectFormattedToMatch(dedent`

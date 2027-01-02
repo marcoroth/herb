@@ -26,7 +26,7 @@
     "medium-zoom": "^1.1.0"
   },
   "devDependencies": {
-    "@shikijs/vitepress-twoslash": "^4.5.0",
+    "@shikijs/vitepress-twoslash": "^4.8.3",
     "vitepress": "^2.0.0-alpha.21",
     "vitepress-plugin-group-icons": "^1.8.2"
   }

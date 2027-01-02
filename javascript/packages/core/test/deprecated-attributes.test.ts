@@ -1,5 +1,6 @@
 import { describe, test, expect } from "vitest"
 
+import { getRenamedAttribute } from "../src/deprecated-attributes.js"
 import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENT_ATTRIBUTES, HTML_GLOBAL_ATTRIBUTES, getHTMLAttribute } from "../src/html-attributes.js"
 import { getHTMLElement } from "../src/html-elements.js"
 import { MATHML_ELEMENT_ATTRIBUTES, MATHML_GLOBAL_ATTRIBUTES, SVG_ELEMENT_ATTRIBUTES, SVG_GLOBAL_ATTRIBUTES, getMathMLElement, getSVGAttribute, getSVGElement } from "../src/svg-mathml.js"
@@ -30,5 +31,20 @@ describe("replacement", () => {
           .map(attribute => `${element}[${attribute.name}]`)))
 
     expect(missing).toEqual(["style[scoped]"])
+  })
+})
+
+describe("getRenamedAttribute", () => {
+  test("returns the attribute that takes the same value", () => {
+    expect(getRenamedAttribute("use", "xlink:href")).toBe("href")
+    expect(getRenamedAttribute("IFRAME", "MozAllowFullscreen")).toBe("allowfullscreen")
+    expect(getRenamedAttribute("iframe", "webkitallowfullscreen")).toBe("allowfullscreen")
+    expect(getRenamedAttribute("a", "name")).toBe("id")
+  })
+
+  test("returns null without such an attribute", () => {
+    expect(getRenamedAttribute("img", "name")).toBeNull()
+    expect(getRenamedAttribute("td", "align")).toBeNull()
+    expect(getRenamedAttribute("td", "constructor")).toBeNull()
   })
 })

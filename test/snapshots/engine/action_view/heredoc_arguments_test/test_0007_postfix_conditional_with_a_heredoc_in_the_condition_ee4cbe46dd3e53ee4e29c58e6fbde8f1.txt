@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0007_postfix conditional with a heredoc in the condition"
+input: "{source: \"<%= tag.div if y == <<~M\\n  x\\nM\\n%>\\n\", locals: {y: \"x\\n\"}, options: {action_view_helpers: true}}"
+---
+<div></div>
