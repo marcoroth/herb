@@ -12,6 +12,10 @@ module Engine
       { visitors: [Herb::Engine::OptimizeVisitor.new], **options }
     end
 
+    def render(source, flag:)
+      binding.tap { |context| context.local_variable_set(:flag, flag) }.eval(source)
+    end
+
     describe "what folds into text" do
       test "a string literal" do
         assert_compiled_snapshot(%(<p><%= "Total" %>: <%= count %></p>), optimize_options)
@@ -69,6 +73,59 @@ module Engine
 
       test "applies the CSS escape inside a style element" do
         assert_compiled_snapshot(%(<style>.a { color: <%= "red" %>; }</style>), optimize_options)
+      end
+    end
+
+    describe "how it quotes an unquoted attribute value" do
+      test "a literal" do
+        assert_compiled_snapshot(%(<div title=<%= "a b" %>></div>), optimize_options)
+      end
+
+      test "a literal next to static text" do
+        assert_compiled_snapshot(%(<div class=btn-<%= "primary" %>></div>), optimize_options)
+      end
+
+      test "a literal in a branch" do
+        assert_compiled_snapshot(%(<div title=<% if flag %><%= "a b" %><% end %>></div>), optimize_options)
+      end
+
+      test "a literal behind a statement modifier" do
+        assert_compiled_snapshot(%(<div title=<%= "a b" if flag %>></div>), optimize_options)
+      end
+
+      test "a ternary over literals" do
+        assert_compiled_snapshot(%(<div title=<%= flag ? "a b" : "c d" %>></div>), optimize_options)
+      end
+
+      test "static text in a branch stays unquoted" do
+        assert_compiled_snapshot(%(<div class=<% if flag %>active<% end %>></div>), optimize_options)
+      end
+
+      test "a disabled attribute escape stays unquoted" do
+        assert_compiled_snapshot(%(<div title=<%= "a" %>></div>), optimize_options(attrfunc: nil))
+      end
+
+      {
+        %(<div title=<%= "a b" %>></div>) => [%(<div title="a b"></div>), %(<div title="a b"></div>)],
+        %(<div title=<%= "a b" if flag %> class=c></div>) => [%(<div title="a b" class=c></div>), %(<div title="" class=c></div>)],
+        %(<div title=<%= "a b" unless flag %>></div>) => [%(<div title=""></div>), %(<div title="a b"></div>)],
+        %(<div title=<%= flag ? "a b" : "c d" %>></div>) => [%(<div title="a b"></div>), %(<div title="c d"></div>)],
+        %(<div title=<%= ("a b" if flag) %>></div>) => [%(<div title="a b"></div>), %(<div title=""></div>)],
+        %(<div title=<%= flag.to_s if flag %>></div>) => [%(<div title="true"></div>), %(<div title=""></div>)],
+        %(<div class=<% if flag %>active<% end %>></div>) => [%(<div class=active></div>), %(<div class=></div>)],
+      }.each do |template, (truthy, falsy)|
+        {
+          "without the visitor" => -> { {} },
+          "with the visitor" => -> { { visitors: [Herb::Engine::OptimizeVisitor.new] } },
+          "with only the conditionals transformed" => -> { { parser_options: { transform_conditionals: true } } },
+        }.each do |name, options|
+          test "#{template} #{name}" do
+            source = Herb::Engine.new(template, **options.call).src
+
+            assert_equal truthy, render(source, flag: true)
+            assert_equal falsy, render(source, flag: false)
+          end
+        end
       end
     end
 

@@ -1,6 +1,7 @@
 # frozen_string_literal: false
 
 require_relative "../html/util"
+require_relative "folded_output_node"
 
 module Herb
   class Engine
@@ -181,6 +182,7 @@ module Herb
 
       #: (untyped) -> bool
       def erb_output_node?(node)
+        return true if node.is_a?(FoldedOutputNode)
         return false unless node.respond_to?(:tag_opening)
 
         node.tag_opening&.value&.start_with?("<%=") || false

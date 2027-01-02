@@ -172,5 +172,17 @@ module Analyze
         <%= visible? ? render(layout: "wrapper") { "body" } : "None" %>
       HTML
     end
+
+    test "ternary with literals in an unquoted attribute value" do
+      assert_parsed_snapshot(<<~HTML, transform_conditionals: true)
+        <div title=<%= visible? ? "a b" : "c d" %>></div>
+      HTML
+    end
+
+    test "ternary with literals in a quoted attribute value" do
+      assert_parsed_snapshot(<<~HTML, transform_conditionals: true)
+        <div title="<%= visible? ? "a b" : "c d" %>"></div>
+      HTML
+    end
   end
 end

@@ -1,0 +1,8 @@
+# Generated from lib/herb/engine/folded_output_node.rb with RBS::Inline
+
+module Herb
+  class Engine
+    class FoldedOutputNode < Herb::AST::LiteralNode
+    end
+  end
+end

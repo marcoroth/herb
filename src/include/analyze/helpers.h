@@ -81,6 +81,8 @@ position_T erb_content_position_at(
   size_t offset_in_content
 );
 
+static_output_node_type_T attribute_value_static_output_node_type(const AST_HTML_ATTRIBUTE_VALUE_NODE_T* node);
+
 bool statements_drop_heredoc(
   const pm_statements_node_t* body,
   const uint8_t* source,

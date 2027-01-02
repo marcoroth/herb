@@ -414,7 +414,7 @@ static void transform_conditional_blocks(const AST_NODE_T* node, analyze_ruby_co
       transform_conditional_array(
         ((AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)->children,
         context,
-        STATIC_OUTPUT_NODE_LITERAL
+        attribute_value_static_output_node_type((const AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)
       );
       break;
     default: break;
