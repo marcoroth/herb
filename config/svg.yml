@@ -1,22 +1,11 @@
 ---
-# https://www.w3.org/TR/SVG2/eltindex.html
-# https://www.w3.org/TR/SVG2/attindex.html
-# https://www.w3.org/TR/filter-effects-1/
-# https://svgwg.org/specs/animations/
-# Links and most flags are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
+# Names, links and flags are updated with `rake html_data:sync`
 #
-# The elements and attributes that are available inside of <svg>. Their names are written the way
-# they are in the DOM. The HTML parser corrects the case of the ones in its tables, so `viewbox` works too.
-#
-# Attributes are described the same way as in html_attributes.yml, and can use its value_types as well.
-# Many SVG attributes are shared, so each one lists its `elements`. An attribute that means something
-# else on other elements has several entries. Presentation attributes are global. They also accept
-# keywords like `inherit` that work for any CSS property, so their keywords are only suggestions.
+# An attribute that means something else on other elements has several entries. Presentation attributes are
+# global, and their keywords are only suggestions because they also accept ones like `inherit`.
 #
 # The content of an element with the `integration_point` "html" is parsed as HTML.
 # https://html.spec.whatwg.org/multipage/parsing.html#html-integration-point
-#
-# The ARIA attributes in html_attributes.yml apply to SVG too. Event handlers aren't listed.
 
 value_types:
   length:
@@ -447,6 +436,7 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/clip"
     type: "string"
     deprecated: true
+    replacement: "Use the `clip-path` attribute instead."
 
   - name: "clip-path"
     description: "Clipping path of the element"
@@ -500,6 +490,11 @@ global_attributes:
     type: "string"
     suggestions: ["auto", "text-bottom", "alphabetic", "ideographic", "middle", "central", "mathematical", "hanging", "text-top"]
 
+  - name: "drawable"
+    description: "Whether the element can be drawn into a canvas"
+    type: "boolean"
+    experimental: true
+
   - name: "fill"
     description: "Paint of the inside of the element"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fill"
@@ -530,6 +525,17 @@ global_attributes:
     description: "Opacity of the flood color"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/flood-opacity"
     type: "opacity"
+
+  - name: "focusgroup"
+    description: "How the arrow keys move the focus between the element's descendants"
+    type: "tokens"
+    suggestions: ["toolbar", "tablist", "radiogroup", "listbox", "menu", "menubar", "none"]
+    experimental: true
+
+  - name: "focusgroupstart"
+    description: "Whether the focus enters the focus group at the element"
+    type: "boolean"
+    experimental: true
 
   - name: "font-family"
     description: "Font of the text"
@@ -583,12 +589,14 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/glyph-orientation-horizontal"
     type: "string"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "glyph-orientation-vertical"
     description: "Orientation of glyphs in vertical text"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/glyph-orientation-vertical"
     type: "string"
     deprecated: true
+    replacement: "Use the CSS `text-orientation` property instead."
 
   - name: "id"
     description: "Unique ID of the element"
@@ -818,6 +826,7 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xml:lang"
     type: "language"
     deprecated: true
+    replacement: "Use the `lang` attribute instead."
 
   - name: "xml:space"
     description: "How white space in text is handled"
@@ -825,6 +834,7 @@ global_attributes:
     type: "enum"
     values: ["default", "preserve"]
     deprecated: true
+    replacement: "Use the CSS `white-space` property instead."
 
 element_attributes:
   - name: "accumulate"
@@ -883,6 +893,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/baseProfile"
     type: "string"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "begin"
     elements: ["animate", "animateMotion", "animateTransform", "set"]
@@ -1039,6 +1050,13 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/fill"
     type: "enum"
     values: ["freeze", "remove"]
+
+  - name: "filterRes"
+    elements: ["filter"]
+    description: "Resolution of the filter's intermediate images"
+    type: "number_pair"
+    deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "filterUnits"
     elements: ["filter"]
@@ -1202,6 +1220,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/kernelUnitLength"
     type: "number_pair"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "kernelUnitLength"
     elements: ["feSpecularLighting"]
@@ -1302,6 +1321,12 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/mode"
     type: "enum"
     values: ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion", "hue", "saturation", "color", "luminosity"]
+
+  - name: "no-composite"
+    elements: ["feBlend"]
+    description: "Whether the blended result leaves out compositing"
+    type: "enum"
+    values: ["no-composite"]
 
   - name: "numOctaves"
     elements: ["feTurbulence"]
@@ -1518,6 +1543,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/requiredFeatures"
     type: "urls"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "restart"
     elements: ["animate", "animateMotion", "animateTransform", "set"]
@@ -1775,6 +1801,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/version"
     type: "string"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "viewBox"
     elements: ["marker", "pattern", "svg", "symbol", "view"]
@@ -1787,6 +1814,7 @@ element_attributes:
     description: "Element that the view highlights"
     type: "string"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "width"
     elements: ["feBlend", "feColorMatrix", "feComponentTransfer", "feComposite", "feConvolveMatrix", "feDiffuseLighting", "feDisplacementMap", "feDropShadow", "feFlood", "feGaussianBlur", "feImage", "feMerge", "feMorphology", "feOffset", "feSpecularLighting", "feTile", "feTurbulence", "filter", "mask", "pattern", "foreignObject", "image", "rect", "svg", "symbol", "use"]
@@ -1836,6 +1864,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:actuate"
     type: "string"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "xlink:arcrole"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
@@ -1843,6 +1872,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:arcrole"
     type: "url"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "xlink:href"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
@@ -1850,20 +1880,32 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:href"
     type: "url"
     deprecated: true
+    replacement: "Use the `href` attribute instead."
 
   - name: "xlink:role"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
     description: "Role of the linked resource"
     type: "url"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "xlink:show"
-    elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
+    elements: ["a"]
     description: "Where to open the linked resource"
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:show"
     type: "enum"
     values: ["new", "replace", "embed", "other", "none"]
     deprecated: true
+    replacement: "Use the `target` attribute instead."
+
+  - name: "xlink:show"
+    elements: ["animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
+    description: "Where to open the linked resource"
+    docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:show"
+    type: "enum"
+    values: ["new", "replace", "embed", "other", "none"]
+    deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "xlink:title"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
@@ -1871,6 +1913,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/xlink:title"
     type: "string"
     deprecated: true
+    replacement: "Use a `<title>` child element instead."
 
   - name: "xlink:type"
     elements: ["a", "animate", "animateMotion", "animateTransform", "feImage", "filter", "image", "linearGradient", "mpath", "pattern", "radialGradient", "script", "set", "textPath", "use"]
@@ -1879,6 +1922,7 @@ element_attributes:
     type: "enum"
     values: ["simple"]
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "xmlns"
     elements: ["svg"]
@@ -1941,3 +1985,4 @@ element_attributes:
     type: "enum"
     values: ["disable", "magnify"]
     deprecated: true
+    replacement: "Remove it, it has no replacement."

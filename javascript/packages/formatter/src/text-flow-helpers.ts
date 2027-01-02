@@ -1,4 +1,4 @@
-import { isNode, getTagName, isERBNode, isERBOutputNode, isERBControlFlowNode } from "@herb-tools/core"
+import { isNode, isERBNode, isERBOutputNode, isERBControlFlowNode } from "@herb-tools/core"
 import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 import type { ContentUnitWithNode } from "./format-helpers.js"
@@ -26,7 +26,7 @@ import {
 export function isTextFlowNode(node: Node, children?: Node[], index?: number): boolean {
   if (isERBTagNode(node)) return !isOwnLineERBTag(node)
   if (isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content)) return true
-  if (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) return true
+  if (isInlineElement(node)) return true
 
   if (children && index !== undefined && isGluedControlFlowNode(children, index)) return true
 
@@ -91,7 +91,7 @@ export function collectTextFlowRun(body: Node[], startIndex: number): { nodes: N
     const hasText = nodes.some(node => isNode(node, HTMLTextNode) && !isAsciiWhitespaceOnly(node.content))
     const hasAtomicContent = nodes.some((node, nodeIndex) =>
       isERBTagNode(node) ||
-      (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node))) ||
+      isInlineElement(node) ||
       isGluedControlFlowNode(nodes, nodeIndex)
     )
 
@@ -118,7 +118,7 @@ export function isInTextFlowContext(children: Node[]): boolean {
     if (isERBTagNode(child)) return true
 
     if (isNode(child, HTMLElementNode)) {
-      return isInlineElement(getTagName(child))
+      return isInlineElement(child)
     }
 
     return isGluedControlFlowNode(children, children.indexOf(child))
@@ -166,7 +166,7 @@ function flowRole(node: Node): FlowRole {
   if (isERBNode(node)) return 'transparent'
 
   if (isNode(node, HTMLElementNode)) {
-    return isInlineElement(getTagName(node)) ? 'visible' : 'separator'
+    return isInlineElement(node) ? 'visible' : 'separator'
   }
 
   return 'separator'
@@ -207,7 +207,7 @@ export function isGluedControlFlowNode(children: Node[], index: number): boolean
 }
 
 function endsInlineFlow(node: Node): boolean {
-  return isNode(node, HTMLElementNode) && !isInlineElement(getTagName(node))
+  return isNode(node, HTMLElementNode) && !isInlineElement(node)
 }
 
 export function hasFlowContentBefore(siblings: Node[], index: number): boolean {

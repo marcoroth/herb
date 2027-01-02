@@ -1,4 +1,4 @@
-import { BaseRuleVisitor, isBodyOnlyTag, isDocumentOnlyTag, isHeadOnlyTag, isHtmlOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, DOCUMENT_STRUCTURE_TAGS, isBodyOnlyTag, isHeadOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
 import { RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, elementNamespace, getHTMLElement, getStaticAttributeValue, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode, markupContent } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
@@ -32,7 +32,7 @@ const SEPARATOR_TAGS = new Set(["br", "hr"])
 const NON_WRAPPING_TAGS = new Set(["caption", "template"])
 
 function isDocumentStructureTag(tagName: string | null): boolean {
-  return tagName !== null && (isDocumentOnlyTag(tagName) || isHtmlOnlyTag(tagName))
+  return tagName !== null && DOCUMENT_STRUCTURE_TAGS.has(tagName)
 }
 
 function findContainer(container: Container | null, predicate: (container: Container) => boolean): Container | null {

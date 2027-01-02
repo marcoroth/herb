@@ -306,7 +306,8 @@ describe("HTML attributes", () => {
 
   describe("name completions", () => {
     it("offers the attributes of the element before the global ones", () => {
-      const names = completeNames(`<label |></label>`).map(item => item.label)
+      const items = completeNames(`<label |></label>`).sort((a, b) => a.sortText!.localeCompare(b.sortText!))
+      const names = items.map(item => item.label)
 
       expect(names.slice(0, 3)).toMatchInlineSnapshot(`
         [
@@ -526,6 +527,31 @@ describe("HTML attributes", () => {
         hover(`<label f|or="email"></label>`),
         hover(`<a re|l="noopener"></a>`),
       ].join("\n\n---\n\n")).toMatchSnapshot()
+    })
+
+    it("shows the replacement of an obsolete attribute", () => {
+      expect([
+        hover(`<td val|ign="top"></td>`),
+        hover(`<td val|ign="<%= alignment %>"></td>`),
+        hover(`<td sco|pe="row"></td>`),
+        hover(`<a na|me="top" id="top"></a>`),
+        hover(`<svg><use xlink:hr|ef="#icon"></use></svg>`),
+        hover(`<%= link_to "Home", root_path, na|me: "home" %>`, { framework: "actionview" }),
+        hover(`<font col|or="red"></font>`),
+      ].map(text => text?.split("\n").find(line => line.startsWith("**Obsolete.**")))).toEqual([
+        "**Obsolete.** Set `vertical-align: top` with CSS instead.",
+        "**Obsolete.** Use the CSS `vertical-align` property instead.",
+        "**Obsolete.** Use `<th scope=\"row\">` instead.",
+        "**Obsolete.** Remove it, the `id` attribute already has the same value.",
+        "**Obsolete.** Use `href=\"#icon\"` instead.",
+        "**Obsolete.** Use `id: \"home\"` instead.",
+        "**Obsolete.** Avoid it in new markup.",
+      ])
+    })
+
+    it("shows a hint for the nested table of an obsolete alignment", () => {
+      expect(hover(`<div al|ign="center"><table></table></div>`)?.split("\n").find(line => line.startsWith("**Obsolete.**")))
+        .toBe("**Obsolete.** Set `text-align: center` with CSS instead. Also set `margin-inline: auto` on the nested table.")
     })
 
     it("shows nothing for unknown attributes and values", () => {

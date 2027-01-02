@@ -12,12 +12,30 @@ export interface DiagnosticMarker {
 }
 
 /**
+ * The index in `line` of a `column` that counts characters. Columns past the end of the line keep
+ * their distance to it.
+ */
+function lineIndexFromColumn(line: string, column: number): number {
+  let index = 0
+  let remaining = Math.max(0, column)
+
+  while (remaining > 0 && index < line.length) {
+    index += line.codePointAt(index)! > 0xffff ? 2 : 1
+    remaining -= 1
+  }
+
+  return index + remaining
+}
+
+/**
  * Compute the underline markers for a diagnostic location.
  *
  * A diagnostic spanning multiple lines gets one marker per line: the first line is
  * marked from `location.start.column`, the last line up to `location.end.column`, and
  * every line in between is marked across its non-whitespace content. Lines without any
  * content to mark (blank or whitespace-only) are skipped.
+ *
+ * Columns of the location count characters, the way Herb locations do.
  *
  * @param location - The diagnostic location
  * @param lines - The source content split into lines
@@ -34,8 +52,8 @@ export function computeDiagnosticMarkers(location: SerializedLocation, lines: st
     const isFirstLine = lineNumber === startLine
     const isLastLine = lineNumber === location.end.line
 
-    const start = Math.max(0, isFirstLine ? location.start.column : line.length - line.trimStart().length)
-    const end = isLastLine ? location.end.column : line.trimEnd().length
+    const start = isFirstLine ? lineIndexFromColumn(line, location.start.column) : line.length - line.trimStart().length
+    const end = isLastLine ? lineIndexFromColumn(line, location.end.column) : line.trimEnd().length
 
     if (end > start) {
       markers.push({ line: lineNumber, start, end })
@@ -43,7 +61,7 @@ export function computeDiagnosticMarkers(location: SerializedLocation, lines: st
   }
 
   if (markers.length === 0) {
-    const start = Math.max(0, location.start.column)
+    const start = lineIndexFromColumn(lines[startLine - 1] ?? "", location.start.column)
 
     markers.push({ line: startLine, start, end: start + 1 })
   }

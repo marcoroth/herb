@@ -1,6 +1,6 @@
 <%-
   build = lambda do |attribute|
-    "{ name: #{attribute.name.inspect}, description: #{attribute.description.inspect}, docs: #{attribute.docs&.inspect || "null"}, type: #{attribute.type.inspect}, valueType: #{attribute.value_type.inspect}, valueDescription: #{attribute.value_description&.inspect || "null"}, values: #{attribute.values.inspect}, suggestions: #{attribute.suggestions.inspect}, isDeprecated: #{attribute.deprecated?}, isExperimental: #{attribute.experimental?} }"
+    "{ name: #{attribute.name.inspect}, description: #{attribute.description.inspect}, docs: #{attribute.docs&.inspect || "null"}, type: #{attribute.type.inspect}, valueType: #{attribute.value_type.inspect}, valueDescription: #{attribute.value_description&.inspect || "null"}, values: #{attribute.values.inspect}, suggestions: #{attribute.suggestions.inspect}, isDeprecated: #{attribute.deprecated?}, replacement: #{attribute.replacement&.inspect || "null"}, isExperimental: #{attribute.experimental?} }"
   end
 -%>
 // https://www.w3.org/TR/SVG2/

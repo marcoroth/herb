@@ -50,6 +50,11 @@ module Herb
         unavailable(__method__)
       end
 
+      #: (String, String, String?) -> Herb::Warnings::Warning?
+      def check_attribute(_tag_name, _attribute_name, _value)
+        unavailable(__method__)
+      end
+
       #: () -> Array[String]
       def default_erb_openings
         unavailable(__method__)

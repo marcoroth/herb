@@ -475,14 +475,15 @@ describe("erb-no-trailing-whitespace autofix", () => {
       expect(result.unfixed).toHaveLength(0)
     })
 
-    test("does not modify trailing whitespace inside a skipped element's tag", () => {
-      const input = '<pre data-a="foo" \n  data-b="bar">\nlorem\n</pre>\n'
+    test("removes trailing whitespace in the open tag of a <pre> and keeps its content", () => {
+      const input = '<pre data-a="foo" \n  data-b="bar">\nlorem  \n</pre>\n'
+      const expected = '<pre data-a="foo"\n  data-b="bar">\nlorem  \n</pre>\n'
 
       const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
       const result = linter.autofix(input, { fileName: "test.html.erb" })
 
-      expect(result.source).toBe(input)
-      expect(result.fixed).toHaveLength(0)
+      expect(result.source).toBe(expected)
+      expect(result.fixed).toHaveLength(1)
       expect(result.unfixed).toHaveLength(0)
     })
 
@@ -674,36 +675,39 @@ describe("erb-no-trailing-whitespace autofix", () => {
     })
 
     describe("whitespace significant elements", () => {
-      test("does not modify the open tag of a <textarea>", () => {
+      test("removes trailing whitespace in the open tag of a <textarea> and keeps its content", () => {
         const input = '<textarea rows="2" \n  cols="3">\nx  \n</textarea>\n'
+        const expected = '<textarea rows="2"\n  cols="3">\nx  \n</textarea>\n'
 
         const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
         const result = linter.autofix(input, { fileName: "test.html.erb" })
 
-        expect(result.source).toBe(input)
-        expect(result.fixed).toHaveLength(0)
+        expect(result.source).toBe(expected)
+        expect(result.fixed).toHaveLength(1)
         expect(result.unfixed).toHaveLength(0)
       })
 
-      test("does not modify the open tag of a <script>", () => {
+      test("removes trailing whitespace in the open tag of a <script> and keeps its content", () => {
         const input = '<script type="text/javascript" \n  defer>\nvar x = 1;  \n</script>\n'
+        const expected = '<script type="text/javascript"\n  defer>\nvar x = 1;  \n</script>\n'
 
         const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
         const result = linter.autofix(input, { fileName: "test.html.erb" })
 
-        expect(result.source).toBe(input)
-        expect(result.fixed).toHaveLength(0)
+        expect(result.source).toBe(expected)
+        expect(result.fixed).toHaveLength(1)
         expect(result.unfixed).toHaveLength(0)
       })
 
-      test("does not modify the open tag of a <style>", () => {
+      test("removes trailing whitespace in the open tag of a <style> and keeps its content", () => {
         const input = '<style media="all" \n  scoped>\n.a { }  \n</style>\n'
+        const expected = '<style media="all"\n  scoped>\n.a { }  \n</style>\n'
 
         const linter = new Linter(Herb, [ERBNoTrailingWhitespaceRule])
         const result = linter.autofix(input, { fileName: "test.html.erb" })
 
-        expect(result.source).toBe(input)
-        expect(result.fixed).toHaveLength(0)
+        expect(result.source).toBe(expected)
+        expect(result.fixed).toHaveLength(1)
         expect(result.unfixed).toHaveLength(0)
       })
     })

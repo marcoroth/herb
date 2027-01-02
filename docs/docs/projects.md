@@ -39,6 +39,7 @@ Libraries for building your own tools on the Herb syntax tree.
 | [Highlighter](/projects/highlighter) | Syntax highlighting and diagnostic rendering with terminal color support. |
 | [Config](/projects/config) | Shared configuration loading and validation across Herb tools. |
 | [Minifier](/projects/minifier) | HTML+ERB template minification. |
+| [TypeScript Content Mapper](/projects/ts-content-mapper) | Type-checks the HTML in templates with `tsc`. |
 
 ### The parser
 

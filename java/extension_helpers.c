@@ -1,6 +1,7 @@
 #include "extension_helpers.h"
 #include "error_helpers.h"
 #include "nodes.h"
+#include "warning_helpers.h"
 
 #include "../../src/include/ast/ast_nodes.h"
 #include "../../src/include/herb.h"
@@ -190,6 +191,8 @@ jobject CreateParseResult(JNIEnv* env, AST_DOCUMENT_NODE_T* root, jstring source
 
   jobject errorsList = (*env)->NewObject(env, arrayListClass, arrayListConstructor);
 
+  jobject warningsList = WarningsArrayFromCArray(env, options->warnings);
+
   jobject errorCount = NULL;
 
   if (options->error_count != NULL) {
@@ -203,8 +206,8 @@ jobject CreateParseResult(JNIEnv* env, AST_DOCUMENT_NODE_T* root, jstring source
       env,
       parseResultClass,
       "<init>",
-      "(Lorg/herb/ast/Node;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;)V"
+      "(Lorg/herb/ast/Node;Ljava/util/List;Ljava/lang/String;Ljava/lang/Integer;Ljava/util/List;)V"
   );
 
-  return (*env)->NewObject(env, parseResultClass, constructor, value, errorsList, source, errorCount);
+  return (*env)->NewObject(env, parseResultClass, constructor, value, errorsList, source, errorCount, warningsList);
 }

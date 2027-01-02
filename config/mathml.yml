@@ -1,9 +1,5 @@
 ---
-# https://www.w3.org/TR/mathml-core/
-# https://www.w3.org/TR/MathML3/
-# Links and most flags are based on https://github.com/mdn/browser-compat-data (CC0) and MDN
-#
-# The elements and attributes that are available inside of <math>, described the same way as in svg.yml.
+# Names, links and flags are updated with `rake html_data:sync`
 #
 # An element with the `integration_point` "mathml_text" holds HTML too, but the elements with
 # `mathml_in_text` are still MathML directly inside of it. An integration point with
@@ -213,11 +209,17 @@ global_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/displaystyle"
     type: "true_false"
 
+  - name: "drawable"
+    description: "Whether the element can be drawn into a canvas"
+    type: "boolean"
+    experimental: true
+
   - name: "href"
     description: "URL of the linked resource"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/href"
     type: "url"
     deprecated: true
+    replacement: "Put the link around the `<math>` element instead."
 
   - name: "id"
     description: "Unique ID of the element"
@@ -227,23 +229,30 @@ global_attributes:
     description: "How assistive technologies read the element"
     type: "string"
 
+  - name: "lang"
+    description: "Language of the element's content"
+    type: "language"
+
   - name: "mathbackground"
     description: "Background color"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/mathbackground"
     type: "color"
     deprecated: true
+    replacement: "Use the CSS `background-color` property instead."
 
   - name: "mathcolor"
     description: "Text color"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/mathcolor"
     type: "color"
     deprecated: true
+    replacement: "Use the CSS `color` property instead."
 
   - name: "mathsize"
     description: "Size of the font"
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Global_attributes/mathsize"
     type: "math_length"
     deprecated: true
+    replacement: "Use the CSS `font-size` property instead."
 
   - name: "nonce"
     description: "Nonce that a content security policy checks"
@@ -324,6 +333,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#background"
     type: "color"
     deprecated: true
+    replacement: "Use the CSS `background-color` property instead."
 
   - name: "close"
     elements: ["mfenced"]
@@ -338,6 +348,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#color"
     type: "color"
     deprecated: true
+    replacement: "Use the CSS `color` property instead."
 
   - name: "columnalign"
     elements: ["mtable"]
@@ -382,6 +393,7 @@ element_attributes:
     type: "enum"
     values: ["left", "center", "right"]
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "depth"
     elements: ["mpadded"]
@@ -401,6 +413,11 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/math#display"
     type: "enum"
     values: ["block", "inline"]
+
+  - name: "download"
+    elements: ["a"]
+    description: "Whether to download the resource, and its filename"
+    type: "string"
 
   - name: "encoding"
     elements: ["annotation"]
@@ -428,6 +445,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mstyle#fontsize"
     type: "math_length"
     deprecated: true
+    replacement: "Use the CSS `font-size` property instead."
 
   - name: "fontstyle"
     elements: ["mstyle"]
@@ -436,6 +454,7 @@ element_attributes:
     type: "string"
     suggestions: ["normal", "italic"]
     deprecated: true
+    replacement: "Use the CSS `font-style` property instead."
 
   - name: "fontweight"
     elements: ["mstyle"]
@@ -444,6 +463,7 @@ element_attributes:
     type: "string"
     suggestions: ["normal", "bold"]
     deprecated: true
+    replacement: "Use the CSS `font-weight` property instead."
 
   - name: "form"
     elements: ["mo"]
@@ -507,6 +527,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/ms"
     type: "string"
     deprecated: true
+    replacement: "Write the quotes in the content instead."
 
   - name: "lspace"
     elements: ["mo"]
@@ -559,6 +580,7 @@ element_attributes:
     type: "enum"
     values: ["left", "center", "right"]
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "open"
     elements: ["mfenced"]
@@ -566,6 +588,21 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfenced#open"
     type: "string"
     deprecated: true
+
+  - name: "ping"
+    elements: ["a"]
+    description: "URLs notified when the link is followed"
+    type: "urls"
+
+  - name: "referrerpolicy"
+    elements: ["a"]
+    description: "Referrer information sent with requests"
+    type: "referrer_policy"
+
+  - name: "rel"
+    elements: ["a"]
+    description: "Relationship to the linked resource"
+    type: "link_relation"
 
   - name: "rowalign"
     elements: ["mtable"]
@@ -609,6 +646,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/ms"
     type: "string"
     deprecated: true
+    replacement: "Write the quotes in the content instead."
 
   - name: "rspace"
     elements: ["mo"]
@@ -648,6 +686,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mmultiscripts#subscriptshift"
     type: "math_length"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "subscriptshift"
     elements: ["msub"]
@@ -655,6 +694,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msub#subscriptshift"
     type: "math_length"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "subscriptshift"
     elements: ["msubsup"]
@@ -662,6 +702,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msubsup#subscriptshift"
     type: "math_length"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "superscriptshift"
     elements: ["mmultiscripts"]
@@ -669,6 +710,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mmultiscripts#superscriptshift"
     type: "math_length"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "superscriptshift"
     elements: ["msubsup"]
@@ -676,6 +718,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msubsup#superscriptshift"
     type: "math_length"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "superscriptshift"
     elements: ["msup"]
@@ -683,6 +726,7 @@ element_attributes:
     docs: "https://developer.mozilla.org/docs/Web/MathML/Reference/Element/msup#superscriptshift"
     type: "math_length"
     deprecated: true
+    replacement: "Remove it, it has no replacement."
 
   - name: "symmetric"
     elements: ["mo"]

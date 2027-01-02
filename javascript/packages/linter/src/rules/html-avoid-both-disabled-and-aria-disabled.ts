@@ -1,13 +1,11 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, elementsWithAttribute } from "../utils/rule-utils.js"
 import { isHTMLAttributeValueNode, isERBContentNode, getAttributes, findAttributeByName, hasAttribute, getTagLocalName, getAttribute } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, ParseResult } from "@herb-tools/core"
 
-const ELEMENTS_WITH_NATIVE_DISABLED_ATTRIBUTE_SUPPORT = new Set([
-  "button", "fieldset", "input", "optgroup", "option", "select", "textarea"
-])
+const ELEMENTS_WITH_NATIVE_DISABLED_ATTRIBUTE_SUPPORT = new Set(elementsWithAttribute("disabled"))
 
 class AvoidBothDisabledAndAriaDisabledVisitor extends BaseRuleVisitor {
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
