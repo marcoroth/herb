@@ -625,8 +625,8 @@ export class CLI {
       return files
     }
 
-    const supported = files.filter(file => config.isPathIncludedForTool(file, 'formatter'))
-    const unsupported = files.filter(file => !config.isPathIncludedForTool(file, 'formatter'))
+    const supported = files.filter(file => config.isPathIncludedForTool(resolve(file), 'formatter'))
+    const unsupported = files.filter(file => !config.isPathIncludedForTool(resolve(file), 'formatter'))
 
     if (unsupported.length === 0 || (isQuietMode && supported.length > 0)) {
       return supported
