@@ -151,6 +151,8 @@ class ActionViewTagHelperToHTMLVisitor extends Visitor {
       is_void: node.is_void,
     })
 
+    this.visitWithin(true, htmlOpenTag)
+
     asMutable(node).open_tag = htmlOpenTag
 
     if (node.is_void) {

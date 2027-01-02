@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0064_link_to with a rel local containing an array and a method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", rel: value, method: :get, class: \\\"btn\\\" %>\", locals: {value: \"x\"}, options: {action_view_helpers: true}}"
+---
+<a rel="x" class="btn" data-method="get" href="/posts/1">Delete</a>

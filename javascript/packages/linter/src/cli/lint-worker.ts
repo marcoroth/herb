@@ -117,7 +117,7 @@ async function run() {
       partialCallers,
       projectPath: data.projectPath
     }
-    const lintResult = linter.lint(content, lintContext)
+    let lintResult = linter.lint(content, lintContext)
 
     if (data.fix && lintResult.offenses.length > 0) {
       const autofixResult = linter.autofix(content, lintContext, lintResult.offenses, { includeUnsafe: data.fixUnsafe })
@@ -127,30 +127,11 @@ async function run() {
         refreshPartialAfterFix(Herb, partials, filename, content, autofixResult.source)
         filesFixed++
         fixMessages.push(`${filename}\t${autofixResult.fixed.length}`)
+        lintResult = linter.lint(autofixResult.source, lintContext)
       }
+    }
 
-      for (const offense of autofixResult.unfixed) {
-        allOffenses.push({
-          filename,
-          offense,
-          renderedFrom: offense.renderedFrom,
-          ...fixabilityOf(offense)
-        })
-
-        const ruleData = ruleOffenses.get(offense.rule) || { count: 0, files: new Set() }
-        ruleData.count++
-        ruleData.files.add(filename)
-        ruleOffenses.set(offense.rule, ruleData)
-      }
-
-      if (autofixResult.unfixed.length > 0) {
-        totalErrors += autofixResult.unfixed.filter(o => o.severity === "error").length
-        totalWarnings += autofixResult.unfixed.filter(o => o.severity === "warning").length
-        totalInfo += autofixResult.unfixed.filter(o => o.severity === "info").length
-        totalHints += autofixResult.unfixed.filter(o => o.severity === "hint").length
-        filesWithOffenses++
-      }
-    } else if (lintResult.offenses.length > 0) {
+    if (lintResult.offenses.length > 0) {
       for (const offense of lintResult.offenses) {
         allOffenses.push({
           filename,

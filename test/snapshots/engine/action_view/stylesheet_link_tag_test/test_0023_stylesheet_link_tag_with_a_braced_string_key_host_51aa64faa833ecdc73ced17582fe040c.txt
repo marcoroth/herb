@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0023_stylesheet_link_tag with a braced string key host"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", { \\\"host\\\" => \\\"example.com\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="//example.com/stylesheets/application.css" />

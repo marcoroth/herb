@@ -65,11 +65,16 @@ module Herb
 
       def splat_helper: () -> untyped
 
+      def converted_option_names: (untyped helper) -> untyped
+
       def name_overriders: (untyped index, untyped name, untyped locals, untyped fallbacks) -> untyped
 
       def grouped_attribute?: (untyped name, untyped flat_keys) -> untyped
 
       def attribute_keywords: (untyped call_source) -> untyped
+
+      # : (Prism::Node, String) -> String
+      def literal_key_source: (Prism::Node, String) -> String
 
       def literal_key: (untyped node) -> untyped
 

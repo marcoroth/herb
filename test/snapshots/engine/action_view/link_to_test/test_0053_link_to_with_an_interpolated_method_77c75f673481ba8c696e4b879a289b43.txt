@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0053_link_to with an interpolated method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: \\\"\\\#{value}\\\" %>\", locals: {value: \"get\"}, options: {action_view_helpers: true}}"
+---
+<a data-method="get" href="/posts/1">Delete</a>

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0067_link_to with an interpolated heredoc method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: <<~METHOD\\n  de\\\#{value}\\nMETHOD\\n%>\\n\", locals: {value: \"lete\"}, options: {action_view_helpers: true}}"
+---
+<a rel="nofollow" data-method="delete
+" href="/posts/1">Delete</a>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0054_link_to with method shorthand"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: %>\", locals: {method: nil}, options: {action_view_helpers: true}}"
+---
+<a href="/posts/1">Delete</a>

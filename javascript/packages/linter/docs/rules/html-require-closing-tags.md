@@ -33,6 +33,20 @@ This rule would flag elements that have omitted closing tags:
 
 HTML only allows leaving out these closing tags in certain places. Where it requires the closing tag, the message says so, for example for a `<dt>` at the end of a `<dl>`.
 
+## Autofix
+
+`--fix` inserts the missing closing tag after the content of the element, and keeps the whitespace that follows outside of it. `<li>Item 1` at the end of a line becomes `<li>Item 1</li>`. Elements that end in the same place are closed on the same line, from the inside out.
+
+The fix is **unsafe** when ERB control flow makes it unclear where the element ends, so those elements are only fixed with `--fix-unsafely`. Browsers don't see the ERB tags, so an element that is opened in a branch continues after the branch until something ends it. In this example, `Profile` is part of the list item, and closing both `<li>` tags in their branch moves it out:
+
+```erb
+<ul>
+  <% if active %><li class="active"><% else %><li><% end %>Profile
+</ul>
+```
+
+The same applies to an element with a branch in its content that holds a tag which ends the element, such as a `<div>` in a `<p>`. Move the closing tag to the right place by hand in those cases.
+
 ## Examples
 
 ### ✅ Good

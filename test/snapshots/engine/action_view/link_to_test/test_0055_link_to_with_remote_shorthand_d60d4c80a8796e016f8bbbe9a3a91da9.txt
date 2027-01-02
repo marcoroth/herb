@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0055_link_to with remote shorthand"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", remote: %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {remote: true}}}"
+---
+if (remote); "<a data-remote=\"true\" href=\"/posts/1\">Delete</a>".freeze; else "<a href=\"/posts/1\">Delete</a>".freeze;end;

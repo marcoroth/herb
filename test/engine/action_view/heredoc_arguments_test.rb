@@ -72,6 +72,33 @@ module Engine
         assert_optimized_snapshot("<%= tag.div if y == <<~M\n  x\nM\n%>\n", { y: "x\n" })
       end
 
+      test "postfix conditional with a complete heredoc in the condition" do
+        assert_optimized_snapshot("<%= tag.div if (y == <<~M\n  x\nM\n) %>\n", { y: "x\n" })
+      end
+
+      test "postfix conditional with a complete heredoc in the body" do
+        assert_optimized_snapshot("<%= format(<<~M\n  x\nM\n) if y %>\n", { y: true })
+      end
+
+      test "ternary conditional with a complete heredoc in the condition" do
+        assert_optimized_snapshot("<%= (y == <<~M\n  x\nM\n) ? tag.div : nil %>\n", { y: "x\n" })
+      end
+
+      test "ternary conditional with a complete heredoc in a branch" do
+        assert_optimized_snapshot("<%= y ? format(<<~M\n  x\nM\n) : nil %>\n", { y: true })
+      end
+
+      test "conditional tag.attributes with a complete heredoc in the condition passes the security validator" do
+        template = "<div <%= tag.attributes(id: 1) if (y == <<~M\n  x\nM\n) %>></div>\n"
+        visitors = [Herb::Engine::Validators::SecurityValidator.new, Herb::Engine::OptimizeVisitor.new]
+
+        engine = Herb::Engine.new(template, escape: false, visitors: visitors)
+
+        assert_equal "<div id=\"1\"></div>\n", action_view_eval(engine.src, { y: "x\n" })
+        assert_optimized_output_match(template, { y: "x\n" })
+        assert_optimized_output_match(template, { y: "z\n" })
+      end
+
       TEMPLATES.each do |template_name, template|
         EXPRESSIONS.each do |expression_name, expression|
           test "#{template_name} with a #{expression_name}" do

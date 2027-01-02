@@ -33,6 +33,7 @@ foreign_content_elements:
     html_only: true
 
 # `conditional_categories` are the categories that depend on the attributes or position of an element.
+# `interactive_when` names the attribute that makes an element interactive, unless it has the `except` value.
 #
 # In `content`, `allow` lists the direct children and `forbid` what must not appear at any depth. The first
 # entry of `when` with a matching parent or ancestor replaces the whole model. Elements without `content`
@@ -49,6 +50,7 @@ elements:
     inline: true
     categories: ["flow", "phrasing", "interactive", "palpable"]
     conditional_categories: ["interactive"]
+    interactive_when: { attribute: "href" }
     content:
       allow: ["transparent"]
       forbid: ["interactive", "a"]
@@ -105,6 +107,7 @@ elements:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/audio"
     categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
     conditional_categories: ["interactive", "palpable"]
+    interactive_when: { attribute: "controls" }
     content:
       allow: ["source", "track", "transparent"]
       forbid: ["audio", "video"]
@@ -502,6 +505,7 @@ elements:
     inline: true
     categories: ["flow", "phrasing", "embedded", "interactive", "form-associated", "palpable"]
     conditional_categories: ["interactive"]
+    interactive_when: { attribute: "usemap" }
 
   - name: "input"
     description: "Input control"
@@ -510,6 +514,7 @@ elements:
     inline: true
     categories: ["flow", "phrasing", "interactive", "listed", "labelable", "submittable", "resettable", "form-associated", "palpable"]
     conditional_categories: ["interactive", "palpable"]
+    interactive_when: { attribute: "type", except: "hidden" }
 
   - name: "ins"
     description: "Inserted text"
@@ -1102,6 +1107,7 @@ elements:
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/video"
     categories: ["flow", "phrasing", "embedded", "interactive", "palpable"]
     conditional_categories: ["interactive"]
+    interactive_when: { attribute: "controls" }
     content:
       allow: ["source", "track", "transparent"]
       forbid: ["audio", "video"]

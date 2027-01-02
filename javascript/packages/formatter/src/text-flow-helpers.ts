@@ -4,6 +4,7 @@ import { Node, HTMLTextNode, HTMLElementNode, ERBContentNode, WhitespaceNode } f
 import type { ContentUnitWithNode } from "./format-helpers.js"
 
 import {
+  countBlankLines,
   endsWithWhitespace,
   hasWhitespaceBetween,
   isAsciiWhitespaceOnly,
@@ -38,7 +39,7 @@ export function isTextFlowNode(node: Node, children?: Node[], index?: number): b
  */
 export function isTextFlowWhitespace(node: Node): boolean {
   if (isNode(node, WhitespaceNode)) return true
-  if (isNode(node, HTMLTextNode) && isAsciiWhitespaceOnly(node.content) && !node.content.includes('\n\n')) return true
+  if (isNode(node, HTMLTextNode) && isAsciiWhitespaceOnly(node.content) && countBlankLines(node.content) === 0) return true
 
   return false
 }

@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0020_stylesheet_link_tag with multiple sources and hash rocket path options"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", \\\"admin\\\", :host => \\\"example.com\\\", \\\"protocol\\\" => \\\"https\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("application", host: "example.com", protocol: "https"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />
+<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("admin", host: "example.com", protocol: "https"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
+_buf.to_s

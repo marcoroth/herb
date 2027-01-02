@@ -72,6 +72,15 @@ export interface HTMLElementInfo {
   optionalEndTag: HTMLOptionalEndTag | null
 }
 
+/**
+ * The attribute that makes an element interactive. With an except value, the element is
+ * interactive unless the attribute has that value.
+ */
+export interface HTMLInteractiveCondition {
+  attribute: string
+  except: string | null
+}
+
 export const HTML_ELEMENTS: HTMLElementInfo[] = [
   <%- html_elements.each do |element| -%>
   { name: <%= element.name.inspect %>, description: <%= element.description.inspect %>, docs: <%= element.docs&.inspect || "null" %>, isVoid: <%= element.void? %>, isDeprecated: <%= element.deprecated? %>, categories: <%= element.categories.inspect %>, conditionalCategories: <%= element.conditional_categories.inspect %>, content: <%= build_model.call(element.content) %>, contentConditions: <%= build_conditions.call(element.content_conditions) %>, optionalEndTag: <%= build_optional_end_tag.call(element.optional_end_tag) %> },
@@ -87,6 +96,13 @@ export const HTML_VOID_ELEMENTS = new Set(
 export const HTML_DEPRECATED_ELEMENTS = new Set(
   HTML_ELEMENTS.filter(element => element.isDeprecated).map(element => element.name),
 )
+
+// https://html.spec.whatwg.org/multipage/dom.html#interactive-content
+export const HTML_INTERACTIVE_CONDITIONS: ReadonlyMap<string, HTMLInteractiveCondition> = new Map([
+  <%- html_elements.select(&:interactive_when).each do |element| -%>
+  [<%= element.name.inspect %>, { attribute: <%= element.interactive_when.fetch("attribute").inspect %>, except: <%= element.interactive_when["except"]&.inspect || "null" %> }],
+  <%- end -%>
+])
 
 const HTML_ELEMENTS_BY_NAME = new Map(HTML_ELEMENTS.map(element => [element.name, element]))
 

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0017_javascript_include_tag with multiple sources and a braced host"
+input: "{source: \"<%= javascript_include_tag \\\"application\\\", \\\"admin\\\", { host: \\\"example.com\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="//example.com/javascripts/application.js"></script>
+<script src="//example.com/javascripts/admin.js"></script>

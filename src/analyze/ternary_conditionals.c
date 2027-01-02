@@ -155,7 +155,7 @@ bool ternary_drops_heredoc(
 ) {
   const pm_else_node_t* else_node = (const pm_else_node_t*) if_node->subsequent;
 
-  return herb_prism_node_contains_heredoc(if_node->predicate, source)
+  return herb_prism_node_cuts_heredoc(if_node->predicate, source)
       || statements_drop_heredoc(if_node->statements, source, static_node_type)
       || (else_node && statements_drop_heredoc(else_node->statements, source, static_node_type));
 }
@@ -331,7 +331,11 @@ static void transform_ternary_blocks(const AST_NODE_T* node, analyze_ruby_contex
       break;
 
     case AST_HTML_ATTRIBUTE_VALUE_NODE:
-      transform_ternary_array(((AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)->children, context, STATIC_OUTPUT_NODE_LITERAL);
+      transform_ternary_array(
+        ((AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)->children,
+        context,
+        attribute_value_static_output_node_type((const AST_HTML_ATTRIBUTE_VALUE_NODE_T*) node)
+      );
       break;
     default: break;
   }

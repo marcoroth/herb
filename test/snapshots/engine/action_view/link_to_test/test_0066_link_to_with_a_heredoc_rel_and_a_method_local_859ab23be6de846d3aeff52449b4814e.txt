@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0066_link_to with a heredoc rel and a method local"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", rel: <<~REL, method: value\\n  noopener\\nREL\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: :delete}}}"
+---
+_buf = ::String.new; _buf << (link_to "Delete", "/posts/1", rel: <<~REL, method: value
+  noopener
+REL
+).to_s; _buf << '
+'.freeze;
+_buf.to_s

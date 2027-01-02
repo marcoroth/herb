@@ -173,5 +173,29 @@ module Analyze::ActionView::AssetTagHelper
         %>
       HTML
     end
+
+    test "image_tag with a hash rocket skip_pipeline" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon.png", :skip_pipeline => true %>
+      HTML
+    end
+
+    test "image_tag with a string key skip_pipeline" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon.png", "skip_pipeline" => true %>
+      HTML
+    end
+
+    test "image_tag with a shorthand skip_pipeline" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon.png", skip_pipeline: %>
+      HTML
+    end
+
+    test "image_tag with a braced skip_pipeline" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= image_tag "icon.png", { skip_pipeline: true } %>
+      HTML
+    end
   end
 end

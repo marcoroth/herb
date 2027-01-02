@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0038_link_to with uppercase method get"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: \\\"GET\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a data-method="GET" href="/posts/1">Delete</a>

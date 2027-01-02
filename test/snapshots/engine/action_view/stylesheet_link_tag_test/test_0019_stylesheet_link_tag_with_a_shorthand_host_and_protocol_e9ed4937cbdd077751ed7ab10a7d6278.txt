@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0019_stylesheet_link_tag with a shorthand host and protocol"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", host:, protocol: \\\"https\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {host: \"example.com\"}}}"
+---
+_buf = ::String.new; _buf << '<link rel="stylesheet"'.freeze; unless (__herb_attribute = (stylesheet_path("application", host:, protocol: "https"))).nil?; _buf << ' href="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
+_buf.to_s

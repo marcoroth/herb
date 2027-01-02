@@ -16,6 +16,26 @@ options: {action_view_helpers: true}
     │   │       ├── escape_disabled: false
     │   │       ├── escape_dynamic: false
     │   │       └── children: (3 items)
+    │   │           ├── @ HTMLAttributeNode (location: (1:33)-(1:33))
+    │   │           │   ├── name:
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:33)-(1:33))
+    │   │           │   │       └── children: (1 item)
+    │   │           │   │           └── @ LiteralNode (location: (1:33)-(1:33))
+    │   │           │   │               └── content: "rel"
+    │   │           │   │
+    │   │           │   │
+    │   │           │   ├── equals: "=" (location: (1:33)-(1:33))
+    │   │           │   └── value:
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:33)-(1:33))
+    │   │           │           ├── open_quote: """ (location: (1:33)-(1:33))
+    │   │           │           ├── children: (1 item)
+    │   │           │           │   └── @ LiteralNode (location: (1:33)-(1:33))
+    │   │           │           │       └── content: "nofollow"
+    │   │           │           │
+    │   │           │           ├── close_quote: """ (location: (1:33)-(1:33))
+    │   │           │           └── quoted: true
+    │   │           │
+    │   │           │
     │   │           ├── @ HTMLAttributeNode (location: (1:33)-(1:49))
     │   │           │   ├── name:
     │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:33)-(1:39))
@@ -33,26 +53,6 @@ options: {action_view_helpers: true}
     │   │           │           │       └── content: "delete"
     │   │           │           │
     │   │           │           ├── close_quote: """ (location: (1:48)-(1:49))
-    │   │           │           └── quoted: true
-    │   │           │
-    │   │           │
-    │   │           ├── @ HTMLAttributeNode (location: (1:0)-(1:0))
-    │   │           │   ├── name:
-    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:0)-(1:0))
-    │   │           │   │       └── children: (1 item)
-    │   │           │   │           └── @ LiteralNode (location: (1:0)-(1:0))
-    │   │           │   │               └── content: "rel"
-    │   │           │   │
-    │   │           │   │
-    │   │           │   ├── equals: "=" (location: (1:0)-(1:0))
-    │   │           │   └── value:
-    │   │           │       └── @ HTMLAttributeValueNode (location: (1:0)-(1:0))
-    │   │           │           ├── open_quote: """ (location: (1:0)-(1:0))
-    │   │           │           ├── children: (1 item)
-    │   │           │           │   └── @ LiteralNode (location: (1:0)-(1:0))
-    │   │           │           │       └── content: "nofollow"
-    │   │           │           │
-    │   │           │           ├── close_quote: """ (location: (1:0)-(1:0))
     │   │           │           └── quoted: true
     │   │           │
     │   │           │

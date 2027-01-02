@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0048_link_to with a remote local"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", remote: value %>\", locals: {value: true}, options: {action_view_helpers: true}}"
+---
+<a data-remote="true" href="/posts/1">Delete</a>
