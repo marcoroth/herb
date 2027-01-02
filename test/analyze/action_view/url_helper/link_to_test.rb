@@ -506,5 +506,29 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "Show", "/posts/1", remote: (log; true) %>
       HTML
     end
+
+    test "link_to with a duplicate remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Show", "/posts/1", remote: (log; true), remote: true %>
+      HTML
+    end
+
+    test "link_to with a duplicate method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: (log; :put), method: :delete %>
+      HTML
+    end
+
+    test "link_to with a data-method and no method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", "data-method" => "delete" %>
+      HTML
+    end
+
+    test "link_to with a block, method and data-method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/posts/1", method: http_method, "data-method" => "put" do %>Open<% end %>
+      HTML
+    end
   end
 end

@@ -1369,7 +1369,7 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   hb_allocator_T* allocator = context->allocator;
 
   if (detect_link_to(parse_context->info->call_node, parse_context->parser)
-      && link_options_contain_heredoc(parse_context->info->call_node, parse_context->prism_source, allocator)) {
+      && link_to_resolves_at_render_time(parse_context->info->call_node, parse_context->prism_source, allocator)) {
     return NULL;
   }
 
@@ -1620,7 +1620,7 @@ static AST_NODE_T* transform_link_to_helper(
   hb_allocator_T* allocator = context->allocator;
   tag_helper_info_T* info = parse_context->info;
 
-  if (link_options_contain_heredoc(info->call_node, parse_context->prism_source, allocator)) { return NULL; }
+  if (link_to_resolves_at_render_time(info->call_node, parse_context->prism_source, allocator)) { return NULL; }
 
   char* href = extract_link_to_href(info->call_node, parse_context->parser, allocator);
 

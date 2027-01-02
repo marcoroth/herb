@@ -38,7 +38,7 @@ bool call_folds_heredocs(
   hb_allocator_T* allocator
 );
 
-bool link_options_contain_heredoc(pm_call_node_t* call_node, const uint8_t* source, hb_allocator_T* allocator);
+bool link_to_resolves_at_render_time(pm_call_node_t* call_node, const uint8_t* source, hb_allocator_T* allocator);
 
 char* extract_dynamic_option_as_receiver(
   pm_call_node_t* call_node,

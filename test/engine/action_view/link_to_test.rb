@@ -361,6 +361,16 @@ module Engine
           assert_optimized_snapshot("<%= link_to \"Delete\", \"/posts/1\", method: (values.shift; #{result}) %><%= values.size %>", { values: [1, 2] })
         end
       end
+
+      test "link_to with method and data-method" do
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", method: :get, "data-method" => :delete %>')
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", "data-method": "put", method: value %>', { value: :delete })
+      end
+
+      test "link_to with remote and data-remote" do
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", remote: true, "data-remote" => false %>')
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", "data-remote": "x", remote: value %>', { value: true })
+      end
     end
   end
 end

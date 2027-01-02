@@ -684,29 +684,51 @@ bool call_folds_heredocs(
   return true;
 }
 
+static size_t count_option(pm_call_node_t* call_node, const char* option_name, hb_allocator_T* allocator) {
+  pm_node_list_t* elements = find_option_elements(call_node);
+  if (!elements) { return 0; }
+
+  size_t count = 0;
+
+  for (size_t index = 0; index < elements->size; index++) {
+    if (option_element_value(elements->nodes[index], option_name, allocator)) { count++; }
+  }
+
+  return count;
+}
+
 static bool option_contains_heredoc(
   pm_call_node_t* call_node,
   const uint8_t* source,
   const char* option_name,
   hb_allocator_T* allocator
 ) {
-  pm_node_list_t* elements = find_option_elements(call_node);
-  if (!elements) { return false; }
+  pm_node_t* value = find_option_value(call_node, option_name, allocator);
 
-  for (size_t index = 0; index < elements->size; index++) {
-    pm_node_t* value = option_element_value(elements->nodes[index], option_name, allocator);
-    if (value && herb_prism_node_contains_heredoc(value, source)) { return true; }
-  }
-
-  return false;
+  return value && herb_prism_node_contains_heredoc(value, source);
 }
 
-bool link_options_contain_heredoc(pm_call_node_t* call_node, const uint8_t* source, hb_allocator_T* allocator) {
-  if (option_contains_heredoc(call_node, source, "remote", allocator)) { return true; }
+static bool converted_option_resolves_at_render_time(
+  pm_call_node_t* call_node,
+  const uint8_t* source,
+  const char* option_name,
+  const char* attribute_name,
+  hb_allocator_T* allocator
+) {
+  return count_option(call_node, option_name, allocator) > 1 || find_option_value(call_node, attribute_name, allocator)
+      || option_contains_heredoc(call_node, source, option_name, allocator);
+}
+
+bool link_to_resolves_at_render_time(pm_call_node_t* call_node, const uint8_t* source, hb_allocator_T* allocator) {
+  if (find_option_value(call_node, "remote", allocator)
+      && converted_option_resolves_at_render_time(call_node, source, "remote", "data-remote", allocator)) {
+    return true;
+  }
+
   if (!find_option_value(call_node, "method", allocator)) { return false; }
 
-  return option_contains_heredoc(call_node, source, "method", allocator)
-      || option_contains_heredoc(call_node, source, "rel", allocator);
+  return converted_option_resolves_at_render_time(call_node, source, "method", "data-method", allocator)
+      || count_option(call_node, "rel", allocator) > 1 || option_contains_heredoc(call_node, source, "rel", allocator);
 }
 
 char* extract_dynamic_option_as_receiver(

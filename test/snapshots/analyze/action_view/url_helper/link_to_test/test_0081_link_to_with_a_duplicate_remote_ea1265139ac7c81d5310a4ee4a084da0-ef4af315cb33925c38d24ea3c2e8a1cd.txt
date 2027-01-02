@@ -1,0 +1,17 @@
+---
+source: "Analyze::ActionView::UrlHelper::LinkToTest#test_0081_link_to with a duplicate remote"
+input: |2-
+<%= link_to "Show", "/posts/1", remote: (log; true), remote: true %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(1:68))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " link_to "Show", "/posts/1", remote: (log; true), remote: true " (location: (1:3)-(1:66))
+    │   ├── tag_closing: "%>" (location: (1:66)-(1:68))
+    │   ├── parsed: true
+    │   └── valid: true
+    │
+    └── @ HTMLTextNode (location: (1:68)-(2:0))
+        └── content: "\n"

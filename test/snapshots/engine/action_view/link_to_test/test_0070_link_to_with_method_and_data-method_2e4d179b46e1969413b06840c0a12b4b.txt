@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0070_link_to with method and data-method"
+input: "{source: \"<%= link_to \\\"Open\\\", \\\"/posts/1\\\", method: :get, \\\"data-method\\\" => :delete %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (link_to "Open", "/posts/1", method: :get, "data-method" => :delete).to_s;
+_buf.to_s
