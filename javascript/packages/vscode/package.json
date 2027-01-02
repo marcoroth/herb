@@ -47,6 +47,7 @@
   "contributes": {
     "configurationDefaults": {
       "[erb]": {
+        "editor.defaultFormatter": "marcoroth.herb-lsp",
         "editor.formatOnType": true,
         "editor.quickSuggestions": {
           "other": true,
@@ -387,6 +388,7 @@
     "@herb-tools/language-service": "0.12.0",
     "@herb-tools/linter": "0.12.0",
     "@herb-tools/node-wasm": "0.12.0",
+    "@herb-tools/ts-content-mapper": "0.12.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "26.x",
     "@types/vscode": "^1.100.0",

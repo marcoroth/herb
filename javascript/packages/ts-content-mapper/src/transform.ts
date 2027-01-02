@@ -178,10 +178,16 @@ class ElementTypeVisitor extends Visitor {
   }
 }
 
-export function transform(herb: HerbBackend, source: string): TransformResult {
+export interface TransformOptions {
+  /** Module the element types are imported from */
+  elementsModule?: string
+}
+
+export function transform(herb: HerbBackend, source: string, options: TransformOptions = {}): TransformResult {
+  const { elementsModule = ELEMENTS_MODULE } = options
   const document = new VirtualDocument(source)
 
-  document.write(`import type { HTMLElements } from "${ELEMENTS_MODULE}";\n`)
+  document.write(`import type { HTMLElements } from ${JSON.stringify(elementsModule)};\n`)
 
   try {
     new ElementTypeVisitor(document).visit(herb.parse(source, { action_view_helpers: true }).value)

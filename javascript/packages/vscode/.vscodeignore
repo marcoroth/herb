@@ -11,4 +11,5 @@ vsc-extension-quickstart.md
 **/eslint.config.mjs
 **/*.map
 **/*.ts
+!dist/content-mapper/elements.d.ts
 **/.vscode-test.*

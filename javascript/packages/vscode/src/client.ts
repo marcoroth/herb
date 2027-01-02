@@ -1,7 +1,7 @@
 import * as path from "path"
 
-import { workspace, ExtensionContext, Disposable, window } from "vscode"
-import { LanguageClient, LanguageClientOptions, ServerOptions, TransportKind, WorkspaceEdit } from "vscode-languageclient/node"
+import { workspace, ExtensionContext, Disposable, languages, window } from "vscode"
+import { DocumentOnTypeFormattingRequest, LanguageClient, LanguageClientOptions, ServerOptions, TransportKind, WorkspaceEdit } from "vscode-languageclient/node"
 import { Config, defaultPersonalSettings } from "@herb-tools/config"
 
 const inlayHintDefaults = defaultPersonalSettings.inlayHints!
@@ -74,6 +74,21 @@ export class Client {
 
   async sendRequest<T>(method: string, params: any): Promise<T> {
     return await this.client.sendRequest(method, params)
+  }
+
+  /**
+   * VS Code only asks the extension that registered last to format a file while typing.
+   * This makes it Herb again after another extension registered for the same files.
+   */
+  registerOnTypeFormatting(patterns: string[]): Disposable | undefined {
+    const options = this.client.initializeResult?.capabilities.documentOnTypeFormattingProvider
+
+    if (!options) return undefined
+
+    return languages.registerOnTypeFormattingEditProvider(patterns.map(pattern => ({ scheme: "file", pattern })), {
+      provideOnTypeFormattingEdits: (document, ...position) =>
+        this.client.getFeature(DocumentOnTypeFormattingRequest.method).getProvider(document)?.provideOnTypeFormattingEdits(document, ...position),
+    }, options.firstTriggerCharacter, ...options.moreTriggerCharacter ?? [])
   }
 
   async applyWorkspaceEdit(edit: WorkspaceEdit): Promise<boolean> {
