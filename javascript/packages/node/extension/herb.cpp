@@ -180,9 +180,7 @@ napi_value Herb_parse(napi_env env, napi_callback_info info) {
     return nullptr;
   }
 
-  if (parser_options.validate_attributes) {
-    parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &allocator);
-  }
+  parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &allocator);
 
   AST_DOCUMENT_NODE_T* root = herb_parse(string, &parser_options, &allocator);
   napi_value result = CreateParseResult(env, root, args[0], &parser_options);

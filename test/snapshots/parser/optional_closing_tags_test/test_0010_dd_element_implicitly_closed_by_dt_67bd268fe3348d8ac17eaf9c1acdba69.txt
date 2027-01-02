@@ -51,8 +51,8 @@ input: |2-
     │   │   │
     │   │   └── @ HTMLElementNode (location: (3:2)-(4:0))
     │   │       ├── errors: (1 error)
-    │   │       │   └── @ OmittedClosingTagError (location: (3:2)-(3:6))
-    │   │       │       ├── message: "Element `<dt>` at (3:3) has its closing tag omitted. While valid HTML, consider adding an explicit `</dt>` closing tag at (4:0) for clarity, or set `strict: false` to allow this."
+    │   │       │   └── @ MissingRequiredClosingTagError (location: (3:2)-(3:6))
+    │   │       │       ├── message: "Opening tag `<dt>` at (3:3) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (4:0)."
     │   │       │       ├── opening_tag: "dt" (location: (3:3)-(3:5))
     │   │       │       └── insertion_point: (4:0)
     │   │       │

@@ -294,6 +294,24 @@ errors:
         - name: "insertion_point"
           type: "position"
 
+    - name: "MissingRequiredClosingTagError"
+      message:
+        template: "Opening tag `<%s>` at (%u:%u) doesn't have a matching closing tag `</%s>`, which HTML requires here. Add it at (%u:%u)."
+        arguments:
+          - "opening_tag->value"
+          - "opening_tag->location.start.line"
+          - "opening_tag->location.start.column"
+          - "opening_tag->value"
+          - "insertion_point.line"
+          - "insertion_point.column"
+
+      fields:
+        - name: "opening_tag"
+          type: "token"
+
+        - name: "insertion_point"
+          type: "position"
+
     - name: "UnclosedOpenTagError"
       message:
         template: "Opening tag `<%s>` at (%u:%u) is missing closing `>`."
@@ -716,6 +734,11 @@ warnings:
         - name: "tag_name"
           type: "string"
           nullable: true
+
+    - name: "MissingRequiredClosingTagWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
 
     - name: "UnknownAttributeWarning"
       fields:

@@ -24,7 +24,12 @@ bool match_tags_visitor(const AST_NODE_T* node, void* data) {
 
       <%- array_fields.each do |field| -%>
       if (<%= node.human %>-><%= field.name %> != NULL) {
-        match_tags_in_node_array(<%= node.human %>-><%= field.name %>, context->errors, context->options, context->allocator);
+        <%- if field.name == "body" && node.fields.any? { |other| other.name == "tag_name" } -%>
+        hb_string_T parent_tag_name = <%= node.human %>->tag_name ? <%= node.human %>->tag_name->value : HB_STRING_EMPTY;
+        match_tags_in_node_array(<%= node.human %>->body, parent_tag_name, context->errors, context->options, context->allocator);
+        <%- else -%>
+        match_tags_in_node_array(<%= node.human %>-><%= field.name %>, HB_STRING_EMPTY, context->errors, context->options, context->allocator);
+        <%- end -%>
       }
       <%- end -%>
       <%- single_node_fields.each do |field| -%>

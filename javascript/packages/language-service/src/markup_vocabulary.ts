@@ -6,14 +6,11 @@ import {
   MATHML_ELEMENTS,
   MATHML_ELEMENT_ATTRIBUTES,
   MATHML_GLOBAL_ATTRIBUTES,
-  MATHML_HTML_INTEGRATION_POINT_ENCODINGS,
-  MATHML_IN_TEXT_ELEMENTS,
-  MATHML_TEXT_INTEGRATION_POINTS,
   SVG_ELEMENTS,
   SVG_ELEMENT_ATTRIBUTES,
   SVG_GLOBAL_ATTRIBUTES,
-  SVG_HTML_INTEGRATION_POINTS,
   Visitor,
+  elementNamespace,
   getHTMLAttribute,
   getHTMLElement,
   getMathMLAttribute,
@@ -22,9 +19,10 @@ import {
   getSVGElement,
   getStaticAttributeValue,
   getTagLocalName,
+  markupContent,
 } from "@herb-tools/core"
 
-import type { ERBOpenTagNode, ForeignElementInfo, HTMLAttributeInfo, HTMLConditionalElementNode, HTMLElementNode, HTMLOpenTagNode } from "@herb-tools/core"
+import type { ERBOpenTagNode, ForeignElementInfo, HTMLAttributeInfo, HTMLConditionalElementNode, HTMLElementNode, HTMLOpenTagNode, MarkupContent } from "@herb-tools/core"
 
 export interface MarkupElement extends ForeignElementInfo {
   isVoid?: boolean
@@ -62,10 +60,12 @@ export const MATHML_VOCABULARY: MarkupVocabulary = {
   getAttribute: getMathMLAttribute,
 }
 
-/**
- * HTML directly inside of an element like `<mtext>`, where a few elements are still MathML.
- */
-const MATHML_TEXT_VOCABULARY: MarkupVocabulary = { ...HTML_VOCABULARY }
+const VOCABULARIES: Record<MarkupContent, MarkupVocabulary> = {
+  html: HTML_VOCABULARY,
+  svg: SVG_VOCABULARY,
+  mathml: MATHML_VOCABULARY,
+  mathml_text: HTML_VOCABULARY,
+}
 
 export type OpenTagNode = HTMLOpenTagNode | ERBOpenTagNode
 
@@ -88,29 +88,14 @@ export function attributesOf(vocabulary: MarkupVocabulary, tagName: string): HTM
 }
 
 /**
- * The vocabulary of an element, based on the vocabulary of the content it's in.
- * https://html.spec.whatwg.org/multipage/parsing.html#creating-and-inserting-nodes
+ * The vocabulary of an element, based on the content it's in.
  */
-export function vocabularyOf(tagName: string, surrounding: MarkupVocabulary): MarkupVocabulary {
-  if (surrounding === SVG_VOCABULARY) return SVG_VOCABULARY
-  if (tagName === "svg") return SVG_VOCABULARY
-  if (tagName === "math") return MATHML_VOCABULARY
-  if (surrounding !== MATHML_TEXT_VOCABULARY) return surrounding
-
-  return MATHML_IN_TEXT_ELEMENTS.has(tagName) ? MATHML_VOCABULARY : HTML_VOCABULARY
+export function vocabularyOf(tagName: string | null, surrounding: MarkupContent): MarkupVocabulary {
+  return VOCABULARIES[elementNamespace(tagName, surrounding)]
 }
 
-function contentVocabulary(node: HTMLElementNode | OpenTagNode, tagName: string, own: MarkupVocabulary): MarkupVocabulary {
-  if (own === SVG_VOCABULARY && SVG_HTML_INTEGRATION_POINTS.has(tagName)) return HTML_VOCABULARY
-  if (own !== MATHML_VOCABULARY) return own
-  if (MATHML_TEXT_INTEGRATION_POINTS.has(tagName)) return MATHML_TEXT_VOCABULARY
-
-  const encodings = MATHML_HTML_INTEGRATION_POINT_ENCODINGS.get(tagName)
-  if (!encodings) return own
-
-  const encoding = getStaticAttributeValue(node, "encoding")?.toLowerCase()
-
-  return encoding && encodings.includes(encoding) ? HTML_VOCABULARY : own
+function contentOf(node: HTMLElementNode | OpenTagNode, tagName: string | null, surrounding: MarkupContent): MarkupContent {
+  return markupContent(tagName, elementNamespace(tagName, surrounding), getStaticAttributeValue(node, "encoding"))
 }
 
 /**
@@ -119,7 +104,11 @@ function contentVocabulary(node: HTMLElementNode | OpenTagNode, tagName: string,
  * An open tag without an element is still missing its close tag, so the nodes after it are its content.
  */
 export class VocabularyVisitor extends Visitor {
-  protected vocabulary: MarkupVocabulary = HTML_VOCABULARY
+  protected surroundingContent: MarkupContent = "html"
+
+  protected get vocabulary(): MarkupVocabulary {
+    return VOCABULARIES[this.surroundingContent]
+  }
 
   protected visitOpenTag(node: OpenTagNode, _vocabulary: MarkupVocabulary): void {
     this.visitChildNodes(node)
@@ -128,33 +117,33 @@ export class VocabularyVisitor extends Visitor {
   visitHTMLElementNode(node: HTMLElementNode): void {
     this.visitNode(node)
 
-    const surrounding = this.vocabulary
-    const tagName = getTagLocalName(node) ?? ""
+    const surrounding = this.surroundingContent
+    const tagName = getTagLocalName(node)
 
     this.visit(node.open_tag)
 
-    this.vocabulary = contentVocabulary(node, tagName, vocabularyOf(tagName, surrounding))
+    this.surroundingContent = contentOf(node, tagName, surrounding)
     node.body.forEach(child => this.visit(child))
 
-    this.vocabulary = surrounding
+    this.surroundingContent = surrounding
     this.visit(node.close_tag)
-    this.vocabulary = surrounding
+    this.surroundingContent = surrounding
   }
 
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
     this.visitNode(node)
 
-    const surrounding = this.vocabulary
-    const tagName = node.tag_name?.value.toLowerCase() ?? ""
+    const surrounding = this.surroundingContent
+    const tagName = node.tag_name?.value ?? null
 
     this.visit(node.open_conditional)
 
-    this.vocabulary = node.open_tag ? contentVocabulary(node.open_tag, tagName, vocabularyOf(tagName, surrounding)) : surrounding
+    this.surroundingContent = node.open_tag ? contentOf(node.open_tag, tagName, surrounding) : surrounding
     node.body.forEach(child => this.visit(child))
 
-    this.vocabulary = surrounding
+    this.surroundingContent = surrounding
     this.visit(node.close_conditional)
-    this.vocabulary = surrounding
+    this.surroundingContent = surrounding
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
@@ -168,10 +157,10 @@ export class VocabularyVisitor extends Visitor {
   private enterOpenTag(node: OpenTagNode): void {
     this.visitNode(node)
 
-    const tagName = node.tag_name?.value.toLowerCase() ?? ""
-    const own = vocabularyOf(tagName, this.vocabulary)
+    const tagName = node.tag_name?.value ?? null
+    const surrounding = this.surroundingContent
 
-    this.visitOpenTag(node, own)
-    this.vocabulary = contentVocabulary(node, tagName, own)
+    this.visitOpenTag(node, vocabularyOf(tagName, surrounding))
+    this.surroundingContent = contentOf(node, tagName, surrounding)
   }
 }

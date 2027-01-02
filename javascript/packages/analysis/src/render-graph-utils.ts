@@ -54,6 +54,8 @@ export interface AncestorChain {
 export interface PartialContext {
   chains: AncestorChain[]
   resolved: boolean
+  /** Set if there are more chains than `MAX_ANCESTOR_CHAINS`, so that some are missing. */
+  truncated?: boolean
 }
 
 export interface SerializedRenderGraph {

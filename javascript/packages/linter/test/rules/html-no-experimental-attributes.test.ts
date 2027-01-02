@@ -1,9 +1,13 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
+import { MAX_ANCESTOR_CHAINS, RenderGraph } from "@herb-tools/analysis"
 import { HTMLNoExperimentalAttributesRule } from "../../src/rules/html-no-experimental-attributes.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
+import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
 
 const { expectNoOffenses, expectInfo, assertOffenses } = createLinterTest(HTMLNoExperimentalAttributesRule)
+
+const PARTIAL = "app/views/shared/_icon.html.erb"
 
 function message(attributeName: string, element: string): string {
   return `The \`${attributeName}\` attribute on ${element} is experimental. It may not work in every browser and can still change or be removed. Remove it, or make sure the page also works without it.`
@@ -267,6 +271,208 @@ describe("html-no-experimental-attributes", () => {
         <a href="/" ping="/ping">Home</a>
       `)
     })
+
+    test("passes for HTML in a content_for block inside of an svg", () => {
+      expectNoOffenses(dedent`
+        <svg>
+          <% content_for :nav do %><a href="/" ping="/ping">Home</a><% end %>
+        </svg>
+      `)
+    })
+
+    test("fails for experimental HTML attributes in a content_for block inside of an svg", () => {
+      expectInfo(message("interestfor", "`<button>`"), [2, 35])
+      expectInfo(message("ping", "SVG `<a>`"), [3, 14])
+
+      assertOffenses(dedent`
+        <svg>
+          <% content_for :nav do %><button interestfor="hint">Save</button><% end %>
+          <a href="/" ping="/ping">Home</a>
+        </svg>
+      `)
+    })
+
+    test("fails for an svg inside of a content_for block", () => {
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<div><% content_for :icons do %><svg><a href="/" ping="/ping">Home</a></svg><% end %></div>`)
+    })
+
+    test("fails inside of an svg element whose open tag depends on a condition", () => {
+      expectInfo(message("ping", "SVG `<a>`"), [2, 14])
+
+      assertOffenses(dedent`
+        <% if large? %><svg class="large"><% else %><svg class="small"><% end %>
+          <a href="/" ping="/ping">Home</a>
+        </svg>
+        <a href="/" ping="/ping">Home</a>
+      `)
+    })
+  })
+
+  describe("partials", () => {
+    test("fails in a partial that is always rendered inside an svg", () => {
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<a href="/" ping="/ping">Home</a>`, renderedFrom(PARTIAL, ["body", "svg"]))
+    })
+
+    test("passes in a partial whose callers disagree or are unknown", () => {
+      expectNoOffenses(`<a href="/" ping="/ping">Home</a>`, renderedFrom(PARTIAL, ["body", "svg"], ["body"]))
+      expectNoOffenses(`<a href="/" ping="/ping">Home</a>`, renderedFromNowhere(PARTIAL))
+    })
+
+    test("fails in a partial whose callers disagree for an attribute that is experimental everywhere", () => {
+      expectInfo(message("interestfor", "`<a>`"))
+
+      assertOffenses(`<a href="/" interestfor="hint">Home</a>`, renderedFrom(PARTIAL, ["body", "svg"], ["body"]))
+    })
+
+    test("passes for an HTML element in a partial that is always rendered inside an svg", () => {
+      expectNoOffenses(`<button interestfor="hint">Save</button>`, renderedFrom(PARTIAL, ["body", "svg"]))
+    })
+
+    test("passes in a partial with more callers than the render graph keeps", () => {
+      const callers = Array.from({ length: 40 }, (_, index) => ["body", ...Array.from({ length: index }, () => "div"), "svg"])
+
+      expectNoOffenses(`<a href="/" ping="/ping">Home</a>`, renderedFrom(PARTIAL, ...callers))
+    })
+
+    test("fails in a partial with exactly as many callers as the render graph keeps", () => {
+      const callSites = Array.from({ length: MAX_ANCESTOR_CHAINS }, (_, index) => (
+        { caller: "app/views/shared/_logo.html.erb", locals: [], ancestors: [...Array.from({ length: index }, () => "div"), "svg"] }
+      ))
+
+      const partialCallers = new RenderGraph(new Map([[PARTIAL, callSites]]), new Map(), new Set([LAYOUT]), new Map(), new Set())
+
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<a href="/" ping="/ping">Home</a>`, { fileName: PARTIAL, partialCallers })
+    })
+
+    test("fails for an svg in a partial with more callers than the render graph keeps", () => {
+      const callers = Array.from({ length: 40 }, (_, index) => ["body", ...Array.from({ length: index }, () => "div")])
+
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<svg><a href="/" ping="/ping">Home</a></svg>`, renderedFrom(PARTIAL, ...callers))
+    })
+
+    test("fails in a partial rendered inside an svg by a partial without known callers", () => {
+      const partialCallers = new RenderGraph(
+        new Map([[PARTIAL, [{ caller: "app/views/shared/_logo.html.erb", locals: [], ancestors: ["svg"] }]]]),
+        new Map(), new Set([LAYOUT]), new Map(), new Set(),
+      )
+
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<a href="/" ping="/ping">Home</a>`, { fileName: PARTIAL, partialCallers })
+    })
+
+    test("depends on the encoding of the annotation that renders a partial", () => {
+      const annotation = (attributes: Record<string, string>) => ({
+        fileName: PARTIAL,
+        partialCallers: new RenderGraph(
+          new Map([[PARTIAL, [{ caller: LAYOUT, locals: [], ancestors: ["math", "annotation-xml"], ancestorAttributes: [{}, attributes] }]]]),
+          new Map(), new Set([LAYOUT]), new Map(), new Set(),
+        ),
+      })
+
+      expectNoOffenses(`<button interestfor="hint">Save</button>`, annotation({}))
+
+      expectInfo(message("interestfor", "`<button>`"))
+      assertOffenses(`<button interestfor="hint">Save</button>`, annotation({ encoding: "text/html" }))
+    })
+  })
+
+  describe("conditional SVG open tags", () => {
+    test("fails for an experimental SVG attribute after the open tag in a branch", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(`<% if icon %><svg><% if filled? %><path drawable></path><% end %><% else %><svg><% end %><path drawable></path></svg>`)
+    })
+  })
+
+  describe("unpaired tags in a conditional open tag", () => {
+    test("fails for an experimental HTML attribute inside of a foreignObject", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+            <foreignObject><button interestfor="hint">Save</button></foreignObject>
+        <% else %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+
+    test("fails for an experimental SVG attribute after a foreignObject", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+            <% if labeled? %><foreignObject><button interestfor="hint">Save</button></foreignObject><% end %>
+            <path drawable />
+        <% else %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+
+    test("fails for an experimental HTML attribute inside of a MathML text element", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if wide %>
+          <math class="wide"><mtext><button interestfor="hint">Save</button></mtext>
+        <% else %>
+          <math>
+        <% end %>
+        </math>
+      `)
+    })
+
+    test("fails for an experimental SVG attribute inside of an SVG element before the open tag", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <% if badge? %><svg><path drawable></path></svg><% end %>
+          <div class="icon">
+        <% else %>
+          <div>
+        <% end %>
+        </div>
+      `)
+    })
+
+    test("checks the next branch as HTML", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+        <% else %>
+          <% if labeled? %><button interestfor="hint">Save</button><% end %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+  })
+
+  describe("conditional open tags with several elements", () => {
+    test("fails for an experimental SVG attribute on a nested open tag", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(`<% if icon %><svg><g><% end %><path drawable></path><% if icon %></g></svg><% end %>`)
+    })
   })
 
   describe("MathML", () => {
@@ -282,6 +488,20 @@ describe("html-no-experimental-attributes", () => {
       expectInfo(message("interestfor", "`<button>`"))
 
       assertOffenses(`<math><mtext><button interestfor="hint">Save</button></mtext></math>`)
+    })
+
+    test.each(["mglyph", "malignmark"])("fails for an experimental MathML attribute on %s inside of a MathML text element", tagName => {
+      expectInfo(message("drawable", `MathML \`<${tagName}>\``))
+
+      assertOffenses(`<math><mtext><${tagName} drawable></${tagName}></mtext></math>`)
+    })
+
+    test("passes for mglyph inside of an HTML element in a MathML text element", () => {
+      expectNoOffenses(`<math><mtext><b><mglyph drawable></mglyph></b></mtext></math>`)
+    })
+
+    test("passes for an HTML element inside of mglyph in a MathML text element", () => {
+      expectNoOffenses(`<math><mtext><mglyph><button interestfor="hint">Save</button></mglyph></mtext></math>`)
     })
 
     test("fails for experimental HTML attributes inside of an annotation with HTML", () => {
@@ -302,12 +522,48 @@ describe("html-no-experimental-attributes", () => {
       `)
     })
 
+    test("fails inside of an annotation with HTML that has a conditional open tag", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <math>
+          <% if wide %><annotation-xml encoding="text/html" class="wide"><% else %><annotation-xml encoding="text/html"><% end %>
+            <button interestfor="hint">Save</button>
+          </annotation-xml>
+        </math>
+      `)
+    })
+
     test("passes inside of a conditional annotation without HTML", () => {
       expectNoOffenses(dedent`
         <math>
           <% if wrapped %><annotation-xml encoding="MathML-Content"><% end %>
             <button interestfor="hint">Save</button>
           <% if wrapped %></annotation-xml><% end %>
+        </math>
+      `)
+    })
+
+    test("fails for HTML in an annotation whose conditional open tags all have an HTML encoding", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <math>
+          <% if html? %><annotation-xml encoding="text/html"><% else %><annotation-xml encoding="application/xhtml+xml"><% end %>
+            <button interestfor="hint">Save</button>
+          </annotation-xml>
+        </math>
+      `)
+    })
+
+    test("passes in an annotation whose encoding depends on a condition, unless it's experimental for every encoding", () => {
+      expectInfo(message("drawable", "`<a>`"), [3, 16])
+
+      assertOffenses(dedent`
+        <math>
+          <% if html? %><annotation-xml encoding="text/html"><% else %><annotation-xml encoding="MathML-Content"><% end %>
+            <a href="/" drawable interestfor="hint">Home</a>
+          </annotation-xml>
         </math>
       `)
     })

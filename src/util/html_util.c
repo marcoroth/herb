@@ -62,6 +62,22 @@ bool parent_closes_element(const html_optional_end_tag_T* optional_end_tag, hb_s
       || name_list_contains(optional_end_tag->invalid_at_end_of, parent_close_tag_name);
 }
 
+static bool is_custom_element_name(hb_string_T tag_name) {
+  return !hb_string_is_empty(tag_name) && memchr(tag_name.data, '-', tag_name.length) != NULL;
+}
+
+bool requires_end_tag_before(const html_optional_end_tag_T* optional_end_tag, hb_string_T next_tag_name) {
+  return name_list_contains(optional_end_tag->invalid_before, next_tag_name);
+}
+
+bool requires_end_tag_at_end_of(const html_optional_end_tag_T* optional_end_tag, hb_string_T parent_tag_name) {
+  if (name_list_contains(optional_end_tag->invalid_at_end_of, parent_tag_name)) { return true; }
+  if (optional_end_tag->not_at_end_of.count == 0) { return false; }
+
+  return name_list_contains(optional_end_tag->not_at_end_of, parent_tag_name)
+      || is_custom_element_name(parent_tag_name);
+}
+
 /**
  * @brief Creates a closing HTML tag string like "</tag_name>"
  *

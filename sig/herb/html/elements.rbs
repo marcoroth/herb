@@ -61,6 +61,7 @@ module Herb
       # Where an element ends without an end tag. It ends before the start tags in `before`, or before all
       # except the ones in `not_before`, and at the end tags of the parents in `at_end_of`. Browsers also end it
       # at the ones in `invalid_before` and `invalid_at_end_of`, although HTML requires the end tag there.
+      # HTML also requires it at the end of the parents in `not_at_end_of`, and of custom elements if there are any.
       class OptionalEndTag < Data
         attr_reader before(): Array[String]
 
@@ -68,16 +69,18 @@ module Herb
 
         attr_reader at_end_of(): Array[String]
 
+        attr_reader not_at_end_of(): Array[String]
+
         attr_reader invalid_before(): Array[String]
 
         attr_reader invalid_at_end_of(): Array[String]
 
-        def self.new: (Array[String] before, Array[String] not_before, Array[String] at_end_of, Array[String] invalid_before, Array[String] invalid_at_end_of) -> instance
-                    | (before: Array[String], not_before: Array[String], at_end_of: Array[String], invalid_before: Array[String], invalid_at_end_of: Array[String]) -> instance
+        def self.new: (Array[String] before, Array[String] not_before, Array[String] at_end_of, Array[String] not_at_end_of, Array[String] invalid_before, Array[String] invalid_at_end_of) -> instance
+                    | (before: Array[String], not_before: Array[String], at_end_of: Array[String], not_at_end_of: Array[String], invalid_before: Array[String], invalid_at_end_of: Array[String]) -> instance
 
-        def self.members: () -> [ :before, :not_before, :at_end_of, :invalid_before, :invalid_at_end_of ]
+        def self.members: () -> [ :before, :not_before, :at_end_of, :not_at_end_of, :invalid_before, :invalid_at_end_of ]
 
-        def members: () -> [ :before, :not_before, :at_end_of, :invalid_before, :invalid_at_end_of ]
+        def members: () -> [ :before, :not_before, :at_end_of, :not_at_end_of, :invalid_before, :invalid_at_end_of ]
       end
 
       class Element < Data

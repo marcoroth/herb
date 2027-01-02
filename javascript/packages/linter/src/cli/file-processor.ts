@@ -5,6 +5,7 @@ import { Worker } from "node:worker_threads"
 
 import { rules } from "../rules.js"
 import { loadCustomRules, customRuleDirectories, exitOnDeprecatedCustomRule } from "../loader.js"
+import { replacementForRetiredRule } from "../retired-rules.js"
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve, dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -61,6 +62,7 @@ export interface ProcessingContext {
 export interface UnknownRule {
   name: string
   suggestion?: string
+  replacement?: string
 }
 
 export interface ProcessingResult {
@@ -160,7 +162,7 @@ export class FileProcessor {
 
   /**
    * Returns the rule names from the given list that don't match any built-in or custom rule,
-   * along with a suggestion for the closest matching rule name when there is one.
+   * along with the replacement of a retired rule, or a suggestion for the closest matching rule name.
    *
    * @param additionalRuleNames - Rule names provided by a CLI on top of the built-in rules (e.g. Stimulus rules)
    */
@@ -170,7 +172,11 @@ export class FileProcessor {
 
     return ruleNames
       .filter(ruleName => !availableRuleNames.includes(ruleName))
-      .map(ruleName => ({ name: ruleName, suggestion: this.suggestRuleName(ruleName, availableRuleNames) }))
+      .map(ruleName => ({
+        name: ruleName,
+        suggestion: this.suggestRuleName(ruleName, availableRuleNames),
+        replacement: replacementForRetiredRule(ruleName)
+      }))
   }
 
   /**

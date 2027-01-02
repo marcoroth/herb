@@ -59,6 +59,14 @@ describe("HerbDisableCommentValidRuleNameRule", () => {
     `)
   })
 
+  test("names the replacement of a retired rule", () => {
+    expectWarning("Rule `html-no-block-inside-inline` was retired in favor of `html-valid-content-model`.")
+
+    assertOffenses(dedent`
+      <div>test</div> <%# herb:disable html-no-block-inside-inline %>
+    `)
+  })
+
   test("ignores non-herb:disable comments", () => {
     expectNoOffenses(dedent`
       <div>test</div> <%# This is just a regular comment %>

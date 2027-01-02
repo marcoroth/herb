@@ -2,6 +2,7 @@ import { defineConfig } from "vitepress"
 import { createMarkdownConfig } from "./config/markdown.mjs"
 import { createViteConfig } from "./config/vite.mjs"
 import { createThemeConfig } from "./config/theme.mjs"
+import { generateRuleRedirects } from "./generate-redirects.mjs"
 import { initializeHerb } from "./utils/herb.mjs"
 
 await initializeHerb()
@@ -52,7 +53,8 @@ export default defineConfig({
     }
   },
 
-  async buildEnd() {
+  async buildEnd({ outDir }) {
+    console.log(`↪️  Generated ${generateRuleRedirects(outDir)} linter rule redirects`)
     console.log('🎉 VitePress build completed successfully')
   }
 })

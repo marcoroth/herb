@@ -14,6 +14,7 @@
 #include "include/util/html_util.h"
 #include "include/util/util.h"
 #include "include/visitor.h"
+#include "include/warnings.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1969,11 +1970,77 @@ static size_t find_implicit_close_index(
   return end_index;
 }
 
+static bool requires_end_tag_at(
+  hb_array_T* nodes,
+  size_t implicit_close_index,
+  size_t end_index,
+  hb_string_T tag_name,
+  hb_string_T parent_tag_name
+) {
+  const html_optional_end_tag_T* optional_end_tag = html_element_info_find(tag_name)->optional_end_tag;
+
+  if (implicit_close_index >= end_index) { return requires_end_tag_at_end_of(optional_end_tag, parent_tag_name); }
+
+  const AST_NODE_T* node = hb_array_pointer_get(nodes, implicit_close_index);
+
+  switch (node->type) {
+    case AST_HTML_OPEN_TAG_NODE:
+      return requires_end_tag_before(optional_end_tag, ((const AST_HTML_OPEN_TAG_NODE_T*) node)->tag_name->value);
+    case AST_HTML_ELEMENT_NODE:
+      return requires_end_tag_before(optional_end_tag, ((const AST_HTML_ELEMENT_NODE_T*) node)->tag_name->value);
+    case AST_HTML_CLOSE_TAG_NODE:
+      return requires_end_tag_at_end_of(optional_end_tag, ((const AST_HTML_CLOSE_TAG_NODE_T*) node)->tag_name->value);
+    default: return false;
+  }
+}
+
+static void report_missing_required_closing_tag(
+  const AST_HTML_OPEN_TAG_NODE_T* open_tag,
+  position_T insertion_point,
+  hb_array_T** errors,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
+  position_T start = open_tag->base.location.start;
+  position_T end = open_tag->base.location.end;
+
+  if (options && options->strict) {
+    append_missing_required_closing_tag_error(
+      open_tag->tag_name,
+      insertion_point,
+      start,
+      end,
+      allocator,
+      errors,
+      options
+    );
+
+    return;
+  }
+
+  if (!options || !options->warnings) { return; }
+
+  MISSING_REQUIRED_CLOSING_TAG_ERROR_T* error =
+    missing_required_closing_tag_error_init(open_tag->tag_name, insertion_point, start, end, allocator);
+  if (!error) { return; }
+
+  append_missing_required_closing_tag_warning(
+    error->base.message,
+    open_tag->tag_name->value,
+    open_tag->base.location,
+    options->warnings,
+    allocator
+  );
+
+  error_free(&error->base, allocator);
+}
+
 static void parser_build_elements_in_range(
   hb_array_T* nodes,
   const hb_array_T* close_tag_indices,
   size_t from,
   size_t to,
+  hb_string_T parent_tag_name,
   hb_array_T* result,
   hb_array_T* errors,
   const parser_options_T* options,
@@ -1985,6 +2052,7 @@ static void parser_build_elements_in_range(
   const hb_array_T* close_tag_indices,
   size_t from,
   size_t to,
+  hb_string_T parent_tag_name,
   hb_array_T* result,
   hb_array_T* errors,
   const parser_options_T* options,
@@ -2017,6 +2085,7 @@ static void parser_build_elements_in_range(
             close_tag_indices,
             index + 1,
             implicit_close_index,
+            tag_name,
             processed_body,
             errors,
             options,
@@ -2033,7 +2102,9 @@ static void parser_build_elements_in_range(
 
           hb_array_T* element_errors = NULL;
 
-          if (strict) {
+          if (requires_end_tag_at(nodes, implicit_close_index, to, tag_name, parent_tag_name)) {
+            report_missing_required_closing_tag(open_tag, end_position, &element_errors, options, allocator);
+          } else if (strict) {
             append_omitted_closing_tag_error(
               open_tag->tag_name,
               end_position,
@@ -2092,6 +2163,7 @@ static void parser_build_elements_in_range(
           close_tag_indices,
           index + 1,
           close_index,
+          tag_name,
           processed_body,
           errors,
           options,
@@ -2218,6 +2290,7 @@ static bool needs_element_building(hb_array_T* nodes) {
 
 void match_tags_in_node_array(
   hb_array_T* nodes,
+  hb_string_T parent_tag_name,
   hb_array_T* errors,
   const parser_options_T* options,
   hb_allocator_T* allocator
@@ -2235,6 +2308,7 @@ void match_tags_in_node_array(
       collected_all_indices ? &close_tag_indices : NULL,
       0,
       hb_array_size(nodes),
+      parent_tag_name,
       processed,
       errors,
       options,
@@ -2269,7 +2343,7 @@ void herb_parser_match_html_tags_post_analyze(
 ) {
   if (document == NULL) { return; }
 
-  match_tags_in_node_array(document->children, document->base.errors, options, allocator);
+  match_tags_in_node_array(document->children, HB_STRING_EMPTY, document->base.errors, options, allocator);
 
   if (options && options->action_view_helpers) {
     for (size_t i = 0; i < hb_array_size(document->children); i++) {

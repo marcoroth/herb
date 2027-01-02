@@ -151,8 +151,6 @@ These rules cover cases that this rule leaves to them:
 
 The opt-in rule [`a11y-nested-interactive-elements`](./a11y-nested-interactive-elements.md) covers every combination of nested controls, regardless of their attributes. With both rules enabled, a `<button>` inside an `<a>` is reported by both.
 
-The opt-in rule [`html-no-block-inside-inline`](./html-no-block-inside-inline.md) checks for a similar mistake with a fixed list of block and inline elements. It also reports valid HTML, like a `<div>` inside an `<a>`, so there is no need to enable it together with this rule.
-
 ## References
 
 - [HTML Living Standard: Content models](https://html.spec.whatwg.org/multipage/dom.html#content-models)
