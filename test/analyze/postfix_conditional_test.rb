@@ -325,5 +325,59 @@ module Analyze
         <%= render(layout: "wrapper") if visible? %>
       HTML
     end
+
+    test "postfix if reading a local assigned in the body" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= x = 'a' if x.nil? %>
+      HTML
+    end
+
+    test "postfix unless reading a local assigned in the body" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= x = 'a' unless x %>
+      HTML
+    end
+
+    test "postfix if reading a local assigned with an operator in the body" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= (x ||= 'a') if x.nil? %>
+      HTML
+    end
+
+    test "postfix if reading a local assigned with multiple assignment in the body" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= (x, y = 'a', 'b').first if x.nil? %>
+      HTML
+    end
+
+    test "postfix if reading a local assigned in a ternary in the body" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= (x = 'a') ? 'b' : 'c' if x.nil? %>
+      HTML
+    end
+
+    test "postfix if reading a local assigned in a helper option" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= tag.div(id: (x = 'a')) if x.nil? %>
+      HTML
+    end
+
+    test "postfix if assigning a local the body calls as a method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= x if (x = y) %>
+      HTML
+    end
+
+    test "postfix if with a local assigned in the body and an unrelated condition" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= x = 'a' if y %>
+      HTML
+    end
+
+    test "postfix if with the same block parameter in the body and the condition" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true, transform_conditionals: true)
+        <%= z.map { |x| x }.first if z.any? { |x| x } %>
+      HTML
+    end
   end
 end
