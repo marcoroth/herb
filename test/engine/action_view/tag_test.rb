@@ -545,11 +545,11 @@ module Engine
       end
 
       test "tag.form with method nil and remote false" do
-        assert_optimized_snapshot('<%= tag.form method: nil, remote: false %>')
+        assert_optimized_snapshot("<%= tag.form method: nil, remote: false %>")
       end
 
       test "tag.form with method and remote from nil locals" do
-        assert_optimized_snapshot('<%= tag.form method: verb, remote: remote %>', { verb: nil, remote: nil })
+        assert_optimized_snapshot("<%= tag.form method: verb, remote: remote %>", { verb: nil, remote: nil })
       end
     end
   end
