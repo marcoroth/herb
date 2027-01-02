@@ -781,7 +781,6 @@ parser_options:
       c_name: "erb_openers"
       count_name: "erb_opener_count"
       lex: true
-      skip: ["java"]
       description: "ERB tag openers recognized in addition to the built-in ones, written without the leading `<%`."
 
     - name: "herb_directives"

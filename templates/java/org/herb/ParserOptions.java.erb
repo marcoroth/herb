@@ -8,7 +8,7 @@ public class ParserOptions {
   public ParserOptions() {}
 
   <%- parser_options.fields_for(:java).each do |field| -%>
-  public ParserOptions <%= field.camel_case %>(<%= field.java_type %> value) {
+  public ParserOptions <%= field.camel_case %>(<%= field.string_array? ? "String..." : field.java_type %> value) {
     this.<%= field.camel_case %> = value;
     return this;
   }

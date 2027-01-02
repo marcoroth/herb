@@ -4,6 +4,7 @@ public class ExtractRubyOptions {
   private boolean semicolons = true;
   private boolean comments = false;
   private boolean preservePositions = true;
+  private String[] erbOpeners = {};
 
   public ExtractRubyOptions() {}
 
@@ -32,6 +33,15 @@ public class ExtractRubyOptions {
 
   public boolean isPreservePositions() {
     return preservePositions;
+  }
+
+  public ExtractRubyOptions erbOpeners(String... value) {
+    this.erbOpeners = value;
+    return this;
+  }
+
+  public String[] getErbOpeners() {
+    return erbOpeners;
   }
 
   public static ExtractRubyOptions create() {

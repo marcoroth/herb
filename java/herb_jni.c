@@ -53,8 +53,17 @@ Java_org_herb_Herb_parse(JNIEnv* env, jclass clazz, jstring source, jobject opti
     return NULL;
   }
 
+  hb_string_T* openers;
+  if (!ReadERBOpeners(env, options, &openers, &parser_options.erb_opener_count)) {
+    free(src);
+    return NULL;
+  }
+
+  parser_options.erb_openers = openers;
+
   hb_allocator_T allocator;
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
+    FreeERBOpeners(openers, parser_options.erb_opener_count);
     free(src);
     return NULL;
   }
@@ -72,28 +81,41 @@ Java_org_herb_Herb_parse(JNIEnv* env, jclass clazz, jstring source, jobject opti
 
   ast_node_free((AST_NODE_T*) ast, &allocator);
   hb_allocator_destroy(&allocator);
+  FreeERBOpeners(openers, parser_options.erb_opener_count);
   free(src);
 
   return result;
 }
 
 JNIEXPORT jobject JNICALL
-Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source) {
+Java_org_herb_Herb_lex(JNIEnv* env, jclass clazz, jstring source, jobject options) {
   char* src = CreateUTF8FromJavaString(env, source, NULL);
   if (src == NULL) { return NULL; }
 
-  hb_allocator_T allocator;
-  if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
+  parser_options_T parser_options = HERB_DEFAULT_PARSER_OPTIONS;
+
+  hb_string_T* openers;
+  if (!ReadERBOpeners(env, options, &openers, &parser_options.erb_opener_count)) {
     free(src);
     return NULL;
   }
 
-  hb_array_T* tokens = herb_lex(src, &allocator);
+  parser_options.erb_openers = openers;
+
+  hb_allocator_T allocator;
+  if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
+    FreeERBOpeners(openers, parser_options.erb_opener_count);
+    free(src);
+    return NULL;
+  }
+
+  hb_array_T* tokens = herb_lex_with_options(src, &parser_options, &allocator);
 
   jobject result = CreateLexResult(env, tokens, source);
 
   herb_free_tokens(&tokens, &allocator);
   hb_allocator_destroy(&allocator);
+  FreeERBOpeners(openers, parser_options.erb_opener_count);
   free(src);
 
   return result;
@@ -149,11 +171,23 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
     }
   }
 
+  hb_string_T* openers;
+  if (!ReadERBOpeners(env, options, &openers, &extract_options.erb_opener_count)) {
+    hb_buffer_free(&output);
+    hb_allocator_destroy(&allocator);
+    free(src);
+
+    return NULL;
+  }
+
+  extract_options.erb_openers = openers;
+
   if (!herb_extract_ruby_to_buffer_with_options(src, &output, &extract_options, &allocator)) {
     throw_source_too_large(env, length);
 
     hb_buffer_free(&output);
     hb_allocator_destroy(&allocator);
+    FreeERBOpeners(openers, extract_options.erb_opener_count);
     free(src);
 
     return NULL;
@@ -163,6 +197,7 @@ Java_org_herb_Herb_extractRuby(JNIEnv* env, jclass clazz, jstring source, jobjec
 
   hb_buffer_free(&output);
   hb_allocator_destroy(&allocator);
+  FreeERBOpeners(openers, extract_options.erb_opener_count);
   free(src);
 
   return result;

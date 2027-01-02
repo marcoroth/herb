@@ -3,6 +3,7 @@ package org.herb;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.herb.ast.ErrorNode;
@@ -148,6 +149,114 @@ public class HerbTest {
     );
 
     assertEquals("ruby_version \"2.7\" is not supported", error.getMessage());
+  }
+
+  @Test
+  void testParserOptionsERBOpeners() {
+    String source = "<%graphql query Products($first: Int!) { products(first: $first) { id } } %>";
+
+    ParserOptions options = ParserOptions.create().erbOpeners("graphql", "?");
+
+    assertTrue(Herb.parse(source).hasErrors());
+    assertFalse(Herb.parse(source, options).hasErrors());
+    assertFalse(Herb.parse(source + "<%?maybe %>", options).hasErrors());
+    assertArrayEquals(new String[] { "graphql", "?" }, options.getErbOpeners());
+  }
+
+  @Test
+  void testERBOpenerWordBoundary() {
+    String source = "<%graphql_helper %>";
+
+    ParserOptions options = ParserOptions.create().erbOpeners("graphql");
+
+    assertEquals("<%", Herb.lex(source, options).tokens.get(0).getValue());
+    assertEquals("  graphql_helper  ;", Herb.extractRuby(source, ExtractRubyOptions.create().erbOpeners("graphql")));
+  }
+
+  @Test
+  void testLexWithERBOpeners() {
+    String source = "<%graphql query { id } %><%?maybe %>";
+
+    LexResult result = Herb.lex(source, ParserOptions.create().erbOpeners("graphql", "?"));
+
+    assertEquals("<%", Herb.lex(source).tokens.get(0).getValue());
+    assertEquals("TOKEN_ERB_START", result.tokens.get(0).getType());
+    assertEquals("<%graphql", result.tokens.get(0).getValue());
+    assertEquals("<%?", result.tokens.get(3).getValue());
+  }
+
+  @Test
+  void testExtractRubyWithERBOpeners() {
+    String source = "<%herb slot :header %><%= name %>";
+
+    ExtractRubyOptions options = ExtractRubyOptions.create().erbOpeners("herb");
+
+    assertEquals("                     ;    name  ;", Herb.extractRuby(source, options));
+  }
+
+  @Test
+  void testNonAsciiERBOpener() {
+    String source = "<%🌿 query { id } %>";
+
+    ParserOptions options = ParserOptions.create().erbOpeners("🌿");
+
+    assertFalse(Herb.parse(source, options).hasErrors());
+    assertEquals("<%🌿", Herb.lex(source, options).tokens.get(0).getValue());
+    assertEquals(" ".repeat(source.getBytes(StandardCharsets.UTF_8).length - 1) + ";",
+      Herb.extractRuby(source, ExtractRubyOptions.create().erbOpeners("🌿")));
+  }
+
+  @Test
+  void testInvalidERBOpeners() {
+    String[] tooMany = new String[65];
+
+    Arrays.fill(tooMany, "graphql");
+
+    assertInvalidERBOpeners("erb_openers accepts at most 64 entries", tooMany);
+    assertInvalidERBOpeners("erb_openers entries must not be empty", "graphql", "");
+    assertInvalidERBOpeners("erb_openers entries must not be null", "graphql", null);
+  }
+
+  private void assertInvalidERBOpeners(String message, String... openers) {
+    String source = "<%= name %>";
+
+    ParserOptions options = ParserOptions.create().erbOpeners(openers);
+    ExtractRubyOptions extractOptions = ExtractRubyOptions.create().erbOpeners(openers);
+
+    assertEquals(message, assertThrows(IllegalArgumentException.class, () -> Herb.parse(source, options)).getMessage());
+    assertEquals(message, assertThrows(IllegalArgumentException.class, () -> Herb.lex(source, options)).getMessage());
+    assertEquals(message, assertThrows(IllegalArgumentException.class, () -> Herb.extractRuby(source, extractOptions)).getMessage());
+  }
+
+  @Test
+  void testMaximumERBOpeners() {
+    String source = "<%graphql query { id } %>";
+    String[] openers = new String[64];
+
+    for (int index = 0; index < openers.length - 1; index++) {
+      openers[index] = "opener" + index;
+    }
+
+    openers[63] = "graphql";
+
+    ParserOptions options = ParserOptions.create().erbOpeners(openers);
+
+    assertFalse(Herb.parse(source, options).hasErrors());
+    assertEquals("<%graphql", Herb.lex(source, options).tokens.get(0).getValue());
+    assertEquals(" ".repeat(source.length() - 1) + ";",
+      Herb.extractRuby(source, ExtractRubyOptions.create().erbOpeners(openers)));
+  }
+
+  @Test
+  void testNullERBOpenersArray() {
+    String source = "<%graphql query Products($first: Int!) { products(first: $first) { id } } %>";
+
+    ParserOptions options = ParserOptions.create().erbOpeners((String[]) null);
+    ExtractRubyOptions extractOptions = ExtractRubyOptions.create().erbOpeners((String[]) null);
+
+    assertTrue(Herb.parse(source, options).hasErrors());
+    assertEquals(Herb.lex(source).tokens, Herb.lex(source, options).tokens);
+    assertEquals(Herb.extractRuby(source), Herb.extractRuby(source, extractOptions));
   }
 
   @Test

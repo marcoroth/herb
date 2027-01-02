@@ -1467,6 +1467,7 @@ module Herb
 
       def java_jni_signature
         return "()Z" if boolean?
+        return "()[Ljava/lang/String;" if string_array?
         return "()Ljava/lang/String;" if string?
         return "()Ljava/lang/Integer;" if nullable?
 
@@ -1513,6 +1514,7 @@ module Herb
       end
 
       def java_default
+        return "{}" if string_array?
         return @default.nil? ? "null" : @default.inspect if string?
         return "null" if nullable? && @default.nil?
 
@@ -1558,6 +1560,7 @@ module Herb
 
       def java_type
         return "boolean" if boolean?
+        return "String[]" if string_array?
         return "String" if string?
 
         nullable? ? "Integer" : "int"

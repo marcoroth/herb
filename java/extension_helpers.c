@@ -16,6 +16,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define HERB_MAX_ERB_OPENERS 64
+
 static jobject utf8_charset(JNIEnv* env) {
   jclass charsets_class = (*env)->FindClass(env, "java/nio/charset/StandardCharsets");
   if (!charsets_class) { return NULL; }
@@ -121,6 +123,97 @@ void ThrowIllegalArgument(JNIEnv* env, const char* message) {
 
   jthrowable exception = (jthrowable) (*env)->NewObject(env, exception_class, constructor, java_message);
   if (exception) { (*env)->Throw(env, exception); }
+}
+
+bool ReadERBOpeners(JNIEnv* env, jobject options, hb_string_T** items, size_t* count) {
+  *items = NULL;
+  *count = 0;
+
+  if ((*env)->ExceptionCheck(env)) { return false; }
+  if (options == NULL) { return true; }
+
+  jclass options_class = (*env)->GetObjectClass(env, options);
+  jmethodID getter = (*env)->GetMethodID(env, options_class, "getErbOpeners", "()[Ljava/lang/String;");
+
+  (*env)->DeleteLocalRef(env, options_class);
+
+  if (getter == NULL) { return false; }
+
+  jobjectArray openers = (jobjectArray) (*env)->CallObjectMethod(env, options, getter);
+
+  if ((*env)->ExceptionCheck(env)) { return false; }
+  if (openers == NULL) { return true; }
+
+  jsize length = (*env)->GetArrayLength(env, openers);
+
+  if (length == 0 || length > HERB_MAX_ERB_OPENERS) {
+    (*env)->DeleteLocalRef(env, openers);
+
+    if (length == 0) { return true; }
+
+    ThrowIllegalArgument(env, "erb_openers accepts at most 64 entries");
+    return false;
+  }
+
+  hb_string_T* buffer = malloc((size_t) length * sizeof(hb_string_T));
+
+  if (buffer == NULL) {
+    (*env)->DeleteLocalRef(env, openers);
+    throw_out_of_memory(env);
+    return false;
+  }
+
+  size_t initialized = 0;
+
+  for (jsize index = 0; index < length; index++) {
+    jstring opener = (jstring) (*env)->GetObjectArrayElement(env, openers, index);
+
+    if ((*env)->ExceptionCheck(env)) { break; }
+
+    if (opener == NULL) {
+      ThrowIllegalArgument(env, "erb_openers entries must not be null");
+      break;
+    }
+
+    size_t byte_length = 0;
+    char* string = CreateUTF8FromJavaString(env, opener, &byte_length);
+
+    (*env)->DeleteLocalRef(env, opener);
+
+    if (string == NULL || (*env)->ExceptionCheck(env)) {
+      free(string);
+      break;
+    }
+
+    if (byte_length == 0) {
+      free(string);
+      ThrowIllegalArgument(env, "erb_openers entries must not be empty");
+      break;
+    }
+
+    buffer[index] = hb_string_from_data(string, byte_length);
+    initialized++;
+  }
+
+  (*env)->DeleteLocalRef(env, openers);
+
+  if (initialized < (size_t) length) {
+    FreeERBOpeners(buffer, initialized);
+    return false;
+  }
+
+  *items = buffer;
+  *count = initialized;
+
+  return true;
+}
+
+void FreeERBOpeners(hb_string_T* items, size_t count) {
+  for (size_t index = 0; index < count; index++) {
+    free(items[index].data);
+  }
+
+  free(items);
 }
 
 jobject CreatePosition(JNIEnv* env, position_T position) {

@@ -326,6 +326,20 @@ Herb.parse(source).errors.length
 Herb.parse(source, { erb_openers: ["graphql"] }).errors.length
 // => 0
 ```
+
+```java [Java]
+String source = """
+  <%graphql
+    query Products($first: Int!) {
+      products(first: $first) { id }
+    }
+  %>
+  """;
+
+Herb.parse(source).getErrorCount(); // => 7
+
+Herb.parse(source, ParserOptions.create().erbOpeners("graphql")).getErrorCount(); // => 0
+```
 :::
 
 A configured tag's body is never parsed as Ruby, so it is left out of the compiled template and is never reported as a Ruby error.
