@@ -56,6 +56,12 @@ module Herb
       #
       # : (String, String) -> Attribute?
       def self.find: (String, String) -> Attribute?
+
+      # Checks an attribute as it applies to an element, with the same rules as the
+      # `validate_attributes` parser option. Without a value, only the name is checked.
+      #
+      # : (String, String, ?String?) -> Herb::Warnings::Warning?
+      def self.check_attribute: (String, String, ?String?) -> Herb::Warnings::Warning?
     end
   end
 end

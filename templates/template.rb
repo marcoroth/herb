@@ -440,6 +440,46 @@ module Herb
       end
     end
 
+    class WarningType
+      class Field
+        attr_reader :name
+
+        def initialize(config)
+          @name = config.fetch("name")
+          @nullable = config.fetch("nullable", false)
+          type = config.fetch("type")
+
+          raise "Warnings only support string fields, got #{type.inspect} for #{@name}" unless type == "string"
+        end
+
+        def nullable? = @nullable
+        def ruby_type = nullable? ? "String?" : "String"
+        def typescript_type = nullable? ? "string | null" : "string"
+        def rust_type = nullable? ? "Option<String>" : "String"
+
+        def camel_case
+          first, *rest = @name.split("_")
+
+          [first, *rest.map(&:capitalize)].join
+        end
+      end
+
+      attr_reader :name, :type, :struct_type, :human, :fields
+
+      def initialize(config)
+        @name = config.fetch("name")
+        @human = Template.underscore(@name).downcase
+        @type = @human.upcase
+        @struct_type = "#{@type}_T"
+        @only = config["only"]
+        @fields = config.fetch("fields", []).map { |field| Field.new(field) }
+      end
+
+      def for?(language)
+        @only.nil? || @only.include?(language.to_s)
+      end
+    end
+
     class NodeType
       include ConfigType
 
@@ -1303,7 +1343,7 @@ module Herb
                       end
 
       rendered_template = read_template(template_path.to_s).result_with_hash(
-        { nodes: nodes, errors: errors, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, svg: svg, mathml: mathml, boolean_attributes: boolean_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
+        { nodes: nodes, errors: errors, warnings: warnings, parser_warnings: warnings.select { |warning| warning.for?(:c) }, union_kinds: union_kinds, helpers: helpers, prism_nodes: prism_nodes, prism_flags: prism_flags, state_predicates: state_predicates, state_kinds: state_kinds, state_transforms: state_transforms, state_operators: state_operators, slots_components: slots_components, foreign_content_elements: foreign_content_elements, html_elements: html_elements, global_attributes: global_attributes, aria_attributes: aria_attributes, element_attributes: element_attributes, svg: svg, mathml: mathml, boolean_attributes: boolean_attributes, action_view_boolean_attributes: action_view_boolean_attributes, whitespace_preserving_elements: whitespace_preserving_elements, parser_options: parser_options, inline_elements: inline_elements, metadata_elements: metadata_elements, trusted_hosts: trusted_hosts, trusted_domains: trusted_domains }
       )
       content = heading_for(name, template_file_display) + rendered_template
 
@@ -1397,7 +1437,7 @@ module Herb
       end
 
       def pointer?
-        @type == "pointer_uint32"
+        ["pointer_uint32", "pointer_array"].include?(@type)
       end
 
       def nullable?
@@ -1493,6 +1533,7 @@ module Herb
       def c_type
         return "bool" if boolean?
         return "uint64_t" if uint64?
+        return "hb_array_T*" if @type == "pointer_array"
         return "uint32_t*" if pointer?
         return "const hb_string_T*" if string_array?
 
@@ -1589,6 +1630,10 @@ module Herb
 
     def self.errors
       (config.dig("errors", "types") || []).map { |node| ErrorType.new(node) }
+    end
+
+    def self.warnings
+      (config.dig("warnings", "types") || []).map { |warning| WarningType.new(warning) }
     end
 
     def self.helpers
