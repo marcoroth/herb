@@ -113,6 +113,24 @@ describe("ActionViewTagHelperToHTMLRewriter", () => {
       expect(transform(input)).toBe(expected)
     })
 
+    test("link_to with rel and method", () => {
+      expect(transform('<%= link_to "Delete", "/posts/1", rel: "x", method: :delete, remote: false %>')).toBe(
+        '<a rel="x nofollow" data-method="delete" href="/posts/1">Delete</a>'
+      )
+    })
+
+    test("link_to with a dynamic method", () => {
+      expect(transform('<%= link_to "Delete", "/posts/1", method: http_method %>')).toBe(
+        '<a <% if ((http_method || "get").to_s.downcase != "get") %>rel="nofollow"<% end %> <% if (http_method) %>data-method="<%= http_method %>"<% end %> href="/posts/1">Delete</a>'
+      )
+    })
+
+    test("link_to with a dynamic remote", () => {
+      expect(transform('<%= link_to "Show", "/posts/1", remote: remote? %>')).toBe(
+        '<a <% if (remote?) %>data-remote="true"<% end %> href="/posts/1">Show</a>'
+      )
+    })
+
     test("tag.form keeps the method and remote attribute names", () => {
       expect(transform('<%= tag.form method: "post", remote: true %>')).toBe(
         '<form method="post" remote="true"></form>'

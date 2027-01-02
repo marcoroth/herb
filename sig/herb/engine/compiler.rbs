@@ -65,6 +65,8 @@ module Herb
 
       def splat_helper: () -> untyped
 
+      def converted_option_names: (untyped helper) -> untyped
+
       def name_overriders: (untyped index, untyped name, untyped locals, untyped fallbacks) -> untyped
 
       def grouped_attribute?: (untyped name, untyped flat_keys) -> untyped

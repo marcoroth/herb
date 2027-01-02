@@ -16,7 +16,6 @@ typedef enum {
 
 AST_NODE_T* extract_html_attribute_from_assoc(
   pm_assoc_node_t* assoc,
-  const helper_registry_entry_T* helper,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,

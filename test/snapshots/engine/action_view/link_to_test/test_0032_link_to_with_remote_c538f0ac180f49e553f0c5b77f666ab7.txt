@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0032_link_to with remote"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", remote: true %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a data-remote="true" href="/posts/1">Delete</a>'.freeze

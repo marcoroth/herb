@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0053_link_to with an interpolated method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: \\\"\\\#{value}\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: \"delete\"}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; if (("#{value}" || "get").to_s.downcase != "get"); _buf << ' rel="nofollow"'.freeze; end; _buf << ' data-method="'.freeze; _buf << ::Herb::Engine.attr((value)); _buf << '" href="/posts/1">Delete</a>'.freeze;
+_buf.to_s

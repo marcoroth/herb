@@ -1682,36 +1682,6 @@ static AST_NODE_T* transform_link_to_helper(
     }
   }
 
-  // `method:` implies `rel="nofollow"`
-  bool has_data_method = false;
-  hb_string_T data_method_string = hb_string("data-method");
-
-  for (size_t i = 0; i < hb_array_size(attributes); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(attributes, i);
-
-    if (node->type != AST_HTML_ATTRIBUTE_NODE) { continue; }
-
-    AST_HTML_ATTRIBUTE_NODE_T* attribute = (AST_HTML_ATTRIBUTE_NODE_T*) node;
-
-    if (!attribute->name || !attribute->name->children || !hb_array_size(attribute->name->children)) { continue; }
-
-    AST_LITERAL_NODE_T* literal = (AST_LITERAL_NODE_T*) hb_array_pointer_get(attribute->name->children, 0);
-
-    if (hb_string_equals(literal->content, data_method_string)) {
-      has_data_method = true;
-      break;
-    }
-  }
-
-  if (has_data_method) {
-    position_T rel_position = erb_node->base.location.start;
-
-    AST_HTML_ATTRIBUTE_NODE_T* rel_attribute =
-      create_html_attribute_node("rel", "nofollow", rel_position, rel_position, allocator);
-
-    if (rel_attribute) { hb_array_pointer_append(attributes, rel_attribute); }
-  }
-
   char* href_for_body = NULL;
   bool href_for_body_is_ruby_expression = false;
 

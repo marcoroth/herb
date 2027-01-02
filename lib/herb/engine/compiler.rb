@@ -268,15 +268,23 @@ module Herb
         override = implicit&.splat_override
         fallbacks = override && implicit ? [implicit.name] : [] #: Array[String]
         defaulted = override == :truthy
-        flat_keys, false_keys = attribute_keywords(call_source)
+        flat_keys, later_keywords = attribute_keywords(call_source)
         top_level_splats = splats.keys.select { |splat_index| splats[splat_index][0].nil? }
+        later_keywords.clear if later_keywords.length != top_level_splats.length
+        converted_options = transform ? converted_option_names(helper) : [] #: Array[String]
         guards = {} #: Hash[String, String]
 
-        locals = splats.transform_values { |(prefix, hash)|
+        locals = splats.to_h { |splat_index, (prefix, hash)|
           local = attribute_splat_local
-          hash = format(transform, options: hash) if prefix.nil? && transform
+
+          if prefix.nil? && transform
+            keywords = later_keywords[top_level_splats.index(splat_index) || -1].to_a.map(&:first)
+            overridden = (converted_options & keywords).map { |name| ", #{name}: nil" }.join
+            hash = format(transform, options: "#{hash.delete_suffix("}")}#{overridden}}")
+          end
+
           add_code("#{local} = #{hash}")
-          [local, prefix]
+          [splat_index, [local, prefix]]
         }
 
         children.each_with_index do |child, index|
@@ -292,7 +300,7 @@ module Herb
               [sibling_name, grouped_attribute?(sibling_name, flat_keys)] if sibling_name && !fallbacks.include?(sibling_name)
             }
             later_names.concat(fallbacks.map { |fallback| [fallback, false, true] }) if defaulted && prefix.nil?
-            later_names.concat(false_keys[top_level_splats.index(index) || -1].to_a.map { |key| [key, false] }) if prefix.nil? && false_keys.length == top_level_splats.length
+            later_names.concat(later_keywords[top_level_splats.index(index) || -1].to_a.filter_map { |key, falsy| [key, false] if falsy }) if prefix.nil?
             filtered = "::Herb::Engine.splat_attributes(#{local}, #{prefix.inspect}, #{later_names.inspect}, #{splat_pairs(later_splats)}, keys: #{keys.inspect})"
 
             add_attributes_splat(prefix ? "tag.attributes(#{prefix}: #{filtered})" : "tag.attributes(#{filtered})")
@@ -316,6 +324,10 @@ module Herb
         Herb::ActionView::HelperRegistry.find_by_source(@current_element_source)
       end
 
+      def converted_option_names(helper)
+        helper.options.filter_map { |option| option.name if option.maps_to && !option.maps_to.include?("*") }
+      end
+
       def name_overriders(index, name, locals, fallbacks)
         return locals.values if fallbacks.include?(name)
 
@@ -332,12 +344,12 @@ module Herb
         require "prism"
 
         flat_keys = [] #: Array[String]
-        false_keys = nil #: Array[Array[String]]?
+        later_keywords = nil #: Array[Array[[String, bool]]]?
         queue = [Prism.parse(call_source).value] #: Array[Prism::Node]
 
         while (node = queue.shift)
           if node.is_a?(Prism::CallNode)
-            groups = [] #: Array[Array[String]]
+            groups = [] #: Array[Array[[String, bool]]]
 
             node.arguments&.arguments&.each do |argument|
               next unless argument.is_a?(Prism::KeywordHashNode) || argument.is_a?(Prism::HashNode)
@@ -347,18 +359,18 @@ module Herb
                   groups << []
                 elsif element.is_a?(Prism::AssocNode) && (key = literal_key(element.key))
                   flat_keys << key
-                  groups.each { |group| group << key } if element.value.is_a?(Prism::FalseNode)
+                  groups.each { |group| group << [key, element.value.is_a?(Prism::FalseNode)] }
                 end
               end
             end
 
-            false_keys ||= groups if groups.any?
+            later_keywords ||= groups if groups.any?
           end
 
           queue.concat(node.compact_child_nodes)
         end
 
-        [flat_keys, false_keys || []]
+        [flat_keys, later_keywords || []]
       end
 
       def literal_key(node)

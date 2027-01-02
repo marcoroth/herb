@@ -215,19 +215,16 @@ AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_with_ruby_literal_precise(
   );
 }
 
-AST_NODE_T* create_conditional_boolean_attribute(
-  const char* name_string,
+AST_NODE_T* create_conditional_attribute(
+  AST_NODE_T* attribute,
   const char* condition_source,
   attribute_positions_T* positions,
   hb_allocator_T* allocator
 ) {
-  if (!name_string || !condition_source) { return NULL; }
-
-  AST_HTML_ATTRIBUTE_NODE_T* attribute = create_html_attribute_node_precise(name_string, NULL, positions, allocator);
-  if (!attribute) { return NULL; }
+  if (!attribute || !condition_source) { return NULL; }
 
   hb_array_T* statements = hb_array_pointer_new(1, allocator);
-  hb_array_pointer_append(statements, (AST_NODE_T*) attribute);
+  hb_array_pointer_append(statements, attribute);
 
   position_T start = positions->name_start;
   position_T end = positions->content_end;
@@ -266,6 +263,19 @@ AST_NODE_T* create_conditional_boolean_attribute(
   hb_buffer_free(&condition_buffer);
 
   return (AST_NODE_T*) if_node;
+}
+
+AST_NODE_T* create_conditional_boolean_attribute(
+  const char* name_string,
+  const char* condition_source,
+  attribute_positions_T* positions,
+  hb_allocator_T* allocator
+) {
+  if (!name_string || !condition_source) { return NULL; }
+
+  AST_HTML_ATTRIBUTE_NODE_T* attribute = create_html_attribute_node_precise(name_string, NULL, positions, allocator);
+
+  return create_conditional_attribute((AST_NODE_T*) attribute, condition_source, positions, allocator);
 }
 
 AST_HTML_ATTRIBUTE_NODE_T* create_html_attribute_node(

@@ -1,6 +1,6 @@
 import { BaseRuleVisitor } from "../utils/rule-utils.js"
 
-import { PrismVisitor, filterHTMLAttributeNodes, getAttributeName, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
+import { PrismVisitor, filterHTMLAttributeNodes, getAttributeName, isERBIfNode, isPrismNodeType, locationFromByteOffset } from "@herb-tools/core"
 
 import type { ERBBlockNode, ERBContentNode, ERBOpenTagNode, HTMLOpenTagNode, Node, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
@@ -97,7 +97,7 @@ export class UJSAttributeVisitor extends BaseRuleVisitor {
   }
 
   visitERBOpenTagNode(node: ERBOpenTagNode): void {
-    this.checkAttributes(node.children, true)
+    this.checkAttributes(node.children.flatMap(child => isERBIfNode(child) ? child.statements : [child]), true)
 
     super.visitERBOpenTagNode(node)
   }

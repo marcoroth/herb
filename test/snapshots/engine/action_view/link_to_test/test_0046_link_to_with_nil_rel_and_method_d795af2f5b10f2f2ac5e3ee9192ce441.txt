@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0046_link_to with nil rel and method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", rel: nil, method: :delete, class: \\\"btn\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = ([nil, :delete].then { |rel, method| (method || "get").to_s.downcase == "get" || rel.to_s.include?("nofollow") ? rel : rel.blank? ? "nofollow" : "#{rel} nofollow" })).nil?; _buf << ' rel="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' class="btn" data-method="delete" href="/posts/1">Delete</a>'.freeze;
+_buf.to_s

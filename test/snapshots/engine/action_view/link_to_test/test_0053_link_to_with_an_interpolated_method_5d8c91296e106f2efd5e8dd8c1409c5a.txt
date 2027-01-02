@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0053_link_to with an interpolated method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: \\\"\\\#{value}\\\" %>\", locals: {value: \"delete\"}, options: {action_view_helpers: true}}"
+---
+<a rel="nofollow" data-method="delete" href="/posts/1">Delete</a>
