@@ -408,7 +408,8 @@ export class FileProcessor {
         partialCallers: this.partialCallers,
         projectPath: this.projectPath
       }
-      const lintResult = linter.lint(content, lintContext)
+      let lintResult = linter.lint(content, lintContext)
+      let fixed = false
 
       if (ruleCount === 0) {
         ruleCount = linter.getRuleCount()
@@ -423,35 +424,17 @@ export class FileProcessor {
           refreshPartialAfterFix(Herb, this.partials, filename, content, autofixResult.source)
 
           filesFixed++
+          fixed = true
+          lintResult = linter.lint(autofixResult.source, lintContext)
 
           if (!isStructuredFormat(formatOption)) {
             console.log(`${colorize("✓", "brightGreen")} ${colorize(filename, "cyan")} - ${colorize(`Fixed ${autofixResult.fixed.length} ${autofixResult.fixed.length === 1 ? "offense" : "offenses"}`, "green")}`)
           }
         }
+      }
 
-        for (const offense of autofixResult.unfixed) {
-          allOffenses.push({
-            filename,
-            offense: offense,
-            renderedFrom: offense.renderedFrom,
-            ...this.fixabilityFor(offense)
-          })
-
-          const ruleData = ruleOffenses.get(offense.rule) || { count: 0, files: new Set() }
-          ruleData.count++
-          ruleData.files.add(filename)
-          ruleOffenses.set(offense.rule, ruleData)
-        }
-
-        if (autofixResult.unfixed.length > 0) {
-          totalErrors += autofixResult.unfixed.filter(offense => offense.severity === "error").length
-          totalWarnings += autofixResult.unfixed.filter(offense => offense.severity === "warning").length
-          totalInfo += autofixResult.unfixed.filter(offense => offense.severity === "info").length
-          totalHints += autofixResult.unfixed.filter(offense => offense.severity === "hint").length
-          filesWithOffenses++
-        }
-      } else if (lintResult.offenses.length === 0) {
-        if (files.length === 1 && !isStructuredFormat(formatOption)) {
+      if (lintResult.offenses.length === 0) {
+        if (!fixed && files.length === 1 && !isStructuredFormat(formatOption)) {
           console.log(`${colorize("✓", "brightGreen")} ${colorize(filename, "cyan")} - ${colorize("No issues found", "green")}`)
         }
       } else {
