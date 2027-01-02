@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0062_link_to with a splat with string and symbol keys and a later method"
+input: "{source: \"<%= link_to \\\"Home\\\", \\\"/\\\", **attrs, method: nil %>\", locals: {attrs: {\"method\" => :patch, method: :delete}}, options: {action_view_helpers: true}}"
+---
+<a href="/">Home</a>

@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0055_link_to with remote shorthand"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", remote: %>\", locals: {remote: false}, options: {action_view_helpers: true}}"
+---
+<a href="/posts/1">Delete</a>

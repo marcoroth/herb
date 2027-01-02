@@ -82,7 +82,7 @@ module Engine
     def action_view_eval(compiled_source, locals = {})
       context = action_view_context
 
-      locals.each do |key, value|
+      locals.transform_values(&:dup).each do |key, value|
         name = key.to_s
 
         if name.start_with?("@")
@@ -116,6 +116,7 @@ module Engine
     end
 
     def render_with_action_view(template, locals = {})
+      locals = locals.transform_values(&:dup)
       lookup_context = ::ActionView::LookupContext.new([])
       local_names = locals.reject { |k, _| k.to_s.start_with?("@") }.keys.map(&:to_sym)
       assigns = locals.select { |k, _| k.to_s.start_with?("@") }.transform_keys { |k| k.to_s.delete_prefix("@") }

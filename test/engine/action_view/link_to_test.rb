@@ -172,6 +172,205 @@ module Engine
       test "button_to with a splat" do
         assert_optimized_snapshot('<%= button_to "Delete", "/posts/1", **attrs %>', { attrs: { class: "btn", form: { id: "delete" } } })
       end
+
+      test "link_to with remote" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", remote: true %>')
+      end
+
+      test "link_to with remote false" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", remote: false %>')
+      end
+
+      test "link_to with remote nil" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", remote: nil %>')
+      end
+
+      test "link_to with remote string" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", remote: "x" %>')
+      end
+
+      test "link_to with method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: :delete %>')
+      end
+
+      test "link_to with method get" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: :get %>')
+      end
+
+      test "link_to with uppercase method get" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: "GET" %>')
+      end
+
+      test "link_to with method nil" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: nil %>')
+      end
+
+      test "link_to with method false" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: false %>')
+      end
+
+      test "link_to with data method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", data: { method: "x" } %>')
+      end
+
+      test "link_to with rel and method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: "x", method: :delete %>')
+      end
+
+      test "link_to with method and rel" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: :delete, rel: "x" %>')
+      end
+
+      test "link_to with nofollow rel and method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: "nofollow noopener", method: :delete %>')
+      end
+
+      test "link_to with empty rel and method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: "", method: :delete %>')
+      end
+
+      test "link_to with nil rel and method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: nil, method: :delete, class: "btn" %>')
+      end
+
+      test "link_to with method, remote and class" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: :delete, remote: true, class: "btn" %>')
+      end
+
+      test "link_to with a remote local" do
+        [true, false, nil, "x"].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", remote: value %>', { value: value })
+        end
+      end
+
+      test "link_to with a method local" do
+        [:delete, :get, "GET", nil, false].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: value %>', { value: value })
+        end
+      end
+
+      test "link_to with a rel array and a method local" do
+        [:delete, nil].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: %w[a b], method: value %>', { value: value })
+        end
+      end
+
+      test "link_to with a rel string and a method local" do
+        [:delete, :get, nil].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: "x", method: value %>', { value: value })
+        end
+      end
+
+      test "link_to with a rel local and a method" do
+        ["x", "nofollow", "", nil].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: value, method: :delete %>', { value: value })
+        end
+      end
+
+      test "link_to with an interpolated method" do
+        ["delete", "get"].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: "#{value}" %>', { value: value })
+        end
+      end
+
+      test "link_to with method shorthand" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: %>', { method: :delete })
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", method: %>', { method: nil })
+      end
+
+      test "link_to with remote shorthand" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", remote: %>', { remote: true })
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", remote: %>', { remote: false })
+      end
+
+      test "link_to with a block and method" do
+        assert_optimized_snapshot('<%= link_to "/posts/1", method: :delete do %>Delete<% end %>')
+      end
+
+      test "link_to with a block, rel and method" do
+        assert_optimized_snapshot('<%= link_to "/posts/1", rel: "x", method: :delete do %>Delete<% end %>')
+      end
+
+      test "link_to with a block and a method local" do
+        [:delete, :get, nil].each do |value|
+          assert_optimized_snapshot('<%= link_to "/posts/1", method: value, remote: value do %>Delete<% end %>', { value: value })
+        end
+      end
+
+      test "link_to with an inline block and method" do
+        assert_optimized_snapshot('<%= link_to("/posts/1", method: :delete) { "Delete" } %>')
+      end
+
+      test "link_to with a splat and a later remote nil" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, remote: nil %>', { attrs: { remote: true } })
+      end
+
+      test "link_to with a splat and a later method" do
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, method: false %>', { attrs: { method: :patch } })
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, method: :get %>', { attrs: { method: :patch } })
+      end
+
+      test "link_to with a splat with string and symbol keys and a later method" do
+        attrs = { "method" => :patch, method: :delete }
+
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, "method" => nil %>', { attrs: attrs })
+        assert_optimized_snapshot('<%= link_to "Home", "/", **attrs, method: nil %>', { attrs: attrs })
+      end
+
+      test "link_to with an array rel and a method local" do
+        [:delete, :get, nil].each do |value|
+          assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: ["a&b", "nofollow"], method: value %>', { value: value })
+        end
+      end
+
+      test "link_to with a rel local containing an array and a method" do
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: value, method: :delete %>', { value: ["nofollow", "noopener"] })
+        assert_optimized_snapshot('<%= link_to "Delete", "/posts/1", rel: value, method: :get, class: "btn" %>', { value: "x" })
+      end
+
+      test "link_to with an interpolated remote" do
+        assert_optimized_snapshot('<%= link_to "Show", "/posts/1", remote: "#{values.shift}" %><%= values.size %>', { values: [1, 2] })
+      end
+
+      test "link_to with a heredoc rel and a method local" do
+        assert_optimized_snapshot(<<~ERB, { value: :delete })
+          <%= link_to "Delete", "/posts/1", rel: <<~REL, method: value
+            noopener
+          REL
+          %>
+        ERB
+      end
+
+      test "link_to with an interpolated heredoc method" do
+        assert_optimized_snapshot(<<~'ERB', { value: "lete" })
+          <%= link_to "Delete", "/posts/1", method: <<~METHOD
+            de#{value}
+          METHOD
+          %>
+        ERB
+      end
+
+      test "link_to with multiple statements in remote" do
+        ["true", "false", "nil"].each do |result|
+          assert_optimized_snapshot("<%= link_to \"Show\", \"/posts/1\", remote: (values.shift; #{result}) %><%= values.size %>", { values: [1, 2] })
+        end
+      end
+
+      test "link_to with multiple statements in method" do
+        [":delete", ":get", "nil"].each do |result|
+          assert_optimized_snapshot("<%= link_to \"Delete\", \"/posts/1\", method: (values.shift; #{result}) %><%= values.size %>", { values: [1, 2] })
+        end
+      end
+
+      test "link_to with method and data-method" do
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", method: :get, "data-method" => :delete %>')
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", "data-method": "put", method: value %>', { value: :delete })
+      end
+
+      test "link_to with remote and data-remote" do
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", remote: true, "data-remote" => false %>')
+        assert_optimized_snapshot('<%= link_to "Open", "/posts/1", "data-remote": "x", remote: value %>', { value: true })
+      end
     end
   end
 end

@@ -1367,6 +1367,11 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   if (!block_node->tag_opening || !block_node->tag_closing) { return NULL; }
   hb_allocator_T* allocator = context->allocator;
 
+  if (detect_link_to(parse_context->info->call_node, parse_context->parser)
+      && link_to_resolves_at_render_time(parse_context->info->call_node, parse_context->prism_source, allocator)) {
+    return NULL;
+  }
+
   char* tag_name = parse_context->info->tag_name ? hb_allocator_strdup(allocator, parse_context->info->tag_name) : NULL;
 
   position_T tag_name_start, tag_name_end;
@@ -1614,6 +1619,8 @@ static AST_NODE_T* transform_link_to_helper(
   hb_allocator_T* allocator = context->allocator;
   tag_helper_info_T* info = parse_context->info;
 
+  if (link_to_resolves_at_render_time(info->call_node, parse_context->prism_source, allocator)) { return NULL; }
+
   char* href = extract_link_to_href(info->call_node, parse_context->parser, allocator);
 
   hb_array_T* attributes = NULL;
@@ -1679,36 +1686,6 @@ static AST_NODE_T* transform_link_to_helper(
         hb_allocator_dealloc(allocator, content);
       }
     }
-  }
-
-  // `method:` implies `rel="nofollow"`
-  bool has_data_method = false;
-  hb_string_T data_method_string = hb_string("data-method");
-
-  for (size_t i = 0; i < hb_array_size(attributes); i++) {
-    AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(attributes, i);
-
-    if (node->type != AST_HTML_ATTRIBUTE_NODE) { continue; }
-
-    AST_HTML_ATTRIBUTE_NODE_T* attribute = (AST_HTML_ATTRIBUTE_NODE_T*) node;
-
-    if (!attribute->name || !attribute->name->children || !hb_array_size(attribute->name->children)) { continue; }
-
-    AST_LITERAL_NODE_T* literal = (AST_LITERAL_NODE_T*) hb_array_pointer_get(attribute->name->children, 0);
-
-    if (hb_string_equals(literal->content, data_method_string)) {
-      has_data_method = true;
-      break;
-    }
-  }
-
-  if (has_data_method) {
-    position_T rel_position = erb_node->base.location.start;
-
-    AST_HTML_ATTRIBUTE_NODE_T* rel_attribute =
-      create_html_attribute_node("rel", "nofollow", rel_position, rel_position, allocator);
-
-    if (rel_attribute) { hb_array_pointer_append(attributes, rel_attribute); }
   }
 
   char* href_for_body = NULL;

@@ -359,5 +359,176 @@ module Analyze::ActionView::UrlHelper
         <%= link_to "Home", "/", **attrs %>
       HTML
     end
+
+    test "link_to with remote false" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", remote: false %>
+      HTML
+    end
+
+    test "link_to with remote string" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", remote: "x" %>
+      HTML
+    end
+
+    test "link_to with dynamic remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", remote: remote? %>
+      HTML
+    end
+
+    test "link_to with remote shorthand" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", remote: %>
+      HTML
+    end
+
+    test "link_to with method get" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: :get %>
+      HTML
+    end
+
+    test "link_to with method nil" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: nil %>
+      HTML
+    end
+
+    test "link_to with method false" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: false %>
+      HTML
+    end
+
+    test "link_to with dynamic method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: http_method %>
+      HTML
+    end
+
+    test "link_to with method from a ternary" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: admin? ? :delete : nil %>
+      HTML
+    end
+
+    test "link_to with method shorthand" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: %>
+      HTML
+    end
+
+    test "link_to with data method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", data: { method: "delete" } %>
+      HTML
+    end
+
+    test "link_to with rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: "x", method: :delete %>
+      HTML
+    end
+
+    test "link_to with nofollow rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: "nofollow noopener", method: :delete %>
+      HTML
+    end
+
+    test "link_to with dynamic rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: link_rel, method: :delete %>
+      HTML
+    end
+
+    test "link_to with rel and dynamic method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: "x", method: http_method %>
+      HTML
+    end
+
+    test "link_to with class, method and remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: :delete, remote: true, class: "btn" %>
+      HTML
+    end
+
+    test "link_to with block and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/posts/1", method: :delete do %>Delete<% end %>
+      HTML
+    end
+
+    test "link_to with block, rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/posts/1", rel: "x", method: :delete do %>Delete<% end %>
+      HTML
+    end
+
+    test "link_to with block and dynamic method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/posts/1", method: http_method do %>Delete<% end %>
+      HTML
+    end
+
+    test "link_to with a block and a heredoc method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/posts/1", method: <<~METHOD.strip do
+          delete
+        METHOD
+        %>Delete<% end %>
+      HTML
+    end
+
+    test "link_to with a heredoc rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: <<~REL, method: http_method
+          noopener
+        REL
+        %>
+      HTML
+    end
+
+    test "link_to with a heredoc in a duplicate rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: "first", rel: <<~REL, method: http_method
+          noopener
+        REL
+        %>
+      HTML
+    end
+
+    test "link_to with multiple statements in remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Show", "/posts/1", remote: (log; true) %>
+      HTML
+    end
+
+    test "link_to with a duplicate remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Show", "/posts/1", remote: (log; true), remote: true %>
+      HTML
+    end
+
+    test "link_to with a duplicate method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", method: (log; :put), method: :delete %>
+      HTML
+    end
+
+    test "link_to with a data-method and no method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", "data-method" => "delete" %>
+      HTML
+    end
+
+    test "link_to with a block, method and data-method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "/posts/1", method: http_method, "data-method" => "put" do %>Open<% end %>
+      HTML
+    end
   end
 end

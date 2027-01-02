@@ -1,0 +1,95 @@
+---
+source: "Analyze::ActionView::UrlHelper::LinkToTest#test_0074_link_to with block and method"
+input: |2-
+<%= link_to "/posts/1", method: :delete do %>Delete<% end %>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(2:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(1:60))
+    │   ├── open_tag:
+    │   │   └── @ ERBOpenTagNode (location: (1:0)-(1:45))
+    │   │       ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   │       ├── content: " link_to "/posts/1", method: :delete do " (location: (1:3)-(1:43))
+    │   │       ├── tag_closing: "%>" (location: (1:43)-(1:45))
+    │   │       ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   │       ├── escape_disabled: false
+    │   │       ├── escape_dynamic: false
+    │   │       └── children: (3 items)
+    │   │           ├── @ HTMLAttributeNode (location: (1:24)-(1:24))
+    │   │           │   ├── name:
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:24)-(1:24))
+    │   │           │   │       └── children: (1 item)
+    │   │           │   │           └── @ LiteralNode (location: (1:24)-(1:24))
+    │   │           │   │               └── content: "rel"
+    │   │           │   │
+    │   │           │   │
+    │   │           │   ├── equals: "=" (location: (1:24)-(1:24))
+    │   │           │   └── value:
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:24)-(1:24))
+    │   │           │           ├── open_quote: """ (location: (1:24)-(1:24))
+    │   │           │           ├── children: (1 item)
+    │   │           │           │   └── @ LiteralNode (location: (1:24)-(1:24))
+    │   │           │           │       └── content: "nofollow"
+    │   │           │           │
+    │   │           │           ├── close_quote: """ (location: (1:24)-(1:24))
+    │   │           │           └── quoted: true
+    │   │           │
+    │   │           │
+    │   │           ├── @ HTMLAttributeNode (location: (1:24)-(1:39))
+    │   │           │   ├── name:
+    │   │           │   │   └── @ HTMLAttributeNameNode (location: (1:24)-(1:30))
+    │   │           │   │       └── children: (1 item)
+    │   │           │   │           └── @ LiteralNode (location: (1:24)-(1:30))
+    │   │           │   │               └── content: "data-method"
+    │   │           │   │
+    │   │           │   │
+    │   │           │   ├── equals: ": " (location: (1:30)-(1:32))
+    │   │           │   └── value:
+    │   │           │       └── @ HTMLAttributeValueNode (location: (1:33)-(1:39))
+    │   │           │           ├── open_quote: ∅
+    │   │           │           ├── children: (1 item)
+    │   │           │           │   └── @ LiteralNode (location: (1:33)-(1:39))
+    │   │           │           │       └── content: "delete"
+    │   │           │           │
+    │   │           │           ├── close_quote: ∅
+    │   │           │           └── quoted: true
+    │   │           │
+    │   │           │
+    │   │           └── @ HTMLAttributeNode (location: (1:12)-(1:22))
+    │   │               ├── name:
+    │   │               │   └── @ HTMLAttributeNameNode (location: (1:12)-(1:22))
+    │   │               │       └── children: (1 item)
+    │   │               │           └── @ LiteralNode (location: (1:12)-(1:22))
+    │   │               │               └── content: "href"
+    │   │               │
+    │   │               │
+    │   │               ├── equals: "=" (location: (1:12)-(1:22))
+    │   │               └── value:
+    │   │                   └── @ HTMLAttributeValueNode (location: (1:12)-(1:22))
+    │   │                       ├── open_quote: """ (location: (1:12)-(1:12))
+    │   │                       ├── children: (1 item)
+    │   │                       │   └── @ LiteralNode (location: (1:12)-(1:22))
+    │   │                       │       └── content: "/posts/1"
+    │   │                       │
+    │   │                       ├── close_quote: """ (location: (1:22)-(1:22))
+    │   │                       └── quoted: true
+    │   │
+    │   │
+    │   │
+    │   ├── tag_name: "a" (location: (1:4)-(1:11))
+    │   ├── body: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:45)-(1:51))
+    │   │       └── content: "Delete"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ ERBEndNode (location: (1:51)-(1:60))
+    │   │       ├── tag_opening: "<%" (location: (1:51)-(1:53))
+    │   │       ├── content: " end " (location: (1:53)-(1:58))
+    │   │       └── tag_closing: "%>" (location: (1:58)-(1:60))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "ActionView::Helpers::UrlHelper#link_to"
+    │
+    └── @ HTMLTextNode (location: (1:60)-(2:0))
+        └── content: "\n"

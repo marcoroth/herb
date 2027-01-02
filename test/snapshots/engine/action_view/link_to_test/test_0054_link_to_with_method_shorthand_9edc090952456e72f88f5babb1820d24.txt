@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0054_link_to with method shorthand"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {method: :delete}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; if ((method || "get").to_s.downcase != "get"); _buf << ' rel="nofollow"'.freeze; end; if (method); _buf << ' data-method="'.freeze; _buf << ::Herb::Engine.attr((method)); _buf << '"'.freeze; end; _buf << ' href="/posts/1">Delete</a>'.freeze;
+_buf.to_s

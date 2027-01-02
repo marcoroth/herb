@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0071_link_to with remote and data-remote"
+input: "{source: \"<%= link_to \\\"Open\\\", \\\"/posts/1\\\", remote: true, \\\"data-remote\\\" => false %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (link_to "Open", "/posts/1", remote: true, "data-remote" => false).to_s;
+_buf.to_s

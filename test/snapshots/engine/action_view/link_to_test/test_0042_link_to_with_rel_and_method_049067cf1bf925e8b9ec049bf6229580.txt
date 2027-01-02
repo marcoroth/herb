@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0042_link_to with rel and method"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", rel: \\\"x\\\", method: :delete %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a rel="x nofollow" data-method="delete" href="/posts/1">Delete</a>

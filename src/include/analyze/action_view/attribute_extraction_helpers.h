@@ -16,7 +16,6 @@ typedef enum {
 
 AST_NODE_T* extract_html_attribute_from_assoc(
   pm_assoc_node_t* assoc,
-  const helper_registry_entry_T* helper,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -38,6 +37,8 @@ bool call_folds_heredocs(
   const uint8_t* source,
   hb_allocator_T* allocator
 );
+
+bool link_to_resolves_at_render_time(pm_call_node_t* call_node, const uint8_t* source, hb_allocator_T* allocator);
 
 char* extract_dynamic_option_as_receiver(
   pm_call_node_t* call_node,

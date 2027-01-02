@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0070_link_to with method and data-method"
+input: "{source: \"<%= link_to \\\"Open\\\", \\\"/posts/1\\\", method: :get, \\\"data-method\\\" => :delete %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a data-method="get" href="/posts/1">Open</a>

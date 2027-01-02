@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0043_link_to with method and rel"
+input: "{source: \"<%= link_to \\\"Delete\\\", \\\"/posts/1\\\", method: :delete, rel: \\\"x\\\" %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<a rel="x nofollow" data-method="delete" href="/posts/1">Delete</a>'.freeze

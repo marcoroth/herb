@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::LinkToTest#test_0068_link_to with multiple statements in remote"
+input: "{source: \"<%= link_to \\\"Show\\\", \\\"/posts/1\\\", remote: (values.shift; nil) %><%= values.size %>\", locals: {values: [1, 2]}, options: {action_view_helpers: true}}"
+---
+<a href="/posts/1">Show</a>1
