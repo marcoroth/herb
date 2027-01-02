@@ -263,7 +263,9 @@ export class TextFlowEngine {
           }
         }
       } else if (unit.isAtomic) {
-        words.push(unit.content)
+        if (unit.content !== ' ' || words.length > 0) {
+          words.push(unit.content)
+        }
       } else {
         const text = unit.content.replace(ASCII_WHITESPACE, ' ')
         const hasLeadingSpace = text.startsWith(' ')
