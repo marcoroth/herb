@@ -1,6 +1,6 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, isKnownHTMLElement, isKnownSVGElement, isKnownMathMLElement, isCustomElement } from "../utils/rule-utils.js"
-import { getTagLocalName, isHTMLOpenTagNode } from "@herb-tools/core"
+import { BaseRuleVisitor, isKnownHTMLElement, isCustomElement } from "../utils/rule-utils.js"
+import { getMathMLElement, getSVGElement, getTagLocalName, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HTMLElementNode, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -34,7 +34,7 @@ class NoUnknownTagVisitor extends BaseRuleVisitor {
       return
     }
 
-    if (!isCustomElement(tagName) && !isKnownHTMLElement(tagName) && !isKnownSVGElement(tagName) && !isKnownMathMLElement(tagName) && node.open_tag?.tag_name) {
+    if (!isCustomElement(tagName) && !isKnownHTMLElement(tagName) && !getSVGElement(tagName) && !getMathMLElement(tagName) && node.open_tag?.tag_name) {
       let message = `Unknown HTML tag \`<${tagName}>\`. This is not a standard HTML element.`
 
       if (tagName.includes("_")) {

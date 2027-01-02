@@ -21,6 +21,12 @@ describe("ERBNoUnsafeRawRule", () => {
       `)
     })
 
+    test("raw() in <listing> is not allowed, because its content is parsed as HTML", () => {
+      expectError(RAW_MESSAGE)
+
+      assertOffenses(`<listing><%= raw(user_input) %></listing>`)
+    })
+
     test("raw() in non-JS attribute is not allowed", () => {
       expectError(RAW_MESSAGE)
 

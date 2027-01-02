@@ -1,0 +1,6 @@
+---
+source: "Engine::RequiredClosingTagsTest#test_0003_reports a compile diagnostic for a template without ERB when optimizing"
+input: "<dl><dt>Term</dl>"
+options: {validators: false}
+---
+'<dl><dt>Term</dl>'.freeze

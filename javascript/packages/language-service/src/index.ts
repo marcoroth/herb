@@ -2,7 +2,7 @@ export { getLanguageService, getBlockArgumentCompletions } from "./language-serv
 export { herbHTMLDataProvider } from "./herb_html_data_provider.js"
 export { findTokenIndex, HerbHTMLNode } from "./herb-html-node.js"
 export { buildHTMLDocument } from "./herb-html-document.js"
-export { buildLineOffsetTable, positionToOffset, locationToOffsets } from "./offset-utils.js"
+export { positionToOffset, locationToOffsets } from "./offset-utils.js"
 
 export type { OffsetRange } from "./offset-utils.js"
 export type { AttributeSourceRange } from "./herb-html-node.js"

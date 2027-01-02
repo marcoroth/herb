@@ -1,0 +1,287 @@
+---
+source: "Analyze::ConditionalElementTest#test_0026_conditional element with assignment beside the opening tag"
+input: |2-
+<select>
+  <% options.each do |group_name, opts| %>
+    <% next if opts.empty? %>
+    <% if group_name %>
+      <% attributes = {"label" => group_name} %>
+      <optgroup <%== html_attrs(attributes) %>>
+    <% end %>
+    <% opts.each do |value, text| %>
+      <option value="<%= value %>"><%= text %></option>
+    <% end %>
+    <% if group_name %>
+      </optgroup>
+    <% end %>
+  <% end %>
+</select>
+options: {strict: true}
+---
+@ DocumentNode (location: (1:0)-(16:0))
+└── children: (2 items)
+    ├── @ HTMLElementNode (location: (1:0)-(15:9))
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:0)-(1:8))
+    │   │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+    │   │       ├── tag_name: "select" (location: (1:1)-(1:7))
+    │   │       ├── tag_closing: ">" (location: (1:7)-(1:8))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── tag_name: "select" (location: (1:1)-(1:7))
+    │   ├── body: (3 items)
+    │   │   ├── @ HTMLTextNode (location: (1:8)-(2:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ ERBBlockNode (location: (2:2)-(14:11))
+    │   │   │   ├── tag_opening: "<%" (location: (2:2)-(2:4))
+    │   │   │   ├── content: " options.each do |group_name, opts| " (location: (2:4)-(2:40))
+    │   │   │   ├── tag_closing: "%>" (location: (2:40)-(2:42))
+    │   │   │   ├── body: (5 items)
+    │   │   │   │   ├── @ HTMLTextNode (location: (2:42)-(3:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   ├── @ ERBContentNode (location: (3:4)-(3:29))
+    │   │   │   │   │   ├── tag_opening: "<%" (location: (3:4)-(3:6))
+    │   │   │   │   │   ├── content: " next if opts.empty? " (location: (3:6)-(3:27))
+    │   │   │   │   │   ├── tag_closing: "%>" (location: (3:27)-(3:29))
+    │   │   │   │   │   ├── parsed: true
+    │   │   │   │   │   └── valid: false
+    │   │   │   │   │
+    │   │   │   │   ├── @ HTMLTextNode (location: (3:29)-(4:4))
+    │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │
+    │   │   │   │   ├── @ HTMLConditionalElementNode (location: (4:4)-(13:13))
+    │   │   │   │   │   ├── condition: "group_name"
+    │   │   │   │   │   ├── open_conditional:
+    │   │   │   │   │   │   └── @ ERBIfNode (location: (4:4)-(7:13))
+    │   │   │   │   │   │       ├── tag_opening: "<%" (location: (4:4)-(4:6))
+    │   │   │   │   │   │       ├── content: " if group_name " (location: (4:6)-(4:21))
+    │   │   │   │   │   │       ├── tag_closing: "%>" (location: (4:21)-(4:23))
+    │   │   │   │   │   │       ├── then_keyword: ∅
+    │   │   │   │   │   │       ├── statements: (5 items)
+    │   │   │   │   │   │       │   ├── @ HTMLTextNode (location: (4:23)-(5:6))
+    │   │   │   │   │   │       │   │   └── content: "\n      "
+    │   │   │   │   │   │       │   │
+    │   │   │   │   │   │       │   ├── @ ERBContentNode (location: (5:6)-(5:48))
+    │   │   │   │   │   │       │   │   ├── tag_opening: "<%" (location: (5:6)-(5:8))
+    │   │   │   │   │   │       │   │   ├── content: " attributes = {"label" => group_name} " (location: (5:8)-(5:46))
+    │   │   │   │   │   │       │   │   ├── tag_closing: "%>" (location: (5:46)-(5:48))
+    │   │   │   │   │   │       │   │   ├── parsed: true
+    │   │   │   │   │   │       │   │   └── valid: true
+    │   │   │   │   │   │       │   │
+    │   │   │   │   │   │       │   ├── @ HTMLTextNode (location: (5:48)-(6:6))
+    │   │   │   │   │   │       │   │   └── content: "\n      "
+    │   │   │   │   │   │       │   │
+    │   │   │   │   │   │       │   ├── @ HTMLOpenTagNode (location: (6:6)-(6:47))
+    │   │   │   │   │   │       │   │   ├── tag_opening: "<" (location: (6:6)-(6:7))
+    │   │   │   │   │   │       │   │   ├── tag_name: "optgroup" (location: (6:7)-(6:15))
+    │   │   │   │   │   │       │   │   ├── tag_closing: ">" (location: (6:46)-(6:47))
+    │   │   │   │   │   │       │   │   ├── children: (1 item)
+    │   │   │   │   │   │       │   │   │   └── @ ERBContentNode (location: (6:16)-(6:46))
+    │   │   │   │   │   │       │   │   │       ├── tag_opening: "<%==" (location: (6:16)-(6:20))
+    │   │   │   │   │   │       │   │   │       ├── content: " html_attrs(attributes) " (location: (6:20)-(6:44))
+    │   │   │   │   │   │       │   │   │       ├── tag_closing: "%>" (location: (6:44)-(6:46))
+    │   │   │   │   │   │       │   │   │       ├── parsed: true
+    │   │   │   │   │   │       │   │   │       └── valid: true
+    │   │   │   │   │   │       │   │   │
+    │   │   │   │   │   │       │   │   └── is_void: false
+    │   │   │   │   │   │       │   │
+    │   │   │   │   │   │       │   └── @ HTMLTextNode (location: (6:47)-(7:4))
+    │   │   │   │   │   │       │       └── content: "\n    "
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       ├── subsequent: ∅
+    │   │   │   │   │   │       └── end_node:
+    │   │   │   │   │   │           └── @ ERBEndNode (location: (7:4)-(7:13))
+    │   │   │   │   │   │               ├── tag_opening: "<%" (location: (7:4)-(7:6))
+    │   │   │   │   │   │               ├── content: " end " (location: (7:6)-(7:11))
+    │   │   │   │   │   │               └── tag_closing: "%>" (location: (7:11)-(7:13))
+    │   │   │   │   │   │
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── open_tag:
+    │   │   │   │   │   │   └── @ HTMLOpenTagNode (location: (6:6)-(6:47))
+    │   │   │   │   │   │       ├── tag_opening: "<" (location: (6:6)-(6:7))
+    │   │   │   │   │   │       ├── tag_name: "optgroup" (location: (6:7)-(6:15))
+    │   │   │   │   │   │       ├── tag_closing: ">" (location: (6:46)-(6:47))
+    │   │   │   │   │   │       ├── children: (1 item)
+    │   │   │   │   │   │       │   └── @ ERBContentNode (location: (6:16)-(6:46))
+    │   │   │   │   │   │       │       ├── tag_opening: "<%==" (location: (6:16)-(6:20))
+    │   │   │   │   │   │       │       ├── content: " html_attrs(attributes) " (location: (6:20)-(6:44))
+    │   │   │   │   │   │       │       ├── tag_closing: "%>" (location: (6:44)-(6:46))
+    │   │   │   │   │   │       │       ├── parsed: true
+    │   │   │   │   │   │       │       └── valid: true
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       └── is_void: false
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── body: (3 items)
+    │   │   │   │   │   │   ├── @ HTMLTextNode (location: (7:13)-(8:4))
+    │   │   │   │   │   │   │   └── content: "\n    "
+    │   │   │   │   │   │   │
+    │   │   │   │   │   │   ├── @ ERBBlockNode (location: (8:4)-(10:13))
+    │   │   │   │   │   │   │   ├── tag_opening: "<%" (location: (8:4)-(8:6))
+    │   │   │   │   │   │   │   ├── content: " opts.each do |value, text| " (location: (8:6)-(8:34))
+    │   │   │   │   │   │   │   ├── tag_closing: "%>" (location: (8:34)-(8:36))
+    │   │   │   │   │   │   │   ├── body: (3 items)
+    │   │   │   │   │   │   │   │   ├── @ HTMLTextNode (location: (8:36)-(9:6))
+    │   │   │   │   │   │   │   │   │   └── content: "\n      "
+    │   │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   │   ├── @ HTMLElementNode (location: (9:6)-(9:55))
+    │   │   │   │   │   │   │   │   │   ├── open_tag:
+    │   │   │   │   │   │   │   │   │   │   └── @ HTMLOpenTagNode (location: (9:6)-(9:35))
+    │   │   │   │   │   │   │   │   │   │       ├── tag_opening: "<" (location: (9:6)-(9:7))
+    │   │   │   │   │   │   │   │   │   │       ├── tag_name: "option" (location: (9:7)-(9:13))
+    │   │   │   │   │   │   │   │   │   │       ├── tag_closing: ">" (location: (9:34)-(9:35))
+    │   │   │   │   │   │   │   │   │   │       ├── children: (1 item)
+    │   │   │   │   │   │   │   │   │   │       │   └── @ HTMLAttributeNode (location: (9:14)-(9:34))
+    │   │   │   │   │   │   │   │   │   │       │       ├── name:
+    │   │   │   │   │   │   │   │   │   │       │       │   └── @ HTMLAttributeNameNode (location: (9:14)-(9:19))
+    │   │   │   │   │   │   │   │   │   │       │       │       └── children: (1 item)
+    │   │   │   │   │   │   │   │   │   │       │       │           └── @ LiteralNode (location: (9:14)-(9:19))
+    │   │   │   │   │   │   │   │   │   │       │       │               └── content: "value"
+    │   │   │   │   │   │   │   │   │   │       │       │
+    │   │   │   │   │   │   │   │   │   │       │       │
+    │   │   │   │   │   │   │   │   │   │       │       ├── equals: "=" (location: (9:19)-(9:20))
+    │   │   │   │   │   │   │   │   │   │       │       └── value:
+    │   │   │   │   │   │   │   │   │   │       │           └── @ HTMLAttributeValueNode (location: (9:20)-(9:34))
+    │   │   │   │   │   │   │   │   │   │       │               ├── open_quote: """ (location: (9:20)-(9:21))
+    │   │   │   │   │   │   │   │   │   │       │               ├── children: (1 item)
+    │   │   │   │   │   │   │   │   │   │       │               │   └── @ ERBContentNode (location: (9:21)-(9:33))
+    │   │   │   │   │   │   │   │   │   │       │               │       ├── tag_opening: "<%=" (location: (9:21)-(9:24))
+    │   │   │   │   │   │   │   │   │   │       │               │       ├── content: " value " (location: (9:24)-(9:31))
+    │   │   │   │   │   │   │   │   │   │       │               │       ├── tag_closing: "%>" (location: (9:31)-(9:33))
+    │   │   │   │   │   │   │   │   │   │       │               │       ├── parsed: true
+    │   │   │   │   │   │   │   │   │   │       │               │       └── valid: true
+    │   │   │   │   │   │   │   │   │   │       │               │
+    │   │   │   │   │   │   │   │   │   │       │               ├── close_quote: """ (location: (9:33)-(9:34))
+    │   │   │   │   │   │   │   │   │   │       │               └── quoted: true
+    │   │   │   │   │   │   │   │   │   │       │
+    │   │   │   │   │   │   │   │   │   │       │
+    │   │   │   │   │   │   │   │   │   │       └── is_void: false
+    │   │   │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   │   │   ├── tag_name: "option" (location: (9:7)-(9:13))
+    │   │   │   │   │   │   │   │   │   ├── body: (1 item)
+    │   │   │   │   │   │   │   │   │   │   └── @ ERBContentNode (location: (9:35)-(9:46))
+    │   │   │   │   │   │   │   │   │   │       ├── tag_opening: "<%=" (location: (9:35)-(9:38))
+    │   │   │   │   │   │   │   │   │   │       ├── content: " text " (location: (9:38)-(9:44))
+    │   │   │   │   │   │   │   │   │   │       ├── tag_closing: "%>" (location: (9:44)-(9:46))
+    │   │   │   │   │   │   │   │   │   │       ├── parsed: true
+    │   │   │   │   │   │   │   │   │   │       └── valid: true
+    │   │   │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   │   │   ├── close_tag:
+    │   │   │   │   │   │   │   │   │   │   └── @ HTMLCloseTagNode (location: (9:46)-(9:55))
+    │   │   │   │   │   │   │   │   │   │       ├── tag_opening: "</" (location: (9:46)-(9:48))
+    │   │   │   │   │   │   │   │   │   │       ├── tag_name: "option" (location: (9:48)-(9:54))
+    │   │   │   │   │   │   │   │   │   │       ├── children: []
+    │   │   │   │   │   │   │   │   │   │       └── tag_closing: ">" (location: (9:54)-(9:55))
+    │   │   │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   │   │   ├── is_void: false
+    │   │   │   │   │   │   │   │   │   └── element_source: "HTML"
+    │   │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   │   └── @ HTMLTextNode (location: (9:55)-(10:4))
+    │   │   │   │   │   │   │   │       └── content: "\n    "
+    │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   ├── block_arguments: (2 items)
+    │   │   │   │   │   │   │   │   ├── @ RubyParameterNode (location: (8:21)-(8:26))
+    │   │   │   │   │   │   │   │   │   ├── name: "value" (location: (8:21)-(8:26))
+    │   │   │   │   │   │   │   │   │   ├── default_value: ∅
+    │   │   │   │   │   │   │   │   │   ├── kind: "positional"
+    │   │   │   │   │   │   │   │   │   └── required: true
+    │   │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   │   └── @ RubyParameterNode (location: (8:28)-(8:32))
+    │   │   │   │   │   │   │   │       ├── name: "text" (location: (8:28)-(8:32))
+    │   │   │   │   │   │   │   │       ├── default_value: ∅
+    │   │   │   │   │   │   │   │       ├── kind: "positional"
+    │   │   │   │   │   │   │   │       └── required: true
+    │   │   │   │   │   │   │   │
+    │   │   │   │   │   │   │   ├── rescue_clause: ∅
+    │   │   │   │   │   │   │   ├── else_clause: ∅
+    │   │   │   │   │   │   │   ├── ensure_clause: ∅
+    │   │   │   │   │   │   │   └── end_node:
+    │   │   │   │   │   │   │       └── @ ERBEndNode (location: (10:4)-(10:13))
+    │   │   │   │   │   │   │           ├── tag_opening: "<%" (location: (10:4)-(10:6))
+    │   │   │   │   │   │   │           ├── content: " end " (location: (10:6)-(10:11))
+    │   │   │   │   │   │   │           └── tag_closing: "%>" (location: (10:11)-(10:13))
+    │   │   │   │   │   │   │
+    │   │   │   │   │   │   │
+    │   │   │   │   │   │   └── @ HTMLTextNode (location: (10:13)-(11:4))
+    │   │   │   │   │   │       └── content: "\n    "
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── close_tag:
+    │   │   │   │   │   │   └── @ HTMLCloseTagNode (location: (12:6)-(12:17))
+    │   │   │   │   │   │       ├── tag_opening: "</" (location: (12:6)-(12:8))
+    │   │   │   │   │   │       ├── tag_name: "optgroup" (location: (12:8)-(12:16))
+    │   │   │   │   │   │       ├── children: []
+    │   │   │   │   │   │       └── tag_closing: ">" (location: (12:16)-(12:17))
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── close_conditional:
+    │   │   │   │   │   │   └── @ ERBIfNode (location: (11:4)-(13:13))
+    │   │   │   │   │   │       ├── tag_opening: "<%" (location: (11:4)-(11:6))
+    │   │   │   │   │   │       ├── content: " if group_name " (location: (11:6)-(11:21))
+    │   │   │   │   │   │       ├── tag_closing: "%>" (location: (11:21)-(11:23))
+    │   │   │   │   │   │       ├── then_keyword: ∅
+    │   │   │   │   │   │       ├── statements: (3 items)
+    │   │   │   │   │   │       │   ├── @ HTMLTextNode (location: (11:23)-(12:6))
+    │   │   │   │   │   │       │   │   └── content: "\n      "
+    │   │   │   │   │   │       │   │
+    │   │   │   │   │   │       │   ├── @ HTMLCloseTagNode (location: (12:6)-(12:17))
+    │   │   │   │   │   │       │   │   ├── tag_opening: "</" (location: (12:6)-(12:8))
+    │   │   │   │   │   │       │   │   ├── tag_name: "optgroup" (location: (12:8)-(12:16))
+    │   │   │   │   │   │       │   │   ├── children: []
+    │   │   │   │   │   │       │   │   └── tag_closing: ">" (location: (12:16)-(12:17))
+    │   │   │   │   │   │       │   │
+    │   │   │   │   │   │       │   └── @ HTMLTextNode (location: (12:17)-(13:4))
+    │   │   │   │   │   │       │       └── content: "\n    "
+    │   │   │   │   │   │       │
+    │   │   │   │   │   │       ├── subsequent: ∅
+    │   │   │   │   │   │       └── end_node:
+    │   │   │   │   │   │           └── @ ERBEndNode (location: (13:4)-(13:13))
+    │   │   │   │   │   │               ├── tag_opening: "<%" (location: (13:4)-(13:6))
+    │   │   │   │   │   │               ├── content: " end " (location: (13:6)-(13:11))
+    │   │   │   │   │   │               └── tag_closing: "%>" (location: (13:11)-(13:13))
+    │   │   │   │   │   │
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── tag_name: "optgroup" (location: (6:7)-(6:15))
+    │   │   │   │   │   └── element_source: "HTML"
+    │   │   │   │   │
+    │   │   │   │   └── @ HTMLTextNode (location: (13:13)-(14:2))
+    │   │   │   │       └── content: "\n  "
+    │   │   │   │
+    │   │   │   ├── block_arguments: (2 items)
+    │   │   │   │   ├── @ RubyParameterNode (location: (2:22)-(2:32))
+    │   │   │   │   │   ├── name: "group_name" (location: (2:22)-(2:32))
+    │   │   │   │   │   ├── default_value: ∅
+    │   │   │   │   │   ├── kind: "positional"
+    │   │   │   │   │   └── required: true
+    │   │   │   │   │
+    │   │   │   │   └── @ RubyParameterNode (location: (2:34)-(2:38))
+    │   │   │   │       ├── name: "opts" (location: (2:34)-(2:38))
+    │   │   │   │       ├── default_value: ∅
+    │   │   │   │       ├── kind: "positional"
+    │   │   │   │       └── required: true
+    │   │   │   │
+    │   │   │   ├── rescue_clause: ∅
+    │   │   │   ├── else_clause: ∅
+    │   │   │   ├── ensure_clause: ∅
+    │   │   │   └── end_node:
+    │   │   │       └── @ ERBEndNode (location: (14:2)-(14:11))
+    │   │   │           ├── tag_opening: "<%" (location: (14:2)-(14:4))
+    │   │   │           ├── content: " end " (location: (14:4)-(14:9))
+    │   │   │           └── tag_closing: "%>" (location: (14:9)-(14:11))
+    │   │   │
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (14:11)-(15:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (15:0)-(15:9))
+    │   │       ├── tag_opening: "</" (location: (15:0)-(15:2))
+    │   │       ├── tag_name: "select" (location: (15:2)-(15:8))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (15:8)-(15:9))
+    │   │
+    │   ├── is_void: false
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (15:9)-(16:0))
+        └── content: "\n"

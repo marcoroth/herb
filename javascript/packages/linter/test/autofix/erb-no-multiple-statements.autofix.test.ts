@@ -18,6 +18,15 @@ describe("erb-no-multiple-statements autofix", () => {
     await Herb.load()
   })
 
+  test("splits a tag with an emoji in a string onto separate lines", () => {
+    const input = '<div>\n  <% label = "😀"; count = 1 %>\n</div>'
+    const expected = '<div>\n  <% label = "😀" %>\n  <% count = 1 %>\n</div>'
+
+    const result = linter().autofix(input)
+
+    expect(result.source).toBe(expected)
+  })
+
   test("splits a tag that stands alone on its line across lines", () => {
     const input = dedent`
       <div>

@@ -1,6 +1,15 @@
 import { describe, test, expect } from "vitest"
 
-import { getSVGElement, getSVGAttribute, getMathMLElement, getMathMLAttribute } from "../src/svg-mathml.js"
+import {
+  MATHML_HTML_INTEGRATION_POINT_ENCODINGS,
+  MATHML_IN_TEXT_ELEMENTS,
+  MATHML_TEXT_INTEGRATION_POINTS,
+  SVG_HTML_INTEGRATION_POINTS,
+  getMathMLAttribute,
+  getMathMLElement,
+  getSVGAttribute,
+  getSVGElement,
+} from "../src/svg-mathml.js"
 
 describe("getSVGElement and getMathMLElement", () => {
   test("return the element with the case it has in the DOM", () => {
@@ -20,6 +29,18 @@ describe("getSVGElement and getMathMLElement", () => {
   })
 })
 
+describe("integration points", () => {
+  test("list the elements of SVG and MathML that hold HTML", () => {
+    expect([...SVG_HTML_INTEGRATION_POINTS]).toEqual(["desc", "foreignobject", "title"])
+    expect([...MATHML_TEXT_INTEGRATION_POINTS]).toEqual(["mi", "mn", "mo", "ms", "mtext"])
+    expect([...MATHML_HTML_INTEGRATION_POINT_ENCODINGS]).toEqual([["annotation-xml", ["text/html", "application/xhtml+xml"]]])
+  })
+
+  test("list the elements that are still MathML inside of a text integration point", () => {
+    expect([...MATHML_IN_TEXT_ELEMENTS]).toEqual(["malignmark", "mglyph"])
+  })
+})
+
 describe("getSVGAttribute and getMathMLAttribute", () => {
   test("return the attribute with the case it has in the DOM", () => {
     expect(getSVGAttribute("clippath", "clippathunits")).toEqual({
@@ -32,6 +53,7 @@ describe("getSVGAttribute and getMathMLAttribute", () => {
       values: ["userSpaceOnUse", "objectBoundingBox"],
       suggestions: [],
       isDeprecated: false,
+      replacement: null,
       isExperimental: false,
     })
   })

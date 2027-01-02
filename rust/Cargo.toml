@@ -52,6 +52,7 @@ colored = { version = "3", optional = true }
 colored = "3"
 insta = "1.40"
 cargo-insta = "1.43.2"
+serde_yaml = "0.9"
 
 [build-dependencies]
 cc = "1.0"

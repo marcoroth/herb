@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use crate::color::{colorize, hyperlink, severity_color, NamedColor};
 use crate::diagnostic::{Diagnostic, DiagnosticSeverity, DIAGNOSTIC_SEVERITIES};
 use crate::diagnostic_markers::{compute_diagnostic_markers, DiagnosticMarker};
+use crate::display_width::display_column;
 use crate::file_renderer::RenderOptions;
 use crate::gutter;
 use crate::line_wrapper::LineWrapper;
@@ -136,7 +137,9 @@ impl<'a> InlineDiagnosticRenderer<'a> {
           is_last_line,
         } in line_markers
         {
-          let pointer_length = (marker.end - marker.start).max(1);
+          let content_line = content_lines.get(number - 1).copied().unwrap_or("");
+          let pointer_start = display_column(content_line, marker.start);
+          let pointer_length = display_column(content_line, marker.end).saturating_sub(pointer_start).max(1);
           let pointer = colorize(&"~".repeat(pointer_length), severity_color(diagnostic.severity));
 
           let severity_text = self.severity_text(diagnostic.severity);
@@ -153,7 +156,7 @@ impl<'a> InlineDiagnosticRenderer<'a> {
 
           if options.show_line_numbers {
             let pointer_prefix = gutter::pointer_prefix();
-            let pointer_spacing = " ".repeat(marker.start + 1);
+            let pointer_spacing = " ".repeat(pointer_start + 1);
 
             let _ = writeln!(output, "{pointer_prefix}{pointer_spacing}{pointer}");
 
@@ -161,7 +164,7 @@ impl<'a> InlineDiagnosticRenderer<'a> {
               let _ = writeln!(output, "{pointer_prefix}{pointer_spacing}{dimmed_diagnostic_text}");
             }
           } else {
-            let pointer_spacing = " ".repeat(marker.start);
+            let pointer_spacing = " ".repeat(pointer_start);
 
             let _ = writeln!(output, "{pointer_spacing}{pointer}");
 

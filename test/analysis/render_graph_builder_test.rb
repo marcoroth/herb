@@ -87,6 +87,15 @@ class RenderGraphBuilderTest < Minitest::Spec
     assert_equal [{ "class" => "grid" }], sites.values.flatten.first.ancestor_attributes
   end
 
+  test "captures a static encoding attribute from an ancestor" do
+    write("_row.html.erb", "<p></p>")
+    entry = write("index.html.erb", '<math><annotation-xml encoding="text/html" id="note"><%= render "posts/row" %></annotation-xml></math>')
+
+    sites, = collect(entry, File.read(entry))
+
+    assert_equal [{}, { "encoding" => "text/html" }], sites.values.flatten.first.ancestor_attributes
+  end
+
   test "counts a render it cannot resolve to a partial" do
     entry = write("index.html.erb", '<%= render "posts/missing" %>')
 

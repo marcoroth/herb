@@ -312,5 +312,23 @@ module Analyze::ActionView::TagHelper
         <%= content_tag :div, "Content", "escape" => "x" %>
       HTML
     end
+
+    test "content_tag with method and remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :form, "Content", method: "get", remote: true %>
+      HTML
+    end
+
+    test "content_tag with method and remote in a block" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :form, method: "get", remote: true do %>Content<% end %>
+      HTML
+    end
+
+    test "content_tag with method nil and remote false" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= content_tag :form, "Content", method: nil, remote: false %>
+      HTML
+    end
   end
 end

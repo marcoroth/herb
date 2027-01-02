@@ -1,6 +1,6 @@
 <%-
   build = lambda do |attribute|
-    "{ name: #{attribute.name.inspect}, description: #{attribute.description.inspect}, docs: #{attribute.docs&.inspect || "null"}, type: #{attribute.type.inspect}, valueType: #{attribute.value_type.inspect}, valueDescription: #{attribute.value_description&.inspect || "null"}, values: #{attribute.values.inspect}, suggestions: #{attribute.suggestions.inspect}, isDeprecated: #{attribute.deprecated?}, isExperimental: #{attribute.experimental?} }"
+    "{ name: #{attribute.name.inspect}, description: #{attribute.description.inspect}, docs: #{attribute.docs&.inspect || "null"}, type: #{attribute.type.inspect}, valueType: #{attribute.value_type.inspect}, valueDescription: #{attribute.value_description&.inspect || "null"}, values: #{attribute.values.inspect}, suggestions: #{attribute.suggestions.inspect}, isDeprecated: #{attribute.deprecated?}, replacement: #{attribute.replacement&.inspect || "null"}, isExperimental: #{attribute.experimental?} }"
   end
 -%>
 // https://www.w3.org/TR/SVG2/
@@ -54,6 +54,32 @@ export const <%= prefix %>_ELEMENT_ATTRIBUTES: ReadonlyMap<string, readonly HTML
   <%- end -%>
 ])
 <%- end -%>
+
+/**
+ * The elements of SVG that hold HTML. All names are lowercase.
+ * https://html.spec.whatwg.org/multipage/parsing.html#html-integration-point
+ */
+export const SVG_HTML_INTEGRATION_POINTS: ReadonlySet<string> = /* @__PURE__ */ new Set(<%= svg.integration_points("html").inspect %>)
+
+/**
+ * The elements of MathML that hold HTML, except for the elements in `MATHML_IN_TEXT_ELEMENTS`.
+ * https://html.spec.whatwg.org/multipage/parsing.html#mathml-text-integration-point
+ */
+export const MATHML_TEXT_INTEGRATION_POINTS: ReadonlySet<string> = /* @__PURE__ */ new Set(<%= mathml.integration_points("mathml_text").inspect %>)
+
+/**
+ * The elements that are still MathML directly inside of a text integration point.
+ */
+export const MATHML_IN_TEXT_ELEMENTS: ReadonlySet<string> = /* @__PURE__ */ new Set(<%= mathml.elements.select(&:mathml_in_text?).map(&:name).inspect %>)
+
+/**
+ * The elements of MathML that hold HTML if their `encoding` attribute has one of these values.
+ */
+export const MATHML_HTML_INTEGRATION_POINT_ENCODINGS: ReadonlyMap<string, readonly string[]> = /* @__PURE__ */ new Map([
+  <%- mathml.encoded_integration_points.each do |element| -%>
+  [<%= element.name.inspect %>, <%= element.integration_point_encodings.inspect %>],
+  <%- end -%>
+])
 <%- [["SVG", "SVG"], ["MathML", "MATHML"]].each do |name, prefix| -%>
 
 /**

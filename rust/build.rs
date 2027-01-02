@@ -97,6 +97,7 @@ fn main() {
     .header(include_dir.join("herb.h").to_str().unwrap())
     .header(include_dir.join("ast/ast_nodes.h").to_str().unwrap())
     .header(include_dir.join("errors.h").to_str().unwrap())
+    .header(include_dir.join("warnings.h").to_str().unwrap())
     .header(include_dir.join("extract.h").to_str().unwrap())
     .header(include_dir.join("lexer/token_struct.h").to_str().unwrap())
     .header(include_dir.join("lib/hb_allocator.h").to_str().unwrap())
@@ -114,6 +115,8 @@ fn main() {
     .allowlist_type("AST_.*")
     .allowlist_type("ERROR_.*")
     .allowlist_type(".*_ERROR_T")
+    .allowlist_type("WARNING_T")
+    .allowlist_type(".*_WARNING_T")
     .allowlist_type("ast_node_type_T")
     .allowlist_type("error_type_T")
     .allowlist_type("hb_allocator")
@@ -141,6 +144,7 @@ fn main() {
     .allowlist_var("PRISM_VERSION_.*")
     .allowlist_var("AST_.*")
     .allowlist_var("ERROR_.*")
+    .allowlist_var("INITIAL_WARNINGS_CAPACITY")
     .allowlist_var("ELEMENT_SOURCE_.*")
     .allowlist_var("HB_ALLOCATOR_.*")
     .allowlist_var("HERB_EXTRACT_.*")
@@ -173,9 +177,18 @@ fn main() {
 fn get_prism_path(root_dir: &Path) -> PathBuf {
   let output = Command::new("bundle")
     .args(["show", "prism"])
+    .env_remove("DEBUG")
     .current_dir(root_dir)
     .output()
     .expect("Failed to run `bundle show prism`");
+
+  if !output.status.success() {
+    panic!(
+      "`bundle show prism` failed in {}. Make sure the bundle is installed for the Ruby version Cargo runs with.\n\n{}",
+      root_dir.display(),
+      String::from_utf8_lossy(&output.stderr)
+    );
+  }
 
   let output_string = String::from_utf8(output.stdout).expect("Failed to parse bundle output");
 

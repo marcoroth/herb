@@ -1,0 +1,188 @@
+---
+source: "Analyze::ConditionalElementTest#test_0036_elements sharing an opening conditional with an assignment in the condition"
+input: |2-
+<% if (collapsible = count > 10) %><details><summary><% end %>
+  <h3>Title</h3>
+<% if collapsible %></summary><% end %>
+  <p>Content</p>
+<% if collapsible %></details><% end %>
+options: {strict: true}
+---
+@ DocumentNode (location: (1:0)-(6:0))
+└── children: (2 items)
+    ├── @ HTMLConditionalElementNode (location: (1:0)-(5:39))
+    │   ├── condition: "(collapsible = count > 10)"
+    │   ├── open_conditional:
+    │   │   └── @ ERBIfNode (location: (1:0)-(1:62))
+    │   │       ├── tag_opening: "<%" (location: (1:0)-(1:2))
+    │   │       ├── content: " if (collapsible = count > 10) " (location: (1:2)-(1:33))
+    │   │       ├── tag_closing: "%>" (location: (1:33)-(1:35))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (2 items)
+    │   │       │   ├── @ HTMLOpenTagNode (location: (1:35)-(1:44))
+    │   │       │   │   ├── tag_opening: "<" (location: (1:35)-(1:36))
+    │   │       │   │   ├── tag_name: "details" (location: (1:36)-(1:43))
+    │   │       │   │   ├── tag_closing: ">" (location: (1:43)-(1:44))
+    │   │       │   │   ├── children: []
+    │   │       │   │   └── is_void: false
+    │   │       │   │
+    │   │       │   └── @ HTMLOpenTagNode (location: (1:44)-(1:53))
+    │   │       │       ├── tag_opening: "<" (location: (1:44)-(1:45))
+    │   │       │       ├── tag_name: "summary" (location: (1:45)-(1:52))
+    │   │       │       ├── tag_closing: ">" (location: (1:52)-(1:53))
+    │   │       │       ├── children: []
+    │   │       │       └── is_void: false
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (1:53)-(1:62))
+    │   │               ├── tag_opening: "<%" (location: (1:53)-(1:55))
+    │   │               ├── content: " end " (location: (1:55)-(1:60))
+    │   │               └── tag_closing: "%>" (location: (1:60)-(1:62))
+    │   │
+    │   │
+    │   ├── open_tag:
+    │   │   └── @ HTMLOpenTagNode (location: (1:35)-(1:44))
+    │   │       ├── tag_opening: "<" (location: (1:35)-(1:36))
+    │   │       ├── tag_name: "details" (location: (1:36)-(1:43))
+    │   │       ├── tag_closing: ">" (location: (1:43)-(1:44))
+    │   │       ├── children: []
+    │   │       └── is_void: false
+    │   │
+    │   ├── body: (4 items)
+    │   │   ├── @ HTMLConditionalElementNode (location: (1:44)-(3:39))
+    │   │   │   ├── condition: "(collapsible = count > 10)"
+    │   │   │   ├── open_conditional: ∅
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (1:44)-(1:53))
+    │   │   │   │       ├── tag_opening: "<" (location: (1:44)-(1:45))
+    │   │   │   │       ├── tag_name: "summary" (location: (1:45)-(1:52))
+    │   │   │   │       ├── tag_closing: ">" (location: (1:52)-(1:53))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── body: (3 items)
+    │   │   │   │   ├── @ HTMLTextNode (location: (1:62)-(2:2))
+    │   │   │   │   │   └── content: "\n  "
+    │   │   │   │   │
+    │   │   │   │   ├── @ HTMLElementNode (location: (2:2)-(2:16))
+    │   │   │   │   │   ├── open_tag:
+    │   │   │   │   │   │   └── @ HTMLOpenTagNode (location: (2:2)-(2:6))
+    │   │   │   │   │   │       ├── tag_opening: "<" (location: (2:2)-(2:3))
+    │   │   │   │   │   │       ├── tag_name: "h3" (location: (2:3)-(2:5))
+    │   │   │   │   │   │       ├── tag_closing: ">" (location: (2:5)-(2:6))
+    │   │   │   │   │   │       ├── children: []
+    │   │   │   │   │   │       └── is_void: false
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── tag_name: "h3" (location: (2:3)-(2:5))
+    │   │   │   │   │   ├── body: (1 item)
+    │   │   │   │   │   │   └── @ HTMLTextNode (location: (2:6)-(2:11))
+    │   │   │   │   │   │       └── content: "Title"
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── close_tag:
+    │   │   │   │   │   │   └── @ HTMLCloseTagNode (location: (2:11)-(2:16))
+    │   │   │   │   │   │       ├── tag_opening: "</" (location: (2:11)-(2:13))
+    │   │   │   │   │   │       ├── tag_name: "h3" (location: (2:13)-(2:15))
+    │   │   │   │   │   │       ├── children: []
+    │   │   │   │   │   │       └── tag_closing: ">" (location: (2:15)-(2:16))
+    │   │   │   │   │   │
+    │   │   │   │   │   ├── is_void: false
+    │   │   │   │   │   └── element_source: "HTML"
+    │   │   │   │   │
+    │   │   │   │   └── @ HTMLTextNode (location: (2:16)-(3:0))
+    │   │   │   │       └── content: "\n"
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLCloseTagNode (location: (3:20)-(3:30))
+    │   │   │   │       ├── tag_opening: "</" (location: (3:20)-(3:22))
+    │   │   │   │       ├── tag_name: "summary" (location: (3:22)-(3:29))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── tag_closing: ">" (location: (3:29)-(3:30))
+    │   │   │   │
+    │   │   │   ├── close_conditional:
+    │   │   │   │   └── @ ERBIfNode (location: (3:0)-(3:39))
+    │   │   │   │       ├── tag_opening: "<%" (location: (3:0)-(3:2))
+    │   │   │   │       ├── content: " if collapsible " (location: (3:2)-(3:18))
+    │   │   │   │       ├── tag_closing: "%>" (location: (3:18)-(3:20))
+    │   │   │   │       ├── then_keyword: ∅
+    │   │   │   │       ├── statements: (1 item)
+    │   │   │   │       │   └── @ HTMLCloseTagNode (location: (3:20)-(3:30))
+    │   │   │   │       │       ├── tag_opening: "</" (location: (3:20)-(3:22))
+    │   │   │   │       │       ├── tag_name: "summary" (location: (3:22)-(3:29))
+    │   │   │   │       │       ├── children: []
+    │   │   │   │       │       └── tag_closing: ">" (location: (3:29)-(3:30))
+    │   │   │   │       │
+    │   │   │   │       ├── subsequent: ∅
+    │   │   │   │       └── end_node:
+    │   │   │   │           └── @ ERBEndNode (location: (3:30)-(3:39))
+    │   │   │   │               ├── tag_opening: "<%" (location: (3:30)-(3:32))
+    │   │   │   │               ├── content: " end " (location: (3:32)-(3:37))
+    │   │   │   │               └── tag_closing: "%>" (location: (3:37)-(3:39))
+    │   │   │   │
+    │   │   │   │
+    │   │   │   ├── tag_name: "summary" (location: (1:45)-(1:52))
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   ├── @ HTMLTextNode (location: (3:39)-(4:2))
+    │   │   │   └── content: "\n  "
+    │   │   │
+    │   │   ├── @ HTMLElementNode (location: (4:2)-(4:16))
+    │   │   │   ├── open_tag:
+    │   │   │   │   └── @ HTMLOpenTagNode (location: (4:2)-(4:5))
+    │   │   │   │       ├── tag_opening: "<" (location: (4:2)-(4:3))
+    │   │   │   │       ├── tag_name: "p" (location: (4:3)-(4:4))
+    │   │   │   │       ├── tag_closing: ">" (location: (4:4)-(4:5))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── is_void: false
+    │   │   │   │
+    │   │   │   ├── tag_name: "p" (location: (4:3)-(4:4))
+    │   │   │   ├── body: (1 item)
+    │   │   │   │   └── @ HTMLTextNode (location: (4:5)-(4:12))
+    │   │   │   │       └── content: "Content"
+    │   │   │   │
+    │   │   │   ├── close_tag:
+    │   │   │   │   └── @ HTMLCloseTagNode (location: (4:12)-(4:16))
+    │   │   │   │       ├── tag_opening: "</" (location: (4:12)-(4:14))
+    │   │   │   │       ├── tag_name: "p" (location: (4:14)-(4:15))
+    │   │   │   │       ├── children: []
+    │   │   │   │       └── tag_closing: ">" (location: (4:15)-(4:16))
+    │   │   │   │
+    │   │   │   ├── is_void: false
+    │   │   │   └── element_source: "HTML"
+    │   │   │
+    │   │   └── @ HTMLTextNode (location: (4:16)-(5:0))
+    │   │       └── content: "\n"
+    │   │
+    │   ├── close_tag:
+    │   │   └── @ HTMLCloseTagNode (location: (5:20)-(5:30))
+    │   │       ├── tag_opening: "</" (location: (5:20)-(5:22))
+    │   │       ├── tag_name: "details" (location: (5:22)-(5:29))
+    │   │       ├── children: []
+    │   │       └── tag_closing: ">" (location: (5:29)-(5:30))
+    │   │
+    │   ├── close_conditional:
+    │   │   └── @ ERBIfNode (location: (5:0)-(5:39))
+    │   │       ├── tag_opening: "<%" (location: (5:0)-(5:2))
+    │   │       ├── content: " if collapsible " (location: (5:2)-(5:18))
+    │   │       ├── tag_closing: "%>" (location: (5:18)-(5:20))
+    │   │       ├── then_keyword: ∅
+    │   │       ├── statements: (1 item)
+    │   │       │   └── @ HTMLCloseTagNode (location: (5:20)-(5:30))
+    │   │       │       ├── tag_opening: "</" (location: (5:20)-(5:22))
+    │   │       │       ├── tag_name: "details" (location: (5:22)-(5:29))
+    │   │       │       ├── children: []
+    │   │       │       └── tag_closing: ">" (location: (5:29)-(5:30))
+    │   │       │
+    │   │       ├── subsequent: ∅
+    │   │       └── end_node:
+    │   │           └── @ ERBEndNode (location: (5:30)-(5:39))
+    │   │               ├── tag_opening: "<%" (location: (5:30)-(5:32))
+    │   │               ├── content: " end " (location: (5:32)-(5:37))
+    │   │               └── tag_closing: "%>" (location: (5:37)-(5:39))
+    │   │
+    │   │
+    │   ├── tag_name: "details" (location: (1:36)-(1:43))
+    │   └── element_source: "HTML"
+    │
+    └── @ HTMLTextNode (location: (5:39)-(6:0))
+        └── content: "\n"

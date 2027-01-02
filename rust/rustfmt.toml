@@ -20,4 +20,5 @@ ignore = [
   "src/prism/generated_prettyprint.rs",
   "src/union_types.rs",
   "src/visitor.rs",
+  "src/warnings.rs",
 ]

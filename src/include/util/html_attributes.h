@@ -24,5 +24,8 @@ typedef struct HTML_ATTRIBUTE_STRUCT {
 } html_attribute_T;
 
 const html_attribute_T* html_attribute_find(hb_string_T tag_name, hb_string_T attribute_name);
+const html_attribute_T* html_global_attributes(size_t* count);
+const html_attribute_T* html_element_attributes(hb_string_T tag_name, size_t* count);
+size_t html_attribute_element_names(hb_string_T attribute_name, hb_string_T* names, size_t capacity);
 
 #endif

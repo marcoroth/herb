@@ -352,3 +352,238 @@ rules:
       - blank_lines:
           selector: "special_behaviors"
           count: 1
+
+  - files: "config/html_attributes.yml"
+    pipeline:
+      - sort_keys:
+          selector: "global_attributes[]"
+          order:
+            - name
+            - elements
+            - description
+            - docs
+            - type
+            - suggestions
+            - values
+            - presence
+            - deprecated
+            - replacement
+            - experimental
+
+      - sort:
+          selector: "global_attributes"
+          by: name
+
+      - collection_style:
+          selector: "global_attributes[].suggestions"
+          style: flow
+
+      - collection_style:
+          selector: "global_attributes[].values"
+          style: flow
+
+      - blank_lines:
+          selector: "global_attributes"
+          count: 1
+
+      - sort_keys:
+          selector: "aria_attributes[]"
+          order:
+            - name
+            - elements
+            - description
+            - docs
+            - type
+            - suggestions
+            - values
+            - presence
+            - deprecated
+            - replacement
+            - experimental
+
+      - sort:
+          selector: "aria_attributes"
+          by: name
+
+      - collection_style:
+          selector: "aria_attributes[].suggestions"
+          style: flow
+
+      - collection_style:
+          selector: "aria_attributes[].values"
+          style: flow
+
+      - blank_lines:
+          selector: "aria_attributes"
+          count: 1
+
+      - sort_keys:
+          selector: "element_attributes.*[]"
+          order:
+            - name
+            - elements
+            - description
+            - docs
+            - type
+            - suggestions
+            - values
+            - presence
+            - deprecated
+            - replacement
+            - experimental
+
+      - collection_style:
+          selector: "element_attributes.*[].suggestions"
+          style: flow
+
+      - collection_style:
+          selector: "element_attributes.*[].values"
+          style: flow
+
+      - quote_style:
+          key_style: plain
+          value_style: double
+
+  - files: "config/svg.yml"
+    pipeline:
+      - sort_keys:
+          selector: "global_attributes[]"
+          order:
+            - name
+            - elements
+            - description
+            - docs
+            - type
+            - suggestions
+            - values
+            - presence
+            - deprecated
+            - replacement
+            - experimental
+
+      - sort:
+          selector: "global_attributes"
+          by: name
+
+      - collection_style:
+          selector: "global_attributes[].suggestions"
+          style: flow
+
+      - collection_style:
+          selector: "global_attributes[].values"
+          style: flow
+
+      - blank_lines:
+          selector: "global_attributes"
+          count: 1
+
+      - sort_keys:
+          selector: "element_attributes[]"
+          order:
+            - name
+            - elements
+            - description
+            - docs
+            - type
+            - suggestions
+            - values
+            - presence
+            - deprecated
+            - replacement
+            - experimental
+
+      - sort:
+          selector: "element_attributes"
+          by: name
+
+      - collection_style:
+          selector: "element_attributes[].elements"
+          style: flow
+
+      - collection_style:
+          selector: "element_attributes[].suggestions"
+          style: flow
+
+      - collection_style:
+          selector: "element_attributes[].values"
+          style: flow
+
+      - blank_lines:
+          selector: "element_attributes"
+          count: 1
+
+      - quote_style:
+          key_style: plain
+          value_style: double
+
+  - files: "config/mathml.yml"
+    pipeline:
+      - sort_keys:
+          selector: "global_attributes[]"
+          order:
+            - name
+            - elements
+            - description
+            - docs
+            - type
+            - suggestions
+            - values
+            - presence
+            - deprecated
+            - replacement
+            - experimental
+
+      - sort:
+          selector: "global_attributes"
+          by: name
+
+      - collection_style:
+          selector: "global_attributes[].suggestions"
+          style: flow
+
+      - collection_style:
+          selector: "global_attributes[].values"
+          style: flow
+
+      - blank_lines:
+          selector: "global_attributes"
+          count: 1
+
+      - sort_keys:
+          selector: "element_attributes[]"
+          order:
+            - name
+            - elements
+            - description
+            - docs
+            - type
+            - suggestions
+            - values
+            - presence
+            - deprecated
+            - replacement
+            - experimental
+
+      - sort:
+          selector: "element_attributes"
+          by: name
+
+      - collection_style:
+          selector: "element_attributes[].elements"
+          style: flow
+
+      - collection_style:
+          selector: "element_attributes[].suggestions"
+          style: flow
+
+      - collection_style:
+          selector: "element_attributes[].values"
+          style: flow
+
+      - blank_lines:
+          selector: "element_attributes"
+          count: 1
+
+      - quote_style:
+          key_style: plain
+          value_style: double

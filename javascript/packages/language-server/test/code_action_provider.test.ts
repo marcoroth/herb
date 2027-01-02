@@ -8,7 +8,7 @@ import { TextDocument } from "vscode-languageserver-textdocument"
 import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
 import { Linter, rules } from "@herb-tools/linter"
-import { lspRangeFromLocation } from "@herb-tools/language-service"
+import { documentRange } from "@herb-tools/language-service"
 
 import { CodeActionProvider } from "../src/code_action_provider"
 import { Project } from "../src/project"
@@ -253,7 +253,7 @@ describe("CodeActionProvider", () => {
     const source = `${"😀".repeat(8)}<% posts.touch(1)\n%>\n`
     const linter = new Linter(Herb, rules.filter(rule => rule.ruleName === "erb-no-silent-statement"))
     const [offense] = linter.lint(source).offenses
-    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: lspRangeFromLocation(offense.location) }
+    const diagnostic = { ...disableDiagnostic("erb-no-silent-statement"), range: documentRange(TextDocument.create(URI, "erb", 1, source), offense.location) }
 
     const actions = service.createCodeActions(URI, [diagnostic], source)
     const action = actions.find(action => action.title === "Herb Linter: Disable `erb-no-silent-statement` for this line")
@@ -369,6 +369,30 @@ describe("CodeActionProvider", () => {
     service.createCodeActions(URI, [disableDiagnostic("html-tag-name-lowercase")], source)
 
     expect(performance.now() - start).toBeLessThan(1000)
+  })
+
+  it("fixes an offense reported after an emoji", async () => {
+    const service = await createService()
+    const document = TextDocument.create(URI, "erb", 1, "😀<DIV></DIV>\n")
+
+    const diagnostic: Diagnostic = {
+      range: Range.create(0, 3, 0, 6),
+      message: "",
+      severity: DiagnosticSeverity.Error,
+      source: "Herb Linter ",
+      code: "html-tag-name-lowercase",
+      data: { rule: "html-tag-name-lowercase" }
+    }
+
+    const params = {
+      textDocument: { uri: URI },
+      range: diagnostic.range,
+      context: { diagnostics: [diagnostic] }
+    } as CodeActionParams
+
+    const actions = await service.autofixCodeActions(params, document)
+
+    expect(actions.some(action => action.diagnostics?.includes(diagnostic))).toBe(true)
   })
 
   it("fixes indentation to the style the diagnostics were reported against", async () => {

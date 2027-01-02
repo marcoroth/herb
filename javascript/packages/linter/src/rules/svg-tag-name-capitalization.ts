@@ -1,5 +1,6 @@
 import { ParserRule } from "../types.js"
-import { ElementStackVisitor, SVG_CAMEL_CASE_ELEMENTS, SVG_LOWERCASE_TO_CAMELCASE } from "../utils/rule-utils.js"
+import { ElementStackVisitor } from "../utils/rule-utils.js"
+import { getSVGElement } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintOffense, LintContext, BaseAutofixContext, Mutable, FullRuleConfig } from "../types.js"
 import type { HTMLOpenTagNode, HTMLCloseTagNode, ERBOpenTagNode, Token, ParseResult, ParserOptions } from "@herb-tools/core"
@@ -34,10 +35,9 @@ class SVGTagNameCapitalizationVisitor extends ElementStackVisitor<SVGTagNameCapi
     const tagName = tagNameToken?.value
     if (!tagName) return
 
-    if (SVG_CAMEL_CASE_ELEMENTS.has(tagName)) return
-
-    const correctCamelCase = SVG_LOWERCASE_TO_CAMELCASE.get(tagName.toLowerCase())
+    const correctCamelCase = getSVGElement(tagName)?.name
     if (!correctCamelCase || tagName === correctCamelCase) return
+    if (correctCamelCase === correctCamelCase.toLowerCase()) return
 
     this.addOffense(
       `${type} SVG tag name \`${tagName}\` should use proper capitalization. Use \`${correctCamelCase}\` instead.`,

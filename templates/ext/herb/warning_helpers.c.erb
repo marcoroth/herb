@@ -1,0 +1,62 @@
+#include <ruby.h>
+
+#include "extension.h"
+#include "extension_helpers.h"
+#include "warning_helpers.h"
+
+#include "../../src/include/lib/hb_array.h"
+#include "../../src/include/lib/hb_string.h"
+#include "../../src/include/warnings.h"
+
+static VALUE mWarnings;
+static VALUE cWarning;
+<%- parser_warnings.each do |warning| -%>
+static VALUE c<%= warning.name %>;
+<%- end -%>
+
+void rb_init_warning_classes(void) {
+  mWarnings = rb_define_module_under(mHerb, "Warnings");
+  cWarning = rb_define_class_under(mWarnings, "Warning", rb_cObject);
+  <%- parser_warnings.each do |warning| -%>
+  c<%= warning.name %> = rb_define_class_under(mWarnings, "<%= warning.name %>", cWarning);
+  <%- end -%>
+}
+<%- parser_warnings.each do |warning| -%>
+
+static VALUE rb_<%= warning.human %>_from_c_struct(const <%= warning.struct_type %>* warning) {
+  VALUE arguments[<%= 3 + warning.fields.count %>] = {
+    rb_string_from_hb_string(warning_type_to_string(&warning->base)),
+    warning_has_location(&warning->base) ? rb_location_from_c_struct(warning->base.location) : Qnil,
+    rb_string_from_hb_string(warning->base.message),
+    <%- warning.fields.each do |field| -%>
+    rb_string_from_hb_string(warning-><%= field.name %>),
+    <%- end -%>
+  };
+
+  return rb_class_new_instance(<%= 3 + warning.fields.count %>, arguments, c<%= warning.name %>);
+}
+<%- end -%>
+
+static VALUE rb_warning_from_c_struct(const WARNING_T* warning) {
+  switch (warning->type) {
+    <%- parser_warnings.each do |warning| -%>
+    case <%= warning.type %>: return rb_<%= warning.human %>_from_c_struct((const <%= warning.struct_type %>*) warning);
+    <%- end -%>
+  }
+
+  return Qnil;
+}
+
+VALUE rb_warnings_array_from_c_array(const hb_array_T* array) {
+  VALUE rb_array = rb_ary_new();
+
+  if (!array) { return rb_array; }
+
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    const WARNING_T* warning = hb_array_pointer_get(array, i);
+
+    if (warning) { rb_ary_push(rb_array, rb_warning_from_c_struct(warning)); }
+  }
+
+  return rb_array;
+}

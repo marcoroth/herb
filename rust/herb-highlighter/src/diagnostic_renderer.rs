@@ -2,10 +2,11 @@ use std::fmt::Write as _;
 
 use std::collections::HashMap;
 
-use crate::ansi::{ansi_sequence_at_start, visible_width};
+use crate::ansi::{ansi_sequence_at_start, strip_ansi, visible_width};
 use crate::color::{colorize, hyperlink, is_color_enabled, is_terminal, severity_color, NamedColor};
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_markers::{compute_diagnostic_markers, DiagnosticMarker};
+use crate::display_width::display_column;
 use crate::gutter;
 use crate::line_wrapper::LineWrapper;
 use crate::syntax_renderer::SyntaxRenderer;
@@ -233,7 +234,8 @@ impl<'a> DiagnosticRenderer<'a> {
       let is_target_line = marker.is_some();
 
       let mut marker_start = marker.map_or(0.0, |marker| marker.start as f64);
-      let mut marker_length = marker.map_or(0.0, |marker| (marker.end as f64 - marker.start as f64).max(1.0));
+      let mut marker_end = marker.map_or(0.0, |marker| marker.end as f64);
+      let mut marked_line = line.to_string();
 
       let line_prefix = if show_line_numbers {
         gutter::line_prefix(number, is_target_line, is_target_line.then_some(color))
@@ -259,7 +261,8 @@ impl<'a> DiagnosticRenderer<'a> {
             let result = self.truncate_line_for_diagnostic(&display_line, marker.start, marker.end, available_width);
 
             marker_start = result.adjusted_start;
-            marker_length = (result.adjusted_end - result.adjusted_start).max(1.0);
+            marker_end = result.adjusted_end;
+            marked_line = result.line.clone();
 
             result.line
           }
@@ -274,9 +277,11 @@ impl<'a> DiagnosticRenderer<'a> {
 
       if marker.is_some() {
         let pointer_prefix = if show_line_numbers { gutter::pointer_prefix() } else { String::new() };
-        let spacing = (marker_start + if show_line_numbers { 1.0 } else { 0.0 }).max(0.0) as usize;
-        let pointer_spacing = " ".repeat(spacing);
-        let pointer = colorize(&"~".repeat(marker_length as usize), color);
+        let plain_line = strip_ansi(&marked_line);
+        let pointer_start = display_column(&plain_line, marker_start as usize);
+        let pointer_end = display_column(&plain_line, marker_end as usize);
+        let pointer_spacing = " ".repeat(pointer_start + usize::from(show_line_numbers));
+        let pointer = colorize(&"~".repeat(pointer_end.saturating_sub(pointer_start).max(1)), color);
 
         let _ = writeln!(context_output, "{pointer_prefix}{pointer_spacing}{pointer}");
       }

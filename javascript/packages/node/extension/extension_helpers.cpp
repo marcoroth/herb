@@ -17,6 +17,7 @@ extern "C" {
 
 #include "error_helpers.h"
 #include "nodes.h"
+#include "warning_helpers.h"
 
 char* CheckString(napi_env env, napi_value value) {
   size_t length;
@@ -163,7 +164,7 @@ napi_value CreateParseResult(napi_env env, AST_DOCUMENT_NODE_T* root, napi_value
 
   napi_create_object(env, &result);
   napi_create_array(env, &errors_array);
-  napi_create_array(env, &warnings_array);
+  warnings_array = WarningsArrayFromCArray(env, options->warnings);
 
   napi_value ast_value;
 
@@ -181,7 +182,7 @@ napi_value CreateParseResult(napi_env env, AST_DOCUMENT_NODE_T* root, napi_value
   napi_value options_object;
   napi_create_object(env, &options_object);
 
-  napi_value strict_value, track_whitespace_value, track_locations_value, analyze_value, action_view_helpers_value, render_nodes_value, prism_program_value, prism_nodes_value, prism_nodes_deep_value;
+  napi_value strict_value, track_whitespace_value, track_locations_value, analyze_value, action_view_helpers_value, render_nodes_value, prism_program_value, prism_nodes_value, prism_nodes_deep_value, validate_attributes_value;
 
   napi_get_boolean(env, options->strict, &strict_value);
   napi_get_boolean(env, options->track_whitespace, &track_whitespace_value);
@@ -192,6 +193,7 @@ napi_value CreateParseResult(napi_env env, AST_DOCUMENT_NODE_T* root, napi_value
   napi_get_boolean(env, options->prism_program, &prism_program_value);
   napi_get_boolean(env, options->prism_nodes, &prism_nodes_value);
   napi_get_boolean(env, options->prism_nodes_deep, &prism_nodes_deep_value);
+  napi_get_boolean(env, options->validate_attributes, &validate_attributes_value);
 
   napi_set_named_property(env, options_object, "strict", strict_value);
   napi_set_named_property(env, options_object, "track_whitespace", track_whitespace_value);
@@ -202,6 +204,7 @@ napi_value CreateParseResult(napi_env env, AST_DOCUMENT_NODE_T* root, napi_value
   napi_set_named_property(env, options_object, "prism_program", prism_program_value);
   napi_set_named_property(env, options_object, "prism_nodes", prism_nodes_value);
   napi_set_named_property(env, options_object, "prism_nodes_deep", prism_nodes_deep_value);
+  napi_set_named_property(env, options_object, "validate_attributes", validate_attributes_value);
 
   napi_value ruby_version_value;
 

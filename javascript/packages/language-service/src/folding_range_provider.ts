@@ -5,7 +5,7 @@ import { Visitor } from "@herb-tools/core"
 import { ParserService } from "./parser_service"
 
 import { isERBIfNode } from "@herb-tools/core"
-import { lspLine } from "./range_utils"
+import { documentPosition, lspLine } from "./range_utils"
 
 import type {
   Node,
@@ -40,7 +40,7 @@ export class FoldingRangeProvider {
 
   getFoldingRanges(textDocument: TextDocument): FoldingRange[] {
     const parseResult = this.parserService.parseDocument(textDocument)
-    const collector = new FoldingRangeCollector()
+    const collector = new FoldingRangeCollector(textDocument)
 
     collector.visit(parseResult.document)
 
@@ -51,6 +51,13 @@ export class FoldingRangeProvider {
 export class FoldingRangeCollector extends Visitor {
   public ranges: FoldingRange[] = []
   private processedIfNodes: Set<ERBIfNode> = new Set()
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     if (node.body.length > 0 && node.open_tag && node.close_tag) {
@@ -286,9 +293,9 @@ export class FoldingRangeCollector extends Visitor {
     if (endLine > startLine) {
       this.ranges.push({
         startLine,
-        startCharacter: start.column,
+        startCharacter: documentPosition(this.document, start).character,
         endLine,
-        endCharacter: end.column,
+        endCharacter: documentPosition(this.document, end).character,
         kind,
       })
     }

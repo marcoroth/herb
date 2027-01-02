@@ -1,0 +1,13 @@
+#ifndef HERB_EXTENSION_WARNINGS_H
+#define HERB_EXTENSION_WARNINGS_H
+
+#include <node_api.h>
+
+extern "C" {
+#include "../extension/libherb/include/lib/hb_array.h"
+#include "../extension/libherb/include/warnings.h"
+}
+
+napi_value WarningsArrayFromCArray(napi_env env, const hb_array_T* array);
+
+#endif

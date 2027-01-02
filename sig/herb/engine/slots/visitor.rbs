@@ -601,6 +601,9 @@ module Herb
         # : (untyped) -> [Symbol, String?]
         def key_for: (untyped) -> [ Symbol, String? ]
 
+        # : (untyped) -> Herb::Warnings::UnkeyedCollectionWarning
+        def unkeyed_collection_warning: (untyped) -> Herb::Warnings::UnkeyedCollectionWarning
+
         # : (untyped) -> String?
         def keyable_tag_name_for: (untyped) -> String?
 

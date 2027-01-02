@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 # typed: false
 
+require_relative "../../html/elements"
+
 module Herb
   class Engine
     module Runtime
@@ -9,28 +11,7 @@ module Herb
 
         MAX_VALUE_LENGTH = 200
 
-        EVENT_HANDLER_NAMES = [
-          "abort", "animationcancel", "animationend", "animationiteration", "animationstart",
-          "auxclick", "beforeinput", "beforematch", "beforeprint", "beforetoggle", "beforeunload",
-          "blur", "cancel", "canplay", "canplaythrough", "change", "click", "close", "command",
-          "contextmenu", "copy", "cuechange", "cut", "dblclick", "drag", "dragend", "dragenter",
-          "dragleave", "dragover", "dragstart", "drop", "durationchange", "emptied", "ended",
-          "error", "focus", "focusin", "focusout", "formdata", "fullscreenchange",
-          "fullscreenerror", "gotpointercapture", "hashchange", "input", "invalid", "keydown",
-          "keypress", "keyup", "load", "loadeddata", "loadedmetadata", "loadstart",
-          "lostpointercapture", "message", "messageerror", "mousedown", "mouseenter", "mouseleave",
-          "mousemove", "mouseout", "mouseover", "mouseup", "offline", "online", "pagehide",
-          "pageshow", "paste", "pause", "play", "playing", "pointercancel", "pointerdown",
-          "pointerenter", "pointerleave", "pointermove", "pointerout", "pointerover",
-          "pointerrawupdate", "pointerup", "popstate", "progress", "ratechange", "reset", "resize",
-          "scroll", "scrollend", "search", "securitypolicyviolation", "seeked", "seeking", "select",
-          "selectionchange", "selectstart", "show", "slotchange", "stalled", "storage", "submit",
-          "suspend", "timeupdate", "toggle", "touchcancel", "touchend", "touchmove", "touchstart",
-          "transitioncancel", "transitionend", "transitionrun", "transitionstart",
-          "unhandledrejection", "unload", "volumechange", "waiting", "wheel"
-        ].freeze
-
-        EVENT_HANDLER_PATTERN = %r{<[a-z][^<>]*?[\s/](on(?:#{EVENT_HANDLER_NAMES.join("|")}))\s*=}im
+        EVENT_HANDLER_PATTERN = %r{<[a-z][^<>]*?[\s/](#{Herb::HTML::Elements::EVENT_HANDLER_ATTRIBUTES.join("|")})\s*=}im
 
         class Violation
           attr_reader :name #: Symbol

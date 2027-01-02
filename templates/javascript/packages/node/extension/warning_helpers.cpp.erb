@@ -1,0 +1,45 @@
+#include <node_api.h>
+
+#include "extension_helpers.h"
+#include "warning_helpers.h"
+
+static napi_value WarningFromCStruct(napi_env env, const WARNING_T* warning) {
+  napi_value result;
+  napi_create_object(env, &result);
+
+  napi_set_named_property(env, result, "type", CreateStringFromHbString(env, warning_type_to_string(warning)));
+  napi_set_named_property(env, result, "message", CreateStringFromHbString(env, warning->message));
+  napi_set_named_property(env, result, "location", CreateLocation(env, warning->location));
+
+  switch (warning->type) {
+    <%- parser_warnings.each do |warning| -%>
+    case <%= warning.type %>: {
+      const <%= warning.struct_type %>* typed = (const <%= warning.struct_type %>*) warning;
+
+      <%- warning.fields.each do |field| -%>
+      napi_set_named_property(env, result, "<%= field.name %>", CreateStringFromHbString(env, typed-><%= field.name %>));
+      <%- end -%>
+      break;
+    }
+    <%- end -%>
+  }
+
+  return result;
+}
+
+napi_value WarningsArrayFromCArray(napi_env env, const hb_array_T* array) {
+  napi_value result;
+  napi_create_array(env, &result);
+
+  if (!array) { return result; }
+
+  uint32_t index = 0;
+
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    const WARNING_T* warning = (const WARNING_T*) hb_array_pointer_get(array, i);
+
+    if (warning) { napi_set_element(env, result, index++, WarningFromCStruct(env, warning)); }
+  }
+
+  return result;
+}

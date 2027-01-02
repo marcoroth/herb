@@ -1,3 +1,4 @@
+import dedent from "dedent"
 import { describe, test } from "vitest"
 import { HTMLNoBlockInsideInlineRule } from "../../src/rules/html-no-block-inside-inline.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
@@ -75,6 +76,83 @@ describe("html-no-block-inside-inline", () => {
     assertOffenses(`<svg><${integrationPoint}><span><div>Invalid block</div></span></${integrationPoint}></svg>`)
   })
 
+  test("passes for MathML inside inline elements", () => {
+    expectNoOffenses(`<span><math><mfrac><mi>a</mi><mi>b</mi></mfrac></math></span>`)
+  })
+
+  test("passes for an HTML element directly inside of MathML", () => {
+    expectNoOffenses(`<math><annotation-xml><span><div>Annotation</div></span></annotation-xml></math>`)
+  })
+
+  test("still fails for block elements after MathML inside inline elements", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><math><mi>x</mi></math><div>Invalid block</div></span>`)
+  })
+
+  test("resumes HTML checks inside of a MathML text element", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<math><mtext><span><div>Invalid block</div></span></mtext></math>`)
+  })
+
+  test("resumes HTML checks inside of an annotation with HTML", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<math><annotation-xml encoding="text/html"><span><div>Invalid block</div></span></annotation-xml></math>`)
+  })
+
+  test("resumes HTML checks inside of a conditional annotation with HTML", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(dedent`
+      <math>
+        <% if wrapped %><annotation-xml encoding="text/html"><% end %>
+          <span><div>Invalid block</div></span>
+        <% if wrapped %></annotation-xml><% end %>
+      </math>
+    `)
+  })
+
+  test("resumes HTML checks inside of an annotation with HTML that has a conditional open tag", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(dedent`
+      <math>
+        <% if wide %><annotation-xml encoding="text/html" class="wide"><% else %><annotation-xml encoding="text/html"><% end %>
+          <span><div>Invalid block</div></span>
+        </annotation-xml>
+      </math>
+    `)
+  })
+
+  test("passes inside of an annotation that only has HTML in one branch of its open tag", () => {
+    expectNoOffenses(dedent`
+      <math>
+        <% if html %><annotation-xml encoding="text/html"><% else %><annotation-xml><% end %>
+          <span><div>Annotation</div></span>
+        </annotation-xml>
+      </math>
+    `)
+  })
+
+  test("passes for SVG elements inside of a conditional SVG element", () => {
+    expectNoOffenses(`<span><% if icon %><svg><% end %><a><path d="M0 0h1v1z"></path></a><% if icon %></svg><% end %></span>`)
+  })
+
+  test("passes for SVG elements inside of an SVG element with a conditional open tag", () => {
+    expectNoOffenses(`<% if large %><svg class="large"><% else %><svg><% end %><a><path d="M0 0h1v1z"></path></a></svg>`)
+  })
+
+  test("still fails for block elements before a conditional SVG open tag inside inline elements", () => {
+    expectError('Block-level element `<hr>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><% if divided %><hr><svg><% else %><svg><% end %><path></path></svg></span>`)
+  })
+
+  test("passes for SVG elements after a conditional SVG open tag inside inline elements", () => {
+    expectNoOffenses(`<span><% if icon %><svg><% if filled? %><path></path><% end %><% else %><svg><% end %><path></path></svg></span>`)
+  })
+
+  test("still fails for block elements after a conditional SVG element inside inline elements", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><% if icon %><svg><% end %><path></path><% if icon %></svg><% end %><div>Invalid block</div></span>`)
+  })
+
   test("does not carry an outer inline constraint into SVG integration points", () => {
     expectNoOffenses(`<span><svg><foreignObject><div>Valid HTML inside SVG</div></foreignObject></svg></span>`)
   })
@@ -82,6 +160,24 @@ describe("html-no-block-inside-inline", () => {
   test("fails for list inside inline element", () => {
     expectError('Block-level element `<ul>` cannot be placed inside inline element `<span>`.')
     assertOffenses(`<span><ul><li>Item</li></ul></span>`)
+  })
+
+  test("fails for details, dialog, menu and search inside inline element", () => {
+    expectError('Block-level element `<details>` cannot be placed inside inline element `<span>`.')
+    expectError('Block-level element `<dialog>` cannot be placed inside inline element `<span>`.')
+    expectError('Block-level element `<menu>` cannot be placed inside inline element `<span>`.')
+    expectError('Block-level element `<search>` cannot be placed inside inline element `<span>`.')
+
+    assertOffenses(`<span><details></details><dialog></dialog><menu></menu><search></search></span>`)
+  })
+
+  test("fails for list items directly inside inline element", () => {
+    expectError('Block-level element `<li>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><li>Item</li></span>`)
+  })
+
+  test("passes for canvas, noscript and video inside inline element", () => {
+    expectNoOffenses(`<span><canvas></canvas><noscript></noscript><video src="/intro.mp4"></video></span>`)
   })
 
   test("handles ERB templates correctly", () => {

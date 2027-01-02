@@ -14,8 +14,11 @@ module Herb
 
       attr_reader message: String
 
-      # : (String, Location, String) -> void
-      def initialize: (String, Location, String) -> void
+      # : (String, Location?, String) -> void
+      def initialize: (String, Location?, String) -> void
+
+      # : (template: String, ?origin: String) -> Herb::Diagnostic
+      def to_diagnostic: (template: String, ?origin: String) -> Herb::Diagnostic
 
       # : () -> serialized_warning
       def to_hash: () -> serialized_warning
@@ -30,14 +33,68 @@ module Herb
       def to_json: (?untyped) -> String
     end
 
-    # TODO: move to `config.yml` so they are in line with the way errors are defined and generated.
     class UnkeyedCollectionWarning < Warning
       attr_reader expression: String?
 
       attr_reader tag_name: String?
 
-      # : (Location, ?String?, ?tag_name: String?) -> void
-      def initialize: (Location, ?String?, ?tag_name: String?) -> void
+      # : (String, Location?, String, String?, String?) -> void
+      def initialize: (String, Location?, String, String?, String?) -> void
+
+      # : () -> serialized_unkeyed_collection_warning
+      def to_hash: () -> serialized_unkeyed_collection_warning
+    end
+
+    class MissingRequiredClosingTagWarning < Warning
+      attr_reader tag_name: String
+
+      # : (String, Location?, String, String) -> void
+      def initialize: (String, Location?, String, String) -> void
+
+      # : () -> serialized_missing_required_closing_tag_warning
+      def to_hash: () -> serialized_missing_required_closing_tag_warning
+    end
+
+    class UnknownAttributeWarning < Warning
+      attr_reader tag_name: String
+
+      attr_reader attribute_name: String
+
+      attr_reader suggestion: String?
+
+      # : (String, Location?, String, String, String, String?) -> void
+      def initialize: (String, Location?, String, String, String, String?) -> void
+
+      # : () -> serialized_unknown_attribute_warning
+      def to_hash: () -> serialized_unknown_attribute_warning
+    end
+
+    class MisplacedAttributeWarning < Warning
+      attr_reader tag_name: String
+
+      attr_reader attribute_name: String
+
+      # : (String, Location?, String, String, String) -> void
+      def initialize: (String, Location?, String, String, String) -> void
+
+      # : () -> serialized_misplaced_attribute_warning
+      def to_hash: () -> serialized_misplaced_attribute_warning
+    end
+
+    class InvalidAttributeValueWarning < Warning
+      attr_reader tag_name: String
+
+      attr_reader attribute_name: String
+
+      attr_reader attribute_value: String
+
+      attr_reader suggestion: String?
+
+      # : (String, Location?, String, String, String, String, String?) -> void
+      def initialize: (String, Location?, String, String, String, String, String?) -> void
+
+      # : () -> serialized_invalid_attribute_value_warning
+      def to_hash: () -> serialized_invalid_attribute_value_warning
     end
   end
 end

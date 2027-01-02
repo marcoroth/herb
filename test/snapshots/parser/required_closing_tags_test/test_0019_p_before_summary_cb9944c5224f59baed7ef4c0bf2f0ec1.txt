@@ -1,0 +1,77 @@
+---
+source: "Parser::RequiredClosingTagsTest#test_0019_p before summary"
+input: "<details><p>Text<summary>S</summary></details>"
+---
+@ DocumentNode (location: (1:0)-(1:46))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:46))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:9))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "details" (location: (1:1)-(1:8))
+        │       ├── tag_closing: ">" (location: (1:8)-(1:9))
+        │       ├── children: []
+        │       └── is_void: false
+        │
+        ├── tag_name: "details" (location: (1:1)-(1:8))
+        ├── body: (2 items)
+        │   ├── @ HTMLElementNode (location: (1:9)-(1:16))
+        │   │   ├── errors: (1 error)
+        │   │   │   └── @ MissingRequiredClosingTagError (location: (1:9)-(1:12))
+        │   │   │       ├── message: "Opening tag `<p>` at (1:10) doesn't have a matching closing tag `</p>`, which HTML requires here. Add it at (1:16)."
+        │   │   │       ├── opening_tag: "p" (location: (1:10)-(1:11))
+        │   │   │       └── insertion_point: (1:16)
+        │   │   │
+        │   │   ├── open_tag:
+        │   │   │   └── @ HTMLOpenTagNode (location: (1:9)-(1:12))
+        │   │   │       ├── tag_opening: "<" (location: (1:9)-(1:10))
+        │   │   │       ├── tag_name: "p" (location: (1:10)-(1:11))
+        │   │   │       ├── tag_closing: ">" (location: (1:11)-(1:12))
+        │   │   │       ├── children: []
+        │   │   │       └── is_void: false
+        │   │   │
+        │   │   ├── tag_name: "p" (location: (1:10)-(1:11))
+        │   │   ├── body: (1 item)
+        │   │   │   └── @ HTMLTextNode (location: (1:12)-(1:16))
+        │   │   │       └── content: "Text"
+        │   │   │
+        │   │   ├── close_tag:
+        │   │   │   └── @ HTMLOmittedCloseTagNode (location: (1:16)-(1:16))
+        │   │   │       └── tag_name: "p" (location: (1:10)-(1:11))
+        │   │   │
+        │   │   ├── is_void: false
+        │   │   └── element_source: "HTML"
+        │   │
+        │   └── @ HTMLElementNode (location: (1:16)-(1:36))
+        │       ├── open_tag:
+        │       │   └── @ HTMLOpenTagNode (location: (1:16)-(1:25))
+        │       │       ├── tag_opening: "<" (location: (1:16)-(1:17))
+        │       │       ├── tag_name: "summary" (location: (1:17)-(1:24))
+        │       │       ├── tag_closing: ">" (location: (1:24)-(1:25))
+        │       │       ├── children: []
+        │       │       └── is_void: false
+        │       │
+        │       ├── tag_name: "summary" (location: (1:17)-(1:24))
+        │       ├── body: (1 item)
+        │       │   └── @ HTMLTextNode (location: (1:25)-(1:26))
+        │       │       └── content: "S"
+        │       │
+        │       ├── close_tag:
+        │       │   └── @ HTMLCloseTagNode (location: (1:26)-(1:36))
+        │       │       ├── tag_opening: "</" (location: (1:26)-(1:28))
+        │       │       ├── tag_name: "summary" (location: (1:28)-(1:35))
+        │       │       ├── children: []
+        │       │       └── tag_closing: ">" (location: (1:35)-(1:36))
+        │       │
+        │       ├── is_void: false
+        │       └── element_source: "HTML"
+        │
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:36)-(1:46))
+        │       ├── tag_opening: "</" (location: (1:36)-(1:38))
+        │       ├── tag_name: "details" (location: (1:38)-(1:45))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:45)-(1:46))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"
