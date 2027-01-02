@@ -12,10 +12,20 @@ module Herb
       # counter starts over as well, but every occurrence is prefixed with the key and a short hash of
       # the declaring template, so the partial gets the same occurrences on the page, in a stream, in a
       # frame and in a values response, and two templates with the same key never share a child region.
+      #
+      # A `<Fallback>` a page parks is rendered inside a scope of its own too. The values program never
+      # renders it, so counting its partials with the page's would leave every later region of the same
+      # partial with a number no payload names. That scope extends the one around it with a `fallback`
+      # part, which no key can produce because a key never holds a dot. A partial in the fallback that
+      # declares its own key leaves the scope and keeps the occurrences its values response has.
       module RegionScope
         SCOPE: String
 
         OUTER: String
+
+        FALLBACK: String
+
+        FALLBACK_OUTER: String
 
         UNSAFE: Regexp
 
@@ -30,6 +40,12 @@ module Herb
 
         # : (untyped, String, untyped, String) -> [untyped, untyped]?
         def self.enter: (untyped, String, untyped, String) -> [ untyped, untyped ]?
+
+        # : (untyped, String, String) -> [untyped, untyped]
+        def self.enter_fallback: (untyped, String, String) -> [ untyped, untyped ]
+
+        # : (untyped, String, String) -> [untyped, untyped]
+        def self.replace_scope: (untyped, String, String) -> [ untyped, untyped ]
 
         # : (untyped, String, [untyped, untyped]?) -> void
         def self.leave: (untyped, String, [ untyped, untyped ]?) -> void

@@ -540,6 +540,8 @@ export class RegionIndex {
   }
 
   private openRegion(marker: RegionOpenMarker, comment: Comment, result: ScanResult, state: ParseState): void {
+    this.statics.reserve(marker.occurrence)
+
     const range: RegionRange = { start: comment, end: null }
     const existing = this.held.find((candidate) => candidate.file === marker.file && candidate.occurrence === marker.occurrence && candidate.version === marker.version)
 
