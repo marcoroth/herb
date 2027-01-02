@@ -499,6 +499,24 @@ describe("html-valid-content-model across files", () => {
     expect(offenses).toEqual([`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`])
   })
 
+  test("checks a content_for block as HTML in a partial rendered into an SVG", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<% content_for :modal do %><a href="#"><button>Save</button></a><% end %>`,
+      "app/views/posts/index.html.erb": `<svg><%= render "shared/button" %></svg>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`])
+  })
+
+  test("keeps the namespace of the call sites inside other blocks of the partial", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<% links.each do |link| %><a href="#"><foreignObject><button>Save</button></foreignObject></a><% end %><% cache link do %><a href="#"><foreignObject><button>Save</button></foreignObject></a><% end %>`,
+      "app/views/posts/index.html.erb": `<svg><%= render "shared/button" %></svg>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual([])
+  })
+
   test("checks the partial as HTML when only some call sites are inside an SVG", async () => {
     const offenses = await lintInProject({
       [partial]: `<a href="#"><button>Save</button></a>`,

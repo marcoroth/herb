@@ -1,4 +1,4 @@
-import { BaseRuleVisitor, DOCUMENT_STRUCTURE_TAGS, isBodyOnlyTag, isHeadOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, DOCUMENT_STRUCTURE_TAGS, isBodyOnlyTag, isDetachedBlock, isHeadOnlyTag, tagNameLocation } from "../utils/rule-utils.js"
 import { RAW_TEXT_ELEMENTS, RCDATA_ELEMENTS, Visitor, elementNamespace, getHTMLElement, getStaticAttributeValue, getTagLocalName, isERBOutputNode, isHTMLOpenTagNode, markupContent } from "@herb-tools/core"
 
 import { ParserRule } from "../types.js"
@@ -452,9 +452,11 @@ class ValidContentModelVisitor extends BaseRuleVisitor {
   }
 
   visitERBBlockNode(node: ERBBlockNode): void {
-    const container = isERBOutputNode(node) ? { tagName: null, parent: this.container } : null
+    const isDetached = isDetachedBlock(node)
+    const container = isERBOutputNode(node) && !isDetached ? { tagName: null, parent: this.container } : null
+    const content = isDetached ? "html" : this.content
 
-    this.within(container, this.content, () => super.visitERBBlockNode(node))
+    this.within(container, content, () => super.visitERBBlockNode(node))
   }
 
   visitERBIfNode(node: ERBIfNode): void {

@@ -547,6 +547,7 @@ describe("html-valid-content-model", () => {
 
     test("passes for content that renders somewhere else", () => {
       expectNoOffenses(`<button><% content_for :modal do %><button>Close</button><% end %></button>`)
+      expectNoOffenses(`<button><%= content_for :modal do %><button>Close</button><% end %></button>`)
     })
 
     test("fails for forbidden content inside an output block", () => {
