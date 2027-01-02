@@ -59,6 +59,56 @@ module Analyze
       end
     end
 
+    {
+      "a space after the equals sign" => "class= ",
+      "spaces around the equals sign" => "class = ",
+      "a newline after the equals sign" => "class=\n  ",
+    }.each do |description, attribute|
+      test "unquoted attribute value after #{description} can render empty" do
+        errors = Herb.parse("<div #{attribute}<% if active? %>active<% end %> id=card></div>").errors
+
+        assert_equal [Herb::Errors::PossiblyEmptyAttributeValueError], errors.map(&:class)
+      end
+
+      test "unquoted attribute value after #{description} with an else is allowed" do
+        assert_empty Herb.parse("<div #{attribute}<% if active? %>active<% else %>inactive<% end %> id=card></div>").errors
+      end
+
+      test "quoted attribute value after #{description} is allowed" do
+        assert_empty Herb.parse(%(<div #{attribute}"<% if active? %>active<% end %>" id=card></div>)).errors
+      end
+    end
+
+    {
+      "inside the if branch" => "<% if active? %>btn active<% else %>inactive<% end %>",
+      "at the start of the if branch" => "<% if active? %> active<% else %>inactive<% end %>",
+      "at the end of the if branch" => "<% if active? %>active <% else %>inactive<% end %>",
+      "inside the else branch" => "<% if active? %>active<% else %>btn inactive<% end %>",
+      "at the start of the else branch" => "<% if active? %>active<% else %> inactive<% end %>",
+      "at the end of the else branch" => "<% if active? %>active<% else %>inactive <% end %>",
+      "in an if without an else" => "<% if active? %> active<% end %>",
+      "in an unless" => "<% unless active? %> inactive<% end %>",
+      "in a case" => "<% case state %><% when :active %> active<% end %>",
+      "in a case with patterns" => "<% case state %><% in :active %> active<% end %>",
+      "in an each block" => "<% states.each do |state| %> active<% end %>",
+      "in a while loop" => "<% while active? %> active<% end %>",
+      "in a begin" => "<% begin %> active<% rescue %>inactive<% end %>",
+    }.each do |description, value|
+      test "unquoted attribute value with a space #{description} reports the unclosed tag" do
+        errors = Herb.parse("<div class=#{value}></div>").errors.map(&:class).uniq
+
+        assert_equal [Herb::Errors::MissingERBEndTagError, Herb::Errors::ERBControlFlowScopeError], errors
+      end
+
+      test "quoted attribute value with a space #{description} is allowed" do
+        assert_empty Herb.parse(%(<div class="#{value}"></div>)).errors
+      end
+    end
+
+    test "unquoted attribute value followed by a conditional attribute is allowed" do
+      assert_empty Herb.parse("<div class=btn <% if active? %>active<% end %>></div>").errors
+    end
+
     test "engine raises for an unquoted attribute value that can render empty" do
       error = assert_raises(Herb::Engine::ParseError) do
         Herb::Engine.new("<div class=<% if active? %>active<% end %>></div>")

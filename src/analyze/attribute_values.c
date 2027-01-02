@@ -126,6 +126,32 @@ static bool find_erb_output(const AST_NODE_T* node, void* data) {
   return !*found;
 }
 
+static bool is_unclosed(const AST_NODE_T* node) {
+  switch (node->type) {
+    case AST_ERB_IF_NODE: return ((const AST_ERB_IF_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_UNLESS_NODE: return ((const AST_ERB_UNLESS_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_CASE_NODE: return ((const AST_ERB_CASE_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_CASE_MATCH_NODE: return ((const AST_ERB_CASE_MATCH_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_WHILE_NODE: return ((const AST_ERB_WHILE_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_UNTIL_NODE: return ((const AST_ERB_UNTIL_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_FOR_NODE: return ((const AST_ERB_FOR_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_BLOCK_NODE: return ((const AST_ERB_BLOCK_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_ITERATION_BLOCK_NODE: return ((const AST_ERB_ITERATION_BLOCK_NODE_T*) node)->end_node == NULL;
+    case AST_ERB_BEGIN_NODE: return ((const AST_ERB_BEGIN_NODE_T*) node)->end_node == NULL;
+    default: return false;
+  }
+}
+
+static bool any_unclosed(const hb_array_T* nodes) {
+  for (size_t index = 0; index < hb_array_size(nodes); index++) {
+    const AST_NODE_T* node = hb_array_pointer_get(nodes, index);
+
+    if (node && is_unclosed(node)) { return true; }
+  }
+
+  return false;
+}
+
 static hb_string_T attribute_name_string(const AST_HTML_ATTRIBUTE_NAME_NODE_T* name) {
   const AST_NODE_T* first_child = name ? hb_array_pointer_get(name->children, 0) : NULL;
 
@@ -145,6 +171,7 @@ void check_possibly_empty_attribute_value(
 
   if (!value || value->quoted || hb_array_size(value->children) == 0) { return; }
   if (any_always_renders(value->children)) { return; }
+  if (any_unclosed(value->children)) { return; }
 
   bool has_erb_output = false;
   herb_visit_child_nodes((const AST_NODE_T*) value, find_erb_output, &has_erb_output);
