@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0024_stylesheet_link_tag with a braced attribute"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", { media: \\\"print\\\" } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/stylesheets/application.css" media="print" />

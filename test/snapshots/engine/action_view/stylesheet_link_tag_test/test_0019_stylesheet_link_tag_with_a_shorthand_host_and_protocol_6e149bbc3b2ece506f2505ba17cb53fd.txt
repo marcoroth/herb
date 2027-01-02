@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0019_stylesheet_link_tag with a shorthand host and protocol"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", host:, protocol: \\\"https\\\" %>\", locals: {host: \"example.com\"}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="https://example.com/stylesheets/application.css" />

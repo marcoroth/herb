@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0020_image_tag with a string key skip_pipeline"
+input: "{source: \"<%= image_tag \\\"icon.png\\\", \\\"skip_pipeline\\\" => true %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<img src="/images/icon.png" />

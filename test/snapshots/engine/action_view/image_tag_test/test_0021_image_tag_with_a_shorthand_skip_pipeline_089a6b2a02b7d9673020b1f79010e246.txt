@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::ImageTagTest#test_0021_image_tag with a shorthand skip_pipeline"
+input: "{source: \"<%= image_tag \\\"icon.png\\\", skip_pipeline: %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {skip_pipeline: true}}}"
+---
+_buf = ::String.new; _buf << '<img'.freeze; unless (__herb_attribute = (image_path("icon.png", skip_pipeline:))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << ' />'.freeze;
+_buf.to_s

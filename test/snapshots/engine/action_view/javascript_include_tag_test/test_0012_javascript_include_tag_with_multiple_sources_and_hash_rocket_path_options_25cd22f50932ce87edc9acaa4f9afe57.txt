@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0012_javascript_include_tag with multiple sources and hash rocket path options"
+input: "{source: \"<%= javascript_include_tag \\\"application\\\", \\\"admin\\\", :host => \\\"example.com\\\", \\\"protocol\\\" => \\\"https\\\" %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="https://example.com/javascripts/application.js"></script>
+<script src="https://example.com/javascripts/admin.js"></script>

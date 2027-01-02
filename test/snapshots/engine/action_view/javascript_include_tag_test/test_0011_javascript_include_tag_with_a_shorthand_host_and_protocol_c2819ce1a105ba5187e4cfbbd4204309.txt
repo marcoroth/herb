@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0011_javascript_include_tag with a shorthand host and protocol"
+input: "{source: \"<%= javascript_include_tag \\\"application\\\", host:, protocol: \\\"https\\\" %>\", locals: {host: \"example.com\"}, options: {action_view_helpers: true}}"
+---
+<script src="https://example.com/javascripts/application.js"></script>

@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0013_javascript_include_tag with multiple sources and a shorthand host"
+input: "{source: \"<%= javascript_include_tag \\\"application\\\", \\\"admin\\\", host: %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {host: \"example.com\"}}}"
+---
+_buf = ::String.new; _buf << '<script'.freeze; unless (__herb_attribute = (javascript_path("application", host:))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '></script>
+<script'.freeze; unless (__herb_attribute = (javascript_path("admin", host:))).nil?; _buf << ' src="'.freeze; _buf << ::Herb::Engine.attr((__herb_attribute)); _buf << '"'.freeze; end; _buf << '></script>'.freeze;
+_buf.to_s

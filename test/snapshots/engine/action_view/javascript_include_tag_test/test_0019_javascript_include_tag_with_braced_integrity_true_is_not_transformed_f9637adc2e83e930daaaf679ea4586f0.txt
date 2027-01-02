@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::JavascriptIncludeTagTest#test_0019_javascript_include_tag with braced integrity true is not transformed"
+input: "{source: \"<%= javascript_include_tag \\\"application\\\", { integrity: true } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<script src="/javascripts/application.js" integrity="true"></script>

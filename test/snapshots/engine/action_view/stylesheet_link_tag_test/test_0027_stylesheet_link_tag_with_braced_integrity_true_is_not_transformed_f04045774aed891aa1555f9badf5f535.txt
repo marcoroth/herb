@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::StylesheetLinkTagTest#test_0027_stylesheet_link_tag with braced integrity true is not transformed"
+input: "{source: \"<%= stylesheet_link_tag \\\"application\\\", { integrity: true } %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<link rel="stylesheet" href="/stylesheets/application.css" integrity="true" />
