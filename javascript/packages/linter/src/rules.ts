@@ -153,7 +153,7 @@ import { HTMLNavigationHasLabelRule } from "./rules/html-navigation-has-label.js
 import { HTMLNoAbstractRolesRule } from "./rules/html-no-abstract-roles.js"
 import { HTMLNoAriaHiddenOnBodyRule } from "./rules/html-no-aria-hidden-on-body.js"
 import { HTMLNoAriaHiddenOnFocusableRule } from "./rules/html-no-aria-hidden-on-focusable.js"
-import { HTMLNoBlockInsideInlineRule } from "./rules/html-no-block-inside-inline.js"
+import { HTMLNoDeprecatedAttributesRule } from "./rules/html-no-deprecated-attributes.js"
 import { HTMLNoDuplicateAttributesRule } from "./rules/html-no-duplicate-attributes.js"
 import { HTMLNoDuplicateIdsRule } from "./rules/html-no-duplicate-ids.js"
 import { HTMLNoDuplicateMetaNamesRule } from "./rules/html-no-duplicate-meta-names.js"
@@ -161,6 +161,7 @@ import { HTMLNoEmptyAttributesRule } from "./rules/html-no-empty-attributes.js"
 import { HTMLNoEmptyCSSRuleRule } from "./rules/html-no-empty-css-rule.js"
 import { HTMLNoEmptyHeadingsRule } from "./rules/html-no-empty-headings.js"
 import { HTMLNoEventHandlerAttributesRule } from "./rules/html-no-event-handler-attributes.js"
+import { HTMLNoExperimentalAttributesRule } from "./rules/html-no-experimental-attributes.js"
 import { HTMLNoInlineScriptElementsRule } from "./rules/html-no-inline-script-elements.js"
 import { HTMLNoLiteralNBSPRule } from "./rules/html-no-literal-nbsp.js"
 import { HTMLNoNestedFormsRule } from "./rules/html-no-nested-forms.js"
@@ -178,6 +179,9 @@ import { HTMLNoUnknownTagRule } from "./rules/html-no-unknown-tag.js"
 import { HTMLRequireClosingTagsRule } from "./rules/html-require-closing-tags.js"
 import { HTMLRequireScriptNonceRule } from "./rules/html-require-script-nonce.js"
 import { HTMLTagNameLowercaseRule } from "./rules/html-tag-name-lowercase.js"
+import { HTMLValidContentModelRule } from "./rules/html-valid-content-model.js"
+
+import { MathMLNoDeprecatedTagsRule } from "./rules/mathml-no-deprecated-tags.js"
 
 import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
 
@@ -348,7 +352,7 @@ export const rules: RuleClass[] = [
   HTMLNoAbstractRolesRule,
   HTMLNoAriaHiddenOnBodyRule,
   HTMLNoAriaHiddenOnFocusableRule,
-  HTMLNoBlockInsideInlineRule,
+  HTMLNoDeprecatedAttributesRule,
   HTMLNoDuplicateAttributesRule,
   HTMLNoDuplicateIdsRule,
   HTMLNoDuplicateMetaNamesRule,
@@ -356,6 +360,7 @@ export const rules: RuleClass[] = [
   HTMLNoEmptyCSSRuleRule,
   HTMLNoEmptyHeadingsRule,
   HTMLNoEventHandlerAttributesRule,
+  HTMLNoExperimentalAttributesRule,
   HTMLNoInlineScriptElementsRule,
   HTMLNoLiteralNBSPRule,
   HTMLNoNestedFormsRule,
@@ -373,6 +378,9 @@ export const rules: RuleClass[] = [
   HTMLRequireClosingTagsRule,
   HTMLRequireScriptNonceRule,
   HTMLTagNameLowercaseRule,
+  HTMLValidContentModelRule,
+
+  MathMLNoDeprecatedTagsRule,
 
   ParserNoErrorsRule,
 

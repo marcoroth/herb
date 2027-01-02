@@ -5,6 +5,7 @@ require_relative "../../visitor"
 require_relative "../../visitor/experimental"
 require_relative "../../visitor/context_aware"
 require_relative "../helpers"
+require_relative "../folded_output_node"
 require_relative "../../action_view/helper_registry"
 
 module Herb
@@ -307,7 +308,7 @@ module Herb
         return unless text
         return if text.empty? || text.include?("\n")
 
-        Herb::AST::LiteralNode.build(content: +text, location: node.location)
+        FoldedOutputNode.build(content: +text, location: node.location)
       end
 
       #: (String) -> String?

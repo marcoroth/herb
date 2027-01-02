@@ -29,25 +29,32 @@ import type {
 export class DocumentHighlightCollector extends Visitor {
   public groups: Range[][] = []
   private processedIfNodes: Set<ERBIfNode> = new Set()
+  private readonly document: TextDocument
+
+  constructor(document: TextDocument) {
+    super()
+
+    this.document = document
+  }
 
   visitERBNode(node: ERBNode): void {
     if ('end_node' in node && node.end_node) {
-      this.addGroup([erbTagToRange(node), erbTagToRange(node.end_node)])
+      this.addGroup([erbTagToRange(this.document, node), erbTagToRange(this.document, node.end_node)])
     }
   }
 
   visitERBContentNode(node: ERBContentNode): void {
-    this.addGroup([tokenToRange(node.tag_opening), tokenToRange(node.tag_closing)])
+    this.addGroup([tokenToRange(this.document, node.tag_opening), tokenToRange(this.document, node.tag_closing)])
     this.visitChildNodes(node)
   }
 
   visitERBCommentNode(node: ERBCommentNode): void {
-    this.addGroup([tokenToRange(node.tag_opening), tokenToRange(node.tag_closing)])
+    this.addGroup([tokenToRange(this.document, node.tag_opening), tokenToRange(this.document, node.tag_closing)])
     this.visitChildNodes(node)
   }
 
   visitHTMLCommentNode(node: HTMLCommentNode): void {
-    this.addGroup([tokenToRange(node.comment_start), tokenToRange(node.comment_end)])
+    this.addGroup([tokenToRange(this.document, node.comment_start), tokenToRange(this.document, node.comment_end)])
     this.visitChildNodes(node)
   }
 
@@ -55,13 +62,13 @@ export class DocumentHighlightCollector extends Visitor {
     const ranges: (Range | null)[] = []
 
     if (node.open_tag && isHTMLOpenTagNode(node.open_tag)) {
-      ranges.push(...openTagRanges(node.open_tag))
+      ranges.push(...openTagRanges(this.document, node.open_tag))
     } else if (node.open_tag) {
-      ranges.push(nodeToRange(node.open_tag))
+      ranges.push(nodeToRange(this.document, node.open_tag))
     }
 
     if (node.close_tag) {
-      ranges.push(nodeToRange(node.close_tag))
+      ranges.push(nodeToRange(this.document, node.close_tag))
     }
 
     this.addGroup(ranges)
@@ -72,15 +79,15 @@ export class DocumentHighlightCollector extends Visitor {
     const ranges: (Range | null)[] = []
 
     if (node.name) {
-      ranges.push(nodeToRange(node.name))
+      ranges.push(nodeToRange(this.document, node.name))
     }
 
     if (node.equals) {
-      ranges.push(tokenToRange(node.equals))
+      ranges.push(tokenToRange(this.document, node.equals))
     }
 
     if (node.value) {
-      ranges.push(nodeToRange(node.value))
+      ranges.push(nodeToRange(this.document, node.value))
     }
 
     this.addGroup(ranges)
@@ -91,19 +98,19 @@ export class DocumentHighlightCollector extends Visitor {
     const ranges: (Range | null)[] = []
 
     if (node.open_conditional) {
-      ranges.push(erbTagToRange(node.open_conditional))
+      ranges.push(erbTagToRange(this.document, node.open_conditional))
     }
 
     if (node.open_tag) {
-      ranges.push(...openTagRanges(node.open_tag))
+      ranges.push(...openTagRanges(this.document, node.open_tag))
     }
 
     if (node.close_tag) {
-      ranges.push(nodeToRange(node.close_tag))
+      ranges.push(nodeToRange(this.document, node.close_tag))
     }
 
     if (node.close_conditional) {
-      ranges.push(erbTagToRange(node.close_conditional))
+      ranges.push(erbTagToRange(this.document, node.close_conditional))
     }
 
     this.addGroup(ranges)
@@ -119,16 +126,16 @@ export class DocumentHighlightCollector extends Visitor {
     this.markIfChainAsProcessed(node)
 
     const ranges: (Range | null)[] = []
-    ranges.push(erbTagToRange(node))
+    ranges.push(erbTagToRange(this.document, node))
 
     let current: Node | null = node.subsequent
 
     while (current) {
       if (isERBIfNode(current)) {
-        ranges.push(erbTagToRange(current))
+        ranges.push(erbTagToRange(this.document, current))
         current = current.subsequent
       } else if (isERBElseNode(current)) {
-        ranges.push(erbTagToRange(current))
+        ranges.push(erbTagToRange(this.document, current))
         break
       } else {
         break
@@ -136,7 +143,7 @@ export class DocumentHighlightCollector extends Visitor {
     }
 
     if (node.end_node) {
-      ranges.push(erbTagToRange(node.end_node))
+      ranges.push(erbTagToRange(this.document, node.end_node))
     }
 
     this.addGroup(ranges)
@@ -145,14 +152,14 @@ export class DocumentHighlightCollector extends Visitor {
 
   visitERBUnlessNode(node: ERBUnlessNode): void {
     const ranges: (Range | null)[] = []
-    ranges.push(erbTagToRange(node))
+    ranges.push(erbTagToRange(this.document, node))
 
     if (node.else_clause) {
-      ranges.push(erbTagToRange(node.else_clause))
+      ranges.push(erbTagToRange(this.document, node.else_clause))
     }
 
     if (node.end_node) {
-      ranges.push(erbTagToRange(node.end_node))
+      ranges.push(erbTagToRange(this.document, node.end_node))
     }
 
     this.addGroup(ranges)
@@ -169,18 +176,18 @@ export class DocumentHighlightCollector extends Visitor {
 
   visitERBAnyCaseNode(node: ERBCaseNode | ERBCaseMatchNode): void {
     const ranges: (Range | null)[] = []
-    ranges.push(erbTagToRange(node))
+    ranges.push(erbTagToRange(this.document, node))
 
     for (const condition of node.conditions) {
-      ranges.push(erbTagToRange(condition as ERBNode))
+      ranges.push(erbTagToRange(this.document, condition as ERBNode))
     }
 
     if (node.else_clause) {
-      ranges.push(erbTagToRange(node.else_clause))
+      ranges.push(erbTagToRange(this.document, node.else_clause))
     }
 
     if (node.end_node) {
-      ranges.push(erbTagToRange(node.end_node))
+      ranges.push(erbTagToRange(this.document, node.end_node))
     }
 
     this.addGroup(ranges)
@@ -189,25 +196,25 @@ export class DocumentHighlightCollector extends Visitor {
 
   visitERBBeginNode(node: ERBBeginNode): void {
     const ranges: (Range | null)[] = []
-    ranges.push(erbTagToRange(node))
+    ranges.push(erbTagToRange(this.document, node))
 
     let rescue: ERBRescueNode | null = node.rescue_clause
 
     while (rescue) {
-      ranges.push(erbTagToRange(rescue))
+      ranges.push(erbTagToRange(this.document, rescue))
       rescue = rescue.subsequent
     }
 
     if (node.else_clause) {
-      ranges.push(erbTagToRange(node.else_clause))
+      ranges.push(erbTagToRange(this.document, node.else_clause))
     }
 
     if (node.ensure_clause) {
-      ranges.push(erbTagToRange(node.ensure_clause))
+      ranges.push(erbTagToRange(this.document, node.ensure_clause))
     }
 
     if (node.end_node) {
-      ranges.push(erbTagToRange(node.end_node))
+      ranges.push(erbTagToRange(this.document, node.end_node))
     }
 
     this.addGroup(ranges)
@@ -266,7 +273,7 @@ export class DocumentHighlightProvider {
     }
 
     const parseResult = this.parserService.parseDocument(textDocument)
-    const collector = new DocumentHighlightCollector()
+    const collector = new DocumentHighlightCollector(textDocument)
     collector.visit(parseResult.document)
 
     let bestGroup: Range[] | null = null

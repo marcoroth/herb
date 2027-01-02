@@ -1582,11 +1582,7 @@ module Herb
           @listener_written[node] = written unless written.empty?
 
           if type == :collection && key_source == :index
-            @warnings << Herb::Warnings::UnkeyedCollectionWarning.new(
-              node.location,
-              expression_for(node),
-              tag_name: keyable_tag_name_for(node)
-            )
+            @warnings << unkeyed_collection_warning(node)
           end
 
           if !annotation.anchored?
@@ -1935,6 +1931,26 @@ module Herb
           [:index, nil]
         end
 
+        #: (untyped) -> Herb::Warnings::UnkeyedCollectionWarning
+        def unkeyed_collection_warning(node)
+          tag_name = keyable_tag_name_for(node)
+
+          remediation =
+            if tag_name
+              "Add a `herb-key` or `id` attribute to `<#{tag_name}>`"
+            else
+              "Add a `<%# herb:key ... %>` directive to this collection, or wrap each row in a single element with a `herb-key` or `id` attribute,"
+            end
+
+          Herb::Warnings::UnkeyedCollectionWarning.new(
+            "unkeyed_collection",
+            node.location,
+            "#{remediation} so rows can be matched across updates. Without a key, inserting or reordering the collection re-renders every following row and discards its focus, scroll, and input state.",
+            expression_for(node),
+            tag_name
+          )
+        end
+
         #: (untyped) -> String?
         def keyable_tag_name_for(node)
           elements = collection_body(node).grep(Herb::AST::HTMLElementNode)
@@ -2120,7 +2136,7 @@ module Herb
           annotation = @standing[body[0]]&.survivor
           return nil unless annotation
           return nil unless annotation.type == :child
-          return nil if @render_bindings.key?(body[0])
+          return nil if @render_bindings.key?(context.replacements.original_of(body[0]))
 
           annotation.index
         end

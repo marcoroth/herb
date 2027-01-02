@@ -3,7 +3,7 @@ import { Herb } from "@herb-tools/node-wasm"
 import { Config, addHerbExtensionRecommendation, getExtensionsJsonRelativePath } from "@herb-tools/config"
 
 import { existsSync, statSync } from "fs"
-import { dirname, resolve, relative } from "path"
+import { dirname, resolve, relative, sep } from "path"
 import { setFlagsFromString } from "node:v8"
 import { colorize } from "@herb-tools/highlighter"
 import { DIAGNOSTIC_SEVERITIES, meetsSeverityThreshold } from "@herb-tools/core"
@@ -13,6 +13,7 @@ import { rules } from "./rules.js"
 import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories, exitOnDeprecatedCustomRule } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
 import { isStructuredFormat } from "./cli/output-format.js"
+import { replacementForRetiredRule } from "./retired-rules.js"
 import { FileProcessor } from "./cli/file-processor.js"
 import { OutputManager } from "./cli/output-manager.js"
 import { version } from "../package.json"
@@ -83,65 +84,30 @@ export class CLI {
     }
   }
 
-  protected adjustPattern(pattern: string | undefined, configGlobPatterns: string[]): string {
-    if (!pattern) {
-      return configGlobPatterns.length === 1 ? configGlobPatterns[0] : `{${configGlobPatterns.join(',')}}`
-    }
-
+  protected async resolvePatternToFiles(pattern: string, config: Config, force: boolean): Promise<{ files: string[], explicitFile: string | undefined }> {
     const resolvedPattern = resolve(pattern)
+    const stats = existsSync(resolvedPattern) ? statSync(resolvedPattern) : undefined
 
-    if (existsSync(resolvedPattern)) {
-      const stats = statSync(resolvedPattern)
+    if (stats?.isDirectory()) {
+      const directoryFiles = await config.findFilesForTool('linter', resolvedPattern)
 
-      if (stats.isDirectory()) {
-        const relativeDir = relative(this.projectPath, resolvedPattern)
-
-        if (relativeDir) {
-          const scopedPatterns = configGlobPatterns.map(pattern => `${relativeDir}/${pattern}`)
-
-          return scopedPatterns.length === 1 ? scopedPatterns[0] : `{${scopedPatterns.join(',')}}`
-        }
-
-        return configGlobPatterns.length === 1 ? configGlobPatterns[0] : `{${configGlobPatterns.join(',')}}`
-      } else if (stats.isFile()) {
-        return relative(this.projectPath, resolvedPattern)
-      }
+      return { files: directoryFiles.map(file => relative(this.projectPath, file).replaceAll(sep, "/")), explicitFile: undefined }
     }
 
-    return pattern
-  }
+    const explicitFile = stats?.isFile() ? pattern : undefined
+    const projectPattern = explicitFile ? relative(this.projectPath, resolvedPattern) : pattern
 
-  protected async resolvePatternToFiles(pattern: string, config: Config, force: boolean, formatOption: FormatOption): Promise<{ files: string[], explicitFile: string | undefined }> {
-    const resolvedPattern = resolve(pattern)
-    const isExplicitFile = existsSync(resolvedPattern) && statSync(resolvedPattern).isFile()
-    let explicitFile: string | undefined
-
-    if (isExplicitFile) {
-      explicitFile = pattern
-    }
-
-    const filesConfig = config.getFilesConfigForTool('linter')
-    const configGlobPatterns = filesConfig.include && filesConfig.include.length > 0
-      ? filesConfig.include
-      : ['**/*.html.erb']
-
-    const adjustedPattern = this.adjustPattern(pattern, configGlobPatterns)
-
-    let files = await glob(adjustedPattern, {
+    let files = await glob(projectPattern, {
       cwd: this.projectPath,
-      ignore: filesConfig.exclude || []
+      ignore: config.getFilesConfigForTool('linter').exclude || []
     })
 
     files.sort()
 
-    if (explicitFile && files.length === 0) {
-      if (!force) {
-        this.exitWithInfo(`⚠️  File ${explicitFile} is excluded by configuration patterns. Use --force to lint it anyway.`, formatOption)
-      } else {
-        console.error(`⚠️  Forcing linter on excluded file: ${explicitFile}`)
-        console.error()
-        files = [adjustedPattern]
-      }
+    if (explicitFile && files.length === 0 && force) {
+      console.error(`⚠️  Forcing linter on excluded file: ${explicitFile}`)
+      console.error()
+      files = [projectPattern]
     }
 
     return { files, explicitFile }
@@ -182,27 +148,46 @@ export class CLI {
     return supported
   }
 
-  protected async resolveFiles(patterns: string[], config: Config, force: boolean, formatOption: FormatOption): Promise<string[]> {
+  protected async resolveFiles(patterns: string[], config: Config, force: boolean, formatOption: FormatOption): Promise<{ files: string[], explicitFiles: string[] }> {
     if (patterns.length === 0) {
-      return await config.findFilesForTool('linter', this.projectPath)
+      return { files: await config.findFilesForTool('linter', this.projectPath), explicitFiles: [] }
     }
 
     const allFiles: string[] = []
-    let selectedByPattern = false
+    const explicitFiles: string[] = []
+    const excludedFiles: string[] = []
 
     for (const pattern of patterns) {
-      const { files: patternFiles, explicitFile } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
+      const { files: patternFiles, explicitFile } = await this.resolvePatternToFiles(pattern, config, force)
 
-      if (patternFiles.length === 0) {
-        console.error(`✗ No files found matching pattern: ${pattern}`)
-        process.exit(1)
+      if (explicitFile) {
+        explicitFiles.push(explicitFile)
+      }
+
+      if (explicitFile && patternFiles.length === 0) {
+        excludedFiles.push(explicitFile)
+      } else if (patternFiles.length === 0) {
+        this.exitWithError(`✗ No files found matching pattern: ${pattern}`, formatOption)
       }
 
       allFiles.push(...patternFiles)
-      selectedByPattern ||= explicitFile === undefined
     }
 
-    return this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption, selectedByPattern)
+    if (excludedFiles.length > 0) {
+      const message = excludedFiles.map(file => `⚠️  File ${file} is excluded by configuration patterns. Use --force to lint it anyway.`).join("\n")
+
+      if (allFiles.length === 0) {
+        this.exitWithInfo(message, formatOption)
+      }
+
+      if (!isStructuredFormat(formatOption)) {
+        console.error(message)
+      }
+    }
+
+    const files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption, explicitFiles.length < patterns.length)
+
+    return { files, explicitFiles }
   }
 
   protected async beforeProcess(): Promise<void> {
@@ -218,7 +203,9 @@ export class CLI {
 
     if (unknownRules.length === 0) return
 
-    const messages = unknownRules.map(({ name, suggestion }) => {
+    const messages = unknownRules.map(({ name, suggestion, replacement }) => {
+      if (replacement) return `✗ Rule ${colorize(name, "cyan")} passed to ${flag} was retired in favor of ${colorize(replacement, "cyan")}.`
+
       const suggestionText = suggestion ? ` Did you mean ${colorize(suggestion, "cyan")}?` : ""
 
       return `✗ Unknown rule ${colorize(name, "cyan")} passed to ${flag}.${suggestionText}`
@@ -229,6 +216,19 @@ export class CLI {
     }
 
     this.exitWithError(messages.filter(Boolean).join("\n"), formatOption)
+  }
+
+  private async warnAboutRetiredRules(config: Config, context: ProcessingContext, formatOption: FormatOption): Promise<void> {
+    if (isStructuredFormat(formatOption)) return
+
+    const retiredRules = Object.keys(config.linter?.rules ?? {}).filter(replacementForRetiredRule)
+    if (retiredRules.length === 0) return
+
+    const unknownRules = await this.fileProcessor.findUnknownRules(retiredRules, context, formatOption, this.additionalRuleNames())
+
+    for (const { name, replacement } of unknownRules) {
+      console.error(`⚠️  Rule ${colorize(name, "cyan")} in ${colorize(".herb.yml", "cyan")} was retired in favor of ${colorize(replacement!, "cyan")}.`)
+    }
   }
 
   private async setRulesEnabled(action: "enable" | "disable", ruleNames: string[], configFile: string | undefined, loadCustomRules: boolean, formatOption: FormatOption): Promise<never> {
@@ -495,7 +495,7 @@ export class CLI {
 
       await Herb.load()
 
-      const files = await this.resolveFiles(patterns, config, force, formatOption)
+      const { files } = await this.resolveFiles(patterns, config, force, formatOption)
 
       const disableFailingContext: ProcessingContext = {
         projectPath: this.projectPath,
@@ -559,7 +559,7 @@ export class CLI {
 
       await Herb.load()
 
-      const files = await this.resolveFiles(patterns, loadedConfig, force, formatOption)
+      const { files } = await this.resolveFiles(patterns, loadedConfig, force, formatOption)
 
       let customRules: RuleClass[] | undefined = undefined
       if (loadCustomRules) {
@@ -657,32 +657,12 @@ export class CLI {
         await this.rejectUnknownRules(only, "--only", { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
       }
 
-      let files: string[]
-      const explicitFiles: string[] = []
+      await this.warnAboutRetiredRules(config, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
 
-      if (patterns.length === 0) {
-        files = await config.findFilesForTool('linter', this.projectPath)
-      } else {
-        const allFiles: string[] = []
+      const { files, explicitFiles } = await this.resolveFiles(patterns, config, force, formatOption)
 
-        for (const pattern of patterns) {
-          const { files: patternFiles, explicitFile } = await this.resolvePatternToFiles(pattern, config, force, formatOption)
-
-          if (patternFiles.length === 0) {
-            this.exitWithError(`✗ No files found matching pattern: ${pattern}`, formatOption)
-          }
-
-          allFiles.push(...patternFiles)
-          if (explicitFile) {
-            explicitFiles.push(explicitFile)
-          }
-        }
-
-        files = this.rejectUnsupportedFiles([...new Set(allFiles)], config, force, formatOption, explicitFiles.length < patterns.length)
-
-        if (files.length === 0) {
-          this.exitWithInfo(EVERYTHING_SKIPPED_MESSAGE, formatOption, 0, { startTime, startDate, showTiming })
-        }
+      if (files.length === 0 && patterns.length > 0) {
+        this.exitWithInfo(EVERYTHING_SKIPPED_MESSAGE, formatOption, 0, { startTime, startDate, showTiming })
       }
 
       if (files.length === 0) {

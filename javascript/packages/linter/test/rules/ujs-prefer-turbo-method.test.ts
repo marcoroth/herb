@@ -66,35 +66,56 @@ describe("ujs-prefer-turbo-method", () => {
       assertOffenses(`<%= link_to_if cond, "Delete", post_path(@post), method: :delete %>`)
     })
 
-    test("fails for `mail_to`", () => {
+    test("fails for `link_to_unless`", () => {
       expectWarning(OPTION_MESSAGE)
 
-      assertOffenses(`<%= mail_to "support@example.com", "Mail", method: :post %>`)
+      assertOffenses(`<%= link_to_unless cond, "Delete", post_path(@post), method: :delete %>`)
     })
 
-    // `phone_to` and `sms_to` come from deriving the helper set off the Action View
-    // registry rather than hardcoding it. They pass `html_options` straight through
-    // to `link_to`, so a `method:` option on them renders `data-method` too.
-    test("fails for `phone_to`", () => {
+    test("fails for `link_to_unless_current`", () => {
       expectWarning(OPTION_MESSAGE)
 
-      assertOffenses(`<%= phone_to "555-1234", "Call", method: :post %>`)
-    })
-
-    test("fails for `sms_to`", () => {
-      expectWarning(OPTION_MESSAGE)
-
-      assertOffenses(`<%= sms_to "555-1234", "Text", method: :post %>`)
+      assertOffenses(`<%= link_to_unless_current "Delete", post_path(@post), method: :delete %>`)
     })
   })
 
   describe("other Action View helpers", () => {
+    test("passes for the `method:` option on `mail_to`, which renders a plain `method` attribute", () => {
+      expectNoOffenses(`<%= mail_to "support@example.com", "Mail", method: :post %>`)
+    })
+
+    test("passes for the `method:` option on `phone_to`, which renders a plain `method` attribute", () => {
+      expectNoOffenses(`<%= phone_to "555-1234", "Call", method: :post %>`)
+    })
+
+    test("passes for the `method:` option on `sms_to`, which renders a plain `method` attribute", () => {
+      expectNoOffenses(`<%= sms_to "555-1234", "Text", method: :post %>`)
+    })
+
+    test("fails for the `data: { method: ... }` option on `mail_to`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= mail_to "support@example.com", "Mail", data: { method: :post } %>`)
+    })
+
     test("passes for the `method:` option on `button_to`, which renders a real form", () => {
       expectNoOffenses(`<%= button_to "Delete", post_path(@post), method: :delete %>`)
     })
 
     test("passes for the `method:` option on `form_with`", () => {
       expectNoOffenses(`<%= form_with model: @post, method: :patch do |f| %><% end %>`)
+    })
+
+    test("passes for the `method:` option on `tag.form`", () => {
+      expectNoOffenses(`<%= tag.form method: "post" %>`)
+    })
+
+    test("passes for the `method:` option on `content_tag`", () => {
+      expectNoOffenses(`<%= content_tag :form, "Content", method: "get" %>`)
+    })
+
+    test("passes for the `method:` option on `tag.attributes`", () => {
+      expectNoOffenses(`<form <%= tag.attributes(method: "post") %>></form>`)
     })
 
     test("passes for a `method:` keyword on a non-helper call", () => {

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto"
 import { readFileSync, statSync, watch, type FSWatcher } from "node:fs"
 
 import { InlayHint, InlayHintKind, MarkupKind, Position, Range } from "vscode-languageserver/node"
+import { lineIndexFromColumn } from "@herb-tools/language-service"
 
 const SHORT_LENGTH = 8
 const RECORD_VERSION = 1
@@ -168,10 +169,12 @@ export class RuntimeReports {
 
     if (!shard) return []
 
+    const lines = source.split(/\r\n|\r|\n/)
+
     return shard.findings.filter(finding => this.overlays(finding)).map(finding => ({
       range: Range.create(
-        Position.create(Math.max(finding.line - 1, 0), Math.max(finding.column - 1, 0)),
-        Position.create(Math.max(finding.endLine - 1, 0), Math.max(finding.endColumn - 1, 0)),
+        this.positionAt(lines, finding.line, finding.column),
+        this.positionAt(lines, finding.endLine, finding.endColumn),
       ),
       text: finding.value,
       code: finding.code,
@@ -491,12 +494,11 @@ export class RuntimeReports {
   }
 
   private hint(finding: RuntimeFinding, lines: string[]): InlayHint {
+    const end = this.positionAt(lines, finding.line, finding.endColumn)
     const single = finding.endLine === finding.line
-    const line = single ? finding.endLine : finding.line
-    const column = single ? finding.endColumn - 1 : (lines[finding.line - 1]?.length ?? finding.endColumn - 1)
 
     return {
-      position: Position.create(Math.max(line - 1, 0), Math.max(column, 0)),
+      position: single ? end : Position.create(end.line, lines[end.line]?.length ?? end.character),
       label: this.label(finding),
       kind: InlayHintKind.Parameter,
       paddingLeft: true,
@@ -505,6 +507,12 @@ export class RuntimeReports {
         value: this.tooltip(finding),
       },
     }
+  }
+
+  private positionAt(lines: string[], line: number, column: number): Position {
+    const index = Math.max(line - 1, 0)
+
+    return Position.create(index, lineIndexFromColumn(lines[index] ?? "", Math.max(column - 1, 0)))
   }
 
   private label(finding: RuntimeFinding): string {

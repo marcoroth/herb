@@ -1,4 +1,4 @@
-import { HTML_BOOLEAN_ATTRIBUTES, isPrismNodeType, getHelperEntries, getHelpersForTag } from "@herb-tools/core"
+import { ACTION_VIEW_BOOLEAN_ATTRIBUTES, HTML_BOOLEAN_ATTRIBUTES, isPrismNodeType, getHelperEntries, getHelpersForTag } from "@herb-tools/core"
 import type { PrismNode } from "@herb-tools/core"
 
 const ACTION_VIEW_HELPER_NAMES = new Set(
@@ -70,20 +70,6 @@ export function isConditionalTagAttributesCall(prismNode: PrismNode): boolean {
 
   return false
 }
-
-/**
- * Attributes Action View renders as `name="name"` that HTML doesn't define as boolean attributes.
- */
-const ACTION_VIEW_ONLY_BOOLEAN_ATTRIBUTES = new Set([
-  "allowpaymentrequest",
-  "defaultchecked",
-  "defaultmuted",
-  "defaultselected",
-  "enabled",
-  "indeterminate",
-  "pauseonexit",
-  "visible",
-])
 
 const NESTED_ATTRIBUTE_PREFIXES = new Set(["aria", "data"])
 const SAFE_ATTRIBUTE_NAME = /^[A-Za-z_][A-Za-z0-9_.:-]*$/
@@ -160,7 +146,7 @@ function staticNestedAttributes(prefix: string, prismNode: PrismNode): StaticTag
 }
 
 function staticAttributes(name: string, prismNode: PrismNode): StaticTagAttribute[] | null {
-  if (ACTION_VIEW_ONLY_BOOLEAN_ATTRIBUTES.has(name)) return null
+  if (ACTION_VIEW_BOOLEAN_ATTRIBUTES.has(name) && !HTML_BOOLEAN_ATTRIBUTES.has(name)) return null
 
   if (NESTED_ATTRIBUTE_PREFIXES.has(name) && isPrismNodeType(prismNode, "HashNode")) {
     return staticNestedAttributes(name, prismNode)
@@ -170,7 +156,7 @@ function staticAttributes(name: string, prismNode: PrismNode): StaticTagAttribut
 
   if (value === undefined) return null
   if (value === null) return []
-  if (HTML_BOOLEAN_ATTRIBUTES.has(name)) return value === false ? [] : [{ name, value: null }]
+  if (ACTION_VIEW_BOOLEAN_ATTRIBUTES.has(name)) return value === false ? [] : [{ name, value: null }]
 
   return [{ name, value: String(value) }]
 }

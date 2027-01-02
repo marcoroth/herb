@@ -9,6 +9,7 @@
         "./extension/herb.cpp",
         "./extension/nodes.cpp",
         "./extension/parser_options_helpers.cpp",
+        "./extension/warning_helpers.cpp",
 
         # Herb main source files
         "./extension/libherb/analyze/action_view/attribute_extraction_helpers.c",
@@ -66,6 +67,7 @@
         "./extension/libherb/lib/hb_arena.c",
         "./extension/libherb/lib/hb_array.c",
         "./extension/libherb/lib/hb_buffer.c",
+        "./extension/libherb/lib/hb_clock.c",
         "./extension/libherb/lib/hb_string.c",
         "./extension/libherb/location/location.c",
         "./extension/libherb/location/position.c",
@@ -79,12 +81,18 @@
         "./extension/libherb/prism/prism_helpers.c",
         "./extension/libherb/prism/prism_walk.c",
         "./extension/libherb/prism/ruby_parser.c",
+        "./extension/libherb/util/html_attributes.c",
+        "./extension/libherb/util/html_element_info.c",
         "./extension/libherb/util/html_util.c",
         "./extension/libherb/util/io.c",
         "./extension/libherb/util/ruby_util.c",
+        "./extension/libherb/util/string_distance.c",
+        "./extension/libherb/util/svg_mathml.c",
         "./extension/libherb/util/utf8.c",
         "./extension/libherb/util/util.c",
+        "./extension/libherb/validate/attributes.c",
         "./extension/libherb/visitor.c",
+        "./extension/libherb/warnings.c",
 
         # Prism source files
         "./extension/prism/src/arena.c",

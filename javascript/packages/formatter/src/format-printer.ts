@@ -74,6 +74,7 @@ import {
   isMultilineERBComment,
   shouldPreserveUserSpacing,
   countBlankLines,
+  countTrailingBlankLines,
   normalizeBlankLineCount,
 } from "./format-helpers.js"
 
@@ -366,7 +367,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       this.inlineFlowContext.set(child, { before, after })
 
       const staysInline =
-        (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) ||
+        isInlineElement(child) ||
         isERBControlFlowNode(child) ||
         hasERBProperty(child, "statements")
 
@@ -860,6 +861,14 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     }
 
     this.visitElementChildren(children, null)
+    this.removeTrailingBlankLines()
+  }
+
+  private removeTrailingBlankLines(): void {
+    while (this.lines.length > 0 && this.lines[this.lines.length - 1] === "") {
+      this.lines.pop()
+      this.stringLineCount--
+    }
   }
 
   visitHTMLElementNode(node: HTMLElementNode) {
@@ -909,7 +918,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
       }
 
       if (node.body.length > 0) {
-        this.push("")
+        if (node.open_conditional) this.push("")
 
         this.withIndent(() => {
           for (const child of node.body) {
@@ -919,7 +928,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           }
         })
 
-        this.push("")
+        if (node.close_conditional) this.push("")
       }
 
       if (node.close_conditional) {
@@ -1168,7 +1177,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     this.textFlow.visitTextFlowChildren(run.nodes)
 
     const lastRunNode = run.nodes[run.nodes.length - 1]
-    const blankLinesInTrailing = isNode(lastRunNode, HTMLTextNode) ? countBlankLines(lastRunNode.content) : 0
+    const blankLinesInTrailing = isNode(lastRunNode, HTMLTextNode) ? countTrailingBlankLines(lastRunNode.content) : 0
     const blankLinesAfter = normalizeBlankLineCount(Math.max(blankLinesInTrailing, this.spacingAnalyzer.blankLinesBetween(body, run.endIndex)))
 
     for (let blankLine = 0; blankLine < blankLinesAfter; blankLine++) {
@@ -2101,7 +2110,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
     const contained = this.captureNodes(() => this.visit(node))
 
     const hasBlockContent = contained.some(child =>
-      isNode(child, HTMLElementNode) && !isInlineElement(getTagName(child))
+      isNode(child, HTMLElementNode) && !isInlineElement(child)
     )
 
     if (hasBlockContent) return null
@@ -2326,7 +2335,7 @@ export class FormatPrinter extends Printer implements TextFlowDelegate, Attribut
           return null
         }
       } else if (isNode(child, HTMLElementNode)) {
-        if (!isInlineElement(getTagName(child))) {
+        if (!isInlineElement(child)) {
           return null
         }
       } else if (isNode(child, ERBContentNode)) {

@@ -116,6 +116,12 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
       })
       .collect();
 
+    let warnings = crate::ffi::hb_array_new(
+      std::mem::size_of::<*mut std::ffi::c_void>(),
+      crate::bindings::INITIAL_WARNINGS_CAPACITY as usize,
+      &mut allocator,
+    );
+
     let c_parser_options = crate::bindings::parser_options_T {
       track_whitespace: options.track_whitespace,
       track_locations: options.track_locations,
@@ -137,6 +143,8 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
       timeout_ms: options.timeout,
       max_errors: options.max_errors.unwrap_or(0),
       error_count: &mut error_count,
+      validate_attributes: options.validate_attributes,
+      warnings,
       deadline_ms: 0,
       erb_openers: if options.erb_openers.is_some() {
         opener_items.as_ptr()
@@ -166,7 +174,8 @@ pub fn parse_with_options(source: &str, options: &ParserOptions) -> Result<Parse
       "Failed to convert AST".to_string()
     })?;
 
-    let result = ParseResult::with_error_count(document_node, source.to_string(), Vec::new(), options, Some(error_count));
+    let mut result = ParseResult::with_error_count(document_node, source.to_string(), Vec::new(), options, Some(error_count));
+    result.warnings = crate::warnings::warnings_from_c(warnings);
 
     crate::ffi::ast_node_free(ast as *mut crate::bindings::AST_NODE_T, &mut allocator);
     crate::ffi::hb_allocator_destroy(&mut allocator);
@@ -428,6 +437,8 @@ pub fn diff_with_options(old_source: &str, new_source: &str, options: &DiffOptio
       timeout_ms: 1000,
       max_errors: 25,
       error_count: std::ptr::null_mut(),
+      validate_attributes: false,
+      warnings: std::ptr::null_mut(),
       deadline_ms: 0,
       erb_openers: std::ptr::null(),
       erb_opener_count: 0,

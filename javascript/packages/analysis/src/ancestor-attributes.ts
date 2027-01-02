@@ -5,6 +5,7 @@ import type { StaticAttributeMap } from "./render-graph-utils"
 
 export const ANCESTOR_CONTEXT_ATTRIBUTES = [
   "class",
+  "encoding",
 ] as const
 
 export function staticAncestorAttributes(element: HTMLElementNode): StaticAttributeMap {

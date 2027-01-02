@@ -93,6 +93,16 @@ describe("SourceOffsets", () => {
         }
       })
 
+      test("round-trips every character position", () => {
+        for (let stringIndex = 0; stringIndex <= source.length; stringIndex++) {
+          const isInsidePair = /^[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(source.slice(stringIndex - 1, stringIndex + 1))
+
+          if (isInsidePair) continue
+
+          expect(offsets.stringIndexFromCharacterPosition(offsets.characterPositionFromStringIndex(stringIndex)), `string index ${stringIndex}`).toBe(stringIndex)
+        }
+      })
+
       test("matches positionFromOffset for every string index", () => {
         for (let stringIndex = -1; stringIndex <= source.length + 1; stringIndex++) {
           expect(offsets.positionFromStringIndex(stringIndex).toHash(), `string index ${stringIndex}`).toEqual(positionFromOffset(source, stringIndex).toHash())
@@ -130,12 +140,23 @@ describe("SourceOffsets", () => {
     expect(offsets.stringIndexFromPosition(new Position(1, 8))).toBe(source.indexOf("<%= item") - 1)
   })
 
+  test("returns character positions that node locations can be compared with", () => {
+    const source = "<p>😀</p><%= item %>\n😀😀<%= other %>"
+    const offsets = new SourceOffsets(source)
+    const byteOffset = (text: string) => offsets.byteOffsetFromStringIndex(source.indexOf(text))
+
+    expect(offsets.characterPositionFromStringIndex(source.indexOf("<%= item")).toHash()).toEqual({ line: 1, column: 8 })
+    expect(offsets.characterPositionFromStringIndex(source.indexOf("<%= other")).toHash()).toEqual({ line: 2, column: 2 })
+    expect(offsets.positionFromByteOffset(byteOffset("other")).toHash()).toEqual({ line: 2, column: 6 })
+    expect(offsets.locationFromByteOffset(byteOffset("item"), 4)).toEqual(Location.from(1, 12, 1, 16))
+  })
+
   test("builds Locations across lines", () => {
     const source = "<p>Grüße</p>\n<%= \"🎉\" %>\n"
     const offsets = new SourceOffsets(source)
     const start = new TextEncoder().encode("<p>Grüße</p>\n<%= ").length
 
-    expect(offsets.locationFromByteOffset(start, 6)).toEqual(Location.from(2, 4, 2, 8))
+    expect(offsets.locationFromByteOffset(start, 6)).toEqual(Location.from(2, 4, 2, 7))
     expect(offsets.substringFromByteOffset(start, 6)).toBe("\"🎉\"")
   })
 

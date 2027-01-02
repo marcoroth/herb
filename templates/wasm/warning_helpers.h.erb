@@ -1,0 +1,13 @@
+#ifndef HERB_EXTENSION_WARNINGS_H
+#define HERB_EXTENSION_WARNINGS_H
+
+#include <emscripten/val.h>
+
+extern "C" {
+#include "../src/include/lib/hb_array.h"
+#include "../src/include/warnings.h"
+}
+
+emscripten::val WarningsArrayFromCArray(const hb_array_T* array);
+
+#endif

@@ -5,14 +5,12 @@ import { PrismVisitor, filterHTMLAttributeNodes, getAttributeName, isPrismNodeTy
 import type { ERBBlockNode, ERBContentNode, ERBOpenTagNode, HTMLOpenTagNode, Node, PrismNode } from "@herb-tools/core"
 import type { LintContext } from "../types.js"
 
-type ReportOption = (key: PrismNode, message?: string) => void
-
 export interface UJSAttributeDescriptor {
   attribute: string
   dataKey: string
   replacement: { attribute: string, option: string } | null
   keyword?: { name: string, helpers: ReadonlySet<string> }
-  checkHelperOption?: (helper: string, name: string, option: PrismNode, report: ReportOption) => void
+  checkHelperOption?: (helper: string, name: string, option: PrismNode, report: (key: PrismNode) => void) => void
 }
 
 function attributeMessage({ attribute, replacement }: UJSAttributeDescriptor): string {
@@ -38,7 +36,9 @@ export function symbolKey(node: PrismNode): string | null {
 }
 
 class UJSOptionCollector extends PrismVisitor {
-  constructor(private readonly descriptor: UJSAttributeDescriptor, private readonly report: ReportOption) {
+  public readonly keys: PrismNode[] = []
+
+  constructor(private readonly descriptor: UJSAttributeDescriptor) {
     super()
   }
 
@@ -70,10 +70,10 @@ class UJSOptionCollector extends PrismVisitor {
         this.checkDataHash(element.value)
       } else if (!node.receiver) {
         if (keyword && key === keyword.name && keyword.helpers.has(node.name)) {
-          this.report(element.key)
+          this.keys.push(element.key)
         }
 
-        checkHelperOption?.(node.name, key, element, this.report)
+        checkHelperOption?.(node.name, key, element, keyNode => this.keys.push(keyNode))
       }
     }
   }
@@ -85,7 +85,7 @@ class UJSOptionCollector extends PrismVisitor {
       if (!isPrismNodeType(element, "AssocNode")) continue
       if (symbolKey(element.key) !== this.descriptor.dataKey) continue
 
-      this.report(element.key)
+      this.keys.push(element.key)
     }
   }
 }
@@ -139,18 +139,20 @@ export class UJSAttributeVisitor extends BaseRuleVisitor {
     if (!prismNode) return
     if (!source) return
 
-    const collector = new UJSOptionCollector(this.descriptor, (key, message) => {
+    const collector = new UJSOptionCollector(this.descriptor)
+
+    collector.visit(prismNode)
+
+    for (const key of collector.keys) {
       const { startOffset, length } = key.location
 
       this.addOffense(
-        message ?? optionMessage(this.descriptor),
+        optionMessage(this.descriptor),
         locationFromByteOffset(source, startOffset, length),
         undefined,
         undefined,
         ["deprecated"],
       )
-    })
-
-    collector.visit(prismNode)
+    }
   }
 }

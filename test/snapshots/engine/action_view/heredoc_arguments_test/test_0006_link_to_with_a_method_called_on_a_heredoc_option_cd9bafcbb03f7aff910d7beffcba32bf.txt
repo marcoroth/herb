@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0006_link_to with a method called on a heredoc option"
+input: "{source: \"<%= link_to \\\"D\\\", \\\"/d\\\", title: <<~M.strip\\n  x\\nM\\n%>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<a title="x" href="/d">D</a>

@@ -1,9 +1,10 @@
 import { colorize, hyperlink, severityColor } from "./color.js"
-import { visibleWidth, ANSI_REGEX_START, ANSI_ESCAPE } from "./ansi.js"
+import { stripAnsiColors, visibleWidth, ANSI_REGEX_START, ANSI_ESCAPE } from "./ansi.js"
 import { dimStyledText } from "./util.js"
 import { LineWrapper } from "./line-wrapper.js"
 import * as gutter from "./gutter.js"
 import { computeDiagnosticMarkers } from "./diagnostic-markers.js"
+import { displayColumn } from "./display-width.js"
 
 import type { DiagnosticMarker } from "./diagnostic-markers.js"
 import type { SyntaxRenderer } from "./syntax-renderer.js"
@@ -200,7 +201,8 @@ export class DiagnosticRenderer {
       const isTargetLine = marker !== undefined
 
       let markerStart = marker ? marker.start : 0
-      let markerLength = marker ? Math.max(1, marker.end - marker.start) : 0
+      let markerEnd = marker ? marker.end : 0
+      let markedLine = line
 
       const prefix = showLineNumbers ? gutter.linePrefix(i, isTargetLine, isTargetLine ? color : undefined, isTargetLine ? fileUrlOption : undefined) : ""
 
@@ -223,7 +225,8 @@ export class DiagnosticRenderer {
           const result = this.truncateLineForDiagnostic(displayLine, marker.start, marker.end, contentWidth)
           truncatedLine = result.line
           markerStart = result.adjustedStart
-          markerLength = Math.max(1, result.adjustedEnd - result.adjustedStart)
+          markerEnd = result.adjustedEnd
+          markedLine = truncatedLine
         } else {
           truncatedLine = LineWrapper.truncateLine(displayLine, contentWidth)
         }
@@ -235,8 +238,11 @@ export class DiagnosticRenderer {
 
       if (marker) {
         const pointer_prefix = showLineNumbers ? gutter.pointerPrefix() : ""
-        const pointerSpacing = " ".repeat(Math.max(0, markerStart + (showLineNumbers ? 1 : 0)))
-        const pointer = colorize("~".repeat(markerLength), color)
+        const plainLine = stripAnsiColors(markedLine)
+        const pointerStart = displayColumn(plainLine, markerStart)
+        const pointerEnd = displayColumn(plainLine, markerEnd)
+        const pointerSpacing = " ".repeat(pointerStart + (showLineNumbers ? 1 : 0))
+        const pointer = colorize("~".repeat(Math.max(1, pointerEnd - pointerStart)), color)
 
         contextOutput += `${pointer_prefix}${pointerSpacing}${pointer}\n`
       }

@@ -1,7 +1,7 @@
-import { CHARACTER_REFERENCE_PATTERN, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets } from "@herb-tools/core"
+import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, elementNamespace, markupContent, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, MarkupContent, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -69,6 +69,13 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
   const [call] = (node.content?.value ?? "").trim().split(/[\s(]/, 1)
 
   return helpers.has(call)
+}
+
+/**
+ * Whether the contents of an ERB block render somewhere else, such as `content_for`.
+ */
+export function isDetachedBlock(node: Nodes.ERBBlockNode): boolean {
+  return blockOpensWith(node, DETACHED_BLOCK_HELPERS)
 }
 
 /**
@@ -373,7 +380,7 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 
   visitERBBlockNode(node: Nodes.ERBBlockNode): void {
-    const isDetached = blockOpensWith(node, DETACHED_BLOCK_HELPERS)
+    const isDetached = isDetachedBlock(node)
     if (isDetached) this.detachedBlockDepth++
 
     super.visitERBBlockNode(node)
@@ -547,6 +554,14 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 
   /**
+   * Whether this file renders in more places than the render graph keeps, so
+   * that some of them are missing from the verdicts above.
+   */
+  protected get hasOmittedCallers(): boolean {
+    return this.renderedContext.truncated === true
+  }
+
+  /**
    * The ancestors this file renders into.
    *
    * A file that already contains its own `<html>`, `<head>` or `<body>` is a
@@ -574,137 +589,15 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
   }
 }
 
-/**
- * Common HTML element categorization
- */
-export const HTML_BLOCK_ELEMENTS = new Set([
-  "address", "article", "aside", "blockquote", "canvas", "dd", "div", "dl",
-  "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2",
-  "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "noscript",
-  "ol", "p", "pre", "section", "table", "tfoot", "ul", "video"
-])
+function isAlwaysInCategory(element: HTMLElementInfo, category: HTMLContentCategory): boolean {
+  return element.categories.includes(category) && !element.conditionalCategories.includes(category)
+}
+
+export const HEADING_TAGS = new Set(HTML_ELEMENTS.filter(element => isAlwaysInCategory(element, "heading")).map(element => element.name))
 
 export { HTML_BOOLEAN_ATTRIBUTES, isBooleanAttribute } from "@herb-tools/core"
 export { HTML_INLINE_ELEMENTS, isInlineElement } from "@herb-tools/core"
 export { HTML_ELEMENTS, HTML_ELEMENT_NAMES, HTML_VOID_ELEMENTS, HTML_DEPRECATED_ELEMENTS, isKnownHTMLElement, isVoidElement, isDeprecatedElement, isCustomElement } from "@herb-tools/core"
-
-export const HEADING_TAGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"])
-
-/**
- * SVG elements that use camelCase naming
- */
-export const SVG_CAMEL_CASE_ELEMENTS = new Set([
-  "animateMotion",
-  "animateTransform",
-  "clipPath",
-  "feBlend",
-  "feColorMatrix",
-  "feComponentTransfer",
-  "feComposite",
-  "feConvolveMatrix",
-  "feDiffuseLighting",
-  "feDisplacementMap",
-  "feDistantLight",
-  "feDropShadow",
-  "feFlood",
-  "feFuncA",
-  "feFuncB",
-  "feFuncG",
-  "feFuncR",
-  "feGaussianBlur",
-  "feImage",
-  "feMerge",
-  "feMergeNode",
-  "feMorphology",
-  "feOffset",
-  "fePointLight",
-  "feSpecularLighting",
-  "feSpotLight",
-  "feTile",
-  "feTurbulence",
-  "foreignObject",
-  "glyphRef",
-  "linearGradient",
-  "radialGradient",
-  "textPath"
-])
-
-/**
- * Mapping from lowercase SVG element names to their correct camelCase versions
- * Generated dynamically from SVG_CAMEL_CASE_ELEMENTS
- */
-export const SVG_LOWERCASE_TO_CAMELCASE = new Map(
-  Array.from(SVG_CAMEL_CASE_ELEMENTS).map(element => [element.toLowerCase(), element])
-)
-
-/**
- * All known SVG elements (lowercase), including both camelCase and lowercase-only elements
- */
-export const SVG_KNOWN_ELEMENTS = new Set([
-  ...Array.from(SVG_CAMEL_CASE_ELEMENTS).map(element => element.toLowerCase()),
-  "a", "animate", "circle", "defs", "desc", "ellipse", "g", "image", "line",
-  "marker", "mask", "metadata", "path", "pattern", "polygon", "polyline",
-  "rect", "stop", "switch", "symbol", "text", "title", "tspan", "use",
-  "filter", "set", "style",
-])
-
-export function isKnownSVGElement(tagName: string): boolean {
-  return SVG_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
-
-/**
- * All known MathML elements
- */
-export const MATHML_KNOWN_ELEMENTS = new Set([
-  "annotation", "annotation-xml",
-  "maction", "math", "menclose", "merror", "mfenced", "mfrac",
-  "mglyph", "mi", "mlabeledtr", "mmultiscripts", "mn", "mo",
-  "mover", "mpadded", "mphantom", "mprescripts", "mroot", "mrow",
-  "ms", "mspace", "msqrt", "mstyle", "msub", "msubsup", "msup",
-  "mtable", "mtd", "mtext", "mtr", "munder", "munderover",
-  "none", "semantics",
-])
-
-export function isKnownMathMLElement(tagName: string): boolean {
-  return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
-
-function decodeCodePoint(codePoint: number): string {
-  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-    return String.fromCodePoint(0xfffd)
-  }
-
-  return String.fromCodePoint(codePoint)
-}
-
-/**
- * Replaces the character references in `text` with the characters they stand for.
- * Unknown named references are kept as written.
- */
-export function decodeCharacterReferences(text: string): string {
-  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
-    if (hex) return decodeCodePoint(parseInt(hex, 16))
-    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
-
-    return (name && getNamedCharacterReference(name)?.characters) ?? reference
-  })
-}
-
-/**
- * Decodes the character references in a static attribute value the way a browser does.
- * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings,
- * so they are returned as written. Their separator is `:` or `=>`, or a synthetic `=` positioned
- * at the start of the attribute. Values read from a rendered page are already decoded, and their
- * `=` is positioned the same way or has no location.
- */
-export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
-  const { equals } = attribute
-
-  if (equals?.value.trim() !== "=") return value
-  if (!equals.location || isPositionEqual(equals.location.start, attribute.location.start)) return value
-
-  return decodeCharacterReferences(value)
-}
 
 /**
  * Splits a `role` value into its tokens on ASCII whitespace, keeping their case.
@@ -796,6 +689,12 @@ export interface ElementBranch {
   body: Node[]
 }
 
+export interface ConditionalOpenTagBranch {
+  before: Node[]
+  openTag: HTMLOpenTagNode
+  after: Node[]
+}
+
 /**
  * Returns the index after the close tag that matches the open tag at `index`, or -1 when the
  * nodes don't close it.
@@ -833,7 +732,10 @@ function withoutHiddenContent(nodes: Node[]): Node[] {
   return visible
 }
 
-function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
+/**
+ * Returns the statements of each branch of a conditional open tag.
+ */
+export function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
   const { conditional } = node
   if (!conditional) return []
   if (isERBUnlessNode(conditional)) return [conditional.statements, conditional.else_clause?.statements ?? []]
@@ -877,6 +779,35 @@ export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
 
     return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
   })
+}
+
+/**
+ * Returns the parts of each branch of a conditional open tag. Nodes before the open tag aren't
+ * inside the element yet.
+ */
+export function getConditionalOpenTagBranches(node: Nodes.HTMLConditionalOpenTagNode): ConditionalOpenTagBranch[] {
+  const tagName = node.tag_name?.value.toLowerCase() ?? null
+
+  return getConditionalStatements(node).flatMap(statements => {
+    const index = findWrapperIndex(statements, tagName)
+
+    if (index === -1) return []
+
+    return [{ before: statements.slice(0, index), openTag: statements[index] as HTMLOpenTagNode, after: statements.slice(index + 1) }]
+  })
+}
+
+/**
+ * Returns the kind of content inside an element, based on the content the element is in. An element
+ * with a conditional open tag keeps its own namespace if the open tags disagree.
+ */
+export function getMarkupContent(node: HTMLElementNode | HTMLOpenTagNode, surrounding: MarkupContent): MarkupContent {
+  const tagName = node.tag_name?.value ?? null
+  const namespace = elementNamespace(tagName, surrounding)
+  const containers = isHTMLElementNode(node) ? getElementBranches(node).map(({ container }) => container) : [node]
+  const contents = new Set(containers.map(container => markupContent(tagName, namespace, getStaticAttributeValue(container, "encoding"))))
+
+  return contents.size === 1 ? [...contents][0] : namespace
 }
 
 /**
@@ -1185,56 +1116,23 @@ export interface DynamicAttributeDynamicValueParams {
   combinedValue?: string | null
 }
 
-export const ARIA_ATTRIBUTES =  new Set([
-  'aria-activedescendant',
-  'aria-atomic',
-  'aria-autocomplete',
-  'aria-busy',
-  'aria-checked',
-  'aria-colcount',
-  'aria-colindex',
-  'aria-colspan',
-  'aria-controls',
-  'aria-current',
-  'aria-describedby',
-  'aria-details',
-  'aria-disabled',
-  'aria-dropeffect',
-  'aria-errormessage',
-  'aria-expanded',
-  'aria-flowto',
-  'aria-grabbed',
-  'aria-haspopup',
-  'aria-hidden',
-  'aria-invalid',
-  'aria-keyshortcuts',
-  'aria-label',
-  'aria-labelledby',
-  'aria-level',
-  'aria-live',
-  'aria-modal',
-  'aria-multiline',
-  'aria-multiselectable',
-  'aria-orientation',
-  'aria-owns',
-  'aria-placeholder',
-  'aria-posinset',
-  'aria-pressed',
-  'aria-readonly',
-  'aria-relevant',
-  'aria-required',
-  'aria-roledescription',
-  'aria-rowcount',
-  'aria-rowindex',
-  'aria-rowspan',
-  'aria-selected',
-  'aria-setsize',
-  'aria-sort',
-  'aria-valuemax',
-  'aria-valuemin',
-  'aria-valuenow',
-  'aria-valuetext',
-])
+export const ARIA_ATTRIBUTES = new Set(HTML_ARIA_ATTRIBUTES.map(attribute => attribute.name))
+
+/**
+ * The length of `text` in characters, the way Herb locations count columns.
+ */
+export function characterCount(text: string): number {
+  return Array.from(text).length
+}
+
+/**
+ * Locates the first line of `source`.
+ */
+export function firstLineLocation(source: string): Location {
+  const [firstLine] = source.split("\n")
+
+  return Location.from(1, 0, 1, characterCount(firstLine))
+}
 
 /**
  * Helper function to create a location at the end of the source with a 1-character range
@@ -1243,7 +1141,7 @@ export function createEndOfFileLocation(source: string): Location {
   const lines = source.split('\n')
   const lastLineNumber = lines.length
   const lastLine = lines[lines.length - 1]
-  const lastColumnNumber = lastLine.length
+  const lastColumnNumber = characterCount(lastLine)
 
   const startColumn = lastColumnNumber > 0 ? lastColumnNumber - 1 : 0
 
@@ -1251,10 +1149,24 @@ export function createEndOfFileLocation(source: string): Location {
 }
 
 /**
- * Checks if an element is block-level
+ * The elements of HTML that have an attribute, without the ones that only have it as a global attribute
+ */
+export function elementsWithAttribute(attributeName: string): string[] {
+  return [...HTML_ELEMENT_ATTRIBUTES]
+    .filter(([_element, attributes]) => attributes.some(attribute => attribute.name === attributeName))
+    .map(([element]) => element)
+}
+
+/**
+ * Checks if an element is block-level, so it is or holds flow content but isn't allowed in phrasing content
  */
 export function isBlockElement(tagName: string): boolean {
-  return HTML_BLOCK_ELEMENTS.has(tagName.toLowerCase())
+  const element = getHTMLElement(tagName)
+
+  if (!element) return false
+  if (element.categories.includes("phrasing") || element.categories.includes("metadata")) return false
+
+  return element.categories.includes("flow") || element.content?.categories.includes("flow") === true
 }
 
 /**
@@ -1617,72 +1529,16 @@ export function findParent(root: Node, target: Node): Node | null {
   return parentNode
 }
 
-export const DOCUMENT_ONLY_TAG_NAMES = new Set<string>([
-  "html"
-])
-
-export const HTML_ONLY_TAG_NAMES = new Set<string>([
-  "head", "body"
-])
-
-export const HEAD_ONLY_TAG_NAMES = new Set<string>([
-  "base",
-  "title",
-  "style",
-  "meta",
-  "link",
-])
-
-export const HEAD_AND_BODY_TAG_NAMES = new Set<string>([
-  "script",
-  "noscript",
-  "template",
-])
-
-export function isDocumentOnlyTag(tagName: string): boolean {
-  return DOCUMENT_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
-
-export function isHtmlOnlyTag(tagName: string): boolean {
-  return HTML_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+export const DOCUMENT_STRUCTURE_TAGS = new Set(["html", "head", "body"])
 
 export function isHeadOnlyTag(tagName: string): boolean {
-  return HEAD_ONLY_TAG_NAMES.has(tagName.toLowerCase())
-}
+  const element = getHTMLElement(tagName)
 
-export function isHeadAndBodyTag(tagName: string): boolean {
-  return HEAD_AND_BODY_TAG_NAMES.has(tagName.toLowerCase())
+  return element !== null && isAlwaysInCategory(element, "metadata") && !isAlwaysInCategory(element, "phrasing")
 }
 
 export function isBodyOnlyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    !isHeadOnlyTag(tag) &&
-    !isHeadAndBodyTag(tag)
-  )
-}
-
-export function isBodyTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isBodyOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
-}
-
-export function isHeadTag(tagName: string): boolean {
-  const tag = tagName.toLowerCase()
-
-  return (
-    !isDocumentOnlyTag(tag) &&
-    !isHtmlOnlyTag(tag) &&
-    (isHeadOnlyTag(tag) || isHeadAndBodyTag(tag))
-  )
+  return !DOCUMENT_STRUCTURE_TAGS.has(tagName.toLowerCase()) && !getHTMLElement(tagName)?.categories.includes("metadata")
 }
 
 /**
@@ -1691,17 +1547,7 @@ export function isHeadTag(tagName: string): boolean {
  * the position relative to a node's start position.
  */
 export function locationFromContentOffset(startLine: number, startColumn: number, content: string, offset: number): Location {
-  let line = startLine
-  let column = startColumn
-
-  for (let index = 0; index < offset; index++) {
-    if (content[index] === "\n") {
-      line++
-      column = 0
-    } else {
-      column++
-    }
-  }
+  const { line, column } = positionAfter(new Position(startLine, startColumn), content.slice(0, offset))
 
   return Location.from(line, column, line, column + 1)
 }
@@ -1747,12 +1593,7 @@ export function locationFromContentRange(start: Position, content: string, offse
  * Locates a Prism location, which counts UTF-8 bytes, in `source`.
  */
 export function locationFromPrismLocation(source: string, location: PrismLocation): Location {
-  const offsets = SourceOffsets.for(source)
-  const start = offsets.stringIndexFromByteOffset(location.startOffset)
-  const end = offsets.stringIndexFromByteOffset(location.startOffset + location.length)
-  const { line, column } = offsets.positionFromStringIndex(start)
-
-  return locationFromContentRange(new Position(line, 0), source.slice(start - column), column, end - start)
+  return locationFromByteOffset(source, location.startOffset, location.length)
 }
 
 /**

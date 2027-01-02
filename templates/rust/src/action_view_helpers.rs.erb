@@ -1,9 +1,9 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HelperType {
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   /// `<%= helper.name %>` — <%= helper.source %>
   <%= helper.camel_case_name %>,
-<%- end -%>
+  <%- end -%>
 }
 
 impl HelperType {
@@ -122,7 +122,7 @@ static <%= helper.constant_name %>_CONTENT: HelperContent = HelperContent {
 <%- end -%>
 
 static REGISTRY: [HelperEntry; <%= helpers.size %>] = [
-<%- helpers.each do |helper| -%>
+  <%- helpers.each do |helper| -%>
   HelperEntry {
     name: "<%= helper.name %>",
     helper_type: HelperType::<%= helper.camel_case_name %>,
@@ -160,7 +160,7 @@ static REGISTRY: [HelperEntry; <%= helpers.size %>] = [
     special_behaviors: &[<%= helper.special_behaviors.map { |b| "\"#{b}\"" }.join(", ") %>],
     aliases: &[<%= helper.aliases.map { |alias_name| "\"#{alias_name}\"" }.join(", ") %>],
   },
-<%- end -%>
+  <%- end -%>
 ];
 
 pub fn get(helper_type: HelperType) -> &'static HelperEntry {

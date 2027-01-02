@@ -9,10 +9,9 @@ import { DisableComments } from "./disable_comments"
 import { OPEN_DOCUMENT_COMMAND } from "./commands"
 
 import { isValidFramework, Position } from "@herb-tools/core"
-import { getFullDocumentRange, lspRangeFromLocation } from "@herb-tools/language-service"
+import { getFullDocumentRange, documentRange } from "@herb-tools/language-service"
 
 import type { Framework, HerbConfigOptions } from "@herb-tools/config"
-import type { LintOffense } from "@herb-tools/linter"
 import type { ProjectIndex } from "@herb-tools/analysis/node"
 
 import { VALID_FRAMEWORKS } from "@herb-tools/core"
@@ -128,7 +127,7 @@ export class CodeActionProvider {
     })
 
     for (const diagnostic of relevantDiagnostics) {
-      const offense = offenses.find(offense => this.rangesEqual(this.offenseToRange(offense), diagnostic.range) && offense.rule === diagnostic.code)
+      const offense = offenses.find(offense => this.rangesEqual(documentRange(document, offense.location), diagnostic.range) && offense.rule === diagnostic.code)
 
       if (!offense) {
         continue
@@ -392,10 +391,6 @@ export class CodeActionProvider {
         }]
       }
     }
-  }
-
-  private offenseToRange(offense: LintOffense): Range {
-    return lspRangeFromLocation(offense.location)
   }
 
   private rangesEqual(r1: Range, r2: Range): boolean {

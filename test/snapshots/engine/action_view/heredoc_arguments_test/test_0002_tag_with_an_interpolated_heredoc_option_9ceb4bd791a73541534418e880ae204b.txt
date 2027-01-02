@@ -1,0 +1,8 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0002_tag with an interpolated heredoc option"
+input: "{source: \"<%= tag.div title: <<~M\\n  x \\\#{y}\\nM\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {y: \"z\"}}}"
+---
+_buf = ::String.new; _buf << '<div title="x '.freeze; _buf << ::Herb::Engine.attr((y)); _buf << '
+"></div>
+'.freeze;
+_buf.to_s

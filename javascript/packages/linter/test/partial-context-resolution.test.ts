@@ -102,6 +102,18 @@ describe("call site ancestors", () => {
     ])
   })
 
+  test("records the static encoding of an ancestor", async () => {
+    const callers = await indexFor({
+      "app/views/posts/_card.html.erb": `<h1>hi</h1>`,
+      "app/views/posts/index.html.erb": `<math><annotation-xml encoding="text/html" id="note"><%= render "posts/card" %></annotation-xml></math>`,
+    })
+
+    const [callSite] = callers.callersOf("app/views/posts/_card.html.erb")
+
+    expect(callSite.ancestors).toEqual(["math", "annotation-xml"])
+    expect(callSite.ancestorAttributes).toEqual([{}, { encoding: "text/html" }])
+  })
+
   test("carries ancestor attributes through transitive render chains", async () => {
     const callers = await indexFor({
       "app/views/shared/_control.html.erb": `<button>Save</button>`,

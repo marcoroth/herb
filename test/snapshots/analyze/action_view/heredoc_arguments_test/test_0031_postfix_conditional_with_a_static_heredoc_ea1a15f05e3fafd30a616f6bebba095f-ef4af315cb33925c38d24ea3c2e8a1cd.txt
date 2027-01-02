@@ -1,0 +1,30 @@
+---
+source: "Analyze::ActionView::HeredocArgumentsTest#test_0031_postfix conditional with a static heredoc"
+input: |2-
+<%= <<~M if y
+  x
+M
+%>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(4:2))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:0))
+    │   ├── content: " if y " (location: (1:0)-(4:2))
+    │   ├── tag_closing: "%>" (location: (4:2)-(4:2))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:4)-(1:8))
+    │   │       └── content: "x\n"
+    │   │
+    │   ├── subsequent: ∅
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:2)-(4:2))
+    │           ├── tag_opening: "<%" (location: (4:2)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:2))
+    │           └── tag_closing: "%>" (location: (4:2)-(4:2))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:2)-(5:0))
+        └── content: "\n"

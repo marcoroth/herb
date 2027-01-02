@@ -1,4 +1,4 @@
-import { isNode, getTagName } from "@herb-tools/core"
+import { isNode } from "@herb-tools/core"
 import { Node, Token, HTMLTextNode, HTMLElementNode, ERBCommentNode, ERBContentNode, WhitespaceNode } from "@herb-tools/core"
 
 
@@ -115,7 +115,7 @@ export class TextFlowEngine {
         continue
       }
 
-      if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
+      if (isInlineElement(child)) {
         const rendered = this.delegate.renderInlineElementAsString(child)
 
         if (rendered === null) {
@@ -263,7 +263,9 @@ export class TextFlowEngine {
           }
         }
       } else if (unit.isAtomic) {
-        words.push(unit.content)
+        if (unit.content !== ' ' || words.length > 0) {
+          words.push(unit.content)
+        }
       } else {
         const text = unit.content.replace(ASCII_WHITESPACE, ' ')
         const hasLeadingSpace = text.startsWith(' ')

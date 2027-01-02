@@ -289,7 +289,7 @@ module Engine
       assert_compiled_snapshot(template, escape: false)
     end
 
-    test "compilation fails with multiple nested tags in single conditional" do
+    test "multiple nested tags in single conditional with condition true" do
       template = <<~ERB
         <% if @wrapped %>
           <div class="outer">
@@ -302,9 +302,7 @@ module Engine
         <% end %>
       ERB
 
-      assert_raises(Herb::Engine::CompilationError) do
-        Herb::Engine.new(template)
-      end
+      assert_evaluated_snapshot(template, { :@wrapped => true }, { escape: false })
     end
 
     test "compilation fails when if vs unless mismatch" do
@@ -366,6 +364,58 @@ module Engine
         <% if @condition %>
           </section>
         <% end %>
+      ERB
+
+      assert_raises(Herb::Engine::CompilationError) do
+        Herb::Engine.new(template)
+      end
+    end
+
+    test "elements sharing an opening conditional with condition true" do
+      template = <<~ERB
+        <% if (@collapsible = @count > 10) %><details><summary><% end %>
+          <h3>Title</h3>
+        <% if @collapsible %></summary><% end %>
+          <p>Content</p>
+        <% if @collapsible %></details><% end %>
+      ERB
+
+      assert_evaluated_snapshot(template, { :@count => 20 }, { escape: false })
+    end
+
+    test "elements sharing an opening conditional with condition false" do
+      template = <<~ERB
+        <% if (@collapsible = @count > 10) %><details><summary><% end %>
+          <h3>Title</h3>
+        <% if @collapsible %></summary><% end %>
+          <p>Content</p>
+        <% if @collapsible %></details><% end %>
+      ERB
+
+      assert_evaluated_snapshot(template, { :@count => 5 }, { escape: false })
+    end
+
+    test "multiple nested tags in single conditional with condition false" do
+      template = <<~ERB
+        <% if @wrapped %>
+          <div class="outer">
+            <div class="inner">
+        <% end %>
+          <span>Body</span>
+        <% if @wrapped %>
+            </div>
+          </div>
+        <% end %>
+      ERB
+
+      assert_evaluated_snapshot(template, { :@wrapped => false }, { escape: false })
+    end
+
+    test "compilation fails when elements sharing a conditional are closed in the wrong order" do
+      template = <<~ERB
+        <% if @wrapped %><section><div><% end %>
+          <span>Body</span>
+        <% if @wrapped %></section></div><% end %>
       ERB
 
       assert_raises(Herb::Engine::CompilationError) do

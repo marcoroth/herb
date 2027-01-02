@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedLiteralsTest::how it quotes an unquoted attribute value#test_0005_a ternary over literals"
+input: "{source: \"<div title=<%= flag ? \\\"a b\\\" : \\\"c d\\\" %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+if flag; "<div title=\"a b\"></div>".freeze;else; "<div title=\"c d\"></div>".freeze;end;

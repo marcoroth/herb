@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0004_tag with a heredoc in a class array"
+input: "{source: \"<%= tag.div class: [<<~M, \\\"b\\\"]\\n  a\\nM\\n%>\\n\", locals: {}, options: {action_view_helpers: true}}"
+---
+<div class="a
+ b"></div>

@@ -12,6 +12,10 @@ describe("html-aria-attribute-must-be-valid", () => {
     expectNoOffenses(html)
   })
 
+  it("allows the attributes of ARIA 1.3", () => {
+    expectNoOffenses('<div aria-description="Opens a dialog" aria-braillelabel="Label" aria-brailleroledescription="Role"></div>')
+  })
+
   it("ignores non-aria attributes", () => {
     const html = '<div class="foo"></div>'
 

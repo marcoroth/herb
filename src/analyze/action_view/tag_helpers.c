@@ -247,8 +247,13 @@ static tag_helper_parse_context_T* parse_tag_helper_content(
 
   if (expression) { search_tag_helper_node(expression, &search); }
 
-  if (!search.found
-      || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)) {
+  if (!search.found || asset_tag_resolves_at_render_time(parse_context->info->call_node, search.matched_handler->name)
+      || !call_folds_heredocs(
+        parse_context->info->call_node,
+        search.matched_handler->name,
+        parse_context->prism_source,
+        allocator
+      )) {
     tag_helper_info_free(&parse_context->info);
     pm_parser_free(parse_context->parser);
     pm_arena_free(parse_context->arena);
@@ -560,11 +565,6 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   hb_allocator_T* allocator = context->allocator;
   const tag_helper_handler_T* handler = parse_context->matched_handler;
 
-  if (strcmp(handler->name, "image_tag") == 0
-      && option_contains_heredoc(parse_context->info->call_node, parse_context->prism_source, "size", allocator)) {
-    return NULL;
-  }
-
   char* tag_name = parse_context->info->tag_name ? hb_allocator_strdup(allocator, parse_context->info->tag_name) : NULL;
 
   position_T tag_name_start, tag_name_end;
@@ -580,6 +580,7 @@ static AST_NODE_T* transform_tag_helper_with_attributes(
   if (parse_context->info->call_node) {
     attributes = extract_html_attributes_from_call_node(
       parse_context->info->call_node,
+      parse_context->matched_handler,
       parse_context->prism_source,
       parse_context->source_offsets,
       parse_context->erb_content_offset,
@@ -1141,6 +1142,7 @@ static hb_array_T* build_asset_tag_attributes(
 ) {
   hb_array_T* attributes = extract_html_attributes_from_call_node(
     call_node,
+    parse_context->matched_handler,
     parse_context->prism_source,
     parse_context->source_offsets,
     parse_context->erb_content_offset,
@@ -1382,6 +1384,7 @@ static AST_NODE_T* transform_erb_block_to_tag_helper(
   if (parse_context->info->call_node) {
     attributes = extract_html_attributes_from_call_node(
       parse_context->info->call_node,
+      parse_context->matched_handler,
       parse_context->prism_source,
       parse_context->source_offsets,
       parse_context->erb_content_offset,
@@ -1626,6 +1629,7 @@ static AST_NODE_T* transform_link_to_helper(
   if (!keyword_hash_is_url) {
     attributes = extract_html_attributes_from_call_node(
       info->call_node,
+      parse_context->matched_handler,
       parse_context->prism_source,
       parse_context->source_offsets,
       parse_context->erb_content_offset,
@@ -1970,6 +1974,7 @@ static void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T
             if (parse_context->info->call_node) {
               attributes = extract_html_attributes_from_call_node(
                 parse_context->info->call_node,
+                parse_context->matched_handler,
                 parse_context->prism_source,
                 parse_context->source_offsets,
                 parse_context->erb_content_offset,
@@ -2017,6 +2022,7 @@ static void transform_tag_helper_array(hb_array_T* array, analyze_ruby_context_T
               if (parse_context->info->call_node) {
                 attributes = extract_html_attributes_from_call_node(
                   parse_context->info->call_node,
+                  parse_context->matched_handler,
                   parse_context->prism_source,
                   parse_context->source_offsets,
                   parse_context->erb_content_offset,

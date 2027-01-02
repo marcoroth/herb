@@ -1,7 +1,7 @@
 import { Node, HTMLTextNode, HTMLElementNode, HTMLDoctypeNode, ERBContentNode, WhitespaceNode, XMLDeclarationNode } from "@herb-tools/core"
 import { isNode, getTagName, isERBNode, isERBOutputNode, isERBCommentNode,
   isInlineRubyCommentNode, isCommentNode, isERBControlFlowNode } from "@herb-tools/core"
-import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode, isAsciiWhitespaceOnly, countBlankLines, isERBTagNode } from "./format-helpers.js"
+import { findPreviousMeaningfulSibling, findNextMeaningfulSibling, isBlockLevelNode, isContentPreserving, isNonWhitespaceNode, isAsciiWhitespaceOnly, countLeadingBlankLines, countTrailingBlankLines, isERBTagNode } from "./format-helpers.js"
 
 import { isInlineElement, SPACEABLE_CONTAINERS } from "./format-helpers.js"
 
@@ -107,12 +107,8 @@ export class SpacingAnalyzer {
       return false
     }
 
-    if (isNode(currentNode, HTMLElementNode)) {
-      const currentTagName = getTagName(currentNode)
-
-      if (currentTagName && isInlineElement(currentTagName)) {
-        return false
-      }
+    if (isInlineElement(currentNode)) {
+      return false
     }
 
     const isBlockElement = isBlockLevelNode(currentNode)
@@ -139,7 +135,7 @@ export class SpacingAnalyzer {
       const node = body[lookbackIndex]
 
       if (isNode(node, HTMLTextNode)) {
-        count = Math.max(count, countBlankLines(node.content))
+        count = Math.max(count, countTrailingBlankLines(node.content))
 
         break
       }
@@ -155,7 +151,7 @@ export class SpacingAnalyzer {
       const node = body[lookaheadIndex]
 
       if (isNode(node, HTMLTextNode)) {
-        count = Math.max(count, countBlankLines(node.content))
+        count = Math.max(count, countLeadingBlankLines(node.content))
 
         break
       }

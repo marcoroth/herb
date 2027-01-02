@@ -1,5 +1,6 @@
 ext/herb/error_helpers.c
 ext/herb/nodes.c
+ext/herb/warning_helpers.c
 src/analyze/action_view/generated_handlers.c
 src/analyze/action_view/generated_handlers.h
 src/analyze/action_view/helper_registry.c
@@ -18,5 +19,10 @@ src/include/errors.h
 src/include/lib/hb_foreach.h
 src/include/parser/foreign_content_elements.h
 src/include/util/html_elements.h
+src/include/warnings.h
 src/parser/match_tags.c
+src/util/html_attributes.c
+src/util/html_element_info.c
+src/util/svg_mathml.c
 src/visitor.c
+src/warnings.c

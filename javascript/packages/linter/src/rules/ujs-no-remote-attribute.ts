@@ -2,23 +2,28 @@ import { UJSAttributeVisitor, symbolKey } from "./ujs-base.js"
 import { ParserRule } from "../types.js"
 
 import { isPrismNodeType } from "@herb-tools/core"
-import { helperNamesForTags } from "../utils/action-view-utils.js"
 
 import type { UJSAttributeDescriptor } from "./ujs-base.js"
 import type { ParseResult, ParserOptions } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 
-const REMOTE_OPTION_HELPERS = helperNamesForTags("a", "form")
-const IGNORED_REMOTE_MESSAGE = "`form_with` ignores this option, so it does not render `data-remote`. You can remove it."
+const REMOTE_OPTION_HELPERS = new Set([
+  "button_to",
+  "form_for",
+  "form_tag",
+  "link_to",
+  "link_to_if",
+  "link_to_unless",
+  "link_to_unless_current",
+])
 
 const DESCRIPTOR: UJSAttributeDescriptor = {
   attribute: "data-remote",
   dataKey: "remote",
   replacement: null,
+  keyword: { name: "remote", helpers: REMOTE_OPTION_HELPERS },
   checkHelperOption(helper, name, option, report) {
-    if (name === "remote" && REMOTE_OPTION_HELPERS.has(helper)) {
-      report(option.key, helper === "form_with" ? IGNORED_REMOTE_MESSAGE : undefined)
-    } else if (helper === "form_with" && name === "local" && isPrismNodeType(option.value, "FalseNode")) {
+    if (helper === "form_with" && name === "local" && isPrismNodeType(option.value, "FalseNode")) {
       report(option.key)
     } else if ((helper === "form_with" || helper === "form_for") && name === "html" && isPrismNodeType(option.value, "HashNode")) {
       for (const element of option.value.elements ?? []) {

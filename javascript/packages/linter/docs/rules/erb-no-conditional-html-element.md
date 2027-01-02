@@ -46,6 +46,16 @@ On Action View, a `capture` block does the same for markup written inline:
 <%= wrap_in_dialog? ? content_tag(:dialog, content) : content %>
 ```
 
+For an element wrapped in `unless`, the branches are the other way around:
+
+```erb
+<% content = capture do %>
+  <div>Content</div>
+<% end %>
+
+<%= hide_dialog? ? content : content_tag(:dialog, content) %>
+```
+
 ### 🚫 Bad
 
 Opening and closing tags in separate conditional blocks:
@@ -69,6 +79,18 @@ Opening and closing tags in separate conditional blocks:
   <span>Hello</span>
 <% if @with_icon %>
   </div>
+<% end %>
+```
+
+```erb
+<% unless hide_dialog? %>
+  <dialog>
+<% end %>
+
+<div>Stuff</div>
+
+<% unless hide_dialog? %>
+  </dialog>
 <% end %>
 ```
 

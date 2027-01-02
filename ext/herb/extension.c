@@ -3,13 +3,16 @@
 
 #include "../../src/include/lib/hb_allocator.h"
 #include "../../src/include/lib/hb_arena_debug.h"
+#include "../../src/include/lib/hb_array.h"
 #include "../../src/include/util/source_length.h"
+#include "../../src/include/validate/attributes.h"
 
 #include "error_helpers.h"
 #include "extension.h"
 #include "extension_helpers.h"
 #include "nodes.h"
 #include "parser_options_helpers.h"
+#include "warning_helpers.h"
 
 VALUE mHerb;
 VALUE cPosition;
@@ -208,6 +211,8 @@ static VALUE Herb_parse(int argc, VALUE* argv, VALUE self) {
   arguments.print_arena_stats = print_arena_stats;
 
   if (!hb_allocator_init(&arguments.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+
+  parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &arguments.allocator);
 
   if (string != NULL) {
     arguments.input = hb_allocator_strndup(&arguments.allocator, string, (size_t) RSTRING_LEN(source));
@@ -440,6 +445,60 @@ static VALUE Herb_leak_check(VALUE self, VALUE source) {
   return result;
 }
 
+typedef struct {
+  VALUE tag_name;
+  VALUE attribute_name;
+  VALUE value;
+  hb_allocator_T allocator;
+} check_attribute_arguments_T;
+
+static hb_string_T hb_string_from_rb_string(VALUE string) {
+  const char* data = check_string(string);
+  size_t length = data ? (size_t) RSTRING_LEN(string) : 0;
+
+  if (!herb_source_length_supported(length)) { raise_source_too_large(length); }
+
+  return (hb_string_T) { .data = (char*) data, .length = (uint32_t) length };
+}
+
+static VALUE check_attribute_body(VALUE argument) {
+  check_attribute_arguments_T* arguments = (check_attribute_arguments_T*) argument;
+  hb_array_T* warnings = hb_array_pointer_new(1, &arguments->allocator);
+
+  herb_validate_attribute(
+    hb_string_from_rb_string(arguments->tag_name),
+    hb_string_from_rb_string(arguments->attribute_name),
+    NIL_P(arguments->value) ? HERB_ATTRIBUTE_VALUE_DYNAMIC : HERB_ATTRIBUTE_VALUE_STATIC,
+    hb_string_from_rb_string(arguments->value),
+    warnings,
+    &arguments->allocator
+  );
+
+  return rb_ary_entry(rb_warnings_array_from_c_array(warnings), 0);
+}
+
+static VALUE check_attribute_cleanup(VALUE argument) {
+  hb_allocator_destroy(&((check_attribute_arguments_T*) argument)->allocator);
+
+  return Qnil;
+}
+
+static VALUE Herb_check_attribute(VALUE self, VALUE tag_name, VALUE attribute_name, VALUE value) {
+  (void) self;
+
+  check_attribute_arguments_T arguments = { .tag_name = tag_name, .attribute_name = attribute_name, .value = value };
+
+  if (!hb_allocator_init(&arguments.allocator, HB_ALLOCATOR_ARENA)) { return Qnil; }
+
+  VALUE warning = rb_ensure(check_attribute_body, (VALUE) &arguments, check_attribute_cleanup, (VALUE) &arguments);
+
+  RB_GC_GUARD(tag_name);
+  RB_GC_GUARD(attribute_name);
+  RB_GC_GUARD(value);
+
+  return warning;
+}
+
 static VALUE Herb_default_erb_openings(VALUE self) {
   VALUE openings = rb_ary_new_capa((long) HERB_DEFAULT_ERB_OPENINGS_COUNT);
 
@@ -634,6 +693,7 @@ __attribute__((__visibility__("default"))) void Init_herb(void) {
 
   rb_init_node_classes();
   rb_init_error_classes();
+  rb_init_warning_classes();
 
   VALUE mBackend = rb_define_module_under(mHerb, "Backend");
 
@@ -643,6 +703,7 @@ __attribute__((__visibility__("default"))) void Init_herb(void) {
   rb_define_singleton_method(mBackend, "extract_html", Herb_extract_html, 1);
   rb_define_singleton_method(mBackend, "arena_stats", Herb_arena_stats, -1);
   rb_define_singleton_method(mBackend, "leak_check", Herb_leak_check, 1);
+  rb_define_singleton_method(mBackend, "check_attribute", Herb_check_attribute, 3);
   rb_define_singleton_method(mBackend, "default_erb_openings", Herb_default_erb_openings, 0);
   rb_define_singleton_method(mBackend, "version", Herb_version, 0);
   rb_define_singleton_method(mBackend, "prism_version", Herb_prism_version, 0);

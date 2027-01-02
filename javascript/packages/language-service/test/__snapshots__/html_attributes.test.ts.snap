@@ -1,0 +1,181 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`HTML attributes > SVG and MathML > documents elements and attributes 1`] = `
+"**viewBox** · \`<svg>\` attribute
+
+Position and size of the visible area
+
+Accepts the numbers \`min-x min-y width height\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/viewBox)
+
+---
+
+**stroke-linecap** · \`<path>\` attribute
+
+Shape at the ends of open paths
+
+Common values are \`butt\`, \`round\` and \`square\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Attribute/stroke-linecap)
+
+---
+
+**\`<foreignObject>\`** element
+
+Content from another namespace like HTML
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Element/foreignObject)
+
+---
+
+**\`<title>\`** element
+
+Accessible name
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Element/title)
+
+---
+
+**display** · \`<math>\` attribute
+
+Whether the expression is a block or inline
+
+Accepts \`block\` and \`inline\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/MathML/Reference/Element/math#display)
+
+---
+
+**\`<mfrac>\`** element
+
+Fraction
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/MathML/Reference/Element/mfrac)"
+`;
+
+exports[`HTML attributes > hover > documents attributes 1`] = `
+"**type** · \`<button>\` attribute
+
+Behavior of the button
+
+Accepts \`submit\`, \`reset\` and \`button\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button#type)
+
+---
+
+**disabled** · \`<input>\` attribute
+
+Whether the element is disabled
+
+On whenever the attribute is present, whatever its value.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#disabled)
+
+---
+
+**rows** · \`<textarea>\` attribute
+
+Number of visible text lines
+
+Accepts a number.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#rows)
+
+---
+
+**bgcolor** · \`<table>\` attribute
+
+Background color
+
+**Obsolete.** Set \`background-color: red\` with CSS instead.
+
+Accepts a color.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/table#bgcolor)
+
+---
+
+**target** · \`<form>\` attribute
+
+Where the linked resource is displayed
+
+Common values are \`_self\`, \`_blank\`, \`_parent\` and \`_top\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/form#target)
+
+---
+
+**href** · \`<a>\` attribute
+
+URL of the linked resource
+
+Accepts a URL.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#href)
+
+---
+
+**for** · \`<label>\` attribute
+
+ID of the labeled control
+
+Accepts the ID of an element.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/label#for)
+
+---
+
+**rel** · \`<a>\` attribute
+
+Relationship to the linked resource
+
+Accepts a space-separated list of tokens.
+
+Common values are \`alternate\`, \`author\`, \`bookmark\`, \`external\`, \`help\`, \`license\`, \`next\`, \`nofollow\`, \`noopener\`, \`noreferrer\`, \`opener\`, \`prev\`, \`search\` and \`tag\`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/a#rel)"
+`;
+
+exports[`HTML attributes > hover > documents elements 1`] = `
+"**\`<button>\`** element
+
+Clickable button
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/button)
+
+---
+
+**\`<h2>\`** element
+
+Heading level 2
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/Heading_Elements)
+
+---
+
+**\`<svg>\`** element
+
+SVG document or fragment
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/SVG/Reference/Element/svg)
+
+---
+
+**\`<marquee>\`** element
+
+Scrolling text
+
+**Obsolete.** Avoid it in new markup.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/marquee)
+
+---
+
+**\`<blink>\`** element
+
+Blinking text
+
+**Obsolete.** Avoid it in new markup."
+`;

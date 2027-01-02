@@ -4,11 +4,13 @@
 
 ## Description
 
-Disallow the `data-remote` attribute and the Action View helper options that render it, namely `remote:`, `data: { remote: ... }`, `local: false` on `form_with`, and `html: { remote: ... }` on `form_with` and `form_for`. Unlike the other deprecated `@rails/ujs` attributes, this one has no Turbo attribute to swap in. Turbo handles links and form submissions by default, so the attribute is removed rather than replaced.
+Disallow the `data-remote` attribute and the Action View helper options that render it, namely `remote:` and `data: { remote: ... }`. Unlike the other deprecated `@rails/ujs` attributes, this one has no Turbo attribute to swap in. Turbo handles links and form submissions by default, so the attribute is removed rather than replaced.
+
+The `remote:` option is reported on `link_to` and its conditional variants, `button_to`, `form_for` and `form_tag`. It is not reported on `form_with`, which ignores it, or on `mail_to`, `phone_to` and `sms_to`, which render a plain `remote` attribute. The `data: { remote: ... }` option is reported on all of them.
+
+The rule also reports literal `local: false` on `form_with` and `html: { remote: ... }` on `form_with` and `form_for`.
 
 `remote: false` and `remote: nil` in the `html:` hash are not reported. Neither are options passed in a hash with its own braces, like `form_for(@post, { html: { remote: true } })`.
-
-A top-level `remote:` on `form_with` is reported too. `form_with` ignores that option, so it doesn't render `data-remote` and can be removed.
 
 A `form_with` without any of these options also renders `data-remote` in applications that set `form_with_generates_remote_forms` to `true`. The linter can't see that configuration, so the rule doesn't report it.
 
@@ -73,11 +75,6 @@ Once `@rails/ujs` is gone the attribute is inert, and what is left is markup tha
 
 ```erb
 <%= form_for @post, html: { remote: true } do |form| %>
-<% end %>
-```
-
-```erb
-<%= form_with model: @post, remote: true do |form| %>
 <% end %>
 ```
 

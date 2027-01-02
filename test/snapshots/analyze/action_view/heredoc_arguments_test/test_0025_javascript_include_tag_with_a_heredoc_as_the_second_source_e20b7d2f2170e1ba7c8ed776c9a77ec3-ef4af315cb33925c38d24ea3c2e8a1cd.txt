@@ -1,0 +1,23 @@
+---
+source: "Analyze::ActionView::HeredocArgumentsTest#test_0025_javascript_include_tag with a heredoc as the second source"
+input: |2-
+<%= javascript_include_tag "/a.js", <<~M.strip
+  /b.js
+M
+%>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBContentNode (location: (1:0)-(4:2))
+    │   ├── tag_opening: "<%=" (location: (1:0)-(1:3))
+    │   ├── content: " javascript_include_tag "/a.js", <<~M.strip
+    │     /b.js
+    │   M
+    │   " (location: (1:3)-(4:0))
+    │   ├── tag_closing: "%>" (location: (4:0)-(4:2))
+    │   ├── parsed: true
+    │   └── valid: true
+    │
+    └── @ HTMLTextNode (location: (4:2)-(5:0))
+        └── content: "\n"

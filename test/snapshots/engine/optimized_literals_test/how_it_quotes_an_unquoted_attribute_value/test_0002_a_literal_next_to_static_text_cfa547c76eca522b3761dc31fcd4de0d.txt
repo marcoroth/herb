@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedLiteralsTest::how it quotes an unquoted attribute value#test_0002_a literal next to static text"
+input: "{source: \"<div class=btn-<%= \\\"primary\\\" %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div class="btn-primary"></div>'.freeze

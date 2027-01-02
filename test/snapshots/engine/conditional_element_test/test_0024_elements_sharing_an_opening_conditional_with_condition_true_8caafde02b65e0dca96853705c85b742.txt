@@ -1,0 +1,9 @@
+---
+source: "Engine::ConditionalElementTest#test_0024_elements sharing an opening conditional with condition true"
+input: "{source: \"<% if (@collapsible = @count > 10) %><details><summary><% end %>\\n  <h3>Title</h3>\\n<% if @collapsible %></summary><% end %>\\n  <p>Content</p>\\n<% if @collapsible %></details><% end %>\\n\", locals: {\"@count\": 20}, options: {escape: false}}"
+---
+<details><summary>
+  <h3>Title</h3>
+</summary>
+  <p>Content</p>
+</details>

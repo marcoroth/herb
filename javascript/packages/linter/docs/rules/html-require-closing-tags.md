@@ -31,6 +31,8 @@ This rule would flag elements that have omitted closing tags:
 - `<colgroup>` - table column groups
 - `<rt>`, `<rp>` - ruby annotations
 
+HTML only allows leaving out these closing tags in certain places. Where it requires the closing tag, the message says so, for example for a `<dt>` at the end of a `<dl>`.
+
 ## Examples
 
 ### ✅ Good
@@ -133,6 +135,20 @@ Omitted closing tags (implicitly closed):
   <p>Paragraph 1
   <p>Paragraph 2
 </div>
+```
+
+Omitted closing tags that HTML requires:
+
+```erb
+<dl>
+  <dt>Term
+</dl>
+```
+
+```erb
+<turbo-frame id="post">
+  <p>Paragraph
+</turbo-frame>
 ```
 
 ## References

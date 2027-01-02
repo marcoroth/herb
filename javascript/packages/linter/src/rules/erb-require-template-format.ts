@@ -1,6 +1,6 @@
-import { Location } from "@herb-tools/core"
 import { SourceRule } from "../types.js"
 
+import { firstLineLocation } from "../utils/rule-utils.js"
 import { getBasename } from "../utils/file-utils.js"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -56,12 +56,10 @@ export class ERBRequireTemplateFormatRule extends SourceRule {
 
     if (!fileName || fileName.segments.length > 0) return []
 
-    const [firstLine] = source.split("\n")
-
     return [
       this.createOffense(
         `Template \`${basename}\` has no format in its file name, so Herb and the framework rendering it cannot tell what it outputs. Rename it to \`${suggestedBasename(fileName)}\`, or name the format it renders.`,
-        Location.from(1, 0, 1, firstLine?.length ?? 0),
+        firstLineLocation(source),
       )
     ]
   }

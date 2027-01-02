@@ -77,6 +77,7 @@ export class MinifyPrinter extends IdentityPrinter {
   private pendingSpace = false
   private hasRenderedContent = false
   private preserveDepth = 0
+  private printingConditionalTags = false
   private pendingNewline = false
   private openTagDepth = 0
   private attributeDepth = 0
@@ -174,7 +175,19 @@ export class MinifyPrinter extends IdentityPrinter {
     this.pendingSpace = true
   }
 
-  private printElement(tagName: string, open: Nodes.Node | null, body: Nodes.Node[], close: Nodes.Node | null): void {
+  private printConditionalTags(conditional: Nodes.Node): void {
+    this.printingConditionalTags = true
+    this.visit(conditional)
+    this.printingConditionalTags = false
+  }
+
+  private printElement(
+    tagName: string,
+    open: Nodes.Node | null,
+    body: Nodes.Node[],
+    close: Nodes.Node | null,
+    printTag: (tag: Nodes.Node) => void = tag => this.visit(tag),
+  ): void {
     const inline = isInlineElement(tagName)
     const preserve = isWhitespacePreservingElement(tagName)
 
@@ -184,7 +197,7 @@ export class MinifyPrinter extends IdentityPrinter {
       this.pendingSpace = false
     }
 
-    if (open) this.visit(open)
+    if (open) printTag(open)
 
     if (!inline) this.hasRenderedContent = false
 
@@ -196,7 +209,7 @@ export class MinifyPrinter extends IdentityPrinter {
 
     if (!inline) this.pendingSpace = false
 
-    if (close) this.visit(close)
+    if (close) printTag(close)
 
     if (!inline) this.pendingSpace = false
 
@@ -208,7 +221,17 @@ export class MinifyPrinter extends IdentityPrinter {
   }
 
   visitHTMLConditionalElementNode(node: Nodes.HTMLConditionalElementNode): void {
-    this.printElement(node.tag_name?.value ?? "", node.open_conditional, node.body, node.close_conditional)
+    this.printElement(
+      node.tag_name?.value ?? "",
+      node.open_conditional,
+      node.body,
+      node.close_conditional,
+      conditional => this.printConditionalTags(conditional),
+    )
+  }
+
+  private printsPreservingConditionalTag(node: Nodes.HTMLOpenTagNode | Nodes.HTMLCloseTagNode): boolean {
+    return this.printingConditionalTags && isWhitespacePreservingElement(node)
   }
 
   visitHTMLOpenTagNode(node: Nodes.HTMLOpenTagNode): void {
@@ -226,9 +249,13 @@ export class MinifyPrinter extends IdentityPrinter {
     if (closing.includes("/") && BARE.test(this.lastRendered)) this.emit(" ")
 
     this.emit(closing)
+
+    if (this.printsPreservingConditionalTag(node)) this.preserveDepth++
   }
 
   visitHTMLCloseTagNode(node: Nodes.HTMLCloseTagNode): void {
+    if (this.printsPreservingConditionalTag(node)) this.preserveDepth--
+
     this.emit(node.tag_opening?.value ?? "</")
     this.emit(node.tag_name?.value ?? "")
     this.emit(node.tag_closing?.value ?? ">")

@@ -4,7 +4,7 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 
 const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(A11yDisabledAttributeRule)
 
-const MESSAGE = "The `disabled` attribute is only valid on button, fieldset, input, optgroup, option, select, textarea, task-lists."
+const MESSAGE = "The `disabled` attribute is only valid on button, fieldset, input, link, optgroup, option, select, textarea, task-lists."
 
 describe("a11y-disabled-attribute", () => {
   describe("valid elements with disabled", () => {
@@ -30,6 +30,10 @@ describe("a11y-disabled-attribute", () => {
 
     test("passes for fieldset with disabled", () => {
       expectNoOffenses(`<fieldset disabled><input type="text"></fieldset>`)
+    })
+
+    test("passes for link with disabled", () => {
+      expectNoOffenses(`<link rel="stylesheet" href="dark.css" disabled>`)
     })
 
     test("passes for optgroup with disabled", () => {

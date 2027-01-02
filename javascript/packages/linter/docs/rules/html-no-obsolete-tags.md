@@ -12,7 +12,7 @@ The rule covers all 29 of them: the presentational elements (`big`, `blink`, `ce
 
 These elements were removed from the specification but browsers still parse them, so a page that uses one keeps working and never signals the problem. Most of them describe presentation that belongs in a stylesheet, and the rest have a modern element or API that does the same job with better semantics.
 
-Elements inside `<svg>` and `<math>` are left alone, because a tag name there belongs to the foreign content vocabulary and not to HTML. Deprecated SVG elements are covered by [`svg-no-deprecated-tags`](./svg-no-deprecated-tags.md).
+Elements inside `<svg>` and `<math>` are left alone, because a tag name there belongs to the foreign content vocabulary and not to HTML. Deprecated SVG elements are covered by [`svg-no-deprecated-tags`](./svg-no-deprecated-tags.md), and deprecated MathML elements by [`mathml-no-deprecated-tags`](./mathml-no-deprecated-tags.md).
 
 ## Examples
 

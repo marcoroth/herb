@@ -50,6 +50,11 @@ module Herb
       errors.map { |error| error.to_diagnostic(template: template, origin: origin) }
     end
 
+    #: (Array[Herb::Warnings::Warning], template: String, ?origin: String) -> Array[Diagnostic]
+    def self.from_warnings(warnings, template:, origin: "Herb Parser")
+      warnings.map { |warning| warning.to_diagnostic(template: template, origin: origin) }
+    end
+
     #: (String, Hash[Symbol, untyped]) -> Diagnostic
     def self.from_compiled(template, entry)
       if entry[:line]

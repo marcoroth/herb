@@ -5,7 +5,7 @@ import { IdentityPrinter, IndentPrinter } from "@herb-tools/printer"
 
 import { rules } from "./rules.js"
 import { EnclosingTags } from "./utils/enclosing-tags.js"
-import { findNodeByLocation } from "./utils/rule-utils.js"
+import { characterCount, findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
 import { ParseCache } from "./parse-cache.js"
@@ -15,7 +15,7 @@ import { browserRules } from "./browser/rules.js"
 
 import type { DOMNodeLike } from "./browser/dom-to-ast.js"
 
-import { ParserNoErrorsRule } from "./rules/parser-no-errors.js"
+import { ParserNoErrorsRule, hasTimeoutError } from "./rules/parser-no-errors.js"
 
 import { DEFAULT_RULE_CONFIG, DEFAULT_ENVIRONMENT } from "./types.js"
 import { resolveSeverity, ALL_RULES_KEY } from "@herb-tools/config/schema"
@@ -728,7 +728,7 @@ export class Linter {
               ruleName: entry.name,
               count: entry.count,
               line: lineNumber,
-              column: matchOffset + 1,
+              column: characterCount(line.slice(0, matchOffset)) + 1,
               raw: herbDisable.match,
               countOffset: entry.countOffset - matchOffset,
               countLength: entry.countLength,
@@ -780,8 +780,18 @@ export class Linter {
       })
     }
 
+    let hasReportedTimeout = hasTimeoutError(parseResult)
+
     for (const [index, { ruleClass, rule }] of regularRuleInstances.entries()) {
       const parseResult = this.parseCache.get(source, sharedParserOptions[index])
+
+      if (!hasReportedTimeout && hasTimeoutError(parseResult)) {
+        hasReportedTimeout = true
+
+        if (this.findRuleClass("parser-no-errors")) {
+          this.offenses.push(...new ParserNoErrorsRule().checkTimeouts(parseResult))
+        }
+      }
 
       if (this.isParserRuleClass(ruleClass)) {
         if (parseResult.recursiveErrors().length > 0 && !ruleClass.consumesParserErrors) continue

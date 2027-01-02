@@ -71,6 +71,12 @@ describe("svg-tag-name-capitalization", () => {
     `)
   })
 
+  test("fails for incorrectly cased deprecated elements", () => {
+    expectError('Opening SVG tag name `altglyph` should use proper capitalization. Use `altGlyph` instead.')
+    expectError('Closing SVG tag name `altglyph` should use proper capitalization. Use `altGlyph` instead.')
+    assertOffenses(`<svg><text><altglyph>a</altglyph></text></svg>`)
+  })
+
   test("passes for animateMotion and animateTransform", () => {
     expectNoOffenses(`
       <svg>

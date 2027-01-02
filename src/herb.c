@@ -10,6 +10,7 @@
 #include "include/prism/prism_helpers.h"
 #include "include/prism_version.h"
 #include "include/util/source_length.h"
+#include "include/validate/attributes.h"
 #include "include/version.h"
 #include "include/visitor.h"
 
@@ -184,6 +185,8 @@ HERB_EXPORTED_FUNCTION AST_DOCUMENT_NODE_T* herb_parse(
       &document->base.errors,
       options
     );
+  } else if (parser_options.validate_attributes && parser_options.error_count && *parser_options.error_count == 0) {
+    herb_validate_attributes(document, parser_options.warnings, allocator);
   }
 
   return document;

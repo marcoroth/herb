@@ -1,3 +1,25 @@
+<%-
+  symbols = ->(values) { values.empty? ? "NO_CATEGORIES" : "[#{values.map { |value| ":#{value.tr("-", "_")}" }.join(", ")}].freeze" }
+  strings = ->(values) { values.empty? ? "NO_ELEMENTS" : "[#{values.map(&:inspect).join(", ")}].freeze" }
+
+  build_model = lambda do |model|
+    next "nil" unless model
+
+    "ContentModel.new(#{symbols.call(model.categories)}, #{strings.call(model.elements)}, #{model.text?}, #{model.transparent?}, #{symbols.call(model.forbidden_categories)}, #{strings.call(model.forbidden_elements)})"
+  end
+
+  build_optional_end_tag = lambda do |end_tag|
+    next "nil" unless end_tag
+
+    "OptionalEndTag.new(#{[end_tag.before, end_tag.not_before, end_tag.at_end_of, end_tag.not_at_end_of, end_tag.invalid_before, end_tag.invalid_at_end_of].map(&strings).join(", ")})"
+  end
+
+  build_conditions = lambda do |conditions|
+    next "NO_CONDITIONS" if conditions.empty?
+
+    "[#{conditions.map { |condition| "ContentCondition.new(#{strings.call(condition.parents)}, #{strings.call(condition.ancestors)}, #{build_model.call(condition)})" }.join(", ")}].freeze"
+  end
+-%>
 module Herb
   module HTML
     module Elements
@@ -5,9 +27,72 @@ module Herb
       RCDATA_ELEMENTS = [<%= foreign_content_elements.select(&:rcdata?).map { |element| element.name.inspect }.join(", ") %>].freeze #: Array[String]
       VOID_ELEMENTS = [<%= html_elements.select(&:void?).map { |element| element.name.inspect }.join(", ") %>].freeze #: Array[String]
       BOOLEAN_ATTRIBUTES = [<%= boolean_attributes.map(&:inspect).join(", ") %>].freeze #: Array[String]
+      EVENT_HANDLER_ATTRIBUTES = [<%= event_handler_attributes.map(&:inspect).join(", ") %>].freeze #: Array[String]
       WHITESPACE_PRESERVING_ELEMENTS = [<%= whitespace_preserving_elements.map(&:inspect).join(", ") %>].freeze #: Array[String]
       INLINE_ELEMENTS = [<%= inline_elements.map(&:inspect).join(", ") %>].freeze #: Array[String]
       METADATA_ELEMENTS = [<%= metadata_elements.map(&:inspect).join(", ") %>].freeze #: Array[String]
+
+      # What an element may contain. Categories and elements apply to its direct children, the
+      # forbidden ones to all descendants. Transparent content also allows what the parent allows.
+      ContentModel = Data.define(
+        :categories,           #: Array[Symbol]
+        :elements,             #: Array[String]
+        :text,                 #: bool
+        :transparent,          #: bool
+        :forbidden_categories, #: Array[Symbol]
+        :forbidden_elements    #: Array[String]
+      )
+
+      # A content model that applies in place of the usual one below one of the parents or ancestors.
+      ContentCondition = Data.define(
+        :parents,   #: Array[String]
+        :ancestors, #: Array[String]
+        :content    #: ContentModel
+      )
+
+      # Where an element ends without an end tag. It ends before the start tags in `before`, or before all
+      # except the ones in `not_before`, and at the end tags of the parents in `at_end_of`. Browsers also end it
+      # at the ones in `invalid_before` and `invalid_at_end_of`, although HTML requires the end tag there.
+      # HTML also requires it at the end of the parents in `not_at_end_of`, and of custom elements if there are any.
+      OptionalEndTag = Data.define(
+        :before,           #: Array[String]
+        :not_before,       #: Array[String]
+        :at_end_of,        #: Array[String]
+        :not_at_end_of,    #: Array[String]
+        :invalid_before,   #: Array[String]
+        :invalid_at_end_of #: Array[String]
+      )
+
+      Element = Data.define(
+        :name,                   #: String
+        :description,            #: String
+        :docs,                   #: String?
+        :void,                   #: bool
+        :deprecated,             #: bool
+        :categories,             #: Array[Symbol]
+        :conditional_categories, #: Array[Symbol]
+        :content,                #: ContentModel?
+        :content_conditions,     #: Array[ContentCondition]
+        :optional_end_tag        #: OptionalEndTag?
+      )
+
+      NO_CATEGORIES = Array.new(0, :flow).freeze #: Array[Symbol]
+      NO_ELEMENTS = Array.new(0, "").freeze #: Array[String]
+      NO_CONDITIONS = Array.new(0).freeze #: Array[ContentCondition]
+
+      ELEMENTS = {
+        <%- html_elements.each do |element| -%>
+        <%= element.name.inspect %> => Element.new(<%= element.name.inspect %>, <%= element.description.inspect %>, <%= element.docs.inspect %>, <%= element.void? %>, <%= element.deprecated? %>, <%= symbols.call(element.categories) %>, <%= symbols.call(element.conditional_categories) %>, <%= build_model.call(element.content) %>, <%= build_conditions.call(element.content_conditions) %>, <%= build_optional_end_tag.call(element.optional_end_tag) %>),
+        <%- end -%>
+      }.freeze #: Hash[String, Element]
+
+      # Looks up an element of HTML. Its content is nil when HTML doesn't restrict it, and its optional
+      # end tag is nil when it always needs one.
+      #
+      #: (String) -> Element?
+      def self.find(tag_name)
+        ELEMENTS[tag_name.downcase]
+      end
     end
   end
 end

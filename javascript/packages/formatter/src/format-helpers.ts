@@ -257,7 +257,7 @@ export function buildLineWithWord(currentLine: string, word: string): string {
  * Check if a node is an inline element or ERB node
  */
 export function isInlineOrERBNode(node: Node): boolean {
-  return isERBNode(node) || (isNode(node, HTMLElementNode) && isInlineElement(getTagName(node)))
+  return isERBNode(node) || isInlineElement(node)
 }
 
 export { isInlineElement }
@@ -383,7 +383,7 @@ export function shouldAppendToLastLine(child: Node, siblings: Node[], index: num
     return isInlineOrERBNode(previousNode)
   }
 
-  if (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) {
+  if (isInlineElement(child)) {
     return isAdjacentToPreviousInline(siblings, index)
   }
 
@@ -409,31 +409,46 @@ export function shouldAppendToLastLine(child: Node, siblings: Node[], index: num
 }
 
 /**
- * Check if user-intentional spacing should be preserved (double newlines between elements)
+ * Check if user-intentional spacing should be preserved (blank lines between elements)
  */
 export function shouldPreserveUserSpacing(child: Node, siblings: Node[], index: number): boolean {
   if (!isAsciiWhitespaceNode(child)) return false
 
   const hasPreviousNonWhitespace = index > 0 && isNonWhitespaceNode(siblings[index - 1])
   const hasNextNonWhitespace = index < siblings.length - 1 && isNonWhitespaceNode(siblings[index + 1])
-  const hasMultipleNewlines = isNode(child, HTMLTextNode) && child.content.includes('\n\n')
+  const hasBlankLine = isNode(child, HTMLTextNode) && countBlankLines(child.content) > 0
 
-  return hasPreviousNonWhitespace && hasNextNonWhitespace && hasMultipleNewlines
+  return hasPreviousNonWhitespace && hasNextNonWhitespace && hasBlankLine
 }
 
 /**
- * Count the blank lines represented by a run of consecutive newlines.
- * The longest newline run in the content determines the count. Two
- * newlines separate two lines with one blank line between them.
+ * Count the blank lines represented by a run of whitespace.
+ * The run with the most newlines in the content determines the count. Two
+ * newlines separate two lines with one blank line between them, also when
+ * that line holds spaces, tabs or a carriage return.
  */
 export function countBlankLines(content: string): number {
-  let longestRun = 0
+  let mostNewlines = 0
 
-  for (const run of content.match(/\n+/g) || []) {
-    if (run.length > longestRun) longestRun = run.length
+  for (const run of content.match(ASCII_WHITESPACE) || []) {
+    mostNewlines = Math.max(mostNewlines, run.split("\n").length - 1)
   }
 
-  return Math.max(0, longestRun - 1)
+  return Math.max(0, mostNewlines - 1)
+}
+
+/**
+ * Count the blank lines in the whitespace before the first word of `content`
+ */
+export function countLeadingBlankLines(content: string): number {
+  return countBlankLines(content.match(LEADING_ASCII_WHITESPACE)?.[0] ?? "")
+}
+
+/**
+ * Count the blank lines in the whitespace after the last word of `content`
+ */
+export function countTrailingBlankLines(content: string): number {
+  return countBlankLines(content.slice(trimTrailingAsciiWhitespace(content).length))
 }
 
 /**
@@ -471,7 +486,7 @@ export function hasMultilineTextContent(children: Node[]): boolean {
 export function areAllNestedElementsInline(children: Node[]): boolean {
   for (const child of children) {
     if (isNode(child, HTMLElementNode)) {
-      if (!isInlineElement(getTagName(child))) {
+      if (!isInlineElement(child)) {
         return false
       }
 
@@ -521,7 +536,7 @@ export function hasMixedTextAndInlineContent(children: Node[]): boolean {
         hasText = true
       }
     } else if (isNode(child, HTMLElementNode)) {
-      if (isInlineElement(getTagName(child))) {
+      if (isInlineElement(child)) {
         hasInlineElements = true
       }
     }
@@ -576,7 +591,7 @@ export function countAdjacentInlineElements(children: Node[], startIndex = 0, pr
       break
     }
 
-    const isInlineOrERB = (isNode(child, HTMLElementNode) && isInlineElement(getTagName(child))) || isERBTagNode(child)
+    const isInlineOrERB = isInlineElement(child) || isERBTagNode(child)
 
     if (!isInlineOrERB) {
       break

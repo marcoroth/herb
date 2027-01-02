@@ -11,7 +11,6 @@ const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(UJS
 
 const ATTRIBUTE_MESSAGE = "`data-remote` is a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
 const OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
-const IGNORED_REMOTE_MESSAGE = "`form_with` ignores this option, so it does not render `data-remote`. You can remove it."
 
 describe("ujs-no-remote-attribute", () => {
   describe("HTML attributes", () => {
@@ -57,10 +56,68 @@ describe("ujs-no-remote-attribute", () => {
       assertOffenses(`<%= link_to "Load posts", posts_path, data: { remote: true } %>`)
     })
 
-    test("fails for the `remote:` option on `form_with`", () => {
-      expectWarning(IGNORED_REMOTE_MESSAGE, { line: 1, column: 28 })
+    test("fails for the `remote:` option on `link_to_if`", () => {
+      expectWarning(OPTION_MESSAGE)
 
-      assertOffenses(`<%= form_with model: @post, remote: true do |f| %><% end %>`)
+      assertOffenses(`<%= link_to_if cond, "Load posts", posts_path, remote: true %>`)
+    })
+
+    test("fails for the `remote:` option on `link_to_unless`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= link_to_unless cond, "Load posts", posts_path, remote: true %>`)
+    })
+
+    test("fails for the `remote:` option on `link_to_unless_current`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= link_to_unless_current "Load posts", posts_path, remote: true %>`)
+    })
+
+    test("fails for the `remote:` option on `form_for`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= form_for @post, remote: true do |f| %><% end %>`)
+    })
+
+    test("passes for the `remote:` option on `form_with`, which ignores it", () => {
+      expectNoOffenses(`<%= form_with model: @post, remote: true do |f| %><% end %>`)
+    })
+
+    test("passes for the `remote:` option on `mail_to`, which renders a plain `remote` attribute", () => {
+      expectNoOffenses(`<%= mail_to "a@b.com", "Mail", remote: true %>`)
+    })
+
+    test("passes for the `remote:` option on `phone_to`, which renders a plain `remote` attribute", () => {
+      expectNoOffenses(`<%= phone_to "555-1234", "Call", remote: true %>`)
+    })
+
+    test("passes for the `remote:` option on `sms_to`, which renders a plain `remote` attribute", () => {
+      expectNoOffenses(`<%= sms_to "555-1234", "Text", remote: true %>`)
+    })
+
+    test("fails for the `data: { remote: ... }` option on `form_with`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= form_with model: @post, data: { remote: true } do |f| %><% end %>`)
+    })
+
+    test("fails for the `remote:` option on `button_to`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= button_to "Delete", post_path(@post), remote: true %>`)
+    })
+
+    test("fails for the `remote:` option on `form_tag`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= form_tag "/posts", remote: true do %><% end %>`)
+    })
+
+    test("fails for `data: { remote: ... }` on `tag.a`", () => {
+      expectWarning(OPTION_MESSAGE)
+
+      assertOffenses(`<%= tag.a "Load posts", href: posts_path, data: { remote: true } %>`)
     })
 
     test("fails for literal `local: false` on a `form_with` block", () => {
@@ -109,30 +166,16 @@ describe("ujs-no-remote-attribute", () => {
       `)
     })
 
-    test("fails for the `remote:` option on `mail_to`", () => {
-      expectWarning(OPTION_MESSAGE)
-
-      assertOffenses(`<%= mail_to "a@b.com", "Mail", remote: true %>`)
+    test("passes for the `remote:` option on `tag.form`", () => {
+      expectNoOffenses(`<%= tag.form remote: true %>`)
     })
 
-    // Unlike `method:`, `remote:` applied to real forms too, so the helper set here
-    // is derived from every Action View helper rendering an `<a>` or a `<form>`.
-    test("fails for the `remote:` option on `button_to`", () => {
-      expectWarning(OPTION_MESSAGE)
-
-      assertOffenses(`<%= button_to "Delete", post_path(@post), remote: true %>`)
+    test("passes for the `remote:` option on `content_tag`", () => {
+      expectNoOffenses(`<%= content_tag :form, "Content", remote: true %>`)
     })
 
-    test("fails for the `remote:` option on `form_tag`", () => {
-      expectWarning(OPTION_MESSAGE)
-
-      assertOffenses(`<%= form_tag "/posts", remote: true do %><% end %>`)
-    })
-
-    test("fails for `data: { remote: ... }` on `tag.a`", () => {
-      expectWarning(OPTION_MESSAGE)
-
-      assertOffenses(`<%= tag.a "Load posts", href: posts_path, data: { remote: true } %>`)
+    test("passes for the `remote:` option on `tag.attributes`", () => {
+      expectNoOffenses(`<form <%= tag.attributes(remote: true) %>></form>`)
     })
 
     test("passes for a `remote:` keyword on a non-helper call", () => {
@@ -148,7 +191,6 @@ describe("ujs-no-remote-attribute", () => {
     test("reports each `form_with` option once with a postfix condition", () => {
       expectWarning(OPTION_MESSAGE, { line: 1, column: 14 })
       expectWarning(OPTION_MESSAGE, { line: 1, column: 36 })
-      expectWarning(IGNORED_REMOTE_MESSAGE, { line: 1, column: 56 })
 
       assertOffenses(`<%= form_with(local: false, html: { remote: enabled? }, remote: true) if enabled? %>`)
     })
@@ -156,7 +198,6 @@ describe("ujs-no-remote-attribute", () => {
     test("reports each form option once in a ternary inside a block", () => {
       expectWarning(OPTION_MESSAGE, { line: 2, column: 27 })
       expectWarning(OPTION_MESSAGE, { line: 2, column: 49 })
-      expectWarning(IGNORED_REMOTE_MESSAGE, { line: 2, column: 65 })
       expectWarning(OPTION_MESSAGE, { line: 2, column: 105 })
 
       assertOffenses(dedent`

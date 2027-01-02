@@ -691,11 +691,74 @@ describe("CLI Output Formatting", () => {
         expect(JSON.parse(stdout).message).toContain("every matching file was skipped")
       })
 
+      test.each([["a glob without matches", "views/**/*.html.erb"], ["a directory with only plain templates", "views"]])("fails for %s", (_description, pattern) => {
+        const { stderr, status } = runIn(plainTemplates(), pattern)
+
+        expect(status).toBe(1)
+        expect(stderr).toContain(`✗ No files found matching pattern: ${pattern}`)
+      })
+
+      test("passes when the configured patterns match nothing", () => {
+        const { stdout, status } = runIn(plainTemplates())
+
+        expect(status).toBe(0)
+        expect(stdout).toContain("No files found matching patterns: from config")
+      })
+
       test("passes when only explicit paths are given, like from a git hook", () => {
         const { stderr, status } = runIn(plainTemplates(), "views/a.erb")
 
         expect(status).toBe(0)
         expect(stderr).toContain("Skipped 1 file")
+      })
+
+      describe("with an excluded path", () => {
+        const notice = (path: string) => `⚠️  File ${path} is excluded by configuration patterns. Use --force to lint it anyway.`
+
+        function excludedTemplates(): string {
+          const directory = plainTemplates()
+
+          writeFileSync(join(directory, ".herb.yml"), "linter:\n  enabled: true\n  exclude:\n    - 'views/excluded-*.html.erb'\n")
+          writeFileSync(join(directory, "views/excluded-a.html.erb"), "<img>\n")
+          writeFileSync(join(directory, "views/excluded-b.html.erb"), "<img>\n")
+          writeFileSync(join(directory, "views/index.html.erb"), "<DIV></DIV>\n")
+
+          return directory
+        }
+
+        test.each([
+          ["before", ["views/excluded-a.html.erb", "views/index.html.erb"]],
+          ["after", ["views/index.html.erb", "views/excluded-a.html.erb"]]
+        ])("lints the other files when it comes %s them", (_description, paths) => {
+          const { stdout, stderr, status } = runIn(excludedTemplates(), "--only", "html-tag-name-lowercase", ...paths)
+
+          expect(status).toBe(1)
+          expect(stderr).toContain(notice("views/excluded-a.html.erb"))
+          expect(stdout).toContain("Opening tag name `<DIV>` should be lowercase")
+        })
+
+        test("keeps the notice out of the JSON report of the other files", () => {
+          const { stdout, stderr, status } = runIn(excludedTemplates(), "--json", "--only", "html-tag-name-lowercase", "views/excluded-a.html.erb", "views/index.html.erb")
+
+          expect(status).toBe(1)
+          expect(stderr).not.toContain("is excluded by configuration patterns")
+          expect(JSON.parse(stdout).summary.filesChecked).toBe(1)
+        })
+
+        test("fails for a glob without matches next to it", () => {
+          const { stderr, status } = runIn(excludedTemplates(), "views/excluded-a.html.erb", "missing/**/*.erb")
+
+          expect(status).toBe(1)
+          expect(stderr).toContain("✗ No files found matching pattern: missing/**/*.erb")
+        })
+
+        test("passes and lists every path when all of them are excluded", () => {
+          const { stdout, status } = runIn(excludedTemplates(), "views/excluded-a.html.erb", "views/excluded-b.html.erb")
+
+          expect(status).toBe(0)
+          expect(stdout).toContain(notice("views/excluded-a.html.erb"))
+          expect(stdout).toContain(notice("views/excluded-b.html.erb"))
+        })
       })
     })
 
@@ -1803,6 +1866,46 @@ describe("CLI Output Formatting", () => {
       expect(exitCode).toBe(1)
     })
 
+    test.each(["--only", "--enable", "--disable"])("names the replacement of a retired rule passed to %s", flag => {
+      const { stderr, status } = runSeparately(flag, "html-no-block-inside-inline")
+
+      expect(stderr.split("\n").filter(line => line.startsWith("✗"))).toEqual([
+        `✗ Rule html-no-block-inside-inline passed to ${flag} was retired in favor of html-valid-content-model.`
+      ])
+      expect(status).toBe(1)
+    })
+
+    test("names the replacement of a retired rule in .herb.yml", () => {
+      const { writeFileSync } = require("fs")
+      const { join } = require("path")
+
+      const directory = outputDirectory()
+      const template = join(directory, "test.html.erb")
+
+      writeFileSync(join(directory, ".herb.yml"), dedent`
+        framework: ruby
+        linter:
+          rules:
+            html-no-block-inside-inline:
+              enabled: true
+      `)
+      writeFileSync(template, "<div></div>\n")
+
+      const warnings = (stderr: string) => stderr.split("\n").filter(line => line.startsWith("⚠️"))
+
+      const detailed = runSeparately(template)
+
+      expect(warnings(detailed.stderr)).toEqual([
+        "⚠️  Rule html-no-block-inside-inline in .herb.yml was retired in favor of html-valid-content-model."
+      ])
+      expect(detailed.status).toBe(0)
+
+      const json = runSeparately(template, "--json")
+
+      expect(warnings(json.stderr)).toEqual([])
+      expect(json.status).toBe(0)
+    })
+
     test("suggests the full rule name for a partial rule name", () => {
       const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--only", "erb-no-silent")
 
@@ -2626,6 +2729,77 @@ describe("CLI Output Formatting", () => {
           rmSync(tempDir, { recursive: true, force: true })
         }
       }
+    })
+  })
+
+  describe("Directory arguments", () => {
+    const { mkdirSync, writeFileSync } = require("fs")
+    const { dirname, join, resolve } = require("path")
+
+    function createProject(files: string[], config = ""): string {
+      const directory = outputDirectory()
+
+      writeFileSync(join(directory, ".herb.yml"), `framework: ruby\n${config}`)
+
+      for (const file of files) {
+        mkdirSync(dirname(join(directory, file)), { recursive: true })
+        writeFileSync(join(directory, file), "<img>\n")
+      }
+
+      return directory
+    }
+
+    function checkedFiles(directory: string, ...args: string[]): string[] {
+      const { spawnSync } = require("child_process")
+      const { realpathSync } = require("fs")
+      const { relative } = require("path")
+
+      const { stdout } = spawnSync(process.execPath, [resolve("bin/herb-lint"), ...args, "--only", "html-img-require-alt", "--json"], {
+        cwd: directory,
+        encoding: "utf-8",
+        env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, GITHUB_ACTIONS: undefined }
+      })
+
+      const project = realpathSync(directory)
+      const filenames: string[] = JSON.parse(stdout).offenses.map((offense: { filename: string }) => offense.filename)
+
+      return filenames.map(filename => relative(project, realpathSync(resolve(project, filename)))).sort()
+    }
+
+    test.each([
+      ["no argument", () => []],
+      [".", () => ["."]],
+      ["./", () => ["./"]],
+      ["the absolute path", (directory: string) => [directory]],
+      ["the directory and a file in it", () => [".", "index.html.erb"]],
+    ])("checks every file in the project with %s", (_name, args) => {
+      const directory = createProject(["index.html.erb", "app/views/show.html.erb"])
+
+      expect(checkedFiles(directory, ...args(directory))).toEqual(["app/views/show.html.erb", "index.html.erb"])
+    })
+
+    test.each([[[]], [["."]]])("checks a project with templates only in its root with %j", (args) => {
+      const directory = createProject(["index.html.erb"])
+
+      expect(checkedFiles(directory, ...args)).toEqual(["index.html.erb"])
+    })
+
+    test.each([[[]], [["."]]])("checks included files of an excluded directory with %j", (args) => {
+      const directory = createProject(["vendor/keep/show.html.erb", "vendor/other/show.html.erb"], dedent`
+        linter:
+          include:
+            - "vendor/keep/**/*.html.erb"
+          exclude:
+            - "vendor/**"
+      `)
+
+      expect(checkedFiles(directory, ...args)).toEqual(["vendor/keep/show.html.erb"])
+    })
+
+    test.each(["app", "app/", "./app"])("checks files directly in a subdirectory and below it with %s", (argument) => {
+      const directory = createProject(["index.html.erb", "app/index.html.erb", "app/views/show.html.erb"])
+
+      expect(checkedFiles(directory, argument)).toEqual(["app/index.html.erb", "app/views/show.html.erb"])
     })
   })
 

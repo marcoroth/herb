@@ -1,0 +1,40 @@
+package org.herb;
+
+/**
+ * The warnings a parse can return.
+ */
+public final class Warnings {
+  private Warnings() {}
+
+  public static class Warning {
+    public final String type;
+    public final String message;
+    public final Location location;
+
+    public Warning(String type, String message, Location location) {
+      this.type = type;
+      this.message = message;
+      this.location = location;
+    }
+
+    @Override
+    public String toString() {
+      return String.format("%s{message='%s', location=%s}", getClass().getSimpleName(), message, location);
+    }
+  }
+  <%- parser_warnings.each do |warning| -%>
+
+  public static final class <%= warning.name %> extends Warning {
+    <%- warning.fields.each do |field| -%>
+    public final String <%= field.camel_case %>;
+    <%- end -%>
+
+    public <%= warning.name %>(<%= ["String type", "String message", "Location location", *warning.fields.map { |field| "String #{field.camel_case}" }].join(", ") %>) {
+      super(type, message, location);
+      <%- warning.fields.each do |field| -%>
+      this.<%= field.camel_case %> = <%= field.camel_case %>;
+      <%- end -%>
+    }
+  }
+  <%- end -%>
+}

@@ -157,7 +157,7 @@ describe("actionview-no-params-in-partials", () => {
   })
 
   test("locates a strict locals default after a supplementary character", () => {
-    expectError(`Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, ${REASON}`, [1, 33])
+    expectError(`Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, ${REASON}`, [1, 32])
 
     assertOffenses(dedent`
       <%# locals: (title: "😀", query: params[:q]) %>
@@ -239,7 +239,7 @@ describe("actionview-no-params-in-partials", () => {
   })
 
   test("flags a later default after a supplementary character", () => {
-    expectError(`Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, ${REASON}`, { line: 1, column: 33, endLine: 1, endColumn: 43 })
+    expectError(`Avoid defaulting \`query\` to \`params[:q]\` in partials. Make \`query\` a required local and pass it from the caller, ${REASON}`, { line: 1, column: 32, endLine: 1, endColumn: 42 })
 
     assertOffenses(dedent`
       <%# locals: (title: "😀", query: params[:q], **options) %>
