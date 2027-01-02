@@ -28,7 +28,7 @@ import {
 import type { UnboundLintOffense, LintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { HerbWarning, HTMLElementNode, HTMLOmittedCloseTagNode, Node, ParseResult, ParserOptions, Position } from "@herb-tools/core"
 
-const TRAILING_WHITESPACE = /[ \t\r\n\f]+$/
+const WHITESPACE_CHARACTERS = new Set([" ", "\t", "\r", "\n", "\f"])
 
 type FollowingContent = "closes" | "continues" | null
 
@@ -45,6 +45,14 @@ interface MarkupContainer {
   rescue_clause?: Node | null
   else_clause?: Node | null
   ensure_clause?: Node | null
+}
+
+function trailingWhitespaceStart(value: string): number {
+  let start = value.length
+
+  while (start > 0 && WHITESPACE_CHARACTERS.has(value[start - 1])) start--
+
+  return start
 }
 
 function contentOf(node: Node): Node[] {
@@ -272,8 +280,9 @@ export class HTMLRequireClosingTagsRule extends ParserRule<RequireClosingTagsAut
 
     if (!isHTMLTextNode(last)) return ""
 
-    const content = last.content.replace(TRAILING_WHITESPACE, "")
-    const whitespace = last.content.slice(content.length)
+    const whitespaceStart = trailingWhitespaceStart(last.content)
+    const content = last.content.slice(0, whitespaceStart)
+    const whitespace = last.content.slice(whitespaceStart)
 
     if (content) {
       (last as Mutable<HTMLTextNode>).content = content

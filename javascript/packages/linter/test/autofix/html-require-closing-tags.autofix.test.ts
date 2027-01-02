@@ -239,6 +239,15 @@ describe("html-require-closing-tags autofix", () => {
     expectFix(input, expected, 1)
   })
 
+  test("fixes elements with long runs of whitespace in their text", () => {
+    const whitespace = "\t".repeat(150_000)
+    const input = `<p>One${whitespace}Two\n`
+
+    const expected = `<p>One${whitespace}Two</p>\n`
+
+    expectFix(input, expected, 1)
+  })
+
   test("keeps Windows line endings", () => {
     const input = "<ul>\r\n  <li>Item\r\n</ul>"
 
