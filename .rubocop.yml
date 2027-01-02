@@ -204,9 +204,9 @@ Metrics/ParameterLists:
     - lib/herb/errors.rb
     - lib/herb/parse_result.rb
     - lib/herb/parser_options.rb
-    - lib/herb/parser_options.rb
     - lib/herb/prism_inspect.rb
     - lib/herb/visitor/diagnostics.rb
+    - lib/herb/warnings.rb
     - lib/herb/engine/visitors/optimize_visitor.rb
     - test/engine/runtime/journal_test.rb
 

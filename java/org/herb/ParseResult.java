@@ -12,16 +12,22 @@ public class ParseResult {
   public final Node value;
   public final String source;
   public final Integer errorCount;
+  public final List<Warnings.Warning> warnings;
 
   public ParseResult(Node value, List<Node> errors, String source) {
     this(value, errors, source, null);
   }
 
   public ParseResult(Node value, List<Node> errors, String source, Integer errorCount) {
+    this(value, errors, source, errorCount, Collections.emptyList());
+  }
+
+  public ParseResult(Node value, List<Node> errors, String source, Integer errorCount, List<Warnings.Warning> warnings) {
     this.value = value;
     this.errors = Collections.unmodifiableList(errors);
     this.source = source;
     this.errorCount = errorCount;
+    this.warnings = Collections.unmodifiableList(warnings);
   }
 
   public List<Node> recursiveErrors() {

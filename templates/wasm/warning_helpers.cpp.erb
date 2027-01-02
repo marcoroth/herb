@@ -1,0 +1,44 @@
+#include <emscripten/bind.h>
+#include <emscripten/val.h>
+
+#include "extension_helpers.h"
+#include "warning_helpers.h"
+
+using namespace emscripten;
+
+static val WarningFromCStruct(const WARNING_T* warning) {
+  val result = val::global("Object").new_();
+
+  result.set("type", CreateStringFromHbString(warning_type_to_string(warning)));
+  result.set("message", CreateStringFromHbString(warning->message));
+  result.set("location", CreateLocation(warning->location));
+
+  switch (warning->type) {
+    <%- parser_warnings.each do |warning| -%>
+    case <%= warning.type %>: {
+      const <%= warning.struct_type %>* typed = (const <%= warning.struct_type %>*) warning;
+
+      <%- warning.fields.each do |field| -%>
+      result.set("<%= field.name %>", CreateStringFromHbString(typed-><%= field.name %>));
+      <%- end -%>
+      break;
+    }
+    <%- end -%>
+  }
+
+  return result;
+}
+
+val WarningsArrayFromCArray(const hb_array_T* array) {
+  val result = val::global("Array").new_();
+
+  if (!array) { return result; }
+
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    const WARNING_T* warning = (const WARNING_T*) hb_array_pointer_get(array, i);
+
+    if (warning) { result.call<void>("push", WarningFromCStruct(warning)); }
+  }
+
+  return result;
+}

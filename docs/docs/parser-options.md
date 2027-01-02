@@ -30,26 +30,27 @@ Any option you leave out falls back to its default. `Herb.parse_file`/`Herb.pars
 
 ## Available Options
 
-| Option                                  | Type      | Default                                   | Description                                                                                            |
-|-----------------------------------------|-----------|-------------------------------------------|--------------------------------------------------------------------------------------------------------|
-| [`strict`](#strict)                     | `Boolean` | `true`                                    | Report diagnostics for patterns that are valid HTML+ERB but ambiguous for tooling                      |
-| [`analyze`](#analyze)                   | `Boolean` | `true`                                    | Run the post-parse analysis passes (ERB control-flow structure, HTML tag matching, Ruby syntax errors) |
-| [`track_whitespace`](#track-whitespace) | `Boolean` | `false`                                   | Keep insignificant whitespace in the syntax tree as `WhitespaceNode`s                                  |
-| [`track_locations`](#track-locations)   | `Boolean` | `true`                                    | Attach source locations and ranges to every node and token                                             |
-| `html`                                  | `Boolean` | `true`                                    | Parse HTML tags. When `false`, HTML-like content is treated as literal text                            |
-| `action_view_helpers`                   | `Boolean` | `false`                                   | Detect Action View tag helpers (`tag`, `content_tag`, `link_to`, …) and parse their block bodies       |
-| `transform_conditionals`                | `Boolean` | `false`                                   | Transform postfix conditionals and ternaries in ERB content                                            |
-| `render_nodes`                          | `Boolean` | `false`                                   | Detect Action View `render` calls and represent them as dedicated nodes                                |
-| `strict_locals`                         | `Boolean` | `false`                                   | Analyze `<%# locals: (…) %>` strict locals magic comments                                              |
-| `iteration_nodes`                       | `Boolean` | `false`                                   | Represent iteration blocks (`each`, `map`, …) as dedicated nodes                                       |
-| `dot_notation_tags`                     | `Boolean` | `false`                                   | Parse dot-notation component tags (like `<Dialog.Button>`) as HTML elements                            |
-| [`erb_openers`](#erb-openers)           | `Array`   | `[]`                                      | Extra ERB tag openers to recognize, written without the leading `<%`                                   |
-| [`ruby_version`](#ruby-version)         | `String`  | `"4.0"`                                   | Ruby syntax to parse ERB content with. Defaults to the latest released Ruby                            |
-| [`prism_nodes`](#prism-nodes)           | `Boolean` | `false`                                   | Attach the Prism node for each ERB tag's Ruby code                                                     |
-| [`prism_nodes_deep`](#prism-nodes)      | `Boolean` | `false`                                   | Attach Prism nodes including their full subtrees                                                       |
-| [`prism_program`](#prism-nodes)         | `Boolean` | `false`                                   | Attach the full Prism `ProgramNode` to the `DocumentNode`                                              |
-| `timeout`                               | `Number`  | `1` second (Ruby), `1000` ms (JavaScript) | Abort the parse after this duration. `0` disables the timeout                                          |
-| `max_errors`                            | `Integer` | `25`                                      | Stop collecting errors after this many. `nil`/`null` means unlimited                                   |
+| Option                                        | Type      | Default                                   | Description                                                                                            |
+|-----------------------------------------------|-----------|-------------------------------------------|--------------------------------------------------------------------------------------------------------|
+| [`strict`](#strict)                           | `Boolean` | `true`                                    | Report diagnostics for patterns that are valid HTML+ERB but ambiguous for tooling                      |
+| [`analyze`](#analyze)                         | `Boolean` | `true`                                    | Run the post-parse analysis passes (ERB control-flow structure, HTML tag matching, Ruby syntax errors) |
+| [`track_whitespace`](#track-whitespace)       | `Boolean` | `false`                                   | Keep insignificant whitespace in the syntax tree as `WhitespaceNode`s                                  |
+| [`track_locations`](#track-locations)         | `Boolean` | `true`                                    | Attach source locations and ranges to every node and token                                             |
+| `html`                                        | `Boolean` | `true`                                    | Parse HTML tags. When `false`, HTML-like content is treated as literal text                            |
+| `action_view_helpers`                         | `Boolean` | `false`                                   | Detect Action View tag helpers (`tag`, `content_tag`, `link_to`, …) and parse their block bodies       |
+| `transform_conditionals`                      | `Boolean` | `false`                                   | Transform postfix conditionals and ternaries in ERB content                                            |
+| `render_nodes`                                | `Boolean` | `false`                                   | Detect Action View `render` calls and represent them as dedicated nodes                                |
+| `strict_locals`                               | `Boolean` | `false`                                   | Analyze `<%# locals: (…) %>` strict locals magic comments                                              |
+| `iteration_nodes`                             | `Boolean` | `false`                                   | Represent iteration blocks (`each`, `map`, …) as dedicated nodes                                       |
+| `dot_notation_tags`                           | `Boolean` | `false`                                   | Parse dot-notation component tags (like `<Dialog.Button>`) as HTML elements                            |
+| [`erb_openers`](#erb-openers)                 | `Array`   | `[]`                                      | Extra ERB tag openers to recognize, written without the leading `<%`                                   |
+| [`ruby_version`](#ruby-version)               | `String`  | `"4.0"`                                   | Ruby syntax to parse ERB content with. Defaults to the latest released Ruby                            |
+| [`prism_nodes`](#prism-nodes)                 | `Boolean` | `false`                                   | Attach the Prism node for each ERB tag's Ruby code                                                     |
+| [`prism_nodes_deep`](#prism-nodes)            | `Boolean` | `false`                                   | Attach Prism nodes including their full subtrees                                                       |
+| [`prism_program`](#prism-nodes)               | `Boolean` | `false`                                   | Attach the full Prism `ProgramNode` to the `DocumentNode`                                              |
+| [`validate_attributes`](#validate-attributes) | `Boolean` | `false`                                   | Check the names and values of HTML attributes and report problems as warnings                          |
+| `timeout`                                     | `Number`  | `1` second (Ruby), `1000` ms (JavaScript) | Abort the parse after this duration. `0` disables the timeout                                          |
+| `max_errors`                                  | `Integer` | `25`                                      | Stop collecting errors after this many. `nil`/`null` means unlimited                                   |
 
 
 > [!NOTE]
@@ -368,6 +369,79 @@ Herb.parse(source, { strict_locals: true, ruby_version: "4.1" }).errors.length
 A version Prism does not support raises an `ArgumentError` in Ruby and throws an `Error` in JavaScript, instead of falling back to the latest syntax.
 
 Every Herb tool reads this from the `parser` section of your [configuration file](/configuration#ruby-version), so a project can match the Ruby version it runs on without passing the option by hand.
+
+## `validate_attributes` <Badge type="tip" text="^0.12.1" />
+
+**Type:** `Boolean` **Default:** `false`
+
+With `validate_attributes: true`, Herb checks the attributes of every HTML element against the HTML standard. It reports names that do not exist, attributes that have no effect on their element, and values that are not allowed.
+
+Problems are returned as `warnings` on the parse result. They are not part of `errors`, so a template with warnings still counts as parsed successfully:
+
+:::code-group
+```ruby [Ruby]
+result = Herb.parse(%(<button type="sumbit">Save</button>), validate_attributes: true)
+warning = result.warnings.first
+
+warning.class      # => Herb::Warnings::InvalidAttributeValueWarning
+warning.message    # => "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+warning.suggestion # => "submit"
+```
+
+```js [JavaScript]
+const result = Herb.parse('<button type="sumbit">Save</button>', { validate_attributes: true })
+const warning = result.warnings[0]
+
+warning.type       // => "INVALID_ATTRIBUTE_VALUE_WARNING"
+warning.message    // => "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+warning.suggestion // => "submit"
+```
+
+```java [Java]
+ParseResult result = Herb.parse("<button type=\"sumbit\">Save</button>", ParserOptions.create().validateAttributes(true));
+Warnings.Warning warning = result.warnings.get(0);
+
+warning.type    // => "INVALID_ATTRIBUTE_VALUE_WARNING"
+warning.message // => "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+```
+
+```rust [Rust]
+use herb::{parse_with_options, ParserOptions};
+
+let options = ParserOptions { validate_attributes: true, ..Default::default() };
+let result = parse_with_options(r#"<button type="sumbit">Save</button>"#, &options).unwrap();
+let warning = &result.warnings()[0];
+
+warning.warning_type() // => "INVALID_ATTRIBUTE_VALUE_WARNING"
+warning.message()      // => "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+```
+:::
+
+| Warning                        | Example                     | Fields                                                        |
+|--------------------------------|-----------------------------|---------------------------------------------------------------|
+| `UnknownAttributeWarning`      | `<input plceholder="Name">` | `tag_name`, `attribute_name`, `suggestion`                    |
+| `MisplacedAttributeWarning`    | `<button href="/users">`    | `tag_name`, `attribute_name`                                  |
+| `InvalidAttributeValueWarning` | `<button type="sumbit">`    | `tag_name`, `attribute_name`, `attribute_value`, `suggestion` |
+
+In Ruby, `Herb::Diagnostic.from_warnings(result.warnings, template: "index.html.erb")` turns the warnings into diagnostics, the same way `from_errors` does for errors.
+
+Herb only reports what it can tell from the template. It skips names and values with ERB in them, `data-*` attributes, event handlers, custom elements, and everything inside of `<svg>` and `<math>`. Templates with parse errors are not checked at all.
+
+Set `action_view_helpers: true` as well to check the attributes of the `tag` and `content_tag` helpers.
+
+### Checking a single attribute
+
+In Ruby, `check_attribute` checks one attribute without parsing a template. Pass the element name, the attribute name, and the value:
+
+```ruby
+require "herb/html/attributes"
+
+warning = Herb::HTML::Attributes.check_attribute("button", "type", "sumbit")
+
+warning.message # => "`sumbit` isn't a valid value for `type` on `<button>`. Did you mean `submit`?"
+```
+
+The result is `nil` when there is nothing to report. The warning has no location, since there is no template. Without a value, only the name is checked. An attribute written without a value, like `<button type>`, has an empty string as its value.
 
 ## Prism Nodes <Badge type="tip" text="^0.9.0" />
 
