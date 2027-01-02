@@ -135,11 +135,19 @@ TEST(html_util_optional_end_tag)
   ck_assert(!should_implicitly_close(paragraph, hb_string("")));
   ck_assert(parent_closes_element(paragraph, hb_string("DIV")));
   ck_assert(!parent_closes_element(paragraph, hb_string("a")));
+  ck_assert(requires_end_tag_before(paragraph, hb_string("SUMMARY")));
+  ck_assert(!requires_end_tag_before(paragraph, hb_string("div")));
+  ck_assert(requires_end_tag_at_end_of(paragraph, hb_string("A")));
+  ck_assert(requires_end_tag_at_end_of(paragraph, hb_string("my-element")));
+  ck_assert(!requires_end_tag_at_end_of(paragraph, hb_string("div")));
+  ck_assert(!requires_end_tag_at_end_of(paragraph, hb_string("")));
 
   const html_optional_end_tag_T* term = html_element_info_find(hb_string("dt"))->optional_end_tag;
 
   ck_assert_int_eq(term->at_end_of.count, 0);
   ck_assert(parent_closes_element(term, hb_string("dl")));
+  ck_assert(requires_end_tag_at_end_of(term, hb_string("dl")));
+  ck_assert(!requires_end_tag_at_end_of(term, hb_string("my-element")));
 
   const html_optional_end_tag_T* column_group = html_element_info_find(hb_string("colgroup"))->optional_end_tag;
 

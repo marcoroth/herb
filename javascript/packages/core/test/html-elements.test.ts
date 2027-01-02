@@ -41,6 +41,7 @@ describe("getHTMLElement", () => {
       before: ["hr", "optgroup", "option"],
       notBefore: [],
       atEndOf: ["datalist", "optgroup", "select"],
+      notAtEndOf: [],
       invalidBefore: [],
       invalidAtEndOf: [],
     })
@@ -53,6 +54,7 @@ describe("getHTMLElement", () => {
     const optionalEndTag = getHTMLElement("p")?.optionalEndTag
 
     expect(optionalEndTag?.before).toEqual(expect.arrayContaining(["dialog", "search"]))
+    expect(optionalEndTag?.notAtEndOf).toEqual(["a", "audio", "del", "ins", "map", "noscript", "video"])
     expect(optionalEndTag?.invalidBefore).toEqual(["center", "dd", "dir", "dt", "li", "listing", "plaintext", "summary", "xmp"])
   })
 

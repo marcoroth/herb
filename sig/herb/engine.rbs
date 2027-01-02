@@ -117,8 +117,8 @@ module Herb
 
     def handle_parser_errors: (untyped parser_errors, untyped input, untyped _ast) -> untyped
 
-    # : (String) -> void
-    def report: (String) -> void
+    # : (String, Array[Herb::Warnings::Warning]) -> void
+    def report: (String, Array[Herb::Warnings::Warning]) -> void
 
     # : (Array[Herb::Diagnostic]) -> void
     def emit_compile_diagnostics: (Array[Herb::Diagnostic]) -> void

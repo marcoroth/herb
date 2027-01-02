@@ -138,7 +138,7 @@ module Herb
         else
           write_buffer_prelude(properties, preamble)
 
-          report(input)
+          report(input, parse_result.warnings)
 
           compiler.generate_output
 
@@ -484,10 +484,13 @@ module Herb
       )
     end
 
-    #: (String) -> void
-    def report(input)
+    #: (String, Array[Herb::Warnings::Warning]) -> void
+    def report(input, warnings)
       reporters = @visitors.grep(Visitor::Diagnostics)
-      diagnostics = reporters.flat_map(&:diagnostics)
+
+      return if reporters.empty?
+
+      diagnostics = Diagnostic.from_warnings(warnings, template: relative_file_path) + reporters.flat_map(&:diagnostics)
 
       return if diagnostics.empty?
 
