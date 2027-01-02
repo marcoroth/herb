@@ -491,5 +491,20 @@ module Analyze::ActionView::UrlHelper
         %>
       HTML
     end
+
+    test "link_to with a heredoc in a duplicate rel and method" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Delete", "/posts/1", rel: "first", rel: <<~REL, method: http_method
+          noopener
+        REL
+        %>
+      HTML
+    end
+
+    test "link_to with multiple statements in remote" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= link_to "Show", "/posts/1", remote: (log; true) %>
+      HTML
+    end
   end
 end

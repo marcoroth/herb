@@ -1,5 +1,0 @@
----
-source: "Engine::ActionView::LinkToTest#test_0065_link_to with an interpolated remote"
-input: "{source: \"<%= link_to \\\"Show\\\", \\\"/posts/1\\\", remote: \\\"\\\#{values.shift}\\\" %><%= values.size %>\", locals: {values: [2]}, options: {action_view_helpers: true}}"
----
-<a data-remote="true" href="/posts/1">Show</a>1

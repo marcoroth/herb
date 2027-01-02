@@ -349,6 +349,18 @@ module Engine
           %>
         ERB
       end
+
+      test "link_to with multiple statements in remote" do
+        ["true", "false", "nil"].each do |result|
+          assert_optimized_snapshot("<%= link_to \"Show\", \"/posts/1\", remote: (values.shift; #{result}) %><%= values.size %>", { values: [1, 2] })
+        end
+      end
+
+      test "link_to with multiple statements in method" do
+        [":delete", ":get", "nil"].each do |result|
+          assert_optimized_snapshot("<%= link_to \"Delete\", \"/posts/1\", method: (values.shift; #{result}) %><%= values.size %>", { values: [1, 2] })
+        end
+      end
     end
   end
 end
