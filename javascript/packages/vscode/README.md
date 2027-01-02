@@ -84,6 +84,12 @@ Syntax errors are reported as you type, including missing opening and closing ta
 
 The [Herb Linter](https://herb-tools.dev/projects/linter) validates HTML+ERB against a set of configurable [rules](https://herb-tools.dev/linter/rules/), covering accessibility, HTML correctness, ERB usage patterns, and Action View best practices.
 
+#### HTML Type Checking
+
+With the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) installed, TypeScript checks the HTML attributes in your templates. A misspelled attribute or a value HTML doesn't allow is reported where it was written. Your project doesn't need a `tsconfig.json` or any packages for this, because the [Herb TypeScript Content Mapper](https://herb-tools.dev/projects/ts-content-mapper) comes with the Herb extension. TypeScript only reports the errors. Hover, completions and formatting still come from Herb.
+
+TypeScript only checks templates in a trusted workspace. Set `js/ts.contentMappers.enabled` to `false` to turn it off. The TypeScript 7 extension isn't available on the Open VSX Registry, which Cursor and other VS Code forks use.
+
 #### Code Actions
 
 * Fix a single offense, or all autocorrectable offenses in the file

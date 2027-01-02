@@ -1,9 +1,19 @@
+import { parseArgs } from "node:util"
+
 import { Herb } from "@herb-tools/node-wasm"
 import { ErrorCodes, ResponseError, StreamMessageReader, StreamMessageWriter, createMessageConnection } from "vscode-jsonrpc/node"
 
 import { transform } from "./transform.js"
 
 import type { InitializeParams, InitializeResult, TransformParams, TransformResult } from "./protocol.js"
+
+const { values } = parseArgs({
+  options: {
+    "elements-module": { type: "string" },
+  },
+})
+
+const options = { elementsModule: values["elements-module"] }
 
 const connection = createMessageConnection(
   new StreamMessageReader(process.stdin),
@@ -22,6 +32,6 @@ connection.onRequest("initialize", async (params: InitializeParams): Promise<Ini
 
 connection.onRequest("openProject", () => ({}))
 connection.onRequest("closeProject", () => null)
-connection.onRequest("transform", (params: TransformParams): TransformResult => transform(Herb, params.content))
+connection.onRequest("transform", (params: TransformParams): TransformResult => transform(Herb, params.content, options))
 
 connection.listen()

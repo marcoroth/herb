@@ -4,6 +4,7 @@ import type { TextEdit } from "vscode-languageclient/node"
 
 import { Config } from "@herb-tools/config"
 
+import { registerContentMapper } from "./content-mapper"
 import { registerWorkspaceSuggestion } from "./workspace-suggestion"
 
 import { Client } from "./client"
@@ -333,6 +334,7 @@ export async function activate(context: vscode.ExtensionContext) {
   }))
 
   registerWorkspaceSuggestion(context)
+  registerContentMapper(context, client)
 
   await updateConfigStatusBarItem()
   await runAutoAnalysis()

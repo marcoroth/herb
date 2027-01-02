@@ -1,4 +1,5 @@
 const esbuild = require("esbuild")
+const { copyFileSync, mkdirSync } = require("fs")
 
 const production = process.argv.includes('--production')
 const watch = process.argv.includes('--watch')
@@ -94,17 +95,40 @@ async function main() {
     },
   })
 
+  const contentMapperCtx = await esbuild.context({
+    entryPoints: ['../ts-content-mapper/dist/server.js'],
+    bundle: true,
+    format: 'cjs',
+    minify: production,
+    keepNames: true,
+    sourcemap: !production,
+    sourcesContent: false,
+    platform: 'node',
+    mainFields: ['module', 'main'],
+    outfile: 'dist/content-mapper/server.js',
+    logLevel: 'silent',
+    plugins: [
+      esbuildProblemMatcherPlugin,
+    ],
+  })
+
+  mkdirSync('dist/content-mapper', { recursive: true })
+  copyFileSync('../ts-content-mapper/dist/types/elements.d.ts', 'dist/content-mapper/elements.d.ts')
+
   if (watch) {
     await ctx.watch()
     await serverCtx.watch()
     await workerCtx.watch()
+    await contentMapperCtx.watch()
   } else {
     await ctx.rebuild()
     await serverCtx.rebuild()
     await workerCtx.rebuild()
+    await contentMapperCtx.rebuild()
     await ctx.dispose()
     await serverCtx.dispose()
     await workerCtx.dispose()
+    await contentMapperCtx.dispose()
   }
 }
 

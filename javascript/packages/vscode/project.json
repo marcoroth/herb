@@ -16,7 +16,8 @@
         "@herb-tools/language-server:build",
         "@herb-tools/language-service:build",
         "@herb-tools/linter:build",
-        "@herb-tools/node-wasm:build"
+        "@herb-tools/node-wasm:build",
+        "@herb-tools/ts-content-mapper:build"
       ]
     },
     "test": {

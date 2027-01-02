@@ -9,6 +9,7 @@
     "moduleDetection": "force",
     "sourceMap": true,
     "strict": true,
+    "resolveJsonModule": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,

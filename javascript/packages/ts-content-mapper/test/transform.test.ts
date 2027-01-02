@@ -36,6 +36,15 @@ describe("transform", () => {
     ` + "\n")
   })
 
+  test("imports the types from another module", () => {
+    const { text } = transform(Herb, `<input disabled>`, { elementsModule: "/extension/elements.js" })
+
+    expect(text).toBe(dedent`
+      import type { HTMLElements } from "/extension/elements.js";
+      ({ disabled: "" }) satisfies HTMLElements["input"];
+    ` + "\n")
+  })
+
   test("writes attributes without a value as an empty string", () => {
     expect(checks(`<input disabled>`)).toBe(`({ disabled: "" }) satisfies HTMLElements["input"];\n`)
   })

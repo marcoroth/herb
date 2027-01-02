@@ -101,19 +101,9 @@ Editors that use the TypeScript 7.1 language server show the same errors while y
 
 ### Visual Studio Code
 
-Install the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and set up the `tsconfig.json` as described above. TypeScript only runs content mappers in a trusted workspace. The `js/ts.contentMappers.enabled` setting turns them on or off.
+Install the [Herb extension](https://marketplace.visualstudio.com/items?itemName=marcoroth.herb-lsp) and the [TypeScript 7 extension](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview). The content mapper comes with the Herb extension, so your project doesn't need a `tsconfig.json` or the package for this.
 
-The extension only starts once you open a JavaScript or TypeScript file. Your templates aren't checked until then.
-
-TypeScript also registers itself as a formatter for your templates. If you format them with the [Herb extension](https://marketplace.visualstudio.com/items?itemName=marcoroth.herb-lsp), set it as the default formatter, otherwise Format Document has no effect until you choose one.
-
-```json [settings.json]
-{
-  "[erb]": {
-    "editor.defaultFormatter": "marcoroth.herb-lsp"
-  }
-}
-```
+TypeScript reports the errors in your templates, and the Herb extension provides everything else, like hover, completions and formatting. TypeScript only runs content mappers in a trusted workspace. The `js/ts.contentMappers.enabled` setting turns them on or off.
 
 ### Other editors
 
