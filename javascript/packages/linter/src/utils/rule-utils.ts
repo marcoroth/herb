@@ -1,5 +1,5 @@
 import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, elementNamespace, markupContent, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
-import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, MAX_ANCESTOR_CHAINS, projectRelativePath } from "@herb-tools/analysis"
+import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, MarkupContent, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
@@ -558,9 +558,7 @@ export abstract class ElementStackVisitor<TAutofixContext extends BaseAutofixCon
    * that some of them are missing from the verdicts above.
    */
   protected get hasOmittedCallers(): boolean {
-    const { chains, resolved } = this.renderedContext
-
-    return !resolved && chains.length >= MAX_ANCESTOR_CHAINS
+    return this.renderedContext.truncated === true
   }
 
   /**

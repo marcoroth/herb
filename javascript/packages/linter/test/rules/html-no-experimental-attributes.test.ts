@@ -1,6 +1,6 @@
 import dedent from "dedent"
 import { describe, test } from "vitest"
-import { RenderGraph } from "@herb-tools/analysis"
+import { MAX_ANCESTOR_CHAINS, RenderGraph } from "@herb-tools/analysis"
 import { HTMLNoExperimentalAttributesRule } from "../../src/rules/html-no-experimental-attributes.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
 import { LAYOUT, renderedFrom, renderedFromNowhere } from "../helpers/partial-caller-context.js"
@@ -336,6 +336,18 @@ describe("html-no-experimental-attributes", () => {
       const callers = Array.from({ length: 40 }, (_, index) => ["body", ...Array.from({ length: index }, () => "div"), "svg"])
 
       expectNoOffenses(`<a href="/" ping="/ping">Home</a>`, renderedFrom(PARTIAL, ...callers))
+    })
+
+    test("fails in a partial with exactly as many callers as the render graph keeps", () => {
+      const callSites = Array.from({ length: MAX_ANCESTOR_CHAINS }, (_, index) => (
+        { caller: "app/views/shared/_logo.html.erb", locals: [], ancestors: [...Array.from({ length: index }, () => "div"), "svg"] }
+      ))
+
+      const partialCallers = new RenderGraph(new Map([[PARTIAL, callSites]]), new Map(), new Set([LAYOUT]), new Map(), new Set())
+
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<a href="/" ping="/ping">Home</a>`, { fileName: PARTIAL, partialCallers })
     })
 
     test("fails for an svg in a partial with more callers than the render graph keeps", () => {
