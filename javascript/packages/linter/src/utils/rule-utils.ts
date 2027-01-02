@@ -1,4 +1,4 @@
-import { CHARACTER_REFERENCE_PATTERN, MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, getNamedCharacterReference, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
+import { MATHML_ELEMENTS, SVG_ELEMENTS, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
@@ -621,43 +621,6 @@ export const MATHML_KNOWN_ELEMENTS = new Set(MATHML_ELEMENTS.map(element => elem
 
 export function isKnownMathMLElement(tagName: string): boolean {
   return MATHML_KNOWN_ELEMENTS.has(tagName.toLowerCase())
-}
-
-function decodeCodePoint(codePoint: number): string {
-  if (codePoint === 0 || codePoint > 0x10ffff || (codePoint >= 0xd800 && codePoint <= 0xdfff)) {
-    return String.fromCodePoint(0xfffd)
-  }
-
-  return String.fromCodePoint(codePoint)
-}
-
-/**
- * Replaces the character references in `text` with the characters they stand for.
- * Unknown named references are kept as written.
- */
-export function decodeCharacterReferences(text: string): string {
-  return text.replace(CHARACTER_REFERENCE_PATTERN, (reference: string, hex?: string, decimal?: string, name?: string) => {
-    if (hex) return decodeCodePoint(parseInt(hex, 16))
-    if (decimal) return decodeCodePoint(parseInt(decimal, 10))
-
-    return (name && getNamedCharacterReference(name)?.characters) ?? reference
-  })
-}
-
-/**
- * Decodes the character references in a static attribute value the way a browser does.
- * Values written through Action View tag helpers, including `tag.attributes`, are Ruby strings,
- * so they are returned as written. Their separator is `:` or `=>`, or a synthetic `=` positioned
- * at the start of the attribute. Values read from a rendered page are already decoded, and their
- * `=` is positioned the same way or has no location.
- */
-export function decodeAttributeValue(value: string, attribute: HTMLAttributeNode): string {
-  const { equals } = attribute
-
-  if (equals?.value.trim() !== "=") return value
-  if (!equals.location || isPositionEqual(equals.location.start, attribute.location.start)) return value
-
-  return decodeCharacterReferences(value)
 }
 
 /**
