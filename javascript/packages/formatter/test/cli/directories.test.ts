@@ -114,7 +114,9 @@ describe("CLI directory arguments", () => {
     await createProject(["project/.keep", "outside/index.html.erb"])
     await writeFile(join(directory, "project/.herb.yml"), "formatter:\n  enabled: true\n")
 
-    expect(await unformattedFilesFrom(join(directory, "project"), "../outside/index.html.erb")).toEqual(["outside/index.html.erb"])
+    const configFile = join(directory, "project/.herb.yml")
+
+    expect(await unformattedFilesFrom(join(directory, "project"), "--config-file", configFile, "../outside/index.html.erb")).toEqual(["outside/index.html.erb"])
   })
 
   it.each(["app", "app/", "./app"])("checks files directly in a subdirectory and below it with %s", async (argument) => {
