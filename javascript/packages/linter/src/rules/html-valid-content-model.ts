@@ -106,6 +106,12 @@ function couldReplaceAttribute(openTag: HTMLOpenTagNode | ERBOpenTagNode, attrib
   return couldSetAttribute(replacingNodes, attributeName)
 }
 
+function couldBeNil({ value }: HTMLAttributeNode): boolean {
+  if (!value || value.open_quote) return false
+
+  return value.children.length === 1 && isRubyLiteralNode(value.children[0])
+}
+
 function isAttributeAlwaysPresent(node: HTMLElementNode | HTMLOpenTagNode, attributeName: string): boolean {
   const openTag = openTagOf(node)
   const attribute = getAttribute(node, attributeName)
@@ -113,10 +119,7 @@ function isAttributeAlwaysPresent(node: HTMLElementNode | HTMLOpenTagNode, attri
   if (!openTag || !attribute) return false
   if (attributeName === "href" && isWrittenByLinkHelper(node)) return true
 
-  const values = attribute.value?.children ?? []
-  const isHelperOptionThatCouldBeNil = values.length === 1 && isRubyLiteralNode(values[0])
-
-  if (isHelperOptionThatCouldBeNil) return false
+  if (couldBeNil(attribute)) return false
 
   return !isERBOpenTagNode(openTag) || !couldReplaceAttribute(openTag, attribute, attributeName)
 }

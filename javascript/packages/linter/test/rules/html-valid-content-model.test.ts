@@ -512,6 +512,23 @@ describe("html-valid-content-model", () => {
       assertOffenses(`<button><%= tag.span "Save", tabindex: 0 %></button>`)
     })
 
+    test("fails when a helper option is an interpolated string", () => {
+      expectError("Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Move the `<a>` out of the `<button>`, or remove the `<button>` and style the `<a>` like a button.")
+      assertOffenses('<button><%= tag.a "Cart", href: "#{url}" %></button>')
+
+      expectError("Element `<span tabindex>` cannot be placed inside element `<button>`. `<button>` cannot contain elements with a `tabindex` attribute at any depth.")
+      assertOffenses('<button><%= tag.span "Save", tabindex: "#{index}" %></button>')
+
+      expectError("Element `<img usemap>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth.")
+      assertOffenses('<button><%= image_tag "map.png", usemap: "#{map}" %></button>')
+    })
+
+    test("passes when an interpolated string is only one of the possible values", () => {
+      expectNoOffenses('<button><%= tag.a "Cart", href: ("#{url}" if url) %></button>')
+      expectNoOffenses('<button><a <%= tag.attributes(href: url) %>>Cart</a></button>')
+      expectNoOffenses('<button><%= tag.input type: "#{type}" %></button>')
+    })
+
     test("passes when a later splat could replace the option of a helper", () => {
       expectNoOffenses(`<button><%= tag.input type: "text", **options %></button>`)
       expectNoOffenses(`<button><%= tag.a "Cart", href: "/cart", **options %></button>`)
