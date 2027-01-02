@@ -16,6 +16,27 @@ Browsers still support many of these attributes, so a page that uses one keeps w
 
 Attributes on an obsolete element aren't reported, because [`html-no-obsolete-tags`](./html-no-obsolete-tags.md), [`svg-no-deprecated-tags`](./svg-no-deprecated-tags.md) and [`mathml-no-deprecated-tags`](./mathml-no-deprecated-tags.md) already report the element itself. The `scoped` attribute on `<style>` is allowed, because Herb uses it for scoped styles.
 
+## Autofix
+
+The autofix covers the attributes that another attribute replaces exactly, and keeps the value:
+
+- `xlink:href` becomes `href`.
+- `mozallowfullscreen` and `webkitallowfullscreen` become `allowfullscreen`.
+- `name` on `<a>` becomes `id`.
+
+```diff
+- <svg aria-hidden="true"><use xlink:href="#icon"></use></svg>
++ <svg aria-hidden="true"><use href="#icon"></use></svg>
+```
+
+If the element already has the replacement, the deprecated attribute is removed.
+
+Replacing `name` is **unsafe**, because CSS or JavaScript might select the link by its `name`, and the `id` might already be taken on the page. It's only applied with `--fix-unsafely`, and only if the value is static, has no whitespace and doesn't conflict with an existing `id`.
+
+Options of Action View helpers are renamed too, for example `tag.use "xlink:href": "#icon"` becomes `tag.use href: "#icon"`. Options are never removed, so there is no fix if the helper call already sets the replacement. A prefixed fullscreen option is only renamed if its value is static and not `false`, because Action View treats `allowfullscreen` as a boolean attribute and leaves it out when the value is falsy.
+
+There is also no fix if the element might get the replacement from somewhere else, such as `<%= attributes %>` in the tag, `**options` in a helper call or an attribute inside a condition. Attributes that are replaced with CSS have no fix either, because you decide where the styles go.
+
 ## Examples
 
 ### ✅ Good
