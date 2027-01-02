@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedLiteralsTest::how it quotes an unquoted attribute value#test_0007_a disabled attribute escape stays unquoted"
+input: "{source: \"<div title=<%= \\\"a\\\" %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], attrfunc: nil}}"
+---
+'<div title=a></div>'.freeze

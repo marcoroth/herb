@@ -1,0 +1,5 @@
+---
+source: "Engine::OptimizedLiteralsTest::how it quotes an unquoted attribute value#test_0003_a literal in a branch"
+input: "{source: \"<div title=<% if flag %><%= \\\"a b\\\" %><% end %>></div>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+if flag; "<div title=\"a b\"></div>".freeze; else "<div title=\"\"></div>".freeze;end;
