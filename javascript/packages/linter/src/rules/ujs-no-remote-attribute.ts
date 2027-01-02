@@ -17,7 +17,7 @@ const REMOTE_OPTION_HELPERS = new Set([
   "link_to_unless_current",
 ])
 
-const LOCAL_OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Use `local: true` instead once the app has migrated from `@rails/ujs` to Turbo."
+const LOCAL_OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Use the top-level option `local: true` instead once the app has migrated from `@rails/ujs` to Turbo."
 
 const DESCRIPTOR: UJSAttributeDescriptor = {
   attribute: "data-remote",

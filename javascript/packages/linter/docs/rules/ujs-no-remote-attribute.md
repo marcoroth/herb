@@ -82,7 +82,7 @@ Once `@rails/ujs` is gone the attribute is inert, and what is left is markup tha
 
 For most links and forms the attribute is simply deleted, because Turbo Drive already does what `data-remote` asked for.
 
-After migrating from `@rails/ujs` to Turbo, use `local: true` on `form_with` in place of `local: false`, `local: nil`, or the `remote:` entry in `html:`. Simply removing the reported option can leave the form rendering `data-remote` when `form_with_generates_remote_forms` is `true`.
+After migrating from `@rails/ujs` to Turbo, use the top-level option `local: true` on `form_with` in place of `local: false`, `local: nil`, or the `remote:` entry in `html:`. Simply removing the reported option can leave the form rendering `data-remote` when `form_with_generates_remote_forms` is `true`.
 
 This is the one deprecated `@rails/ujs` attribute whose removal is not always a drop-in change, so it is worth checking what the endpoint returns before deleting it. A `data-remote` request whose response rendered JavaScript needs that response to become a Turbo Stream, or the element needs to live inside a Turbo Frame. Removing the attribute without making that change turns what was a background request into a full page navigation.
 

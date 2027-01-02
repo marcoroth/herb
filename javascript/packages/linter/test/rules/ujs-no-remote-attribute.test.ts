@@ -11,7 +11,7 @@ const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(UJS
 
 const ATTRIBUTE_MESSAGE = "`data-remote` is a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
 const OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
-const LOCAL_OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Use `local: true` instead once the app has migrated from `@rails/ujs` to Turbo."
+const LOCAL_OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Use the top-level option `local: true` instead once the app has migrated from `@rails/ujs` to Turbo."
 
 describe("ujs-no-remote-attribute", () => {
   describe("HTML attributes", () => {
