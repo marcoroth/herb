@@ -1866,6 +1866,46 @@ describe("CLI Output Formatting", () => {
       expect(exitCode).toBe(1)
     })
 
+    test.each(["--only", "--enable", "--disable"])("names the replacement of a retired rule passed to %s", flag => {
+      const { stderr, status } = runSeparately(flag, "html-no-block-inside-inline")
+
+      expect(stderr.split("\n").filter(line => line.startsWith("✗"))).toEqual([
+        `✗ Rule html-no-block-inside-inline passed to ${flag} was retired in favor of html-valid-content-model.`
+      ])
+      expect(status).toBe(1)
+    })
+
+    test("names the replacement of a retired rule in .herb.yml", () => {
+      const { writeFileSync } = require("fs")
+      const { join } = require("path")
+
+      const directory = outputDirectory()
+      const template = join(directory, "test.html.erb")
+
+      writeFileSync(join(directory, ".herb.yml"), dedent`
+        framework: ruby
+        linter:
+          rules:
+            html-no-block-inside-inline:
+              enabled: true
+      `)
+      writeFileSync(template, "<div></div>\n")
+
+      const warnings = (stderr: string) => stderr.split("\n").filter(line => line.startsWith("⚠️"))
+
+      const detailed = runSeparately(template)
+
+      expect(warnings(detailed.stderr)).toEqual([
+        "⚠️  Rule html-no-block-inside-inline in .herb.yml was retired in favor of html-valid-content-model."
+      ])
+      expect(detailed.status).toBe(0)
+
+      const json = runSeparately(template, "--json")
+
+      expect(warnings(json.stderr)).toEqual([])
+      expect(json.status).toBe(0)
+    })
+
     test("suggests the full rule name for a partial rule name", () => {
       const { output, exitCode } = runLinter("test-file-with-errors.html.erb", "--simple", "--only", "erb-no-silent")
 
