@@ -405,11 +405,18 @@ static char* extract_path_options_from_keyword_hash(
 
     pm_assoc_node_t* assoc = (pm_assoc_node_t*) element;
 
-    if (assoc->key->type != PM_SYMBOL_NODE) { continue; }
+    const pm_string_t* key = NULL;
 
-    pm_symbol_node_t* key_node = (pm_symbol_node_t*) assoc->key;
-    size_t key_length = pm_string_length(&key_node->unescaped);
-    const char* key_source = (const char*) pm_string_source(&key_node->unescaped);
+    if (assoc->key->type == PM_SYMBOL_NODE) {
+      key = &((pm_symbol_node_t*) assoc->key)->unescaped;
+    } else if (assoc->key->type == PM_STRING_NODE) {
+      key = &((pm_string_node_t*) assoc->key)->unescaped;
+    } else {
+      continue;
+    }
+
+    size_t key_length = pm_string_length(key);
+    const char* key_source = (const char*) pm_string_source(key);
 
     bool is_path_option = false;
 
@@ -425,13 +432,12 @@ static char* extract_path_options_from_keyword_hash(
     if (!first) { hb_buffer_append(&buffer, ", "); }
     first = false;
 
-    hb_buffer_append_with_length(
-      &buffer,
-      (const char*) (source + assoc->key->location.start),
-      assoc->key->location.length
-    );
-    hb_buffer_append(&buffer, " ");
+    hb_buffer_append_with_length(&buffer, key_source, key_length);
+    hb_buffer_append(&buffer, ":");
 
+    if (assoc->value->type == PM_IMPLICIT_NODE) { continue; }
+
+    hb_buffer_append(&buffer, " ");
     hb_buffer_append_with_length(
       &buffer,
       (const char*) (source + assoc->value->location.start),

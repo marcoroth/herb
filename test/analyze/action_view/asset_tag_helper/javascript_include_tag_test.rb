@@ -149,5 +149,47 @@ module Analyze::ActionView::AssetTagHelper
         <%= javascript_include_tag "application", **attrs %>
       HTML
     end
+
+    test "javascript_include_tag with a hash rocket host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", :host => "example.com" %>
+      HTML
+    end
+
+    test "javascript_include_tag with a string key host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", "host" => "example.com" %>
+      HTML
+    end
+
+    test "javascript_include_tag with a quoted symbol key host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", "host": "example.com" %>
+      HTML
+    end
+
+    test "javascript_include_tag with a shorthand host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", host: %>
+      HTML
+    end
+
+    test "javascript_include_tag with a shorthand host and protocol" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", host:, protocol: "https" %>
+      HTML
+    end
+
+    test "javascript_include_tag with multiple sources and hash rocket path options" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", "admin", :host => "example.com", "protocol" => "https" %>
+      HTML
+    end
+
+    test "javascript_include_tag with multiple sources and a shorthand host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= javascript_include_tag "application", "admin", host: %>
+      HTML
+    end
   end
 end

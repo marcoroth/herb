@@ -64,6 +64,34 @@ module Engine
       test "stylesheet_link_tag with a splat" do
         assert_optimized_snapshot('<%= stylesheet_link_tag "/app.css", **attrs %>', { attrs: { media: "print" } })
       end
+
+      test "stylesheet_link_tag with a hash rocket host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", :host => "example.com" %>')
+      end
+
+      test "stylesheet_link_tag with a string key host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", "host" => "example.com" %>')
+      end
+
+      test "stylesheet_link_tag with a quoted symbol key host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", "host": "example.com" %>')
+      end
+
+      test "stylesheet_link_tag with a shorthand host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", host: %>', { host: "example.com" })
+      end
+
+      test "stylesheet_link_tag with a shorthand host and protocol" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", host:, protocol: "https" %>', { host: "example.com" })
+      end
+
+      test "stylesheet_link_tag with multiple sources and hash rocket path options" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", "admin", :host => "example.com", "protocol" => "https" %>')
+      end
+
+      test "stylesheet_link_tag with multiple sources and a shorthand host" do
+        assert_optimized_snapshot('<%= stylesheet_link_tag "application", "admin", host: %>', { host: "example.com" })
+      end
     end
   end
 end

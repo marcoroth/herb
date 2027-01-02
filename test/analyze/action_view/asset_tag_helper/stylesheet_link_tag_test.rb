@@ -155,5 +155,47 @@ module Analyze::ActionView::AssetTagHelper
         <%= stylesheet_link_tag "application", integrity: "sha256-abc" %>
       HTML
     end
+
+    test "stylesheet_link_tag with a hash rocket host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", :host => "example.com" %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with a string key host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", "host" => "example.com" %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with a quoted symbol key host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", "host": "example.com" %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with a shorthand host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", host: %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with a shorthand host and protocol" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", host:, protocol: "https" %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with multiple sources and hash rocket path options" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", "admin", :host => "example.com", "protocol" => "https" %>
+      HTML
+    end
+
+    test "stylesheet_link_tag with multiple sources and a shorthand host" do
+      assert_parsed_snapshot(<<~HTML, action_view_helpers: true)
+        <%= stylesheet_link_tag "application", "admin", host: %>
+      HTML
+    end
   end
 end
