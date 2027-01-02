@@ -110,9 +110,7 @@ val Herb_parse(const std::string& source, val options) {
     return val::null();
   }
 
-  if (parser_options.validate_attributes) {
-    parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &allocator);
-  }
+  parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &allocator);
 
   AST_DOCUMENT_NODE_T* root = herb_parse(source.c_str(), &parser_options, &allocator);
 

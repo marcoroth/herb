@@ -2,7 +2,7 @@
   models = html_elements.flat_map(&:content_models)
   optional_end_tags = html_elements.filter_map(&:optional_end_tag)
   name_lists = models.flat_map { |model| [model.elements, model.forbidden_elements, model.parents, model.ancestors] }
-  name_lists += optional_end_tags.flat_map { |end_tag| [end_tag.before, end_tag.not_before, end_tag.at_end_of, end_tag.invalid_before, end_tag.invalid_at_end_of] }
+  name_lists += optional_end_tags.flat_map { |end_tag| [end_tag.before, end_tag.not_before, end_tag.at_end_of, end_tag.not_at_end_of, end_tag.invalid_before, end_tag.invalid_at_end_of] }
   name_lists = name_lists.reject(&:empty?).uniq
   string = ->(value) { "HB_STRING_LITERAL(#{value.inspect})" }
   flags = ->(categories) { categories.empty? ? "0" : categories.map { |category| "HTML_CATEGORY_#{category.upcase.tr("-", "_")}" }.join(" | ") }
@@ -38,6 +38,7 @@ static const html_optional_end_tag_T <%= element.name %>_optional_end_tag = {
   .before = <%= names.call(end_tag.before) %>,
   .not_before = <%= names.call(end_tag.not_before) %>,
   .at_end_of = <%= names.call(end_tag.at_end_of) %>,
+  .not_at_end_of = <%= names.call(end_tag.not_at_end_of) %>,
   .invalid_before = <%= names.call(end_tag.invalid_before) %>,
   .invalid_at_end_of = <%= names.call(end_tag.invalid_at_end_of) %>,
 };

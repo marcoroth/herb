@@ -1,0 +1,78 @@
+import dedent from "dedent"
+import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "fs/promises"
+import { tmpdir } from "os"
+import { dirname, join, relative, resolve } from "path"
+
+import { execBinary, expectExitCode } from "./cli-helpers"
+
+describe("CLI directory arguments", () => {
+  let directory: string
+
+  beforeEach(async () => {
+    directory = await realpath(await mkdtemp(join(tmpdir(), "herb-format-")))
+  })
+
+  afterEach(async () => {
+    await rm(directory, { recursive: true, force: true })
+  })
+
+  const createProject = async (files: string[], config = "") => {
+    await writeFile(join(directory, ".herb.yml"), `formatter:\n  enabled: true\n${config}`)
+
+    for (const file of files) {
+      await mkdir(dirname(join(directory, file)), { recursive: true })
+      await writeFile(join(directory, file), "<div><p>Not formatted</p></div>")
+    }
+  }
+
+  const unformattedFiles = async (...args: string[]): Promise<string[]> => {
+    const result = await execBinary(["--check", ...args], undefined, { cwd: directory, stdin: "ignore" })
+
+    expectExitCode(result, 1)
+
+    return result.stdout
+      .split("\n")
+      .map(line => line.trim())
+      .filter(line => line.endsWith(".html.erb"))
+      .map(file => relative(directory, resolve(directory, file)))
+      .sort()
+  }
+
+  const projectArguments: [string, () => string[]][] = [
+    ["no argument", () => []],
+    [".", () => ["."]],
+    ["./", () => ["./"]],
+    ["the absolute path", () => [directory]],
+  ]
+
+  it.each(projectArguments)("checks every file in the project with %s", async (_name, args) => {
+    await createProject(["index.html.erb", "app/views/show.html.erb"])
+
+    expect(await unformattedFiles(...args())).toEqual(["app/views/show.html.erb", "index.html.erb"])
+  })
+
+  it.each(projectArguments)("checks a project with templates only in its root with %s", async (_name, args) => {
+    await createProject(["index.html.erb"])
+
+    expect(await unformattedFiles(...args())).toEqual(["index.html.erb"])
+  })
+
+  it.each(projectArguments)("checks included files of an excluded directory with %s", async (_name, args) => {
+    await createProject(["vendor/keep/show.html.erb", "vendor/other/show.html.erb"], dedent`
+      files:
+        include:
+          - "vendor/keep/**/*.html.erb"
+        exclude:
+          - "vendor/**"
+    `)
+
+    expect(await unformattedFiles(...args())).toEqual(["vendor/keep/show.html.erb"])
+  })
+
+  it.each(["app", "app/", "./app"])("checks files directly in a subdirectory and below it with %s", async (argument) => {
+    await createProject(["index.html.erb", "app/index.html.erb", "app/views/show.html.erb", "app/node_modules/package/show.html.erb"])
+
+    expect(await unformattedFiles(argument)).toEqual(["app/index.html.erb", "app/views/show.html.erb"])
+  })
+})

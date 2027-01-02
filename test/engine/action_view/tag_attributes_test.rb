@@ -171,6 +171,10 @@ module Engine
 
         assert_snapshot_matches(action_view_eval(engine.src, { css_class: nil, attrs: { id: "b" } }), "tag_attributes_test-slots-splat-nil-attribute")
       end
+
+      test "tag.attributes with method and remote" do
+        assert_optimized_snapshot('<form <%= tag.attributes(method: "post", remote: true) %>></form>')
+      end
     end
   end
 end
