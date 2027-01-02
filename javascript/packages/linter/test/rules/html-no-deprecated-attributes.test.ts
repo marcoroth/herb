@@ -159,7 +159,7 @@ describe("html-no-deprecated-attributes", () => {
       [`<iframe src="/a" scrolling="no"></iframe>`, "scrolling", "iframe", "Set `overflow: hidden` with CSS in the embedded page instead, or remove it if the content fits."],
       [`<iframe src="/a" scrolling="auto"></iframe>`, "scrolling", "iframe", "Remove it, an `<iframe>` scrolls by default."],
       [`<iframe src="/a" scrolling="0"></iframe>`, "scrolling", "iframe", "Use the CSS `overflow` property in the embedded page instead."],
-      [`<svg xml:space="default"></svg>`, "xml:space", "svg", "Remove it, `default` has no effect."],
+      [`<svg xml:space="default"></svg>`, "xml:space", "svg", "Remove it, or set `white-space: normal` with CSS if an element around it preserves whitespace."],
       [`<div align="middle">Text</div>`, "align", "div", "Set `text-align: center` with CSS instead."],
       [`<div align="center"><table></table></div>`, "align", "div", "Set `text-align: center` with CSS instead. Also set `margin-inline: auto` on the nested table."],
       [`<div align="right"><% if items? %><section><table></table></section><% end %></div>`, "align", "div", "Set `text-align: right` with CSS instead. Also set `margin-left: auto` on the nested table."],

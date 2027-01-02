@@ -124,7 +124,7 @@ function pageMargin(property: string): Suggestion {
 }
 
 function preserveSpace(value: string): string | null {
-  if (value === "default") return "Remove it, `default` has no effect."
+  if (value === "default") return "Remove it, or set `white-space: normal` with CSS if an element around it preserves whitespace."
 
   return value === "preserve" ? "Remove it, or set `white-space: pre` with CSS if the text depends on its whitespace." : null
 }
