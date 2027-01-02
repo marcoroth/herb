@@ -1,7 +1,7 @@
-import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
+import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, elementNamespace, markupContent, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
 import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
 
-import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
+import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, MarkupContent, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
 
 import { DEFAULT_LINT_CONTEXT } from "../types.js"
@@ -762,6 +762,19 @@ export function getElementBranches(node: HTMLElementNode): ElementBranch[] {
 
     return [{ container, body: [...withoutHiddenContent(statements.slice(index + 1)), ...node.body] }]
   })
+}
+
+/**
+ * Returns the kind of content inside an element, based on the content the element is in. An element
+ * with a conditional open tag keeps its own namespace if the open tags disagree.
+ */
+export function getMarkupContent(node: HTMLElementNode | HTMLOpenTagNode, surrounding: MarkupContent): MarkupContent {
+  const tagName = node.tag_name?.value ?? null
+  const namespace = elementNamespace(tagName, surrounding)
+  const containers = isHTMLElementNode(node) ? getElementBranches(node).map(({ container }) => container) : [node]
+  const contents = new Set(containers.map(container => markupContent(tagName, namespace, getStaticAttributeValue(container, "encoding"))))
+
+  return contents.size === 1 ? [...contents][0] : namespace
 }
 
 /**

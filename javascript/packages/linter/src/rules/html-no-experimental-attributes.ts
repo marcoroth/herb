@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, attributeNameLocation } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, getMarkupContent } from "../utils/rule-utils.js"
 
 import {
   elementNamespace,
@@ -10,9 +10,7 @@ import {
   getMathMLElement,
   getSVGAttribute,
   getSVGElement,
-  getStaticAttributeValue,
   isHTMLOpenTagNode,
-  markupContent,
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
@@ -44,7 +42,7 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
 
     this.visit(node.open_tag)
 
-    this.content = this.contentOf(node, surrounding)
+    this.content = getMarkupContent(node, surrounding)
     this.visitAll(node.body)
 
     this.content = surrounding
@@ -55,7 +53,7 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
 
     this.visitOpenConditional(node.open_conditional)
 
-    this.content = node.open_tag ? this.contentOf(node.open_tag, surrounding) : surrounding
+    this.content = node.open_tag ? getMarkupContent(node.open_tag, surrounding) : surrounding
     this.visitAll(node.body)
 
     this.content = surrounding
@@ -79,7 +77,7 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
       this.visit(statement)
 
       if (isHTMLOpenTagNode(statement)) {
-        this.content = this.contentOf(statement, this.content)
+        this.content = getMarkupContent(statement, this.content)
       }
     }
   }
@@ -109,12 +107,6 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
       `The \`${attribute.name}\` attribute on ${label}\`<${element.name}>\` is experimental. It may not work in every browser and can still change or be removed. Remove it, or make sure the page also works without it.`,
       attributeNameLocation(node),
     )
-  }
-
-  private contentOf(node: HTMLElementNode | HTMLOpenTagNode, surrounding: MarkupContent): MarkupContent {
-    const tagName = node.tag_name?.value ?? null
-
-    return markupContent(tagName, elementNamespace(tagName, surrounding), getStaticAttributeValue(node, "encoding"))
   }
 }
 

@@ -316,6 +316,18 @@ describe("html-no-experimental-attributes", () => {
       `)
     })
 
+    test("fails inside of an annotation with HTML that has a conditional open tag", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <math>
+          <% if wide %><annotation-xml encoding="text/html" class="wide"><% else %><annotation-xml encoding="text/html"><% end %>
+            <button interestfor="hint">Save</button>
+          </annotation-xml>
+        </math>
+      `)
+    })
+
     test("passes inside of a conditional annotation without HTML", () => {
       expectNoOffenses(dedent`
         <math>

@@ -1,3 +1,4 @@
+import dedent from "dedent"
 import { describe, test } from "vitest"
 import { HTMLNoBlockInsideInlineRule } from "../../src/rules/html-no-block-inside-inline.js"
 import { createLinterTest } from "../helpers/linter-test-helper.js"
@@ -96,6 +97,51 @@ describe("html-no-block-inside-inline", () => {
   test("resumes HTML checks inside of an annotation with HTML", () => {
     expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
     assertOffenses(`<math><annotation-xml encoding="text/html"><span><div>Invalid block</div></span></annotation-xml></math>`)
+  })
+
+  test("resumes HTML checks inside of a conditional annotation with HTML", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(dedent`
+      <math>
+        <% if wrapped %><annotation-xml encoding="text/html"><% end %>
+          <span><div>Invalid block</div></span>
+        <% if wrapped %></annotation-xml><% end %>
+      </math>
+    `)
+  })
+
+  test("resumes HTML checks inside of an annotation with HTML that has a conditional open tag", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(dedent`
+      <math>
+        <% if wide %><annotation-xml encoding="text/html" class="wide"><% else %><annotation-xml encoding="text/html"><% end %>
+          <span><div>Invalid block</div></span>
+        </annotation-xml>
+      </math>
+    `)
+  })
+
+  test("passes inside of an annotation that only has HTML in one branch of its open tag", () => {
+    expectNoOffenses(dedent`
+      <math>
+        <% if html %><annotation-xml encoding="text/html"><% else %><annotation-xml><% end %>
+          <span><div>Annotation</div></span>
+        </annotation-xml>
+      </math>
+    `)
+  })
+
+  test("passes for SVG elements inside of a conditional SVG element", () => {
+    expectNoOffenses(`<span><% if icon %><svg><% end %><a><path d="M0 0h1v1z"></path></a><% if icon %></svg><% end %></span>`)
+  })
+
+  test("passes for SVG elements inside of an SVG element with a conditional open tag", () => {
+    expectNoOffenses(`<% if large %><svg class="large"><% else %><svg><% end %><a><path d="M0 0h1v1z"></path></a></svg>`)
+  })
+
+  test("still fails for block elements after a conditional SVG element inside inline elements", () => {
+    expectError('Block-level element `<div>` cannot be placed inside inline element `<span>`.')
+    assertOffenses(`<span><% if icon %><svg><% end %><path></path><% if icon %></svg><% end %><div>Invalid block</div></span>`)
   })
 
   test("does not carry an outer inline constraint into SVG integration points", () => {

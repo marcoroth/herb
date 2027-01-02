@@ -1,9 +1,9 @@
-import { BaseRuleVisitor, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, getMarkupContent, isInlineElement, isBlockElement, isKnownHTMLElement } from "../utils/rule-utils.js"
 import { ParserRule } from "../types.js"
-import { elementNamespace, getStaticAttributeValue, isHTMLOpenTagNode, markupContent } from "@herb-tools/core"
+import { elementNamespace, isHTMLOpenTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HTMLOpenTagNode, HTMLElementNode, MarkupContent, ParseResult } from "@herb-tools/core"
+import type { HTMLConditionalElementNode, HTMLOpenTagNode, HTMLElementNode, MarkupContent, ParseResult } from "@herb-tools/core"
 
 // TODO: refactor using ElementStackVisitor
 class BlockInsideInlineVisitor extends BaseRuleVisitor {
@@ -34,38 +34,55 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
     this.inlineStack.pop()
   }
 
-  private visitWithEmptyInlineStack(node: HTMLElementNode): void {
-    const savedStack = [...this.inlineStack]
+  private visitWithEmptyInlineStack(visitContent: () => void): void {
+    const savedStack = this.inlineStack
+
     this.inlineStack = []
-    super.visitHTMLElementNode(node)
+    visitContent()
     this.inlineStack = savedStack
   }
 
-  visitHTMLElementNode(node: HTMLElementNode): void {
-    if (!isHTMLOpenTagNode(node.open_tag)) {
-      super.visitHTMLElementNode(node)
-      return
-    }
-
-    const tagName = node.open_tag.tag_name?.value.toLowerCase()
-
-    if (!tagName) {
-      super.visitHTMLElementNode(node)
-      return
-    }
-
+  private visitWithinContent(content: MarkupContent, visitContent: () => void): void {
     const surrounding = this.content
-    const namespace = elementNamespace(tagName, surrounding)
 
-    this.content = markupContent(tagName, namespace, getStaticAttributeValue(node, "encoding"))
+    this.content = content
+    visitContent()
+    this.content = surrounding
+  }
 
-    if (namespace === "html") {
-      this.visitHTMLNamespaceElement(node, node.open_tag, tagName)
-    } else {
-      this.visitWithEmptyInlineStack(node)
+  visitHTMLElementNode(node: HTMLElementNode): void {
+    const { open_tag: openTag } = node
+    const tagName = node.tag_name?.value.toLowerCase() ?? null
+    const namespace = elementNamespace(tagName, this.content)
+
+    this.visitWithinContent(getMarkupContent(node, this.content), () => {
+      if (namespace !== "html") {
+        this.visitWithEmptyInlineStack(() => super.visitHTMLElementNode(node))
+      } else if (tagName && isHTMLOpenTagNode(openTag)) {
+        this.visitHTMLNamespaceElement(node, openTag, tagName)
+      } else {
+        super.visitHTMLElementNode(node)
+      }
+    })
+  }
+
+  visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
+    const { open_tag: openTag } = node
+
+    if (!openTag) {
+      super.visitHTMLConditionalElementNode(node)
+      return
     }
 
-    this.content = surrounding
+    const namespace = elementNamespace(openTag.tag_name?.value ?? null, this.content)
+
+    this.visitWithinContent(getMarkupContent(openTag, this.content), () => {
+      if (namespace === "html") {
+        super.visitHTMLConditionalElementNode(node)
+      } else {
+        this.visitWithEmptyInlineStack(() => super.visitHTMLConditionalElementNode(node))
+      }
+    })
   }
 
   private visitHTMLNamespaceElement(node: HTMLElementNode, openTag: HTMLOpenTagNode, tagName: string): void {
@@ -80,7 +97,7 @@ class BlockInsideInlineVisitor extends BaseRuleVisitor {
       return
     }
 
-    this.visitWithEmptyInlineStack(node)
+    this.visitWithEmptyInlineStack(() => super.visitHTMLElementNode(node))
   }
 }
 
