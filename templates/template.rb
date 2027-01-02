@@ -819,7 +819,7 @@ module Herb
     end
 
     class HTMLElement
-      attr_reader :name, :description, :docs, :categories, :conditional_categories, :content, :content_conditions
+      attr_reader :name, :description, :docs, :categories, :conditional_categories, :interactive_when, :content, :content_conditions
 
       def initialize(config)
         @name = config.fetch("name")
@@ -831,6 +831,7 @@ module Herb
         @inline = config.fetch("inline", false)
         @categories = config.fetch("categories", [])
         @conditional_categories = config.fetch("conditional_categories", [])
+        @interactive_when = config["interactive_when"]
 
         content = config.fetch("content") { @void ? { "allow" => [] } : nil }
 
@@ -840,6 +841,7 @@ module Herb
         unknown = (@categories - HTMLContentModel::CATEGORIES) + (@conditional_categories - @categories)
 
         raise "Unknown categories #{unknown.inspect} for #{@name}" if unknown.any?
+        raise "`interactive_when` of #{@name} doesn't match its conditional categories" if @conditional_categories.include?("interactive") == @interactive_when.nil?
         raise "A content condition of #{@name} needs parents or ancestors" if @content_conditions.any? { |condition| condition.parents.empty? && condition.ancestors.empty? }
       end
 

@@ -542,6 +542,24 @@ describe("html-valid-content-model across files", () => {
     expect(offenses).toEqual(Array(2).fill(`${forbidden} Move the \`<button>\` out of the \`<a>\`, or remove it and style the \`<a>\` like a button.`))
   })
 
+  test("reports a link with an href that every call site renders inside a button", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<a href="/cart">Cart</a>`,
+      "app/views/posts/index.html.erb": `<button><%= render "shared/button" %></button>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual(["Element `<a href>` cannot be placed inside element `<button>`. `<button>` cannot contain interactive content at any depth. Every call site renders this file inside `<button>`."])
+  })
+
+  test("reports a tabindex that every call site renders inside a link", async () => {
+    const offenses = await lintInProject({
+      [partial]: `<span tabindex="0">Cart</span>`,
+      "app/views/posts/index.html.erb": `<a href="/cart"><%= render "shared/button" %></a>`,
+    }, HTMLValidContentModelRule, partial)
+
+    expect(offenses).toEqual(["Element `<span tabindex>` cannot be placed inside element `<a>`. `<a>` cannot contain elements with a `tabindex` attribute at any depth. Every call site renders this file inside `<a>`."])
+  })
+
   test.fails("reports conditional content that is forbidden by both an SVG and a MathML call site", async () => {
     const offenses = await lintInProject({
       [partial]: `<% if show %><foreignObject><mtext><button>Save</button></mtext></foreignObject><% end %>`,

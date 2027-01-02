@@ -2,11 +2,23 @@ import { beforeAll, describe, test, expect } from "vitest"
 
 import { Herb } from "@herb-tools/node-wasm"
 
-import { getHTMLElement } from "../src/html-elements.js"
+import { HTML_INTERACTIVE_CONDITIONS, getHTMLElement } from "../src/html-elements.js"
 import { isInlineElement, isWhitespacePreservingElement } from "../src/html-constants.js"
 
 import type { HTMLElementNode } from "@herb-tools/core"
 import type { Node } from "../src/nodes.js"
+
+describe("HTML_INTERACTIVE_CONDITIONS", () => {
+  test("names the attribute that makes an element interactive", () => {
+    expect([...HTML_INTERACTIVE_CONDITIONS]).toEqual([
+      ["a", { attribute: "href", except: null }],
+      ["audio", { attribute: "controls", except: null }],
+      ["img", { attribute: "usemap", except: null }],
+      ["input", { attribute: "type", except: "hidden" }],
+      ["video", { attribute: "controls", except: null }],
+    ])
+  })
+})
 
 describe("getHTMLElement", () => {
   test("returns the categories and the content of the element", () => {

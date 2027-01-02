@@ -126,6 +126,18 @@ For common mistakes, the offense also says how to fix them. The rule only sugges
 </a>
 ```
 
+```erb
+<button type="button">
+  <a href="/cart">Cart</a>
+</button>
+```
+
+```erb
+<a href="/cart">
+  <span tabindex="0">Cart</span>
+</a>
+```
+
 ## What the rule doesn't report
 
 The rule stays silent when it can't know if an element is misplaced:
@@ -135,7 +147,7 @@ The rule stays silent when it can't know if an element is misplaced:
 - The element from a helper that Herb doesn't resolve yet, like `form_with`, `button_tag` or `label_tag`, or from a helper call inside the arguments of another helper. `tag`, `content_tag`, `link_to` and `image_tag` are checked.
 - An element inside a custom element, an unknown element, an obsolete element, a `<template>`, or an SVG or MathML element. HTML inside a `<foreignObject>` is checked again.
 - An element inside a condition like `<% if focusable %>`, when only some call sites of the file forbid it. The condition may exist for exactly those call sites.
-- An element that is only forbidden because of its attributes. An `<input>` isn't interactive when its `type` is `hidden`, and an `<a>` isn't interactive without an `href`, so the rule allows both inside a `<button>`.
+- An element that is only forbidden because of an attribute, when the template doesn't always set that attribute. An `<a>` is only interactive with an `href`, and an `<input>` isn't interactive when its `type` is `hidden`. With `<a <% if url %>href="<%= url %>"<% end %>>` or `tag.span tabindex: index`, the attribute could be missing.
 
 XML templates (`.xml` and `.xml.erb`) are skipped by default.
 
@@ -149,7 +161,7 @@ These rules cover cases that this rule leaves to them:
 - [`html-no-nested-forms`](./html-no-nested-forms.md) reports a `<form>` inside another `<form>`.
 - [`html-head-only-elements`](./html-head-only-elements.md) and [`html-body-only-elements`](./html-body-only-elements.md) report elements that belong in the `<head>` or the `<body>`.
 
-The opt-in rule [`a11y-nested-interactive-elements`](./a11y-nested-interactive-elements.md) covers every combination of nested controls, regardless of their attributes. With both rules enabled, a `<button>` inside an `<a>` is reported by both.
+The opt-in rule [`a11y-nested-interactive-elements`](./a11y-nested-interactive-elements.md) covers every combination of nested controls, regardless of their attributes. With both rules enabled, a `<button>` inside an `<a>` or a link inside a `<button>` is reported by both.
 
 The opt-in rule [`html-no-block-inside-inline`](./html-no-block-inside-inline.md) checks for a similar mistake with a fixed list of block and inline elements. It also reports valid HTML, like a `<div>` inside an `<a>`, so there is no need to enable it together with this rule.
 
