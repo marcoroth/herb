@@ -1,0 +1,7 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0004_tag with a heredoc in a class array"
+input: "{source: \"<%= tag.div class: [<<~M, \\\"b\\\"]\\n  a\\nM\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+'<div class="a
+ b"></div>
+'.freeze

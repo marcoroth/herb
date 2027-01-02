@@ -65,6 +65,14 @@ Dropping `value` from `|key, value|` would silently rebind `key` to the whole pa
 <% end %>
 ```
 
+A lambda checks how many arguments it is called with, so removing one raises an `ArgumentError` for every caller that passes it. For `->(item)` and `lambda do |item|` the message offers the underscore and nothing else:
+
+```erb
+<% callback = ->(item) do %>
+  <p>Hello</p>
+<% end %>
+```
+
 When the unused argument is the index of an `each_with_index`, the message suggests `each` instead, since that is what the loop is actually doing:
 
 ```erb

@@ -85,6 +85,19 @@ describe("html-valid-content-model", () => {
     assertOffenses(`<span><ul><li>Item</li></ul></span>`)
   })
 
+  test("fails for details, dialog, menu and search inside phrasing element", () => {
+    expectError("Element `<details>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`.")
+    expectError("Element `<dialog>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`.")
+    expectError("Element `<menu>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`.")
+    expectError("Element `<search>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`.")
+    assertOffenses(`<span><details></details><dialog></dialog><menu></menu><search></search></span>`)
+  })
+
+  test("fails for list items directly inside phrasing element", () => {
+    expectError("Element `<li>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content.")
+    assertOffenses(`<span><li>Item</li></span>`)
+  })
+
   test("handles ERB templates correctly", () => {
     expectNoOffenses(`<span><%= render partial: "some/partial" %></span>`)
   })
@@ -473,6 +486,16 @@ describe("html-valid-content-model", () => {
 
       expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
       assertOffenses(`<a href="#"><svg><foreignObject><button>Open</button></foreignObject></svg></a>`)
+    })
+
+    test.each(["desc", "title"])("checks the HTML inside an SVG <%s> element", integrationPoint => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
+      assertOffenses(`<svg><${integrationPoint}><span><div>Label</div></span></${integrationPoint}></svg>`)
+    })
+
+    test("checks the elements after an SVG", () => {
+      expectError("Element `<div>` cannot be placed inside element `<span>`. `<span>` only allows phrasing content. Change the outer `<span>` to a `<div>`, or the inner `<div>` to a `<span>`.")
+      assertOffenses(`<span><svg><path d="M0 0"></path></svg><div>Label</div></span>`)
     })
 
     test("fails for an SVG that the parent doesn't allow", () => {
