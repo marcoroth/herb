@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0003_tag with an embedded variable in a heredoc option"
+input: "{source: \"<%= tag.div title: <<~M\\n  x \\\#@y\\nM\\n%>\\n\", locals: {\"@y\": \"z\"}, options: {action_view_helpers: true}}"
+---
+<div title="x z
+"></div>

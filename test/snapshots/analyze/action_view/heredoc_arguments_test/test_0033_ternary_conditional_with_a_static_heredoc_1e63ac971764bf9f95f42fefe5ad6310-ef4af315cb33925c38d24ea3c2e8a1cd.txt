@@ -1,0 +1,36 @@
+---
+source: "Analyze::ActionView::HeredocArgumentsTest#test_0033_ternary conditional with a static heredoc"
+input: |2-
+<%= y ? <<~M : nil
+  x
+M
+%>
+options: {action_view_helpers: true}
+---
+@ DocumentNode (location: (1:0)-(5:0))
+└── children: (2 items)
+    ├── @ ERBIfNode (location: (1:0)-(4:2))
+    │   ├── tag_opening: "<%" (location: (1:0)-(1:0))
+    │   ├── content: " if y " (location: (1:0)-(4:2))
+    │   ├── tag_closing: "%>" (location: (4:2)-(4:2))
+    │   ├── then_keyword: ∅
+    │   ├── statements: (1 item)
+    │   │   └── @ HTMLTextNode (location: (1:8)-(1:12))
+    │   │       └── content: "x\n"
+    │   │
+    │   ├── subsequent:
+    │   │   └── @ ERBElseNode (location: (4:2)-(4:2))
+    │   │       ├── tag_opening: "<%" (location: (4:2)-(4:2))
+    │   │       ├── content: " else " (location: (4:2)-(4:2))
+    │   │       ├── tag_closing: "%>" (location: (4:2)-(4:2))
+    │   │       └── statements: []
+    │   │
+    │   └── end_node:
+    │       └── @ ERBEndNode (location: (4:2)-(4:2))
+    │           ├── tag_opening: "<%" (location: (4:2)-(4:2))
+    │           ├── content: " end " (location: (4:2)-(4:2))
+    │           └── tag_closing: "%>" (location: (4:2)-(4:2))
+    │
+    │
+    └── @ HTMLTextNode (location: (4:2)-(5:0))
+        └── content: "\n"

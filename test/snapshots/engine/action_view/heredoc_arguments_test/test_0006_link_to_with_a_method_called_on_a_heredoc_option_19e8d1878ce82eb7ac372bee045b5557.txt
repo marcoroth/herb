@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0006_link_to with a method called on a heredoc option"
+input: "{source: \"<%= link_to \\\"D\\\", \\\"/d\\\", title: <<~M.strip\\n  x\\nM\\n%>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>]}}"
+---
+_buf = ::String.new; _buf << (link_to "D", "/d", title: <<~M.strip
+  x
+M
+).to_s; _buf << '
+'.freeze;
+_buf.to_s
