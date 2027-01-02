@@ -16,11 +16,15 @@ import {
   isHTMLElementNode,
   isHTMLOmittedCloseTagNode,
   isHTMLTextNode,
-  isPureWhitespaceNode,
   isWhitespaceNode,
+  ERBBeginNode,
   ERBBlockNode,
+  ERBElseNode,
+  ERBEnsureNode,
   ERBForNode,
   ERBIterationBlockNode,
+  ERBRenderNode,
+  ERBRescueNode,
   ERBUntilNode,
   ERBWhileNode,
 } from "@herb-tools/core"
@@ -65,6 +69,20 @@ function clausesOf(node: Node): Node[] {
   const { conditions, subsequent, rescue_clause, else_clause, ensure_clause } = node as MarkupContainer
 
   return [...(conditions ?? []), subsequent, rescue_clause, else_clause, ensure_clause].filter(clause => !!clause) as Node[]
+}
+
+function clausesAfter(node: Node, current: Node): Node[] {
+  if (!isAnyOf(node, ERBBeginNode, ERBBlockNode, ERBIterationBlockNode, ERBRenderNode)) return []
+  if (isAnyOf(current, ERBEnsureNode)) return []
+
+  const clauses = clausesOf(node)
+  if (!isAnyOf(current, ERBRescueNode, ERBElseNode)) return clauses
+
+  return clauses.filter(clause => isAnyOf(clause, ERBEnsureNode))
+}
+
+function isBlank(node: Node): boolean {
+  return isWhitespaceNode(node) || (isHTMLTextNode(node) && trailingWhitespaceStart(node.content) === 0)
 }
 
 function isLoop(node: Node): boolean {
@@ -176,6 +194,7 @@ class RequireClosingTagsVisitor extends BaseRuleVisitor<RequireClosingTagsAutofi
       const following = index === -1 ? null : this.firstContentOf(siblings.slice(index + 1), openElements)
 
       if (following) return following === "continues"
+      if (this.firstContentOf(clausesAfter(ancestor, current), openElements) === "continues") return true
 
       if (isERBNode(ancestor)) {
         if (isERBOutputNode(ancestor)) return false
@@ -192,7 +211,7 @@ class RequireClosingTagsVisitor extends BaseRuleVisitor<RequireClosingTagsAutofi
 
   private firstContentOf(nodes: Node[], openElements: HTMLElementNode[]): FollowingContent {
     for (const node of nodes) {
-      if (isPureWhitespaceNode(node) || isCommentNode(node)) continue
+      if (isBlank(node) || isCommentNode(node)) continue
 
       if (isHTMLElementNode(node) || isHTMLConditionalElementNode(node)) return this.endsAny(openElements, node) ? "closes" : "continues"
       if (!isERBNode(node) || isERBOutputNode(node) || isERBEscapedNode(node)) return "continues"

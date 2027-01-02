@@ -461,6 +461,66 @@ describe("html-require-closing-tags autofix", () => {
       expectFix(input, expected, 2)
     })
 
+    test("closes items in every clause of a begin block", () => {
+      const input = dedent`
+        <ul>
+          <% begin %>
+            <li>Item
+          <% rescue %>
+            <li>Error
+          <% else %>
+            <li>Done
+          <% ensure %>
+            <li>Last
+          <% end %>
+        </ul>
+      `
+
+      const expected = dedent`
+        <ul>
+          <% begin %>
+            <li>Item</li>
+          <% rescue %>
+            <li>Error</li>
+          <% else %>
+            <li>Done</li>
+          <% ensure %>
+            <li>Last</li>
+          <% end %>
+        </ul>
+      `
+
+      expectFix(input, expected, 4)
+    })
+
+    test("closes items in a rescue clause before an else clause with text", () => {
+      const input = dedent`
+        <ul>
+          <% begin %>
+            <%= item %>
+          <% rescue %>
+            <li>Error
+          <% else %>
+            Done
+          <% end %>
+        </ul>
+      `
+
+      const expected = dedent`
+        <ul>
+          <% begin %>
+            <%= item %>
+          <% rescue %>
+            <li>Error</li>
+          <% else %>
+            Done
+          <% end %>
+        </ul>
+      `
+
+      expectFix(input, expected, 1)
+    })
+
     test("closes items at the end of a helper block", () => {
       const input = dedent`
         <%= tag.ul do %>
@@ -559,6 +619,118 @@ describe("html-require-closing-tags autofix", () => {
           <% end %>
         </ul>
       `
+
+      expectUnsafeFix(input, expected, 1)
+    })
+
+    test("an ensure clause continues the element", () => {
+      const input = dedent`
+        <ul>
+          <% begin %>
+            <li>Item
+          <% ensure %>
+            Tail
+          <% end %>
+        </ul>
+      `
+
+      const expected = dedent`
+        <ul>
+          <% begin %>
+            <li>Item</li>
+          <% ensure %>
+            Tail
+          <% end %>
+        </ul>
+      `
+
+      expectUnsafeFix(input, expected, 1)
+    })
+
+    test("an else clause continues the element after the body of a begin block", () => {
+      const input = dedent`
+        <ul>
+          <% begin %>
+            <li>Item
+          <% rescue %>
+          <% else %>
+            Tail
+          <% end %>
+        </ul>
+      `
+
+      const expected = dedent`
+        <ul>
+          <% begin %>
+            <li>Item</li>
+          <% rescue %>
+          <% else %>
+            Tail
+          <% end %>
+        </ul>
+      `
+
+      expectUnsafeFix(input, expected, 1)
+    })
+
+    test("an ensure clause continues the element after a rescue clause", () => {
+      const input = dedent`
+        <ul>
+          <% begin %>
+            <%= item %>
+          <% rescue %>
+            <li>Error
+          <% ensure %>
+            Tail
+          <% end %>
+        </ul>
+      `
+
+      const expected = dedent`
+        <ul>
+          <% begin %>
+            <%= item %>
+          <% rescue %>
+            <li>Error</li>
+          <% ensure %>
+            Tail
+          <% end %>
+        </ul>
+      `
+
+      expectUnsafeFix(input, expected, 1)
+    })
+
+    test("a rescue clause continues the element", () => {
+      const input = dedent`
+        <ul>
+          <% begin %>
+            <% if active %><li>Item<% end %>
+            <% process! %>
+          <% rescue %>
+            Failed
+          <% end %>
+        </ul>
+      `
+
+      const expected = dedent`
+        <ul>
+          <% begin %>
+            <% if active %><li>Item</li><% end %>
+            <% process! %>
+          <% rescue %>
+            Failed
+          <% end %>
+        </ul>
+      `
+
+      expectUnsafeFix(input, expected, 1)
+    })
+
+    test("a non-breaking space follows the branch", () => {
+      const input = "<ul><% if active %><li>Item<% end %> \u00a0 </ul>"
+
+      const expected = "<ul><% if active %><li>Item</li><% end %> \u00a0 </ul>"
 
       expectUnsafeFix(input, expected, 1)
     })
