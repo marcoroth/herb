@@ -155,7 +155,7 @@ bool ternary_drops_heredoc(
 ) {
   const pm_else_node_t* else_node = (const pm_else_node_t*) if_node->subsequent;
 
-  return herb_prism_node_contains_heredoc(if_node->predicate, source)
+  return herb_prism_node_cuts_heredoc(if_node->predicate, source)
       || statements_drop_heredoc(if_node->statements, source, static_node_type)
       || (else_node && statements_drop_heredoc(else_node->statements, source, static_node_type));
 }

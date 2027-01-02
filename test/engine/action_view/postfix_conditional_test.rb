@@ -56,6 +56,48 @@ module Engine
           visitors: [Herb::Engine::OptimizeVisitor.new]
         )
       end
+
+      test "postfix if reading a local assigned in the body" do
+        assert_optimized_output_match("<%= x = 'a' if x.nil? %>\n")
+      end
+
+      test "postfix unless reading a local assigned in the body" do
+        assert_optimized_output_match("<%= x = 'a' unless x %>\n")
+      end
+
+      test "postfix if reading a local assigned with an operator in the body" do
+        assert_optimized_output_match("<%= (x ||= 'a') if x.nil? %>\n")
+      end
+
+      test "postfix if reading a local assigned with multiple assignment in the body" do
+        assert_optimized_output_match("<%= (x, y = 'a', 'b').first if x.nil? %>\n")
+      end
+
+      test "postfix if reading a local assigned in a ternary in the body" do
+        assert_optimized_output_match("<%= (x = 'a') ? 'b' : 'c' if x.nil? %>\n")
+      end
+
+      test "postfix if reading a local assigned in a helper option" do
+        assert_optimized_output_match("<%= tag.div(id: (x = 'a')) if x.nil? %>\n")
+      end
+
+      test "postfix if with a local assigned in the body and an unrelated condition" do
+        assert_optimized_output_match("<%= x = 'a' if y %>\n", { y: true })
+      end
+
+      test "postfix if with the same block parameter in the body and the condition" do
+        assert_optimized_output_match("<%= z.map { |x| x }.first if z.any? { |x| x } %>\n", { z: ["a"] })
+      end
+
+      test "postfix if reading a local assigned in the body with a heredoc" do
+        assert_optimized_output_match("<%= x = format(<<~M\n  a\nM\n) if x.nil? %>\n")
+      end
+
+      test "postfix if assigning a local the body calls as a method" do
+        engine = Herb::Engine.new("<%= x if (x = y) %>", escape: false, visitors: [Herb::Engine::OptimizeVisitor.new])
+
+        assert_equal "method", action_view_eval(engine.src, { x: "method", y: "local" })
+      end
     end
   end
 end

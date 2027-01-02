@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0009_postfix conditional with a complete heredoc in the body"
+input: "{source: \"<%= format(<<~M\\n  x\\nM\\n) if y %>\\n\", locals: {y: true}, options: {action_view_helpers: true}}"
+---
+x
+

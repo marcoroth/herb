@@ -1,0 +1,10 @@
+---
+source: "Engine::ActionView::HeredocArgumentsTest#test_0011_ternary conditional with a complete heredoc in a branch"
+input: "{source: \"<%= y ? format(<<~M\\n  x\\nM\\n) : nil %>\\n\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {y: true}}}"
+---
+_buf = ::String.new; if y ; _buf << (format(<<~M
+  x
+M
+)).to_s; else; end; _buf << '
+'.freeze;
+_buf.to_s

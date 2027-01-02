@@ -50,6 +50,7 @@ pm_parser_t* herb_prism_parser_new(
 );
 
 bool herb_prism_node_contains_heredoc(const pm_node_t* node, const uint8_t* source);
+bool herb_prism_node_cuts_heredoc(const pm_node_t* node, const uint8_t* source);
 bool herb_prism_trailing_comment_start(hb_string_T code, size_t* start);
 
 hb_string_T pm_error_level_to_string(pm_error_level_t level);

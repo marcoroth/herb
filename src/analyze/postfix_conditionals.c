@@ -9,6 +9,7 @@
 #include "../include/lib/hb_array.h"
 #include "../include/prism/herb_prism_node.h"
 #include "../include/prism/prism_helpers.h"
+#include "../include/prism/prism_walk.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
@@ -189,12 +190,69 @@ static bool conditional_drops_heredoc(
   const uint8_t* source,
   static_output_node_type_T static_node_type
 ) {
-  if (herb_prism_node_contains_heredoc(conditional_predicate(conditional_node), source)) { return true; }
+  if (herb_prism_node_cuts_heredoc(conditional_predicate(conditional_node), source)) { return true; }
 
   pm_if_node_t* nested_ternary = find_nested_ternary(conditional_node);
   if (nested_ternary) { return ternary_drops_heredoc(nested_ternary, source, static_node_type); }
 
   return statements_drop_heredoc(conditional_statements(conditional_node), source, static_node_type);
+}
+
+typedef struct {
+  pm_constant_id_t name;
+  bool found;
+} local_read_search_T;
+
+static pm_visit_result_t search_local_read(const pm_node_t* node, void* data) {
+  local_read_search_T* search = (local_read_search_T*) data;
+
+  if (node->type == PM_LOCAL_VARIABLE_READ_NODE) {
+    search->found = ((const pm_local_variable_read_node_t*) node)->name == search->name;
+  } else if (node->type == PM_CALL_NODE && PM_NODE_FLAG_P(node, PM_CALL_NODE_FLAGS_VARIABLE_CALL)) {
+    search->found = ((const pm_call_node_t*) node)->name == search->name;
+  }
+
+  return search->found ? PM_VISIT_STOP : PM_VISIT_DESCEND;
+}
+
+typedef struct {
+  const pm_node_t* reader;
+  bool found;
+} shared_local_search_T;
+
+static pm_visit_result_t search_shared_local(const pm_node_t* node, void* data) {
+  shared_local_search_T* search = (shared_local_search_T*) data;
+  local_read_search_T read = { .found = false };
+
+  switch (node->type) {
+    case PM_LOCAL_VARIABLE_WRITE_NODE: read.name = ((const pm_local_variable_write_node_t*) node)->name; break;
+    case PM_LOCAL_VARIABLE_TARGET_NODE: read.name = ((const pm_local_variable_target_node_t*) node)->name; break;
+    case PM_LOCAL_VARIABLE_OR_WRITE_NODE: read.name = ((const pm_local_variable_or_write_node_t*) node)->name; break;
+    case PM_LOCAL_VARIABLE_AND_WRITE_NODE: read.name = ((const pm_local_variable_and_write_node_t*) node)->name; break;
+    case PM_LOCAL_VARIABLE_OPERATOR_WRITE_NODE:
+      read.name = ((const pm_local_variable_operator_write_node_t*) node)->name;
+      break;
+    default: return PM_VISIT_DESCEND;
+  }
+
+  herb_prism_walk(search->reader, search_local_read, &read);
+  search->found = read.found;
+
+  return search->found ? PM_VISIT_STOP : PM_VISIT_DESCEND;
+}
+
+static bool reads_local_written_in(const pm_node_t* reader, const pm_node_t* writer) {
+  shared_local_search_T search = { .reader = reader, .found = false };
+  herb_prism_walk(writer, search_shared_local, &search);
+
+  return search.found;
+}
+
+static bool conditional_depends_on_local_order(pm_node_t* conditional_node) {
+  const pm_node_t* predicate = conditional_predicate(conditional_node);
+  const pm_node_t* body = (const pm_node_t*) conditional_statements(conditional_node);
+
+  return reads_local_written_in(predicate, body) || reads_local_written_in(body, predicate);
 }
 
 static bool append_body_statement(
@@ -258,6 +316,8 @@ static AST_NODE_T* transform_conditional(
   const source_offsets_T* source_offsets,
   hb_allocator_T* allocator
 ) {
+  if (conditional_depends_on_local_order(conditional_node)) { return NULL; }
+
   if (conditional_drops_heredoc(conditional_node, pm_parser_start(erb_node->analyzed_ruby->parser), static_node_type)) {
     return NULL;
   }
