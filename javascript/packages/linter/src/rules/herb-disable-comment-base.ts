@@ -4,14 +4,14 @@ import { Location } from "@herb-tools/core"
 import { parseHerbDisableDirective } from "../herb-disable-comment-utils.js"
 
 import type { HerbDirectiveNode } from "@herb-tools/core"
-import type { LintContext } from "../types.js"
+import type { BaseAutofixContext, LintContext } from "../types.js"
 import type { HerbDisableComment, HerbDisableRuleName } from "../herb-disable-comment-utils.js"
 
 /**
  * Base visitor class for herb:disable comment validation rules.
  * Handles common patterns like checking ERB comments and parsing herb:disable content.
  */
-export abstract class HerbDisableCommentBaseVisitor extends BaseRuleVisitor {
+export abstract class HerbDisableCommentBaseVisitor<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> extends BaseRuleVisitor<TAutofixContext> {
   constructor(ruleName: string, context?: Partial<LintContext>) {
     super(ruleName, context)
   }
@@ -53,7 +53,7 @@ export abstract class HerbDisableCommentBaseVisitor extends BaseRuleVisitor {
  * Only calls the abstract method for a `herb:disable` directive whose argument
  * list parses.
  */
-export abstract class HerbDisableCommentParsedVisitor extends HerbDisableCommentBaseVisitor {
+export abstract class HerbDisableCommentParsedVisitor<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> extends HerbDisableCommentBaseVisitor<TAutofixContext> {
   protected checkHerbDisableComment(node: HerbDirectiveNode, content: string): void {
     const herbDisable = parseHerbDisableDirective(node)
     if (!herbDisable) return

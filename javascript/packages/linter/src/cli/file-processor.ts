@@ -5,6 +5,7 @@ import { Worker } from "node:worker_threads"
 
 import { rules } from "../rules.js"
 import { loadCustomRules, customRuleDirectories, exitOnDeprecatedCustomRule } from "../loader.js"
+import { currentRuleNamesFor } from "../renamed-rules.js"
 import { replacementForRetiredRule } from "../retired-rules.js"
 import { readFileSync, writeFileSync } from "node:fs"
 import { resolve, dirname, join } from "node:path"
@@ -24,6 +25,7 @@ import type { HerbConfigOptions } from "@herb-tools/config"
 import type { WorkerInput, WorkerResult } from "./lint-worker.js"
 import type { Fixability } from "../fixability.js"
 import type { VersionSkippedRule } from "../linter.js"
+import type { CurrentRuleNames } from "../renamed-rules.js"
 import type { LintOffense, RuleClass } from "../types.js"
 import type { RenderGraph, PartialIndex } from "@herb-tools/analysis"
 
@@ -177,6 +179,15 @@ export class FileProcessor {
         suggestion: this.suggestRuleName(ruleName, availableRuleNames),
         replacement: replacementForRetiredRule(ruleName)
       }))
+  }
+
+  /**
+   * Returns the current names of renamed built-in and custom rules, by their former names
+   */
+  async currentRuleNames(context?: ProcessingContext, formatOption: FormatOption = 'detailed'): Promise<CurrentRuleNames> {
+    const customRules = await this.loadCustomRulesOnce(context, formatOption)
+
+    return currentRuleNamesFor([...rules, ...(customRules || [])])
   }
 
   /**
