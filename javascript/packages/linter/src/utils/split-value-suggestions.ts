@@ -26,6 +26,14 @@ const SELF_CONTAINED_TYPES = [
 
 const CONDITIONAL_TYPES = ["IfNode", "UnlessNode", "CaseNode", "CaseMatchNode", "BeginNode"] as const
 
+const LOCAL_VARIABLE_BINDING_TYPES = [
+  "LocalVariableAndWriteNode",
+  "LocalVariableOperatorWriteNode",
+  "LocalVariableOrWriteNode",
+  "LocalVariableTargetNode",
+  "LocalVariableWriteNode",
+] as const
+
 const COMPARISON_METHODS = new Set(["==", "===", "!=", "<=", ">="])
 
 /**
@@ -83,9 +91,20 @@ function ternaryParts(conditional: ConditionalNode): { predicate: PrismNode, tru
   const otherwise = alternative ? singleStatement(alternative.statements) : null
   if (!consequence || (alternative && !otherwise)) return null
 
-  return isPrismNodeType(conditional, "IfNode")
-    ? { predicate: conditional.predicate, truthy: consequence, falsy: otherwise }
-    : { predicate: conditional.predicate, truthy: otherwise, falsy: consequence }
+  if (isPrismNodeType(conditional, "IfNode")) return { predicate: conditional.predicate, truthy: consequence, falsy: otherwise }
+  if (otherwise && (bindsLocalVariable(consequence) || bindsLocalVariable(otherwise))) return null
+
+  return { predicate: conditional.predicate, truthy: otherwise, falsy: consequence }
+}
+
+/**
+ * Whether a node assigns a local variable. Ruby resolves a name to a local variable only after its assignment, so
+ * such a node can't trade places with another one.
+ */
+function bindsLocalVariable(node: PrismNode): boolean {
+  if (LOCAL_VARIABLE_BINDING_TYPES.some(type => isPrismNodeType(node, type))) return true
+
+  return node.compactChildNodes().some((child: PrismNode) => bindsLocalVariable(child))
 }
 
 function acceptsTernary(conditional: ConditionalNode, program: PrismNode): boolean {
@@ -133,12 +152,27 @@ function isSelfContained(node: PrismNode, source: string): boolean {
 
   if (isPrismNodeType(node, "CallNode")) {
     if (node.name.endsWith("=") && !COMPARISON_METHODS.has(node.name)) return false
-    if (node.name === "!") return nodeSource(node, source).startsWith("!")
+    if (node.openingLoc) return true
+    if (isOperatorCall(node)) return !usesNotKeyword(node, source) && operatorOperands(node).every(operand => isSelfContained(operand, source))
 
-    return !node.arguments_ || Boolean(node.openingLoc) || !/^[\p{L}_]/u.test(node.name)
+    return !node.arguments_
   }
 
   return SELF_CONTAINED_TYPES.some(type => isPrismNodeType(node, type))
+}
+
+function isOperatorCall(call: PrismNodes.CallNode): boolean {
+  return !/^[\p{L}_]/u.test(call.name)
+}
+
+function usesNotKeyword(call: PrismNodes.CallNode, source: string): boolean {
+  const { messageLoc } = call
+
+  return Boolean(messageLoc) && substringFromByteOffset(source, messageLoc!.startOffset, messageLoc!.length) === "not"
+}
+
+function operatorOperands(call: PrismNodes.CallNode): PrismNode[] {
+  return [call.receiver, ...(call.arguments_?.arguments_ ?? [])].filter(operand => operand !== null)
 }
 
 function containsHeredoc(node: PrismNode, source: string): boolean {

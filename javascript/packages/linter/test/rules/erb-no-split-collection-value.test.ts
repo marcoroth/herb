@@ -244,4 +244,44 @@ describe("erb-no-split-collection-value", () => {
       <% end %>
     `)
   })
+
+  test("fails for a map in a when condition", () => {
+    expectWarning(suggestionMessage("map", "<% when *@users.map { |user| user.name } %>"), [2, 16])
+
+    assertOffenses(dedent`
+      <% case name %>
+      <% when *@users.map { |user| %>
+        <% user.name %>
+      <% } %>
+        <p>User</p>
+      <% end %>
+    `)
+  })
+
+  test("fails for a map in the guard of a pattern", () => {
+    expectWarning(suggestionMessage("map", "<% in String if @users.map { |user| user.name }.any? %>"), [2, 23])
+
+    assertOffenses(dedent`
+      <% case name %>
+      <% in String if @users.map { |user| %>
+        <% user.name %>
+      <% }.any? %>
+        <p>User</p>
+      <% end %>
+    `)
+  })
+
+  test("fails for a map in the exceptions of a rescue", () => {
+    expectWarning(suggestionMessage("map", "<% rescue *errors.map { |error| error.type } %>"), [3, 18])
+
+    assertOffenses(dedent`
+      <% begin %>
+        <p>Users</p>
+      <% rescue *errors.map { |error| %>
+        <% error.type %>
+      <% } %>
+        <p>Error</p>
+      <% end %>
+    `)
+  })
 })

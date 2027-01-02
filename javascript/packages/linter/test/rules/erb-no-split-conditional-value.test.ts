@@ -418,4 +418,52 @@ describe("erb-no-split-conditional-value", () => {
       <% end %>
     `)
   })
+
+  test("suggests parentheses around negated calls without parentheses", () => {
+    expectWarning(suggestionMessage("if", `<% title = (!allowed? user) ? "Yes" : (!allowed? admin) %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if !allowed? user %>
+        <% "Yes" %>
+      <% else %>
+        <% !allowed? admin %>
+      <% end %>
+    `)
+  })
+
+  test("suggests no parentheses around other negated calls", () => {
+    expectWarning(suggestionMessage("if", `<% title = !allowed?(user) ? "Yes" : !admin? %>`), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = if !allowed?(user) %>
+        <% "Yes" %>
+      <% else %>
+        <% !admin? %>
+      <% end %>
+    `)
+  })
+
+  test("doesn't suggest a rewrite that reads a local variable before its assignment", () => {
+    expectWarning(ternaryMessage("unless"), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = unless admin? %>
+        <% name = "Home" %>
+      <% else %>
+        <% name %>
+      <% end %>
+    `)
+  })
+
+  test("doesn't suggest a rewrite that assigns a local variable before a method call", () => {
+    expectWarning(ternaryMessage("unless"), [1, 11])
+
+    assertOffenses(dedent`
+      <% title = unless admin? %>
+        <% name %>
+      <% else %>
+        <% name = "Admin" %>
+      <% end %>
+    `)
+  })
 })

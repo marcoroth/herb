@@ -63,7 +63,13 @@ export class ValueExpressions {
       this.visit(node.predicate, "operand")
       node.conditions.forEach(condition => this.visit(condition, branchUsage))
       this.visit(node.elseClause, branchUsage)
-    } else if (isPrismNodeType(node, "WhenNode") || isPrismNodeType(node, "InNode") || isPrismNodeType(node, "ElseNode")) {
+    } else if (isPrismNodeType(node, "WhenNode")) {
+      node.conditions.forEach(condition => this.visit(condition, "operand"))
+      this.visit(node.statements, branchUsage)
+    } else if (isPrismNodeType(node, "InNode")) {
+      this.visit(node.pattern, "operand")
+      this.visit(node.statements, branchUsage)
+    } else if (isPrismNodeType(node, "ElseNode")) {
       this.visit(node.statements, branchUsage)
     } else if (isPrismNodeType(node, "BeginNode")) {
       this.visit(node.statements, node.elseClause ? "unused" : branchUsage)
@@ -71,6 +77,7 @@ export class ValueExpressions {
       this.visit(node.elseClause, branchUsage)
       this.visit(node.ensureClause?.statements, "unused")
     } else if (isPrismNodeType(node, "RescueNode")) {
+      node.exceptions.forEach(exception => this.visit(exception, "operand"))
       this.visit(node.statements, branchUsage)
       this.visit(node.subsequent, branchUsage)
     } else if (isPrismNodeType(node, "WhileNode") || isPrismNodeType(node, "UntilNode")) {
