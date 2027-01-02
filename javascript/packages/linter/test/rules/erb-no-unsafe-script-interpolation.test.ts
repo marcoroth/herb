@@ -8,7 +8,9 @@ import { createLinterTest } from "../helpers/linter-test-helper.js"
 const { expectNoOffenses, expectError, assertOffenses } = createLinterTest(ERBNoUnsafeScriptInterpolationRule)
 
 const MESSAGE = "Unsafe ERB output in `<script>` tag. Use `.to_json` to safely serialize values into JavaScript."
-const ESCAPE_JS_MESSAGE = "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position."
+const ESCAPE_JS_MESSAGE = "Avoid `j()` / `escape_javascript()` in `<script>` tags. It is only safe inside quoted string literals. Use `.to_json` instead, which is safe in any position outside of quotes."
+
+const INSIDE_STRING_MESSAGE = "Avoid `.to_json` inside a JavaScript string or template literal. It returns a complete JavaScript value and is only safe outside of quotes."
 
 describe("ERBNoUnsafeScriptInterpolationRule", () => {
   describe("unsafe", () => {
@@ -343,6 +345,15 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
   })
 
   describe("javascript_tag helper", () => {
+    test.each(["module", " MODULE "])("honors a static module type %s", (type) => {
+      expectError(INSIDE_STRING_MESSAGE)
+      assertOffenses('<%= javascript_tag type: "' + type + '" do %>if (a<<%# separator %>!--b) { const x = "<%= @name.to_json %>"; }<% end %>')
+    })
+
+    test("a nested type does not change the script mode", () => {
+      expectNoOffenses('<%= javascript_tag data: { type: "module" } do %><<%# separator %>!-- `\nconst value = <%= @name.to_json %>;\n<% end %>')
+    })
+
     test("unsafe ERB output inside javascript_tag block", () => {
       expectError(MESSAGE)
 
@@ -523,5 +534,228 @@ describe("ERBNoUnsafeScriptInterpolationRule", () => {
         <% end if show? %>
       `)
     })
+  })
+
+  describe("serialized output inside strings", () => {
+    test.each([
+      "`<%== @name.to_json %>`",
+      "'<%== @name.to_json %>'",
+      "\"<%== @name.to_json %>\"",
+      "`${greet(\"<%= @name.to_json %>\")}`",
+      "`${ {a: 1}.a } <%= @name.to_json %>`",
+      "'\\' <%= @name.to_json %>'",
+      "/'/.source + '<%= raw json_escape(@name.to_json) %>'",
+    ])("is not allowed in %s", (expression) => {
+      expectError(INSIDE_STRING_MESSAGE)
+
+      assertOffenses(`<script>\n  const a = ${expression};\n</script>`)
+    })
+
+    test("is not allowed inside a string in javascript_tag", () => {
+      expectError(INSIDE_STRING_MESSAGE)
+
+      assertOffenses(dedent`
+        <%= javascript_tag do %>
+          const name = "<%= @name.to_json %>";
+        <% end %>
+      `)
+    })
+
+    test.each([
+      "`${<%= @name.to_json %>}`",
+      "['a', <%= @name.to_json %>]",
+      "\"it's\" + <%= @name.to_json %>",
+      "/[\"']/.test(<%= @name.to_json %>)",
+      "<%= @a.to_json %> / 2 + '/' + <%= @b.to_json %>",
+      "1 /* don't */ + <%= @name.to_json %>",
+      "1 // don't\n  + <%= @name.to_json %>",
+      "<% if a %>'x'<% else %>'y'<% end %> + <%= @name.to_json %>",
+    ])("is allowed outside of strings in %s", (expression) => {
+      expectNoOffenses(`<script>\n  const a = ${expression};\n</script>`)
+    })
+  })
+})
+
+describe("JavaScript lexical context across ERB", () => {
+  test("case/in arms close the same quote after end", () => {
+    expectNoOffenses("<script>let s = <% case v %><% in 1 %>'a<% else %>'b<% end %>'; let x = <%= @name.to_json %>;</script>")
+  })
+
+  test("case/in arms keep a value inside a string", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = <% case v %><% in 1 %>'a<% else %>'b<% end %><%= @name.to_json %>';</script>")
+  })
+
+  test.each(["i++", "i--", "i+<%# gap %>+"])("division after %s", (operand) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script>const a = ' + operand + ' / 2 + "<%= @name.to_json %>";</script>')
+  })
+
+  test("separated unary plus before a regex", () => {
+    expectNoOffenses('<script>const a = i + +/"/.test(s); const b = <%= @name.to_json %>;</script>')
+  })
+
+  test.each(["<!--", "<!<%# gap %>--", "<!-<%# gap %>-"])("classic script comment %s", (opening) => {
+    expectNoOffenses("<script>" + opening + " `\nconst a = <%= @name.to_json %>;\n// --></script>")
+  })
+
+  test("a module does not enable legacy line comments", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script type="module">if (a<!--b) { const x = "<%= @name.to_json %>"; }</script>')
+  })
+
+  test.each(["-->", "  -->", "\t-<%# gap %>->", "--<%# gap %>>"])("classic closing comment %s", (closing) => {
+    expectNoOffenses("<script>\n" + closing + " `\nconst value = <%= @name.to_json %>;\n</script>")
+  })
+
+  test("a closing comment can follow a line comment and CRLF", () => {
+    expectNoOffenses("<script>// previous\r\n  --> `\r\nconst value = <%= @name.to_json %>;\n</script>")
+  })
+
+  test("a closing comment can follow a multiline block comment", () => {
+    expectNoOffenses("<script>const i = 1; /*\n*/ --> `\nconst value = <%= @name.to_json %>;\n</script>")
+  })
+
+  test("a postfix decrement before greater-than stays code across silent ERB", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script>if (i<%# gap %>-->0) { const x = "<%= @name.to_json %>"; }</script>')
+  })
+
+  test.each(["names.each do |name|", "for name in names", "while ready", "until done"])("output on later iterations of %s", (loop) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const s = <% " + loop + " %><%== name.to_json %> + '<% end %>;</script>")
+  })
+
+  test.each(["names.each do |name|", "for name in names", "while ready", "until done"])("a direct break prevents replay in %s", (loop) => {
+    expectNoOffenses("<script>const s = <% " + loop + " %><%= name.to_json %> + '<% break %><% end %>';</script>")
+  })
+
+  test("a conditional break still permits another iteration", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const s = <% names.each do |name| %><%= name.to_json %> + '<% break if done %><% end %>';</script>")
+  })
+
+  test("a break carries the current quote past the loop", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% names.each do |name| %>'<% break %><% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("a loop with a break can still execute zero times", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>'<% names.each do |name| %>'<% break %><% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("a next before a break can still start another iteration", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% names.each do |name| %><%= name.to_json %> + '<% next if more %><% break %><% end %>';</script>")
+  })
+
+  test("zero iterations leave a string open", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const s = '<% names.each do |name| %>'<% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("balanced nested iterations keep the value outside strings", () => {
+    expectNoOffenses("<script><% names.each do |name| %><% while ready %>f(<%= name.to_json %>);<% end %><% end %></script>")
+  })
+
+  test("unbounded nested control stacks fall back without duplicate offenses", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% while outer %><% while inner %>if (<% end %><%= name.to_json %><% end %></script>")
+  })
+
+  test("an ordinary block helper is not assumed to loop", () => {
+    expectNoOffenses("<script><% capture do %><%= name.to_json %> + '<% end %>';</script>")
+  })
+
+  test("falls back to possible string context for too many distinct control stacks", () => {
+    const choices = "<% if a %>if (<% else %>(<% end %>".repeat(8)
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>" + choices + "<%= @name.to_json %></script>")
+  })
+
+  test("bounds sequential optional control parentheses even inside a branch", () => {
+    const choices = "<% if a %>if (<% end %><% if b %>(<% end %>".repeat(24)
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% if outer %>" + choices + "<% end %><%= @name.to_json %></script>")
+  })
+
+  test("coalesces equivalent paths before applying the limit", () => {
+    const choices = "<% if a %>(<% else %>(<% end %>".repeat(32)
+    expectNoOffenses("<script>" + choices + "<%= @name.to_json %>" + ")".repeat(32) + "</script>")
+  })
+
+  test("an ERB branch opening the same quote on both paths", () => {
+    expectNoOffenses("<script>let s = <% if a %>'a<% else %>'b<% end %>'; let x = <%= @name.to_json %>;</script>")
+  })
+
+  test("a value inside either conditional string", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = <% if a %>'a<% else %>'b<% end %><%= @name.to_json %>';</script>")
+  })
+
+  test("a path without an else", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% if a %>let x = '<% end %><%= @name.to_json %></script>")
+  })
+
+  test("a predicate that is not printed", () => {
+    expectNoOffenses("<script>let s = \"<%= @name.to_json.empty? ? json_escape(@left) : json_escape(@right) %>\";</script>")
+  })
+
+  test("a returned ternary branch", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = \"<%= a ? @name.to_json : json_escape(@right) %>\";</script>")
+  })
+
+  test("a split template placeholder", () => {
+    expectNoOffenses("<script>let s = `x $<%# gap %>{<%= @name.to_json %>}`;</script>")
+  })
+
+  test("a split escaped quote", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>let s = \"x \\<%# gap %>\"<%= @name.to_json %>\";</script>")
+  })
+
+  test("a split comment opener", () => {
+    expectNoOffenses("<script>/<%# gap %>/ \"\nlet a = <%= @name.to_json %>;</script>")
+  })
+
+  test("a regex after a control condition", () => {
+    expectNoOffenses("<script>if (ok) /\"/.test(s); const a = <%= @name.to_json %>;</script>")
+  })
+
+  test("division after an object", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const a = {} / 2 + \"<%= @name.to_json %>\";</script>")
+  })
+
+  test("division by a variable called of", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const of = 4; const a = of / 2 + \"<%= @name.to_json %>\";</script>")
+  })
+
+  test("division after a keyword property", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const a = obj.return / 2 + \"<%= @name.to_json %>\";</script>")
+  })
+
+  test("division before a regex", () => {
+    expectNoOffenses("<script>const a = num / /\"/.test(s); const x = <%= @name.to_json %>;</script>")
+  })
+
+  test("a nested conditional", () => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script><% if a %>\"<% elsif b %>\"<% else %>\"<% end %><%= @name.to_json %>\";</script>")
+  })
+
+  test.each(["\r", "\n", "\u2028", "\u2029"])("line comment ends at %j", (end) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses('<script>// note' + end + 'const x = "<%= @name.to_json %>";</script>')
+  })
+
+  test.each(["'", '"'])("CRLF continuation in %s", (quote) => {
+    expectError(INSIDE_STRING_MESSAGE)
+    assertOffenses("<script>const x = " + quote + "a\\\r\n<%= @name.to_json %>" + quote + ";</script>")
   })
 })

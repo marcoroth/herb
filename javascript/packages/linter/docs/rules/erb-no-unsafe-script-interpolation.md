@@ -77,7 +77,13 @@ If `user.name` is `alert(1)`, `j()` passes it through unchanged (no special char
 
 This results in a Cross-Site Scripting (XSS) vulnerability, as the attacker-controlled value is interpreted as JavaScript code rather than a string/data.
 
-`.to_json` is safe in any position because it always produces a valid, quoted JavaScript value.
+`.to_json` is safe wherever JavaScript expects a value, because it always produces a complete JavaScript value. It is **not** safe inside a string or template literal, where its own quotes end the surrounding string or a `${...}` in the data is evaluated, so the rule reports that too:
+
+```erb
+<script>
+  var greeting = `Hello <%== user.name.to_json %>`;
+</script>
+```
 
 ### The serialized value has to be the output
 
