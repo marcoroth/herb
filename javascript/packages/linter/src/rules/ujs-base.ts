@@ -10,7 +10,7 @@ export interface UJSAttributeDescriptor {
   dataKey: string
   replacement: { attribute: string, option: string } | null
   keyword?: { name: string, helpers: ReadonlySet<string> }
-  checkHelperOption?: (helper: string, name: string, option: PrismNode, report: (key: PrismNode) => void) => void
+  checkHelperOption?: (helper: string, name: string, option: PrismNode, report: (key: PrismNode, message?: string) => void) => void
 }
 
 function attributeMessage({ attribute, replacement }: UJSAttributeDescriptor): string {
@@ -36,7 +36,7 @@ export function symbolKey(node: PrismNode): string | null {
 }
 
 class UJSOptionCollector extends PrismVisitor {
-  public readonly keys: PrismNode[] = []
+  public readonly options: { key: PrismNode, message?: string }[] = []
 
   constructor(private readonly descriptor: UJSAttributeDescriptor) {
     super()
@@ -70,10 +70,10 @@ class UJSOptionCollector extends PrismVisitor {
         this.checkDataHash(element.value)
       } else if (!node.receiver) {
         if (keyword && key === keyword.name && keyword.helpers.has(node.name)) {
-          this.keys.push(element.key)
+          this.options.push({ key: element.key })
         }
 
-        checkHelperOption?.(node.name, key, element, keyNode => this.keys.push(keyNode))
+        checkHelperOption?.(node.name, key, element, (keyNode, message) => this.options.push({ key: keyNode, message }))
       }
     }
   }
@@ -85,7 +85,7 @@ class UJSOptionCollector extends PrismVisitor {
       if (!isPrismNodeType(element, "AssocNode")) continue
       if (symbolKey(element.key) !== this.descriptor.dataKey) continue
 
-      this.keys.push(element.key)
+      this.options.push({ key: element.key })
     }
   }
 }
@@ -143,11 +143,11 @@ export class UJSAttributeVisitor extends BaseRuleVisitor {
 
     collector.visit(prismNode)
 
-    for (const key of collector.keys) {
+    for (const { key, message } of collector.options) {
       const { startOffset, length } = key.location
 
       this.addOffense(
-        optionMessage(this.descriptor),
+        message ?? optionMessage(this.descriptor),
         locationFromByteOffset(source, startOffset, length),
         undefined,
         undefined,

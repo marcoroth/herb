@@ -11,6 +11,7 @@ const { expectNoOffenses, expectWarning, assertOffenses } = createLinterTest(UJS
 
 const ATTRIBUTE_MESSAGE = "`data-remote` is a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
 const OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Turbo handles links and form submissions by default, so remove it once the app has migrated from `@rails/ujs` to Turbo."
+const LOCAL_OPTION_MESSAGE = "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Use `local: true` instead once the app has migrated from `@rails/ujs` to Turbo."
 
 describe("ujs-no-remote-attribute", () => {
   describe("HTML attributes", () => {
@@ -120,12 +121,14 @@ describe("ujs-no-remote-attribute", () => {
       assertOffenses(`<%= tag.a "Load posts", href: posts_path, data: { remote: true } %>`)
     })
 
-    test("fails for literal `local: false` on a `form_with` block", () => {
-      expectWarning(OPTION_MESSAGE, { line: 1, column: 28 })
+    test("fails for literal `local: false` and `local: nil` on `form_with`", () => {
+      expectWarning(LOCAL_OPTION_MESSAGE, { line: 1, column: 28 })
+      expectWarning(LOCAL_OPTION_MESSAGE, { line: 3, column: 28 })
 
       assertOffenses(dedent`
         <%= form_with model: @post, local: false do |f| %>
         <% end %>
+        <%= form_with model: @post, local: nil %>
       `)
     })
 
@@ -134,7 +137,6 @@ describe("ujs-no-remote-attribute", () => {
         <%= form_with %>
         <%= form_with model: @post, local: true %>
         <%= form_with model: @post, local: !modal? %>
-        <%= form_with model: @post, local: nil %>
       `)
     })
 
@@ -189,14 +191,14 @@ describe("ujs-no-remote-attribute", () => {
 
   describe("conditional expressions", () => {
     test("reports each `form_with` option once with a postfix condition", () => {
-      expectWarning(OPTION_MESSAGE, { line: 1, column: 14 })
+      expectWarning(LOCAL_OPTION_MESSAGE, { line: 1, column: 14 })
       expectWarning(OPTION_MESSAGE, { line: 1, column: 36 })
 
       assertOffenses(`<%= form_with(local: false, html: { remote: enabled? }, remote: true) if enabled? %>`)
     })
 
     test("reports each form option once in a ternary inside a block", () => {
-      expectWarning(OPTION_MESSAGE, { line: 2, column: 27 })
+      expectWarning(LOCAL_OPTION_MESSAGE, { line: 2, column: 27 })
       expectWarning(OPTION_MESSAGE, { line: 2, column: 49 })
       expectWarning(OPTION_MESSAGE, { line: 2, column: 105 })
 

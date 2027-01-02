@@ -23,8 +23,8 @@ const DESCRIPTOR: UJSAttributeDescriptor = {
   replacement: null,
   keyword: { name: "remote", helpers: REMOTE_OPTION_HELPERS },
   checkHelperOption(helper, name, option, report) {
-    if (helper === "form_with" && name === "local" && isPrismNodeType(option.value, "FalseNode")) {
-      report(option.key)
+    if (helper === "form_with" && name === "local" && (isPrismNodeType(option.value, "FalseNode") || isPrismNodeType(option.value, "NilNode"))) {
+      report(option.key, "This option renders `data-remote`, a deprecated `@rails/ujs` attribute. Use `local: true` instead once the app has migrated from `@rails/ujs` to Turbo.")
     } else if ((helper === "form_with" || helper === "form_for") && name === "html" && isPrismNodeType(option.value, "HashNode")) {
       for (const element of option.value.elements ?? []) {
         if (!isPrismNodeType(element, "AssocNode")) continue
