@@ -278,6 +278,87 @@ describe("html-no-experimental-attributes", () => {
     })
   })
 
+  describe("unpaired tags in a conditional open tag", () => {
+    test("fails for an experimental HTML attribute inside of a foreignObject", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+            <foreignObject><button interestfor="hint">Save</button></foreignObject>
+        <% else %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+
+    test("fails for an experimental SVG attribute after a foreignObject", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+            <% if labeled? %><foreignObject><button interestfor="hint">Save</button></foreignObject><% end %>
+            <path drawable />
+        <% else %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+
+    test("fails for an experimental HTML attribute inside of a MathML text element", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if wide %>
+          <math class="wide"><mtext><button interestfor="hint">Save</button></mtext>
+        <% else %>
+          <math>
+        <% end %>
+        </math>
+      `)
+    })
+
+    test("fails for an experimental SVG attribute inside of an SVG element before the open tag", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <% if badge? %><svg><path drawable></path></svg><% end %>
+          <div class="icon">
+        <% else %>
+          <div>
+        <% end %>
+        </div>
+      `)
+    })
+
+    test("checks the next branch as HTML", () => {
+      expectInfo(message("interestfor", "`<button>`"))
+
+      assertOffenses(dedent`
+        <% if icon %>
+          <svg>
+        <% else %>
+          <% if labeled? %><button interestfor="hint">Save</button><% end %>
+          <svg>
+        <% end %>
+        </svg>
+      `)
+    })
+  })
+
+  describe("conditional open tags with several elements", () => {
+    test("fails for an experimental SVG attribute on a nested open tag", () => {
+      expectInfo(message("drawable", "SVG `<path>`"))
+
+      assertOffenses(`<% if icon %><svg><g><% end %><path drawable></path><% if icon %></g></svg><% end %>`)
+    })
+  })
+
   describe("MathML", () => {
     test("passes for MathML attributes", () => {
       expectNoOffenses(`<math display="block"><mfrac linethickness="2"><mi>a</mi><mi>b</mi></mfrac></math>`)

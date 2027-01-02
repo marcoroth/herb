@@ -1,5 +1,5 @@
 import { ParserRule } from "../types.js"
-import { BaseRuleVisitor, attributeNameLocation, getConditionalOpenTagBranches, getMarkupContent } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, attributeNameLocation, getConditionalStatements, getMarkupContent } from "../utils/rule-utils.js"
 
 import {
   elementNamespace,
@@ -10,15 +10,14 @@ import {
   getMathMLElement,
   getSVGAttribute,
   getSVGElement,
-  isHTMLOpenTagNode,
+  getTagLocalName,
 } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type {
-  ERBIfNode,
   ERBOpenTagNode,
-  ERBUnlessNode,
   HTMLAttributeNode,
+  HTMLCloseTagNode,
   HTMLConditionalElementNode,
   HTMLConditionalOpenTagNode,
   HTMLElementNode,
@@ -34,48 +33,61 @@ const LOOKUPS = {
   mathml: { label: "MathML ", getElement: getMathMLElement, getAttribute: getMathMLAttribute },
 }
 
+interface UnpairedTag {
+  tagName: string
+  surrounding: MarkupContent
+}
+
 class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
   private content: MarkupContent = "html"
   private openTag: HTMLOpenTagNode | ERBOpenTagNode | null = null
+  private unpairedTags: UnpairedTag[] = []
 
   visitHTMLElementNode(node: HTMLElementNode): void {
     const surrounding = this.content
 
-    this.visit(node.open_tag)
+    this.restoringContent(() => {
+      this.visit(node.open_tag)
 
-    this.content = getMarkupContent(node, surrounding)
-    this.visitAll(node.body)
-
-    this.content = surrounding
+      this.content = getMarkupContent(node, surrounding)
+      this.visitAll(node.body)
+    })
   }
 
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
     const surrounding = this.content
 
-    this.visitOpenConditional(node.open_conditional)
+    this.restoringContent(() => {
+      this.visitAll(node.open_conditional?.statements ?? [])
 
-    this.content = node.open_tag ? getMarkupContent(node.open_tag, surrounding) : surrounding
-    this.visitAll(node.body)
-
-    this.content = surrounding
+      this.content = node.open_tag ? getMarkupContent(node.open_tag, surrounding) : surrounding
+      this.visitAll(node.body)
+    })
   }
 
+  /**
+   * The tags inside a conditional open tag aren't paired to elements.
+   */
   visitHTMLConditionalOpenTagNode(node: HTMLConditionalOpenTagNode): void {
-    const surrounding = this.content
-
-    for (const { before, openTag, after } of getConditionalOpenTagBranches(node)) {
-      this.visitAll(before)
-      this.visit(openTag)
-
-      this.content = getMarkupContent(openTag, surrounding)
-      this.visitAll(after)
-
-      this.content = surrounding
+    for (const statements of getConditionalStatements(node)) {
+      this.restoringContent(() => this.visitAll(statements))
     }
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     this.visitOpenTag(node)
+
+    this.unpairedTags = [...this.unpairedTags, { tagName: getTagLocalName(node), surrounding: this.content }]
+    this.content = getMarkupContent(node, this.content)
+  }
+
+  visitHTMLCloseTagNode(node: HTMLCloseTagNode): void {
+    const index = this.unpairedTags.map(({ tagName }) => tagName).lastIndexOf(getTagLocalName(node))
+
+    if (index === -1) return
+
+    this.content = this.unpairedTags[index].surrounding
+    this.unpairedTags = this.unpairedTags.slice(0, index)
   }
 
   visitERBOpenTagNode(node: ERBOpenTagNode): void {
@@ -87,14 +99,12 @@ class NoExperimentalAttributesVisitor extends BaseRuleVisitor {
     super.visitHTMLAttributeNode(node)
   }
 
-  private visitOpenConditional(node: ERBIfNode | ERBUnlessNode | null): void {
-    for (const statement of node?.statements ?? []) {
-      this.visit(statement)
+  private restoringContent(visitNodes: () => void): void {
+    const { content, unpairedTags } = this
 
-      if (isHTMLOpenTagNode(statement)) {
-        this.content = getMarkupContent(statement, this.content)
-      }
-    }
+    visitNodes()
+    this.content = content
+    this.unpairedTags = unpairedTags
   }
 
   private visitOpenTag(node: HTMLOpenTagNode | ERBOpenTagNode): void {

@@ -724,7 +724,10 @@ function withoutHiddenContent(nodes: Node[]): Node[] {
   return visible
 }
 
-function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
+/**
+ * Returns the statements of each branch of a conditional open tag.
+ */
+export function getConditionalStatements(node: Nodes.HTMLConditionalOpenTagNode): Node[][] {
   const { conditional } = node
   if (!conditional) return []
   if (isERBUnlessNode(conditional)) return [conditional.statements, conditional.else_clause?.statements ?? []]
