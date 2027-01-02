@@ -144,6 +144,8 @@ export abstract class MarkupNamespaceVisitor<TAutofixContext extends BaseAutofix
       return verdict === "always" || verdict === "mixed"
     })
 
-    return rendered.length > 0 ? rendered : [...new Set(resolve([]))]
+    if (rendered.length > 0 && !this.hasOmittedCallers) return rendered
+
+    return [...new Set([...rendered, ...resolve([])])]
   }
 }

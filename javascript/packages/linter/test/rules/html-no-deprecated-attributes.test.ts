@@ -339,6 +339,12 @@ describe("html-no-deprecated-attributes", () => {
       expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFromNowhere(PARTIAL))
     })
 
+    test("passes in a partial with more callers than the render graph keeps", () => {
+      const callers = Array.from({ length: 40 }, (_, index) => ["body", ...Array.from({ length: index }, () => "div"), "svg"])
+
+      expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFrom(PARTIAL, ...callers))
+    })
+
     test("fails in a partial whose callers disagree for an attribute that is deprecated everywhere", () => {
       expectError("The `aria-grabbed` attribute is deprecated on `<a>`. Remove it, it has no replacement.")
 

@@ -332,6 +332,31 @@ describe("html-no-experimental-attributes", () => {
       expectNoOffenses(`<button interestfor="hint">Save</button>`, renderedFrom(PARTIAL, ["body", "svg"]))
     })
 
+    test("passes in a partial with more callers than the render graph keeps", () => {
+      const callers = Array.from({ length: 40 }, (_, index) => ["body", ...Array.from({ length: index }, () => "div"), "svg"])
+
+      expectNoOffenses(`<a href="/" ping="/ping">Home</a>`, renderedFrom(PARTIAL, ...callers))
+    })
+
+    test("fails for an svg in a partial with more callers than the render graph keeps", () => {
+      const callers = Array.from({ length: 40 }, (_, index) => ["body", ...Array.from({ length: index }, () => "div")])
+
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<svg><a href="/" ping="/ping">Home</a></svg>`, renderedFrom(PARTIAL, ...callers))
+    })
+
+    test("fails in a partial rendered inside an svg by a partial without known callers", () => {
+      const partialCallers = new RenderGraph(
+        new Map([[PARTIAL, [{ caller: "app/views/shared/_logo.html.erb", locals: [], ancestors: ["svg"] }]]]),
+        new Map(), new Set([LAYOUT]), new Map(), new Set(),
+      )
+
+      expectInfo(message("ping", "SVG `<a>`"))
+
+      assertOffenses(`<a href="/" ping="/ping">Home</a>`, { fileName: PARTIAL, partialCallers })
+    })
+
     test("depends on the encoding of the annotation that renders a partial", () => {
       const annotation = (attributes: Record<string, string>) => ({
         fileName: PARTIAL,
