@@ -198,6 +198,52 @@ module Herb
       value.is_a?(::String) || value.is_a?(::Symbol) ? value.to_s : value.to_json
     end
 
+    def self.tag_attribute_value(value)
+      case value
+      when ::Array, ::Hash then join_attribute_tokens(value.flatten)
+      when ::Regexp then value.source
+      else value
+      end
+    end
+
+    def self.class_attribute_value(value)
+      case value
+      when ::Array, ::Hash then join_attribute_tokens(attribute_tokens(value))
+      else tag_attribute_value(value)
+      end
+    end
+
+    def self.aria_attribute_value(value)
+      case value
+      when nil then nil
+      when ::Array, ::Hash
+        tokens = attribute_tokens(value)
+
+        tokens.empty? ? nil : join_attribute_tokens(tokens)
+      else value.to_s
+      end
+    end
+
+    def self.attribute_tokens(value)
+      case value
+      when ::Hash then value.filter_map { |key, enabled| key.to_s if enabled && !key.to_s.strip.empty? }
+      when ::Array then value.flat_map { |item| attribute_tokens(item) }
+      else value && !value.to_s.strip.empty? ? [value.to_s] : []
+      end
+    end
+
+    def self.join_attribute_tokens(tokens)
+      strings = tokens.map(&:to_s)
+
+      return strings.join(" ") if strings.none? { |string| html_safe?(string) }
+
+      raw(strings.map { |string| html_safe?(string) ? string.gsub('"', "&quot;") : h(string) }.join(" "))
+    end
+
+    def self.html_safe?(string)
+      string.respond_to?(:html_safe?) && string.html_safe?
+    end
+
     def self.spaced_attributes(value)
       string = value.to_s
 

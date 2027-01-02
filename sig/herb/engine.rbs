@@ -46,6 +46,18 @@ module Herb
 
     def self.nested_attribute_value: (untyped value) -> untyped
 
+    def self.tag_attribute_value: (untyped value) -> untyped
+
+    def self.class_attribute_value: (untyped value) -> untyped
+
+    def self.aria_attribute_value: (untyped value) -> untyped
+
+    def self.attribute_tokens: (untyped value) -> untyped
+
+    def self.join_attribute_tokens: (untyped tokens) -> untyped
+
+    def self.html_safe?: (untyped string) -> untyped
+
     def self.spaced_attributes: (untyped value) -> untyped
 
     def self.attribute_overridden?: (untyped name, untyped splats, ?grouped: untyped, ?keys: untyped, ?truthy: untyped) -> untyped

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0159_link_to rel from an array local"
+input: "{source: \"<%= link_to \\\"D\\\", \\\"/d\\\", rel: value %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: [\"a\", \"b\"]}}}"
+---
+_buf = ::String.new; _buf << '<a'.freeze; unless (__herb_attribute = (value)).nil?; _buf << ' rel="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.tag_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << ' href="/d">D</a>'.freeze;
+_buf.to_s

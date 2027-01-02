@@ -219,10 +219,20 @@ module Herb
 
       #: (Herb::AST::HTMLAttributeNode, Herb::AST::RubyLiteralNode) -> void
       def visit_omittable_attribute(node, literal)
+        name = static_attribute_name(node).to_s
         expression, nested = Helpers.attribute_expression(literal.content.to_s)
-        value = nested ? "#{Helpers::NESTED_ATTRIBUTE_VALUE_PREFIX}#{OMITTABLE_ATTRIBUTE_VALUE})" : OMITTABLE_ATTRIBUTE_VALUE
+        expression = "(#{expression})"
 
-        add_code("unless (#{OMITTABLE_ATTRIBUTE_VALUE} = (#{expression})).nil?")
+        if nested && name.start_with?("aria-")
+          expression = "::Herb::Engine.aria_attribute_value(#{expression})"
+          value = OMITTABLE_ATTRIBUTE_VALUE
+        elsif nested
+          value = "#{Helpers::NESTED_ATTRIBUTE_VALUE_PREFIX}#{OMITTABLE_ATTRIBUTE_VALUE})"
+        else
+          value = "::Herb::Engine.#{name == "class" ? "class" : "tag"}_attribute_value(#{OMITTABLE_ATTRIBUTE_VALUE})"
+        end
+
+        add_code("unless (#{OMITTABLE_ATTRIBUTE_VALUE} = #{expression}).nil?")
 
         @attribute_values[literal] = value
         visit(node)

@@ -1,0 +1,6 @@
+---
+source: "Engine::ActionView::AttributeValuesTest#test_0155_tag.div class from an array local"
+input: "{source: \"<%= tag.div class: value %>\", options: {visitors: [#<Herb::Engine::OptimizeVisitor>], locals: {value: [\"a\", \"b\"]}}}"
+---
+_buf = ::String.new; _buf << '<div'.freeze; unless (__herb_attribute = (value)).nil?; _buf << ' class="'.freeze; _buf << ::Herb::Engine.attr((::Herb::Engine.class_attribute_value(__herb_attribute))); _buf << '"'.freeze; end; _buf << '></div>'.freeze;
+_buf.to_s
