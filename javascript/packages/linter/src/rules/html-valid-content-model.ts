@@ -643,6 +643,7 @@ export class HTMLValidContentModelRule extends ParserRule {
   get parserOptions(): Partial<ParserOptions> {
     return {
       action_view_helpers: true,
+      prism_nodes: true,
       iteration_nodes: true,
     }
   }

@@ -10,10 +10,15 @@ module Herb
 
         attr_reader frames: Array[CallFrame]
 
+        attr_reader opaque_at: Integer?
+
         attr_accessor occurrences: Integer
 
-        # : (Array[String], Array[Hash[String, String]]?, Array[CallFrame], Integer) -> void
-        def initialize: (Array[String], Array[Hash[String, String]]?, Array[CallFrame], Integer) -> void
+        # : (Array[String], Array[Hash[String, String]]?, Array[CallFrame], Integer, ?opaque_at: Integer?) -> void
+        def initialize: (Array[String], Array[Hash[String, String]]?, Array[CallFrame], Integer, ?opaque_at: Integer?) -> void
+
+        # : () -> Array[String]
+        def known_ancestors: () -> Array[String]
 
         EMPTY: AncestorChain
       end

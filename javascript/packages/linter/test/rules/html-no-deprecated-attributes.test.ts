@@ -337,6 +337,12 @@ describe("html-no-deprecated-attributes", () => {
       assertOffenses(`<use xlink:href="#icon"></use>`, renderedFrom(PARTIAL, ["body", "svg"]))
     })
 
+    test("fails inside a block that only names a parameter like a detached helper", () => {
+      expectError("The `xlink:href` attribute is deprecated on `<use>`. Use `href=\"#icon\"` instead.")
+
+      assertOffenses(`<svg><% tap do |capture| %><use xlink:href="#icon"></use><% end %></svg>`)
+    })
+
     test("passes in a partial whose callers disagree or are unknown", () => {
       expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFrom(PARTIAL, ["body", "svg"], ["body"]))
       expectNoOffenses(`<use xlink:href="#icon"></use>`, renderedFromNowhere(PARTIAL))

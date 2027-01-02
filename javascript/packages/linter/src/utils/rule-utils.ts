@@ -1,5 +1,5 @@
 import { HTML_ARIA_ATTRIBUTES, HTML_ELEMENTS, HTML_ELEMENT_ATTRIBUTES, Visitor, Location, elementNamespace, markupContent, isPrismNodeType, isPositionEqual, hasDynamicOutput, getValidatableStaticContent, getAttributeName, decodeAttributeValue, decodeCharacterReferences, getStaticAttributeValue, hasStaticAttributeValue, hasDynamicAttributeName, getCombinedAttributeNameString, getAttributeValueNodes, getAttributeValue, getTagLocalName, forEachAttribute, getAttribute, findAttributeByName, hasAttribute, isERBOpenTagNode, isERBOutputNode, isLiteralNode, isRubyLiteralNode, isHTMLElementNode, isHTMLOpenTagNode, isHTMLConditionalOpenTagNode, isHTMLAttributeNode, isWhitespaceNode, isCommentNode, isHTMLCloseTagNode, isERBIfNode, isERBElseNode, isERBUnlessNode, getAttributes, getHTMLElement, Position, SourceOffsets, locationFromByteOffset } from "@herb-tools/core"
-import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, projectRelativePath } from "@herb-tools/analysis"
+import { ancestorVerdict, closestAncestor, EMPTY_CHAIN, isDetachedBlock, projectRelativePath } from "@herb-tools/analysis"
 
 import type { ERBOpenTagNode, HTMLAttributeNameNode, HTMLAttributeNode, HTMLContentCategory, HTMLElementInfo, HTMLElementNode, HTMLOpenTagNode, LexResult, MarkupContent, PrismLocation, Token, Node, PrismNode } from "@herb-tools/core"
 import type { AncestorChain, PartialDeclaration, Verdict, PartialContext, StaticAttributeMap } from "@herb-tools/analysis"
@@ -12,12 +12,13 @@ import type * as Nodes from "@herb-tools/core"
 import type { DiagnosticTag } from "@herb-tools/core"
 import type { UnboundLintOffense, LintContext, LintSeverity, BaseAutofixContext } from "../types.js"
 
+export { isDetachedBlock }
+
 export enum ControlFlowType {
   CONDITIONAL,
   LOOP
 }
 
-const DETACHED_BLOCK_HELPERS = new Set(["content_for", "javascript_tag"])
 const JAVASCRIPT_TAG_HELPER = new Set(["javascript_tag"])
 
 
@@ -69,13 +70,6 @@ function blockOpensWith(node: Nodes.ERBBlockNode, helpers: Set<string>): boolean
   const [call] = (node.content?.value ?? "").trim().split(/[\s(]/, 1)
 
   return helpers.has(call)
-}
-
-/**
- * Whether the contents of an ERB block render somewhere else, such as `content_for`.
- */
-export function isDetachedBlock(node: Nodes.ERBBlockNode): boolean {
-  return blockOpensWith(node, DETACHED_BLOCK_HELPERS)
 }
 
 /**

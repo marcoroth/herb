@@ -20,13 +20,18 @@ export interface PartialCallSite {
   objectLocal?: string
   ancestors: string[]
   ancestorAttributes?: StaticAttributeMap[]
+  /** Index into `ancestors` where an unknown wrapper sits. Only the ancestors from there on are certain to enclose the call site directly. */
+  opaqueAt?: number
+  /** Whether the call site sits in a block that renders somewhere else, such as `content_for`. `ancestors` then starts at that block. */
+  detached?: boolean
   via?: CallSiteKind
   location?: CallSiteLocation
 }
 
+export type Placement = Pick<PartialCallSite, "ancestors" | "ancestorAttributes" | "opaqueAt" | "detached">
+
 export interface YieldSite {
-  ancestors: string[]
-  ancestorAttributes?: StaticAttributeMap[]
+  placement: Placement
   location?: CallSiteLocation
 }
 
@@ -47,6 +52,8 @@ export interface CallFrame {
 export interface AncestorChain {
   tags: string[]
   attributes?: StaticAttributeMap[]
+  /** Index into `tags` of the innermost unknown wrapper. See `knownAncestors`. */
+  opaqueAt?: number
   frames: CallFrame[]
   occurrences: number
 }
@@ -105,6 +112,16 @@ export function closestAncestor(context: PartialContext, localAncestors: string[
   }
 
   return null
+}
+
+/**
+ * The innermost ancestors of a chain that are known to nest directly inside one
+ * another. Anything further out is separated by a wrapper whose markup isn't
+ * known, like a component or a custom block helper, so the first entry's own
+ * parent can't be told.
+ */
+export function knownAncestors(chain: AncestorChain): string[] {
+  return chain.tags.slice(chain.opaqueAt ?? 0)
 }
 
 export function strictLocalsDeclaration(signature: InferredSignature): string {

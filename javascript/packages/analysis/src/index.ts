@@ -1,6 +1,7 @@
 export * from "./affected-templates"
 export * from "./ancestor-attributes"
 export * from "./dependency-index"
+export * from "./detached-blocks"
 export * from "./partial-index"
 export * from "./partial-resolution"
 export * from "./render-expression"

@@ -1,5 +1,7 @@
 import { PrismVisitor, isPrismNodeType, isRubyParameterNode } from "@herb-tools/core"
-import type { ERBBlockNode, Node, PrismNode } from "@herb-tools/core"
+import type { Node, PrismNode } from "@herb-tools/core"
+
+export { openedBlockCall } from "@herb-tools/analysis"
 
 export const BINDING_DEBUGGER_METHODS = new Set(["pry", "irb"])
 export const CONTROL_FLOW_METHODS = new Set(["raise", "throw", "fail"])
@@ -284,49 +286,6 @@ export function unwrapBlockAssignment(node: PrismNode | null | undefined): { cal
   }
 
   return { call: node, targetNames: [] }
-}
-
-class OpenedBlockCallFinder extends PrismVisitor {
-  public call: PrismNode | null = null
-
-  constructor(private readonly tagEndOffset: number) {
-    super()
-  }
-
-  override visit(node: PrismNode): void {
-    if (!node || node.location.startOffset >= this.tagEndOffset) return
-
-    super.visit(node)
-  }
-
-  visitCallNode(node: PrismNode): void {
-    if (this.hasBlockOpenAtTagEnd(node)) this.call = node
-
-    this.visitChildNodes(node)
-  }
-
-  private hasBlockOpenAtTagEnd(node: PrismNode): boolean {
-    if (!isPrismNodeType(node.block, "BlockNode")) return false
-
-    const { openingLoc, closingLoc } = node.block
-
-    return openingLoc.startOffset < this.tagEndOffset && closingLoc.startOffset >= this.tagEndOffset
-  }
-}
-
-/**
- * The call that an ERB block tag opens a block for, as in `capture` for `<% body = capture do %>`. The
- * Prism node of the tag covers everything up to the closing tag, so an assignment before the call or Ruby
- * after `end`, such as `end.html_safe` or `end || fallback`, makes the outer node a different one. The call
- * is found by its block, which is still open where the tag ends.
- */
-export function openedBlockCall(node: ERBBlockNode): PrismNode | null {
-  if (!node.prismNode || !node.tag_closing) return null
-
-  const finder = new OpenedBlockCallFinder(node.tag_closing.range.from)
-  finder.visit(node.prismNode)
-
-  return finder.call
 }
 
 // Methods that call their block for its side effects and never read what it returns.

@@ -57,6 +57,60 @@ class ProjectIndexTest < Minitest::Spec
     assert_equal :always, project.graph.context_of(row).ancestor_verdict([], "form")
   end
 
+  test "reports a change when only the root tags of a template changed" do
+    entry = write("index.html.erb", "<div><%= yield :aside %></div>")
+    project = indexed
+
+    assert project.handle_change(entry, "<section><%= yield :aside %></section>")
+    refute project.handle_change(entry, '<section class="wide"><%= yield :aside %></section>')
+    assert project.remove(entry)
+    refute project.remove(entry)
+  end
+
+  test "refreshes the root tags of a changed template" do
+    row = write("_row.html.erb", "<tr></tr>")
+    project = indexed
+
+    assert_equal ["tr"], project.graph.roots_of(row).tags
+
+    project.handle_change(row, "<% content_for :aside do %><tr></tr><% end %><section></section>")
+
+    assert_equal ["section"], project.graph.roots_of(row).tags
+  end
+
+  {
+    "moves into a detached block" => ["<html></html>", "<% content_for :aside do %><html></html><% end %>", :never, :always],
+    "is removed" => ["<html></html>", "<p></p>", :never, :always],
+    "is added" => ["<p></p>", "<html></html>", :always, :never],
+  }.each do |change, (before, after, verdict_before, verdict_after)|
+    test "lands in the same state as a full reindex when the document root #{change}" do
+      write("index.html.erb", '<div><%= render "posts/row" %></div>')
+      row = write("_row.html.erb", before)
+
+      project = indexed
+
+      assert_equal verdict_before, project.graph.context_of(row).ancestor_verdict([], "div")
+
+      File.write(row, after)
+      project.handle_change(row)
+
+      assert_equal verdict_after, project.graph.context_of(row).ancestor_verdict([], "div")
+      assert_equal reindexed.graph.to_h, project.graph.to_h
+    end
+  end
+
+  test "reports a change when only the document root changed" do
+    before = "<html></html><%= yield %>"
+    after = "<span></span><%= yield %>"
+    entry = write("index.html.erb", before)
+    project = indexed
+
+    refute project.handle_change(entry, before)
+    assert project.handle_change(entry, after)
+    refute project.handle_change(entry, after)
+    assert project.handle_change(entry, before)
+  end
+
   test "lands in the same state as a full reindex after a change" do
     entry = write("index.html.erb", '<table><%= render "posts/row", post: post %></table>')
     write("_row.html.erb", "<tr></tr>")
@@ -111,6 +165,19 @@ class ProjectIndexTest < Minitest::Spec
 
     assert project.remove(entry)
     assert_empty project.graph.callers_of(row)
+  end
+
+  test "forgets the document root and the root tags of a deleted template" do
+    write("index.html.erb", "<h1></h1>")
+    print = write("print.html.erb", "<html><%= yield :title %></html>")
+
+    project = indexed
+
+    File.delete(print)
+
+    assert project.remove(print)
+    assert_equal reindexed.graph.to_h, project.graph.to_h
+    refute project.remove(print)
   end
 
   test "reports no change for a file that is not a template" do

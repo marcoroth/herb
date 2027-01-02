@@ -550,6 +550,11 @@ describe("html-valid-content-model", () => {
       expectNoOffenses(`<button><%= content_for :modal do %><button>Close</button><% end %></button>`)
     })
 
+    test("fails inside an output block that only names a parameter like a detached helper", () => {
+      expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
+      assertOffenses(`<a href="#"><%= card do |provide| %><button>Open</button><% end %></a>`)
+    })
+
     test("fails for forbidden content inside an output block", () => {
       expectError("Element `<button>` cannot be placed inside element `<a>`. `<a>` cannot contain interactive content at any depth. Move the `<button>` out of the `<a>`, or remove it and style the `<a>` like a button.")
       assertOffenses(`<a href="#"><%= render CardComponent.new do %><button>Open</button><% end %></a>`)

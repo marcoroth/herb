@@ -123,11 +123,11 @@ module Herb
         sites = {} #: Hash[String, Array[RenderGraph::PartialCallSite]]
         collected = graph_builder.collect_call_sites(file, contents, sites)
 
-        changed = graph.replace_calls_from(file, sites, collected.unresolved)
-        graph.set_roots(file, collected.roots)
-        graph.add_document_root(file) if collected.document_root
+        calls_changed = graph.replace_calls_from(file, sites, collected.unresolved)
+        document_root_changed = collected.document_root ? graph.add_document_root(file) : graph.remove_document_root(file)
+        roots_changed = graph.set_roots(file, collected.roots)
 
-        changed
+        calls_changed || document_root_changed || roots_changed
       end
 
       #: (String) -> bool
@@ -136,9 +136,10 @@ module Herb
 
         return false unless graph
 
+        roots_removed = graph.remove_roots(file)
         stopped_calling = graph.replace_calls_from(file, {})
 
-        graph.remove_calls_to(file) || stopped_calling
+        graph.remove_calls_to(file) || stopped_calling || roots_removed
       end
 
       #: (String) -> String?

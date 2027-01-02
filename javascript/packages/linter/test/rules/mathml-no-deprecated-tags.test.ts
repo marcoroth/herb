@@ -203,6 +203,12 @@ describe("mathml-no-deprecated-tags", () => {
       assertOffenses(`<mfenced></mfenced>`, renderedFrom(PARTIAL, ["html", "body", "math"]))
     })
 
+    test("reports deprecated tags inside a block that only names a parameter like a detached helper", () => {
+      expectError(MFENCED_MESSAGE)
+
+      assertOffenses(`<% tap do |capture| %><mfenced></mfenced><% end %>`, renderedFrom(PARTIAL, ["html", "body", "math"]))
+    })
+
     test("stays quiet when only some call sites supply math", () => {
       expectNoOffenses(`<mfenced></mfenced>`, renderedFrom(PARTIAL, ["html", "body", "math"], ["html", "body", "div"]))
     })

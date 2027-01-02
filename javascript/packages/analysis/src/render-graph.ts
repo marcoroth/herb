@@ -2,6 +2,19 @@ import { EMPTY_CHAIN, NO_ROOTS, MAX_ANCESTOR_CHAINS } from "./render-graph-utils
 
 import type { PartialContext, PartialCallSite, TemplateRoots, SerializedRenderGraph, InferredSignature, AncestorChain, CallFrame, YieldSite } from "./render-graph-utils.js"
 
+function sameNames(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((name, index) => name === right[index])
+}
+
+function sameRoots(left: TemplateRoots, right: TemplateRoots): boolean {
+  return (
+    left.resolved === right.resolved &&
+    sameNames(left.tags, right.tags) &&
+    sameNames(left.conditionalTags, right.conditionalTags) &&
+    sameNames(left.renders, right.renders)
+  )
+}
+
 function sameYield(left: PartialCallSite, right?: PartialCallSite): boolean {
   if (!right) return false
 
@@ -9,6 +22,8 @@ function sameYield(left: PartialCallSite, right?: PartialCallSite): boolean {
     left.location?.line === right.location?.line &&
     left.location?.column === right.location?.column &&
     left.ancestors.join(">") === right.ancestors.join(">") &&
+    left.opaqueAt === right.opaqueAt &&
+    left.detached === right.detached &&
     JSON.stringify(left.ancestorAttributes) === JSON.stringify(right.ancestorAttributes)
   )
 }
@@ -65,8 +80,37 @@ export class RenderGraph {
     return this.roots.get(file) ?? NO_ROOTS
   }
 
-  setRoots(file: string, roots: TemplateRoots): void {
+  setRoots(file: string, roots: TemplateRoots): boolean {
+    const changed = !sameRoots(roots, this.rootsOf(file))
+
     this.roots.set(file, roots)
+
+    return changed
+  }
+
+  removeRoots(file: string): boolean {
+    const rootsChanged = this.setRoots(file, NO_ROOTS)
+
+    this.roots.delete(file)
+
+    return this.removeDocumentRoot(file) || rootsChanged
+  }
+
+  addDocumentRoot(file: string): boolean {
+    if (this.documentRoots.has(file)) return false
+
+    this.documentRoots.add(file)
+    this.contexts.clear()
+
+    return true
+  }
+
+  removeDocumentRoot(file: string): boolean {
+    if (!this.documentRoots.delete(file)) return false
+
+    this.contexts.clear()
+
+    return true
   }
 
   callersOf(partialFile: string): PartialCallSite[] {
@@ -102,11 +146,10 @@ export class RenderGraph {
 
       const kept = callSites.filter(callSite => !isYield(callSite))
 
-      const replacements: PartialCallSite[] = yields.map(({ ancestors, ancestorAttributes, location }) => ({
+      const replacements: PartialCallSite[] = yields.map(({ placement, location }) => ({
         caller: layout,
         locals: [],
-        ancestors,
-        ancestorAttributes,
+        ...placement,
         via: "layout",
         location,
       }))
@@ -226,7 +269,7 @@ export class RenderGraph {
     let resolved = true
 
     for (const callSite of callSites) {
-      const parent = this.resolveContext(callSite.caller, visiting)
+      const parent = callSite.detached ? UNRESOLVED : this.resolveContext(callSite.caller, visiting)
       if (!parent.resolved) resolved = false
 
       const frame = this.frameFor(callSite)
@@ -239,7 +282,8 @@ export class RenderGraph {
           ...(callSite.ancestorAttributes ?? callSite.ancestors.map(() => ({}))),
         ]
 
-        const key = JSON.stringify([tags, attributes])
+        const opaqueAt = callSite.opaqueAt === undefined ? prefix.opaqueAt : prefix.tags.length + callSite.opaqueAt
+        const key = JSON.stringify([tags, attributes, opaqueAt])
         const existing = byKey.get(key)
 
         if (existing) {
@@ -257,6 +301,7 @@ export class RenderGraph {
         const chain: AncestorChain = {
           tags,
           ...(attributes.some(attribute => Object.keys(attribute).length > 0) ? { attributes } : {}),
+          ...(opaqueAt === undefined ? {} : { opaqueAt }),
           frames: [...prefix.frames, frame],
           occurrences: prefix.occurrences,
         }

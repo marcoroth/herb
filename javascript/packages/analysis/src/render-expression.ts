@@ -7,13 +7,19 @@ export interface RenderPartialExpression {
   explicit: boolean
 }
 
-export function renderPartialExpression(call: PrismNode): RenderPartialExpression | null {
-  if (!isPrismNodeType(call, "CallNode")) return null
+export function renderPartialExpression(node: PrismNode): RenderPartialExpression | null {
+  const call = renderCall(node)
+
+  if (!call) return null
 
   const args = call.arguments_?.arguments_ ?? []
   const [first] = args
 
   if (!first) return null
+
+  if (isPrismNodeType(first, "StringNode") || isPrismNodeType(first, "InterpolatedStringNode")) {
+    return { node: first, explicit: false }
+  }
 
   const named = namedArgument(args, "partial")
 
@@ -24,10 +30,19 @@ export function renderPartialExpression(call: PrismNode): RenderPartialExpressio
   return { node: first, explicit: false }
 }
 
-export function renderArgument(call: PrismNode | null, name: string): PrismNode | null {
-  if (!isPrismNodeType(call, "CallNode")) return null
+export function renderArgument(node: PrismNode | null, name: string): PrismNode | null {
+  const call = renderCall(node)
+
+  if (!call) return null
 
   return namedArgument(call.arguments_?.arguments_ ?? [], name)
+}
+
+function renderCall(node: PrismNode | null) {
+  const hasModifier = isPrismNodeType(node, "IfNode") || isPrismNodeType(node, "UnlessNode")
+  const call = hasModifier ? node.statements?.body[0] : node
+
+  return isPrismNodeType(call, "CallNode") ? call : null
 }
 
 function namedArgument(args: PrismNode[], name: string): PrismNode | null {
