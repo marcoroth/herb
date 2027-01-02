@@ -42,28 +42,52 @@ bun add --dev @herb-tools/ts-content-mapper
 
 ## Usage
 
-Register the content mapper in your `tsconfig.json` and include the directory your templates are in.
+Run `herb-lint --init` or `herb-format --init` in a project that has a `tsconfig.json` and TypeScript 7.1 or later. This creates a `tsconfig.herb.json` for your templates.
 
-```json
+```json [tsconfig.herb.json]
 {
+  "extends": "./tsconfig.json",
   "compilerOptions": {
-    "strict": true,
-    "noEmit": true
+    "composite": true,
+    "declaration": true,
+    "incremental": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "rootDir": ".",
+    "outDir": "node_modules/.cache/herb",
+    "tsBuildInfoFile": "node_modules/.cache/herb/tsconfig.tsbuildinfo"
   },
   "contentMappers": [
     { "package": "@herb-tools/ts-content-mapper" }
   ],
-  "include": ["app/javascript", "app/views"]
+  "files": [],
+  "include": ["**/*.html.erb", "**/*.html.herb"]
 }
 ```
+
+It also references the new file in your `tsconfig.json`, so that editors find it. If your `tsconfig.json` already has `references`, add this entry to them yourself.
+
+```json [tsconfig.json]
+{
+  "references": [
+    { "path": "./tsconfig.herb.json" }
+  ]
+}
+```
+
+TypeScript only allows references to configs that can write files, which is why `tsconfig.herb.json` sets these compiler options.
 
 It handles `.html.erb` and `.html.herb` files. Set `extensions` on the entry to choose others.
 
 Content mappers run code from `node_modules`, so TypeScript asks you to allow that explicitly.
 
 ```shell
-tsc --runExternalCode
+tsc -p tsconfig.herb.json --noEmit --runExternalCode
 ```
+
+Running `tsc` on its own still only checks your TypeScript and JavaScript. `tsc --build` also builds referenced configs, so it needs `--runExternalCode` too.
+
+You can also add `contentMappers` to your `tsconfig.json` and check everything in one run. Every `tsc` command that uses the file then needs `--runExternalCode`, and fails without it.
 
 ### Projects without TypeScript
 
