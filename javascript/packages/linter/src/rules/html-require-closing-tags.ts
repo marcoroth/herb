@@ -3,15 +3,17 @@ import { BaseRuleVisitor } from "../utils/rule-utils.js"
 import { isHTMLOmittedCloseTagNode } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
-import type { HerbWarning, HTMLElementNode, HTMLOmittedCloseTagNode, ParseResult, ParserOptions } from "@herb-tools/core"
+import type { HerbWarning, HTMLElementNode, HTMLOmittedCloseTagNode, ParseResult, ParserOptions, Position } from "@herb-tools/core"
 
 class RequireClosingTagsVisitor extends BaseRuleVisitor {
-  private readonly requiredClosingTags: HerbWarning[]
+  private readonly requiredClosingTags = new Set<string>()
 
   constructor(ruleName: string, context: Partial<LintContext> | undefined, warnings: HerbWarning[]) {
     super(ruleName, context)
 
-    this.requiredClosingTags = warnings.filter(warning => warning.type === "MISSING_REQUIRED_CLOSING_TAG_WARNING")
+    for (const { type, location } of warnings) {
+      if (type === "MISSING_REQUIRED_CLOSING_TAG_WARNING" && location) this.requiredClosingTags.add(this.positionKey(location.start))
+    }
   }
 
   visitHTMLElementNode(node: HTMLElementNode): void {
@@ -37,7 +39,11 @@ class RequireClosingTagsVisitor extends BaseRuleVisitor {
     const start = node.open_tag?.location.start
     if (!start) return false
 
-    return this.requiredClosingTags.some(({ location }) => location?.start.equals(start))
+    return this.requiredClosingTags.has(this.positionKey(start))
+  }
+
+  private positionKey({ line, column }: Position): string {
+    return `${line}:${column}`
   }
 }
 

@@ -2290,6 +2290,7 @@ static bool needs_element_building(hb_array_T* nodes) {
 
 void match_tags_in_node_array(
   hb_array_T* nodes,
+  hb_string_T parent_tag_name,
   hb_array_T* errors,
   const parser_options_T* options,
   hb_allocator_T* allocator
@@ -2307,7 +2308,7 @@ void match_tags_in_node_array(
       collected_all_indices ? &close_tag_indices : NULL,
       0,
       hb_array_size(nodes),
-      HB_STRING_EMPTY,
+      parent_tag_name,
       processed,
       errors,
       options,
@@ -2342,7 +2343,7 @@ void herb_parser_match_html_tags_post_analyze(
 ) {
   if (document == NULL) { return; }
 
-  match_tags_in_node_array(document->children, document->base.errors, options, allocator);
+  match_tags_in_node_array(document->children, HB_STRING_EMPTY, document->base.errors, options, allocator);
 
   if (options && options->action_view_helpers) {
     for (size_t i = 0; i < hb_array_size(document->children); i++) {

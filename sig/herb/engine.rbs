@@ -97,8 +97,8 @@ module Herb
 
     private
 
-    # : (Hash[Symbol, untyped]) -> bool
-    def buffer_required?: (Hash[Symbol, untyped]) -> bool
+    # : (Hash[Symbol, untyped], Array[Herb::Warnings::Warning]) -> bool
+    def buffer_required?: (Hash[Symbol, untyped], Array[Herb::Warnings::Warning]) -> bool
 
     # : (String) -> String
     def wrap_postamble: (String) -> String
@@ -106,8 +106,8 @@ module Herb
     # : (untyped) -> String?
     def compile_static_body: (untyped) -> String?
 
-    # : () -> Array[Herb::Diagnostic]
-    def collected_diagnostics: () -> Array[Herb::Diagnostic]
+    # : (Array[Herb::Warnings::Warning]) -> Array[Herb::Diagnostic]
+    def collected_diagnostics: (Array[Herb::Warnings::Warning]) -> Array[Herb::Diagnostic]
 
     # : (Hash[Symbol, untyped], String) -> void
     def write_buffer_prelude: (Hash[Symbol, untyped], String) -> void

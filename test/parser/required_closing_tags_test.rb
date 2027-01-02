@@ -88,5 +88,22 @@ module Parser
 
       assert_equal [Herb::Warnings::MissingRequiredClosingTagWarning, Herb::Warnings::UnknownAttributeWarning], result.warnings.map(&:class)
     end
+
+    {
+      "tag.a" => ["<%= tag.a do %><p>Text<% end %>", ["p"]],
+      "content_tag" => ["<%= content_tag :dl do %><dt>Term<% end %>", ["dt"]],
+      "link_to" => [%(<%= link_to "/" do %><p>Text<% end %>), ["p"]],
+      "turbo_frame_tag" => [%(<%= turbo_frame_tag "posts" do %><p>Text<% end %>), ["p"]],
+      "tag.div" => ["<%= tag.div do %><p>Text<% end %>", []],
+    }.each do |name, (source, tag_names)|
+      test "the element of a #{name} block is the parent of its content" do
+        errors = errors_of(Herb.parse(source, action_view_helpers: true).value).grep(Herb::Errors::MissingRequiredClosingTagError)
+        result = Herb.parse(source, action_view_helpers: true, strict: false)
+
+        assert_equal(tag_names, errors.map { |error| error.opening_tag.value })
+        assert_equal tag_names, result.warnings.map(&:tag_name)
+        assert_empty errors_of(result.value)
+      end
+    end
   end
 end

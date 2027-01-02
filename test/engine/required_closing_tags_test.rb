@@ -2,6 +2,7 @@
 
 require_relative "../test_helper"
 require_relative "../../lib/herb/engine"
+require_relative "../../lib/herb/engine/visitors/optimize_visitor"
 
 module Engine
   class RequiredClosingTagsTest < Minitest::Spec
@@ -24,6 +25,15 @@ module Engine
       source = compile(parser_options: { strict: false }, visitors: Herb::Engine::Validators.all)
 
       assert_snapshot_matches(source, SOURCE, { strict: false })
+    end
+
+    test "reports a compile diagnostic for a template without ERB when optimizing" do
+      source = "<dl><dt>Term</dl>"
+      visitors = [Herb::Engine::OptimizeVisitor.new, *Herb::Engine::Validators.all]
+      options = { filename: "terms.html.erb", parser_options: { strict: false } }
+
+      assert_snapshot_matches(Herb::Engine.new(source, **options, visitors: visitors).src, source, { validators: true })
+      assert_snapshot_matches(Herb::Engine.new(source, **options, visitors: [Herb::Engine::OptimizeVisitor.new]).src, source, { validators: false })
     end
 
     test "compiles to the same source as before without validators" do
