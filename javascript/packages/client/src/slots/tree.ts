@@ -1,14 +1,45 @@
 import type { Slot } from "../types"
 
 export function link(parent: Slot | null, child: Slot): void {
-  if (!parent || parent === child) {
+  if (parent === child) {
     return
+  }
+
+  if (child.parent !== parent) {
+    unlink(child)
+  }
+
+  if (parent) {
+    release(parent, child)
   }
 
   child.parent = parent
 
-  if (!parent.children.includes(child)) {
+  if (parent && !parent.children.includes(child)) {
     parent.children.push(child)
+  }
+}
+
+export function unlink(child: Slot): void {
+  unlinkAll([child])
+}
+
+export function unlinkAll(slots: Slot[]): void {
+  const removed = new Set(slots)
+
+  for (const parent of new Set(slots.map((slot) => slot.parent))) {
+    if (parent) {
+      parent.children = parent.children.filter((child) => !removed.has(child))
+    }
+  }
+}
+
+function release(slot: Slot, from: Slot): void {
+  const below = [slot, ...ancestorsOf(slot)].find((candidate) => candidate.parent === from)
+
+  if (below) {
+    unlink(below)
+    below.parent = null
   }
 }
 

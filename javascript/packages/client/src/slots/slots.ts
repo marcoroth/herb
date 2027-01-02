@@ -942,13 +942,15 @@ export class Slots implements ElementObserverDelegate, JournalDelegate, Collecti
 
     if (slot.anchor.kind === "element") {
       const element = slot.anchor.element
-      const parent = element.parentNode
+      const attached = element.parentNode !== null
 
       const { result, focused } = this.keepingPermanent(slot, replacement, () => {
+        const added = [...replacement.childNodes]
+
         element.replaceWith(replacement)
         this.index.forget(slot)
 
-        return parent ? this.scanWritten([...parent.childNodes], { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
+        return attached ? this.scanWritten(added, { region: slot.region, slot: slot.parent, item: slot.item }) : this.scan([])
       })
 
       focused?.focus()

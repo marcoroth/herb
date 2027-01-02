@@ -127,6 +127,8 @@ export interface Item extends Bounds {
 export interface RegionRange {
   start: Comment
   end: Comment | null
+  parent: Region | null
+  item: Item | null
 }
 
 export interface Region {
@@ -205,10 +207,16 @@ export interface OpenRegion {
   range: RegionRange
 }
 
+export interface ReleasedSlots {
+  kept: Map<Node, Slot[]>
+  removed: Slot[]
+}
+
 export interface ParseState {
   openRegions: OpenRegion[]
   openSlots: OpenSlot[]
   openItems: OpenItem[]
+  released: ReleasedSlots
 }
 
 export interface SlotEventDetail {
