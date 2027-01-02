@@ -89,6 +89,34 @@ describe("herb-disable-comment-valid-rule-name autofix", () => {
     expect(autofix(source)).toEqual({ source: expected, fixed: 1, unfixed: 0 })
   })
 
+  test("is unsafe when the count with the current name is in a comment that isn't read", () => {
+    const source = dedent`
+      <%# herb:disable herb-disable-comment-valid-rule-name 0 %><%# herb:disable erb-require-trailing-newline 0 %>
+      <%# herb:disable erb-require-trailing-newlines all %>
+      <%# herb:disable erb-requires-trailing-newline 0 %>
+    `
+
+    const { linter, offenses } = renameOffenses(source)
+    const offense = offenses.find(offense => offense.location.start.line === 3)!
+
+    expect(linter.autofix(source, { fileName: "test.html.erb" }, [offense])).toEqual({ source, fixed: [], unfixed: [offense] })
+  })
+
+  test("is safe when the count is in a comment that isn't read", () => {
+    const source = dedent`
+      <%# herb:disable erb-require-trailing-newlines all %>
+      <p>🎉</p> <%# herb:disable herb-disable-comment-valid-rule-name 0 %><%# herb:disable erb-requires-trailing-newline 0 %>
+    `
+
+    const { linter, offenses } = renameOffenses(source)
+    const offense = offenses.find(offense => offense.location.start.line === 2)!
+
+    expect(linter.autofix(source, { fileName: "test.html.erb" }, [offense]).source).toBe(dedent`
+      <%# herb:disable erb-require-trailing-newlines all %>
+      <p>🎉</p> <%# herb:disable herb-disable-comment-valid-rule-name 0 %><%# herb:disable erb-require-trailing-newline 0 %>
+    `)
+  })
+
   test("replaces a second count once the first one has the current name", () => {
     const first = autofix(`<%# herb:disable erb-requires-trailing-newline 1, erb-requires-trailing-newline 2 %>`)
     const second = autofix(first.source)

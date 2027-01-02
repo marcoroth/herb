@@ -15,6 +15,7 @@ import { documentRange } from "@herb-tools/language-service"
 import { CodeActionProvider } from "../src/code_action_provider"
 import { LinterService } from "../src/linter_service"
 import { Project } from "../src/project"
+import { writeCustomRule } from "./helpers/custom_rule"
 
 import type { Connection, TextDocumentEdit, TextEdit } from "vscode-languageserver/node"
 import type { ProjectIndex } from "@herb-tools/analysis/node"
@@ -47,16 +48,18 @@ describe("CodeActionProvider", () => {
 
   async function createService(settings: Partial<PersonalHerbSettings> = {}) {
     const config = await Config.loadForEditor(projectPath, "0.10.3")
-    const project = { root: projectPath, herbBackend: Herb, settingsFor: async () => settings, linterService: linterServiceFor(config) } as unknown as Project
+    const project = { root: projectPath, herbBackend: Herb, settingsFor: async () => settings } as unknown as Project
+
+    Object.assign(project, { linterService: linterServiceFor(project, config) })
 
     return new CodeActionProvider(project, config)
   }
 
-  function linterServiceFor(config: Config) {
-    const connection = {} as Connection
+  function linterServiceFor(project: Project, config: Config) {
+    const connection = { console: { log() {}, warn() {}, error() {} } } as unknown as Connection
     const userSettings = {} as UserSettings
     const capabilities = {} as Capabilities
-    const linterService = new LinterService(connection, userSettings, capabilities, {} as Project, {} as ProjectIndex)
+    const linterService = new LinterService(connection, userSettings, capabilities, project, {} as ProjectIndex)
 
     linterService.setConfig(config)
 
@@ -510,5 +513,23 @@ describe("CodeActionProvider", () => {
 
     expect(fix).toBeDefined()
     expect(fix?.edit?.changes?.[URI][0].newText).toBe("<div>\n\t<span>Hello</span>\n</div>\n")
+  })
+
+  it("keeps the disable comment of a custom rule that has the former name of a built-in rule", async () => {
+    const document = TextDocument.create(URI, "erb", 1, "<p></p> <%# herb:disable erb-requires-trailing-newline %>\n")
+
+    const params = {
+      textDocument: { uri: URI },
+      range: Range.create(0, 0, 0, 0),
+      context: { diagnostics: [] as Diagnostic[] }
+    } as CodeActionParams
+
+    const withoutCustomRule = await (await createService()).autofixCodeActions(params, document)
+
+    expect(withoutCustomRule.map(action => action.title)).toEqual(["Herb Linter: Fix all 1 autocorrectable offense"])
+
+    writeCustomRule(projectPath, "erb-requires-trailing-newline")
+
+    expect(await (await createService()).autofixCodeActions(params, document)).toEqual([])
   })
 })

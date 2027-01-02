@@ -1,9 +1,8 @@
 import { CodeAction, CodeActionKind, CodeActionParams, Command, Diagnostic, Range, TextEdit, WorkspaceEdit, CreateFile, TextDocumentEdit, OptionalVersionedTextDocumentIdentifier } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
 
-import { Herb } from "@herb-tools/node-wasm"
 import { Config } from "@herb-tools/config"
-import { Linter } from "@herb-tools/linter"
+import { AutofixLinter } from "./autofix_linter"
 import { Project } from "./project"
 import { DisableComments } from "./disable_comments"
 import { OPEN_DOCUMENT_COMMAND } from "./commands"
@@ -22,18 +21,18 @@ export class CodeActionProvider {
   private project: Project
   private index?: ProjectIndex
   private config?: Config
-  private linter: Linter
+  private autofixLinter: AutofixLinter
 
   constructor(project: Project, config?: Config, index?: ProjectIndex) {
     this.project = project
     this.config = config
     this.index = index
-    this.linter = Linter.from(Herb, config)
+    this.autofixLinter = new AutofixLinter(project, config)
   }
 
   setConfig(config: Config) {
     this.config = config
-    this.linter = Linter.from(Herb, config)
+    this.autofixLinter.setConfig(config)
   }
 
   createCodeActions(uri: string, diagnostics: Diagnostic[], documentText: string): CodeAction[] {
@@ -109,11 +108,12 @@ export class CodeActionProvider {
     }
 
     const codeActions: CodeAction[] = []
+    const linter = await this.autofixLinter.load()
     const text = document.getText()
     const formatterContext = await this.formatterContextFor(document.uri)
     const autofixContext = { fileName: document.uri, ...formatterContext }
 
-    const lintResult = this.linter.lint(text, {
+    const lintResult = linter.lint(text, {
       fileName: this.index?.relativePathFor(document.uri) ?? document.uri,
       partials: this.index?.partials,
       partialCallers: this.index?.callers,
@@ -133,7 +133,7 @@ export class CodeActionProvider {
         continue
       }
 
-      const fixResult = this.linter.autofix(text, autofixContext, [offense])
+      const fixResult = linter.autofix(text, autofixContext, [offense])
 
       if (fixResult.fixed.length > 0 && fixResult.source !== text) {
         const codeAction: CodeAction = {
@@ -145,7 +145,7 @@ export class CodeActionProvider {
 
         codeActions.push(codeAction)
       } else {
-        const unsafeFixResult = this.linter.autofix(text, autofixContext, [offense], { includeUnsafe: true })
+        const unsafeFixResult = linter.autofix(text, autofixContext, [offense], { includeUnsafe: true })
 
         if (unsafeFixResult.fixed.length > 0 && unsafeFixResult.source !== text) {
           const codeAction: CodeAction = {
@@ -161,13 +161,13 @@ export class CodeActionProvider {
     }
 
     const allFixableOffenses = offenses.filter(offense => {
-      const fixResult = this.linter.autofix(text, autofixContext, [offense])
+      const fixResult = linter.autofix(text, autofixContext, [offense])
 
       return fixResult.fixed.length > 0
     })
 
     if (allFixableOffenses.length > 0) {
-      const fixAllResult = this.linter.autofix(text, autofixContext, allFixableOffenses)
+      const fixAllResult = linter.autofix(text, autofixContext, allFixableOffenses)
 
       if (fixAllResult.fixed.length > 0 && fixAllResult.source !== text) {
         const fixAllAction: CodeAction = {

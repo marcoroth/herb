@@ -129,6 +129,15 @@ export class LinterService {
   }
 
   /**
+   * Returns the built-in rules together with the custom rules of the project.
+   */
+  async loadAvailableRules(): Promise<RuleClass[]> {
+    await this.loadCustomRules()
+
+    return this.allRules
+  }
+
+  /**
    * Reports each custom-rule failure once, so a broken config does not nag on
    * every keystroke.
    */
