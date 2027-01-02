@@ -1,7 +1,7 @@
 /**
  * Rules that were removed from the linter, along with the rule that replaces each of them
  */
-const RETIRED_RULES: ReadonlyMap<string, string> = new Map([
+export const RETIRED_RULES: ReadonlyMap<string, string> = new Map([
   ["html-no-block-inside-inline", "html-valid-content-model"],
 ])
 
