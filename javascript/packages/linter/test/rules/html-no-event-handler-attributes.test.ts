@@ -35,6 +35,14 @@ describe("html-no-event-handler-attributes", () => {
     `)
   })
 
+  test("fails with pointer, touch and animation event handlers", () => {
+    expectError("Avoid inline event handler `onpointerdown`. Use external JavaScript with `addEventListener` instead or an external library like Stimulus.")
+    expectError("Avoid inline event handler `ontouchstart`. Use external JavaScript with `addEventListener` instead or an external library like Stimulus.")
+    expectError("Avoid inline event handler `onanimationend`. Use external JavaScript with `addEventListener` instead or an external library like Stimulus.")
+
+    assertOffenses(`<div onpointerdown="a()" ontouchstart="b()" onanimationend="c()"></div>`)
+  })
+
   test("fails with onload event handler", () => {
     expectError("Avoid inline event handler `onload`. Use external JavaScript with `addEventListener` instead or an external library like Stimulus.")
 

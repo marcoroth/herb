@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::TagAttributesTest#test_0025_tag.attributes with method and remote"
+input: "{source: \"<form <%= tag.attributes(method: \\\"post\\\", remote: true) %>></form>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<form method="post" remote="true"></form>

@@ -1,0 +1,65 @@
+---
+source: "Parser::OptionalClosingTagsTest#test_0157_empty p before an adjacent hr"
+input: "<div><p><hr></div>"
+---
+@ DocumentNode (location: (1:0)-(1:18))
+└── children: (1 item)
+    └── @ HTMLElementNode (location: (1:0)-(1:18))
+        ├── open_tag:
+        │   └── @ HTMLOpenTagNode (location: (1:0)-(1:5))
+        │       ├── tag_opening: "<" (location: (1:0)-(1:1))
+        │       ├── tag_name: "div" (location: (1:1)-(1:4))
+        │       ├── tag_closing: ">" (location: (1:4)-(1:5))
+        │       ├── children: []
+        │       └── is_void: false
+        │
+        ├── tag_name: "div" (location: (1:1)-(1:4))
+        ├── body: (2 items)
+        │   ├── @ HTMLElementNode (location: (1:5)-(1:8))
+        │   │   ├── errors: (1 error)
+        │   │   │   └── @ OmittedClosingTagError (location: (1:5)-(1:8))
+        │   │   │       ├── message: "Element `<p>` at (1:6) has its closing tag omitted. While valid HTML, consider adding an explicit `</p>` closing tag at (1:8) for clarity, or set `strict: false` to allow this."
+        │   │   │       ├── opening_tag: "p" (location: (1:6)-(1:7))
+        │   │   │       └── insertion_point: (1:8)
+        │   │   │
+        │   │   ├── open_tag:
+        │   │   │   └── @ HTMLOpenTagNode (location: (1:5)-(1:8))
+        │   │   │       ├── tag_opening: "<" (location: (1:5)-(1:6))
+        │   │   │       ├── tag_name: "p" (location: (1:6)-(1:7))
+        │   │   │       ├── tag_closing: ">" (location: (1:7)-(1:8))
+        │   │   │       ├── children: []
+        │   │   │       └── is_void: false
+        │   │   │
+        │   │   ├── tag_name: "p" (location: (1:6)-(1:7))
+        │   │   ├── body: []
+        │   │   ├── close_tag:
+        │   │   │   └── @ HTMLOmittedCloseTagNode (location: (1:8)-(1:8))
+        │   │   │       └── tag_name: "p" (location: (1:6)-(1:7))
+        │   │   │
+        │   │   ├── is_void: false
+        │   │   └── element_source: "HTML"
+        │   │
+        │   └── @ HTMLElementNode (location: (1:8)-(1:12))
+        │       ├── open_tag:
+        │       │   └── @ HTMLOpenTagNode (location: (1:8)-(1:12))
+        │       │       ├── tag_opening: "<" (location: (1:8)-(1:9))
+        │       │       ├── tag_name: "hr" (location: (1:9)-(1:11))
+        │       │       ├── tag_closing: ">" (location: (1:11)-(1:12))
+        │       │       ├── children: []
+        │       │       └── is_void: false
+        │       │
+        │       ├── tag_name: "hr" (location: (1:9)-(1:11))
+        │       ├── body: []
+        │       ├── close_tag: ∅
+        │       ├── is_void: true
+        │       └── element_source: "HTML"
+        │
+        ├── close_tag:
+        │   └── @ HTMLCloseTagNode (location: (1:12)-(1:18))
+        │       ├── tag_opening: "</" (location: (1:12)-(1:14))
+        │       ├── tag_name: "div" (location: (1:14)-(1:17))
+        │       ├── children: []
+        │       └── tag_closing: ">" (location: (1:17)-(1:18))
+        │
+        ├── is_void: false
+        └── element_source: "HTML"

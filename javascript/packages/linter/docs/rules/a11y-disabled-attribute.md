@@ -22,7 +22,7 @@ The `disabled` attribute is only valid on certain HTML elements. Using it on oth
 
 ## Rationale
 
-The HTML `disabled` attribute is a boolean attribute that only applies to form-related elements: `button`, `input`, `textarea`, `option`, `select`, `fieldset`, `optgroup`, and `task-lists`. Applying it to other elements like `<a>`, `<div>`, or `<span>` has no native browser behavior and can be misleading.
+The HTML `disabled` attribute is a boolean attribute that only applies to `<button>`, `<fieldset>`, `<input>`, `<link>`, `<optgroup>`, `<option>`, `<select>` and `<textarea>`. The rule also allows it on GitHub's [`<task-lists>`](https://github.com/github/task-lists-element) custom element. Applying it to other elements like `<a>`, `<div>`, or `<span>` has no native browser behavior and can be misleading.
 
 ## Examples
 

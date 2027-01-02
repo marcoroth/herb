@@ -10,81 +10,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-// https://html.spec.whatwg.org/multipage/syntax.html#optional-tags
-static hb_string_T optional_end_tags[] = HB_STRING_LIST(
-  "li",
-  "dt",
-  "dd",
-  "p",
-  "rt",
-  "rp",
-  "optgroup",
-  "option",
-  "thead",
-  "tbody",
-  "tfoot",
-  "tr",
-  "td",
-  "th",
-  "colgroup"
-);
-
-static hb_string_T p_closers[] = HB_STRING_LIST(
-  "address",
-  "article",
-  "aside",
-  "blockquote",
-  "details",
-  "div",
-  "dl",
-  "fieldset",
-  "figcaption",
-  "figure",
-  "footer",
-  "form",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "header",
-  "hgroup",
-  "hr",
-  "main",
-  "menu",
-  "nav",
-  "ol",
-  "p",
-  "pre",
-  "section",
-  "table",
-  "ul"
-);
-
-static hb_string_T p_parent_closers[] = HB_STRING_LIST(
-  "article",
-  "aside",
-  "blockquote",
-  "body",
-  "details",
-  "div",
-  "fieldset",
-  "figcaption",
-  "figure",
-  "footer",
-  "form",
-  "header",
-  "main",
-  "nav",
-  "section",
-  "td",
-  "th",
-  "li",
-  "dd",
-  "template"
-);
-
 bool is_void_element(hb_string_T tag_name) {
   if (hb_string_is_empty(tag_name)) { return false; }
 
@@ -115,147 +40,42 @@ bool is_action_view_boolean_attribute(hb_string_T attribute_name) {
   return false;
 }
 
-bool has_optional_end_tag(hb_string_T tag_name) {
-  if (hb_string_is_empty(tag_name)) { return false; }
-
-  for (size_t i = 0; i < sizeof(optional_end_tags) / sizeof(optional_end_tags[0]); i++) {
-    if (hb_string_equals_case_insensitive(tag_name, optional_end_tags[i])) { return true; }
+static bool name_list_contains(html_name_list_T list, hb_string_T name) {
+  for (size_t i = 0; i < list.count; i++) {
+    if (hb_string_equals_case_insensitive(name, list.names[i])) { return true; }
   }
 
   return false;
 }
 
-static bool tag_in_list(hb_string_T tag_name, hb_string_T* list, size_t count) {
-  for (size_t i = 0; i < count; i++) {
-    if (hb_string_equals_case_insensitive(tag_name, list[i])) { return true; }
+bool should_implicitly_close(const html_optional_end_tag_T* optional_end_tag, hb_string_T next_tag_name) {
+  if (optional_end_tag->not_before.count > 0) {
+    return !name_list_contains(optional_end_tag->not_before, next_tag_name);
   }
 
-  return false;
+  return name_list_contains(optional_end_tag->before, next_tag_name)
+      || name_list_contains(optional_end_tag->invalid_before, next_tag_name);
 }
 
-bool should_implicitly_close(hb_string_T open_tag_name, hb_string_T next_tag_name) {
-  if (hb_string_is_empty(open_tag_name)) { return false; }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("li"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("li"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("dt"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("dt"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("dd"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("dd"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("dd"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("dt"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("p"))) {
-    return tag_in_list(next_tag_name, p_closers, sizeof(p_closers) / sizeof(p_closers[0]));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("rt"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("rt"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("rp"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("rp"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("rp"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("rt"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("optgroup"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("optgroup"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("option"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("option"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("optgroup"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("thead"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("tbody"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("tfoot"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("tbody"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("tbody"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("tfoot"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("tr"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("tr"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("td"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("td"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("th"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("th"))) {
-    return hb_string_equals_case_insensitive(next_tag_name, hb_string("th"))
-        || hb_string_equals_case_insensitive(next_tag_name, hb_string("td"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("colgroup"))) {
-    return !hb_string_equals_case_insensitive(next_tag_name, hb_string("col"));
-  }
-
-  return false;
+bool parent_closes_element(const html_optional_end_tag_T* optional_end_tag, hb_string_T parent_close_tag_name) {
+  return name_list_contains(optional_end_tag->at_end_of, parent_close_tag_name)
+      || name_list_contains(optional_end_tag->invalid_at_end_of, parent_close_tag_name);
 }
 
-bool parent_closes_element(hb_string_T open_tag_name, hb_string_T parent_close_tag_name) {
-  if (hb_string_is_empty(open_tag_name)) { return false; }
+static bool is_custom_element_name(hb_string_T tag_name) {
+  return !hb_string_is_empty(tag_name) && memchr(tag_name.data, '-', tag_name.length) != NULL;
+}
 
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("li"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("ul"))
-        || hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("ol"))
-        || hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("menu"));
-  }
+bool requires_end_tag_before(const html_optional_end_tag_T* optional_end_tag, hb_string_T next_tag_name) {
+  return name_list_contains(optional_end_tag->invalid_before, next_tag_name);
+}
 
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("dt"))
-      || hb_string_equals_case_insensitive(open_tag_name, hb_string("dd"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("dl"));
-  }
+bool requires_end_tag_at_end_of(const html_optional_end_tag_T* optional_end_tag, hb_string_T parent_tag_name) {
+  if (name_list_contains(optional_end_tag->invalid_at_end_of, parent_tag_name)) { return true; }
+  if (optional_end_tag->not_at_end_of.count == 0) { return false; }
 
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("p"))) {
-    return tag_in_list(parent_close_tag_name, p_parent_closers, sizeof(p_parent_closers) / sizeof(p_parent_closers[0]));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("rt"))
-      || hb_string_equals_case_insensitive(open_tag_name, hb_string("rp"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("ruby"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("optgroup"))
-      || hb_string_equals_case_insensitive(open_tag_name, hb_string("option"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("select"))
-        || hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("datalist"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("thead"))
-      || hb_string_equals_case_insensitive(open_tag_name, hb_string("tbody"))
-      || hb_string_equals_case_insensitive(open_tag_name, hb_string("tfoot"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("table"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("tr"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("thead"))
-        || hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("tbody"))
-        || hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("tfoot"))
-        || hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("table"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("td"))
-      || hb_string_equals_case_insensitive(open_tag_name, hb_string("th"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("tr"));
-  }
-
-  if (hb_string_equals_case_insensitive(open_tag_name, hb_string("colgroup"))) {
-    return hb_string_equals_case_insensitive(parent_close_tag_name, hb_string("table"));
-  }
-
-  return false;
+  return name_list_contains(optional_end_tag->not_at_end_of, parent_tag_name)
+      || is_custom_element_name(parent_tag_name);
 }
 
 /**

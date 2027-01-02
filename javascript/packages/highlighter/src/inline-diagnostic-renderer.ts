@@ -4,6 +4,7 @@ import { LineWrapper } from "./line-wrapper.js"
 import * as gutter from "./gutter.js"
 import { DIAGNOSTIC_SEVERITIES } from "@herb-tools/core"
 import { computeDiagnosticMarkers } from "./diagnostic-markers.js"
+import { displayColumn } from "./display-width.js"
 
 import type { Diagnostic, DiagnosticSeverity } from "@herb-tools/core"
 import type { SyntaxRenderer } from "./syntax-renderer.js"
@@ -138,7 +139,9 @@ export class InlineDiagnosticRenderer {
 
       if (hasDiagnostics) {
         for (const { diagnostic, marker, isLastLine } of lineMarkers) {
-          const pointerLength = Math.max(1, marker.end - marker.start)
+          const contentLine = contentLines[i - 1] ?? ""
+          const pointerStart = displayColumn(contentLine, marker.start)
+          const pointerLength = Math.max(1, displayColumn(contentLine, marker.end) - pointerStart)
           const pointer = colorize(
             "~".repeat(pointerLength),
             severityColor(diagnostic.severity),
@@ -154,7 +157,7 @@ export class InlineDiagnosticRenderer {
 
           if (showLineNumbers) {
             const pointerPrefix = gutter.pointerPrefix()
-            const pointerSpacing = " ".repeat(Math.max(0, marker.start + 1))
+            const pointerSpacing = " ".repeat(pointerStart + 1)
 
             output += `${pointerPrefix}${pointerSpacing}${pointer}\n`
 
@@ -162,7 +165,7 @@ export class InlineDiagnosticRenderer {
               output += `${pointerPrefix}${pointerSpacing}${dimmedDiagnosticText}\n`
             }
           } else {
-            const pointerSpacing = " ".repeat(Math.max(0, marker.start))
+            const pointerSpacing = " ".repeat(pointerStart)
 
             output += `${pointerSpacing}${pointer}\n`
 

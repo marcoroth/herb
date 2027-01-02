@@ -16,6 +16,7 @@ import { DiffView } from "../diff-view"
 import { TooltipRegistry } from "../tooltip"
 
 import { Herb } from "@herb-tools/browser"
+import { Position, SourceOffsets } from "@herb-tools/core"
 import { FRAMEWORKS } from "@herb-tools/config/schema"
 import { AnalyzeClient } from "../analyze-client"
 import { analyzeRuby } from "../analyze-ruby"
@@ -1185,9 +1186,21 @@ export default class extends Controller {
       allDiagnostics.push(...lintDiagnostics)
     }
 
-    const filteredDiagnosticsForEditor = allDiagnostics.filter(diagnostic =>
-      diagnostic.code !== 'parser-no-errors'
-    )
+    const offsets = SourceOffsets.for(value)
+
+    const editorColumn = (line, column) => {
+      const index = offsets.stringIndexFromCharacterPosition(new Position(line, column))
+
+      return index === null ? column : offsets.positionFromStringIndex(index).column
+    }
+
+    const filteredDiagnosticsForEditor = allDiagnostics
+      .filter(diagnostic => diagnostic.code !== 'parser-no-errors')
+      .map(diagnostic => ({
+        ...diagnostic,
+        column: editorColumn(diagnostic.line, diagnostic.column),
+        endColumn: editorColumn(diagnostic.endLine, diagnostic.endColumn),
+      }))
 
     this.editor.addDiagnostics(filteredDiagnosticsForEditor)
 

@@ -172,13 +172,13 @@ describe("erb-no-trailing-comment", () => {
   })
 
   test("fails for a trailing comment in a tag with non-ASCII characters followed by text", () => {
-    expectError(MESSAGE, { line: 1, column: 12 })
+    expectError(MESSAGE, { line: 1, column: 11 })
 
     assertOffenses(`<% x = "😀" # comment %>Hello`)
   })
 
   test("warns for a trailing comment in a tag with non-ASCII characters on its own line", () => {
-    expectWarning(FRAGILE_MESSAGE, { line: 1, column: 12 })
+    expectWarning(FRAGILE_MESSAGE, { line: 1, column: 11 })
 
     assertOffenses(`<% x = "😀" # comment %>\nHello`)
   })

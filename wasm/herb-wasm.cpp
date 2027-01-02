@@ -10,6 +10,7 @@
 #include "extension_helpers.h"
 #include "nodes.h"
 #include "parser_options_helpers.h"
+#include "warning_helpers.h"
 
 extern "C" {
 #include "../src/include/lib/hb_allocator.h"
@@ -108,6 +109,8 @@ val Herb_parse(const std::string& source, val options) {
   if (!hb_allocator_init(&allocator, HB_ALLOCATOR_ARENA)) {
     return val::null();
   }
+
+  parser_options.warnings = hb_array_pointer_new(INITIAL_WARNINGS_CAPACITY, &allocator);
 
   AST_DOCUMENT_NODE_T* root = herb_parse(source.c_str(), &parser_options, &allocator);
 

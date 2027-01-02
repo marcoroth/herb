@@ -56,6 +56,7 @@ $VPATH << "$(srcdir)/../../src/parser"
 $VPATH << "$(srcdir)/../../src/prism"
 $VPATH << "$(srcdir)/../../src/lib"
 $VPATH << "$(srcdir)/../../src/util"
+$VPATH << "$(srcdir)/../../src/validate"
 
 $INCFLAGS << " -I#{prism_include_path}"
 $INCFLAGS << " -I#{include_path}"
@@ -79,6 +80,7 @@ core_src_files = [
   "extension.c",
   "nodes.c",
   "error_helpers.c",
+  "warning_helpers.c",
   "extension_helpers.c",
   "parser_options_helpers.c"
 ]

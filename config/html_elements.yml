@@ -32,24 +32,16 @@ foreign_content_elements:
     kind: "rcdata"
     html_only: true
 
-# https://html.spec.whatwg.org/multipage/indices.html#elements-3
-# https://html.spec.whatwg.org/multipage/dom.html#content-models
+# `conditional_categories` are the categories that depend on the attributes or position of an element.
 #
-# `categories` are the kinds of content an element belongs to. The ones that depend on its attributes
-# or its position are repeated in `conditional_categories`.
+# In `content`, `allow` lists the direct children and `forbid` what must not appear at any depth. The first
+# entry of `when` with a matching parent or ancestor replaces the whole model. Elements without `content`
+# aren't restricted.
 #
-# `content` describes what an element may contain. `allow` lists its direct children and `forbid` lists
-# what must not appear at any depth. Both take categories and element names, and `allow` also takes `text`
-# and `transparent`. Text is part of `flow` and `phrasing`. An element with `transparent` content also
-# allows what its parent allows. The first entry of `when` with a matching parent or ancestor replaces
-# the whole model.
-#
-# Void elements allow nothing. Elements without `content` aren't restricted, which covers obsolete
-# elements, `svg`, `math`, and `template` because its children become a separate document fragment. The
-# order and number of children, and rules that depend on attributes, aren't described.
-#
-# https://html.spec.whatwg.org/multipage/rendering.html#the-page
-# https://html.spec.whatwg.org/multipage/obsolete.html#non-conforming-features
+# In `optional_end_tag`, `before` lists the elements whose start tag ends the element, and `not_before` means
+# that every other start tag does. `at_end_of` lists the parents whose end tag also ends it. `invalid_before`
+# and `invalid_at_end_of` list where browsers end it too, although HTML requires the end tag there.
+# `not_at_end_of` lists the parents that need the end tag, which also applies to custom elements.
 elements:
   - name: "a"
     description: "Hyperlink"
@@ -210,6 +202,10 @@ elements:
     content:
       allow: ["flow"]
       forbid: ["table"]
+    optional_end_tag:
+      before: ["col", "colgroup", "tbody", "tfoot", "thead", "tr"]
+      at_end_of: ["table"]
+      invalid_before: ["caption", "td", "th"]
 
   - name: "center"
     description: "Centered block"
@@ -244,6 +240,9 @@ elements:
     categories: []
     content:
       allow: ["col", "template"]
+    optional_end_tag:
+      not_before: ["col", "template"]
+      at_end_of: ["table"]
 
   - name: "data"
     description: "Machine-readable value"
@@ -265,6 +264,9 @@ elements:
     categories: []
     content:
       allow: ["flow"]
+    optional_end_tag:
+      before: ["dd", "dt"]
+      at_end_of: ["div", "dl"]
 
   - name: "del"
     description: "Deleted text"
@@ -329,6 +331,9 @@ elements:
     content:
       allow: ["flow"]
       forbid: ["header", "footer", "sectioning", "heading"]
+    optional_end_tag:
+      before: ["dd", "dt"]
+      invalid_at_end_of: ["div", "dl"]
 
   - name: "em"
     description: "Emphasis"
@@ -458,7 +463,6 @@ elements:
     description: "Heading group"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/hgroup"
     categories: ["flow", "heading", "palpable"]
-    conditional_categories: ["heading"]
     content:
       allow: ["p", "h1", "h2", "h3", "h4", "h5", "h6", "script-supporting"]
 
@@ -558,6 +562,9 @@ elements:
     categories: []
     content:
       allow: ["flow"]
+    optional_end_tag:
+      before: ["li"]
+      at_end_of: ["dir", "menu", "ol", "ul"]
 
   - name: "link"
     description: "External resource link"
@@ -677,8 +684,7 @@ elements:
     description: "Embedded object"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/object"
     inline: true
-    categories: ["flow", "phrasing", "embedded", "interactive", "listed", "form-associated", "palpable"]
-    conditional_categories: ["interactive"]
+    categories: ["flow", "phrasing", "embedded", "listed", "form-associated", "palpable"]
     content:
       allow: ["transparent"]
 
@@ -696,6 +702,9 @@ elements:
     categories: []
     content:
       allow: ["legend", "option", "script-supporting", "noscript", "div"]
+    optional_end_tag:
+      before: ["hr", "optgroup"]
+      at_end_of: ["datalist", "select"]
 
   - name: "option"
     description: "Select option"
@@ -707,6 +716,9 @@ elements:
       when:
         - ancestors: ["datalist"]
           allow: ["text"]
+    optional_end_tag:
+      before: ["hr", "optgroup", "option"]
+      at_end_of: ["datalist", "optgroup", "select"]
 
   - name: "output"
     description: "Output result"
@@ -722,6 +734,11 @@ elements:
     categories: ["flow", "palpable"]
     content:
       allow: ["phrasing"]
+    optional_end_tag:
+      before: ["address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr", "main", "menu", "nav", "ol", "p", "pre", "search", "section", "table", "ul"]
+      at_end_of: ["address", "article", "aside", "blockquote", "body", "canvas", "caption", "center", "dd", "details", "dialog", "dir", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "li", "listing", "main", "menu", "nav", "object", "ol", "pre", "search", "section", "slot", "summary", "td", "template", "th", "ul"]
+      not_at_end_of: ["a", "audio", "del", "ins", "map", "noscript", "video"]
+      invalid_before: ["center", "dd", "dir", "dt", "li", "listing", "plaintext", "summary", "xmp"]
 
   - name: "param"
     description: "Object parameter"
@@ -769,6 +786,9 @@ elements:
     description: "Ruby base"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rb"
     deprecated: true
+    optional_end_tag:
+      invalid_before: ["rb", "rp", "rt", "rtc"]
+      invalid_at_end_of: ["ruby"]
 
   - name: "rp"
     description: "Ruby parenthesis"
@@ -776,6 +796,10 @@ elements:
     categories: []
     content:
       allow: ["text"]
+    optional_end_tag:
+      before: ["rp", "rt"]
+      at_end_of: ["rtc", "ruby"]
+      invalid_before: ["rb", "rtc"]
 
   - name: "rt"
     description: "Ruby text"
@@ -783,11 +807,18 @@ elements:
     categories: []
     content:
       allow: ["phrasing"]
+    optional_end_tag:
+      before: ["rp", "rt"]
+      at_end_of: ["rtc", "ruby"]
+      invalid_before: ["rb", "rtc"]
 
   - name: "rtc"
     description: "Ruby text container"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rtc"
     deprecated: true
+    optional_end_tag:
+      invalid_before: ["rb", "rtc"]
+      invalid_at_end_of: ["ruby"]
 
   - name: "ruby"
     description: "Ruby annotation"
@@ -845,7 +876,6 @@ elements:
     description: "Selected content placeholder"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/selectedcontent"
     categories: ["phrasing"]
-    conditional_categories: ["phrasing"]
     content:
       allow: []
 
@@ -943,6 +973,10 @@ elements:
     categories: []
     content:
       allow: ["tr", "script-supporting"]
+    optional_end_tag:
+      before: ["tbody", "tfoot"]
+      at_end_of: ["table"]
+      invalid_before: ["caption", "col", "colgroup", "thead"]
 
   - name: "td"
     description: "Table cell"
@@ -950,6 +984,10 @@ elements:
     categories: []
     content:
       allow: ["flow"]
+    optional_end_tag:
+      before: ["tbody", "td", "tfoot", "th", "tr"]
+      at_end_of: ["table", "tbody", "tfoot", "thead", "tr"]
+      invalid_before: ["caption", "col", "colgroup", "thead"]
 
   - name: "template"
     description: "Content template"
@@ -971,15 +1009,20 @@ elements:
     categories: []
     content:
       allow: ["tr", "script-supporting"]
+    optional_end_tag:
+      at_end_of: ["table"]
+      invalid_before: ["caption", "col", "colgroup", "tbody", "tfoot", "thead"]
 
   - name: "th"
     description: "Table header cell"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th"
-    categories: ["interactive"]
-    conditional_categories: ["interactive"]
     content:
       allow: ["flow"]
       forbid: ["header", "footer", "sectioning", "heading"]
+    optional_end_tag:
+      before: ["tbody", "td", "tfoot", "th", "tr"]
+      at_end_of: ["table", "tbody", "tfoot", "thead", "tr"]
+      invalid_before: ["caption", "col", "colgroup", "thead"]
 
   - name: "thead"
     description: "Table header"
@@ -987,6 +1030,10 @@ elements:
     categories: []
     content:
       allow: ["tr", "script-supporting"]
+    optional_end_tag:
+      before: ["tbody", "tfoot"]
+      invalid_before: ["caption", "col", "colgroup", "thead"]
+      invalid_at_end_of: ["table"]
 
   - name: "time"
     description: "Date/time"
@@ -1009,6 +1056,10 @@ elements:
     categories: []
     content:
       allow: ["td", "th", "script-supporting"]
+    optional_end_tag:
+      before: ["tbody", "tfoot", "tr"]
+      at_end_of: ["table", "tbody", "tfoot", "thead"]
+      invalid_before: ["caption", "col", "colgroup", "thead"]
 
   - name: "track"
     description: "Text track"

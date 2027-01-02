@@ -68,3 +68,39 @@ const html_attribute_T* html_attribute_find(hb_string_T tag_name, hb_string_T at
 
   return find_by_name(global_attributes, sizeof(global_attributes) / sizeof(global_attributes[0]), attribute_name);
 }
+
+const html_attribute_T* html_global_attributes(size_t* count) {
+  *count = sizeof(global_attributes) / sizeof(global_attributes[0]);
+
+  return global_attributes;
+}
+
+const html_attribute_T* html_element_attributes(hb_string_T tag_name, size_t* count) {
+  *count = 0;
+
+  if (hb_string_is_empty(tag_name)) { return NULL; }
+
+  for (size_t i = 0; i < sizeof(element_attributes) / sizeof(element_attributes[0]); i++) {
+    if (!hb_string_equals_case_insensitive(element_attributes[i].tag_name, tag_name)) { continue; }
+
+    *count = element_attributes[i].count;
+
+    return element_attributes[i].attributes;
+  }
+
+  return NULL;
+}
+
+size_t html_attribute_element_names(hb_string_T attribute_name, hb_string_T* names, size_t capacity) {
+  size_t count = 0;
+
+  for (size_t i = 0; i < sizeof(element_attributes) / sizeof(element_attributes[0]); i++) {
+    if (!find_by_name(element_attributes[i].attributes, element_attributes[i].count, attribute_name)) { continue; }
+
+    if (count < capacity) { names[count] = element_attributes[i].tag_name; }
+
+    count++;
+  }
+
+  return count;
+}

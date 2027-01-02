@@ -187,4 +187,20 @@ describe("XML+ERB Linting", () => {
     const parserErrors = result.offenses.filter(offense => offense.code === "parser-no-errors")
     expect(parserErrors).toHaveLength(0)
   })
+
+  test("should not apply HTML content models to XML", () => {
+    const source = dedent`
+      <?xml version="1.0" encoding="UTF-8"?>
+      <summary>
+        <section><%= @summary %></section>
+      </summary>
+    ` + '\n'
+
+    const offensesFor = (fileName: string) =>
+      linter.lint(source, { fileName, framework: "ruby" }).offenses.map(offense => offense.rule)
+
+    expect(offensesFor("feed.html.erb")).toEqual(["html-valid-content-model"])
+    expect(offensesFor("feed.xml.erb")).toEqual([])
+    expect(offensesFor("feed.xml")).toEqual([])
+  })
 })

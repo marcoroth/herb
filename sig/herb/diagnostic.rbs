@@ -42,6 +42,9 @@ module Herb
     # : (Array[Herb::Errors::Error], template: String, ?origin: String) -> Array[Diagnostic]
     def self.from_errors: (Array[Herb::Errors::Error], template: String, ?origin: String) -> Array[Diagnostic]
 
+    # : (Array[Herb::Warnings::Warning], template: String, ?origin: String) -> Array[Diagnostic]
+    def self.from_warnings: (Array[Herb::Warnings::Warning], template: String, ?origin: String) -> Array[Diagnostic]
+
     # : (String, Hash[Symbol, untyped]) -> Diagnostic
     def self.from_compiled: (String, Hash[Symbol, untyped]) -> Diagnostic
 

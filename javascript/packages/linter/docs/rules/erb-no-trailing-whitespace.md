@@ -14,7 +14,10 @@ This rule does **not** flag trailing whitespace inside:
 * `<textarea>` - User input where whitespace may be intentional
 * `<script>` - Treated as foreign content
 * `<style>` - Treated as foreign content
+* Other elements that keep their whitespace or hold raw text, like `<iframe>` and the obsolete `<listing>` and `<xmp>`
 * ERB tags (`<% %>`, `<%= %>`, `<%# %>`) - Ruby code where trailing whitespace could be significant (heredocs, string literals)
+
+Only the content of these elements is skipped. Trailing whitespace between the attributes of their opening tags is still flagged.
 
 ## Rationale
 

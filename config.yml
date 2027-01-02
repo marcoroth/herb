@@ -294,6 +294,24 @@ errors:
         - name: "insertion_point"
           type: "position"
 
+    - name: "MissingRequiredClosingTagError"
+      message:
+        template: "Opening tag `<%s>` at (%u:%u) doesn't have a matching closing tag `</%s>`, which HTML requires here. Add it at (%u:%u)."
+        arguments:
+          - "opening_tag->value"
+          - "opening_tag->location.start.line"
+          - "opening_tag->location.start.column"
+          - "opening_tag->value"
+          - "insertion_point.line"
+          - "insertion_point.column"
+
+      fields:
+        - name: "opening_tag"
+          type: "token"
+
+        - name: "insertion_point"
+          type: "position"
+
     - name: "UnclosedOpenTagError"
       message:
         template: "Opening tag `<%s>` at (%u:%u) is missing closing `>`."
@@ -695,8 +713,67 @@ errors:
           type: "size_t"
 
 warnings:
-  fields: []
-  types: []
+  fields:
+    - name: "message"
+      type: "string"
+
+    - name: "start"
+      type: "position"
+
+    - name: "end"
+      type: "position"
+
+  types:
+    - name: "UnkeyedCollectionWarning"
+      only: ["ruby"]
+      fields:
+        - name: "expression"
+          type: "string"
+          nullable: true
+
+        - name: "tag_name"
+          type: "string"
+          nullable: true
+
+    - name: "MissingRequiredClosingTagWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
+
+    - name: "UnknownAttributeWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
+
+        - name: "attribute_name"
+          type: "string"
+
+        - name: "suggestion"
+          type: "string"
+          nullable: true
+
+    - name: "MisplacedAttributeWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
+
+        - name: "attribute_name"
+          type: "string"
+
+    - name: "InvalidAttributeValueWarning"
+      fields:
+        - name: "tag_name"
+          type: "string"
+
+        - name: "attribute_name"
+          type: "string"
+
+        - name: "attribute_value"
+          type: "string"
+
+        - name: "suggestion"
+          type: "string"
+          nullable: true
 
 parser_options:
   fields:
@@ -810,6 +887,11 @@ parser_options:
       default: false
       description: "Whether postfix conditional transformation was enabled during parsing."
 
+    - name: "validate_attributes"
+      type: "boolean"
+      default: false
+      description: "Whether HTML attributes were checked during parsing. Problems are returned as warnings."
+
   internal_fields:
     - name: "deadline_ms"
       type: "uint64"
@@ -825,6 +907,9 @@ parser_options:
     - name: "start_line"
       type: "uint32"
       default: 0
+
+    - name: "warnings"
+      type: "pointer_array"
 
 nodes:
   # fields:

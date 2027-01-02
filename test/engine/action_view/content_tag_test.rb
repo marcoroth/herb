@@ -121,6 +121,10 @@ module Engine
           { attrs: { id: "root", class: "primary", data: { controller: "hello" } } }
         )
       end
+
+      test "content_tag with method and remote" do
+        assert_optimized_snapshot('<%= content_tag :form, "Content", method: "get", remote: true %>')
+      end
     end
   end
 end

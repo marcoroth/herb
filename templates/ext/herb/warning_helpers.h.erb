@@ -1,0 +1,12 @@
+#ifndef HERB_EXTENSION_WARNING_HELPERS_H
+#define HERB_EXTENSION_WARNING_HELPERS_H
+
+#include "../../src/include/lib/hb_array.h"
+#include "../../src/include/warnings.h"
+
+#include <ruby.h>
+
+void rb_init_warning_classes(void);
+VALUE rb_warnings_array_from_c_array(const hb_array_T* array);
+
+#endif

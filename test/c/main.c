@@ -19,6 +19,7 @@ TCase *utf8_tests(void);
 TCase *extract_tests(void);
 TCase *diff_tests(void);
 TCase *position_offsets_tests(void);
+TCase *validate_attributes_tests(void);
 
 Suite *herb_suite(void) {
   Suite *suite = suite_create("Herb Suite");
@@ -41,6 +42,7 @@ Suite *herb_suite(void) {
   suite_add_tcase(suite, extract_tests());
   suite_add_tcase(suite, diff_tests());
   suite_add_tcase(suite, position_offsets_tests());
+  suite_add_tcase(suite, validate_attributes_tests());
 
   return suite;
 }

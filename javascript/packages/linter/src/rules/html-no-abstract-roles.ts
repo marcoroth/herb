@@ -1,5 +1,6 @@
 import { ParserRule } from "../types.js"
-import { AttributeVisitorMixin, ABSTRACT_ARIA_ROLES, StaticAttributeStaticValueParams, decodeAttributeValue, getRoleTokens, asciiLowercase, attributeValueTokenLocations } from "../utils/rule-utils.js"
+import { AttributeVisitorMixin, ABSTRACT_ARIA_ROLES, StaticAttributeStaticValueParams, getRoleTokens, asciiLowercase, attributeValueTokenLocations } from "../utils/rule-utils.js"
+import { decodeAttributeValue } from "@herb-tools/core"
 
 import type { UnboundLintOffense, LintContext, FullRuleConfig } from "../types.js"
 import type { Location, ParseResult, ParserOptions } from "@herb-tools/core"

@@ -15,6 +15,7 @@
     "@herb-tools/printer": "javascript/packages/printer",
     "@herb-tools/rewriter": "javascript/packages/rewriter",
     "@herb-tools/tailwind-class-sorter": "javascript/packages/tailwind-class-sorter",
+    "@herb-tools/ts-content-mapper": "javascript/packages/ts-content-mapper",
     "stimulus-lint": "javascript/packages/stimulus-lint",
     "herb-language-server": "javascript/packages/herb-language-server",
     "vscode": "javascript/packages/vscode",

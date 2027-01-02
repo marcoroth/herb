@@ -231,7 +231,7 @@ export class MinifyPrinter extends IdentityPrinter {
   }
 
   private printsPreservingConditionalTag(node: Nodes.HTMLOpenTagNode | Nodes.HTMLCloseTagNode): boolean {
-    return this.printingConditionalTags && isWhitespacePreservingElement(node.tag_name?.value ?? "")
+    return this.printingConditionalTags && isWhitespacePreservingElement(node)
   }
 
   visitHTMLOpenTagNode(node: Nodes.HTMLOpenTagNode): void {

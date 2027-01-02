@@ -2,6 +2,7 @@
 #define ATTRIBUTE_EXTRACTION_HELPERS_H
 
 #include "../../lib/hb_allocator.h"
+#include "helper_registry.h"
 #include "tag_helper_handler.h"
 #include "tag_helpers.h"
 
@@ -15,6 +16,7 @@ typedef enum {
 
 AST_NODE_T* extract_html_attribute_from_assoc(
   pm_assoc_node_t* assoc,
+  const helper_registry_entry_T* helper,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -23,6 +25,7 @@ AST_NODE_T* extract_html_attribute_from_assoc(
 
 hb_array_T* extract_html_attributes_from_keyword_hash(
   pm_keyword_hash_node_t* keyword_hash,
+  const helper_registry_entry_T* helper,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,
@@ -50,6 +53,7 @@ escape_option_T extract_escape_option(pm_call_node_t* call_node, bool ignores_ni
 
 hb_array_T* extract_html_attributes_from_call_node(
   pm_call_node_t* call_node,
+  const tag_helper_handler_T* handler,
   const uint8_t* source,
   const source_offsets_T* source_offsets,
   size_t erb_content_offset,

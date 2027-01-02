@@ -207,6 +207,24 @@ export class SourceOffsets {
     return index
   }
 
+  /**
+   * Converts a UTF-16 string index into a Position that counts like a Herb node location.
+   * Lines are 1-based, columns are 0-based characters (code points).
+   *
+   * @param stringIndex - A UTF-16 string index into the source
+   * @returns The Position at `stringIndex`, clamped to the bounds of the source
+   */
+  characterPositionFromStringIndex(stringIndex: number): Position {
+    const { line, column } = this.positionFromStringIndex(stringIndex)
+    const lineStart = this.lineStarts[line - 1]
+
+    const pairs = this.surrogatePairStarts
+    const first = this.firstSurrogatePair(0, pair => pairs[pair] >= lineStart)
+    const preceding = this.firstSurrogatePair(first, pair => pairs[pair] + 1 >= lineStart + column) - first
+
+    return new Position(line, column - preceding)
+  }
+
   private firstSurrogatePair(from: number, isAtOrAfter: (pair: number) => boolean): number {
     let low = from
     let high = this.surrogatePairStarts.length
@@ -225,17 +243,19 @@ export class SourceOffsets {
   }
 
   /**
-   * Converts a UTF-8 byte offset into a Position.
+   * Converts a UTF-8 byte offset into a Position that counts like a Herb node location.
+   * Lines are 1-based, columns are 0-based characters (code points).
    *
    * @param byteOffset - A UTF-8 byte offset, e.g. from `node.location.startOffset`
    * @returns The Position at `byteOffset`
    */
   positionFromByteOffset(byteOffset: number): Position {
-    return this.positionFromStringIndex(this.stringIndexFromByteOffset(byteOffset))
+    return this.characterPositionFromStringIndex(this.stringIndexFromByteOffset(byteOffset))
   }
 
   /**
-   * Creates a Location from a Prism byte offset and byte length.
+   * Creates a Location from a Prism byte offset and byte length, with columns that count
+   * characters (code points) like the locations of Herb nodes.
    *
    * @param startByteOffset - A UTF-8 byte offset, e.g. from `node.location.startOffset`
    * @param byteLength - A UTF-8 byte length, e.g. from `node.location.length`

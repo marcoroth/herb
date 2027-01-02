@@ -73,7 +73,7 @@ describe("actionview-no-session-in-partials", () => {
   })
 
   test("flags a strict locals default after a supplementary character", () => {
-    expectError(`Avoid defaulting \`theme\` to \`session[:theme]\` in partials. Make \`theme\` a required local and pass it from the caller, ${READ_REASON}`, [1, 33])
+    expectError(`Avoid defaulting \`theme\` to \`session[:theme]\` in partials. Make \`theme\` a required local and pass it from the caller, ${READ_REASON}`, [1, 32])
 
     assertOffenses(dedent`
       <%# locals: (title: "😀", theme: session[:theme]) %>

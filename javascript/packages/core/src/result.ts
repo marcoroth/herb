@@ -1,5 +1,5 @@
 import { HerbError } from "./errors.js"
-import { HerbWarning } from "./warning.js"
+import { HerbWarning } from "./warnings.js"
 
 export abstract class Result {
   readonly source: string

@@ -107,12 +107,8 @@ export class SpacingAnalyzer {
       return false
     }
 
-    if (isNode(currentNode, HTMLElementNode)) {
-      const currentTagName = getTagName(currentNode)
-
-      if (currentTagName && isInlineElement(currentTagName)) {
-        return false
-      }
+    if (isInlineElement(currentNode)) {
+      return false
     }
 
     const isBlockElement = isBlockLevelNode(currentNode)

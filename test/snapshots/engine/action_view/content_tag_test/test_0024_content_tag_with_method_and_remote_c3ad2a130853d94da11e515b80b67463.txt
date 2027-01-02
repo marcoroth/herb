@@ -1,0 +1,5 @@
+---
+source: "Engine::ActionView::ContentTagTest#test_0024_content_tag with method and remote"
+input: "{source: \"<%= content_tag :form, \\\"Content\\\", method: \\\"get\\\", remote: true %>\", locals: {}, options: {action_view_helpers: true}}"
+---
+<form method="get" remote="true">Content</form>

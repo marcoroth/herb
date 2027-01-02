@@ -97,6 +97,18 @@ describe("ujs-prefer-turbo-method", () => {
       expectNoOffenses(`<%= form_with model: @post, method: :patch do |f| %><% end %>`)
     })
 
+    test("passes for the `method:` option on `tag.form`", () => {
+      expectNoOffenses(`<%= tag.form method: "post" %>`)
+    })
+
+    test("passes for the `method:` option on `content_tag`", () => {
+      expectNoOffenses(`<%= content_tag :form, "Content", method: "get" %>`)
+    })
+
+    test("passes for the `method:` option on `tag.attributes`", () => {
+      expectNoOffenses(`<form <%= tag.attributes(method: "post") %>></form>`)
+    })
+
     test("passes for a `method:` keyword on a non-helper call", () => {
       expectNoOffenses(`<%= presenter.build(method: :delete) %>`)
     })

@@ -1,10 +1,10 @@
 import { Location, stringIndexFromByteOffset } from "@herb-tools/core"
 
-import { BaseRuleVisitor } from "../utils/rule-utils.js"
+import { BaseRuleVisitor, locationFromContentRange } from "../utils/rule-utils.js"
 import { ParserRule, BaseAutofixContext, Mutable } from "../types.js"
 
 import type { UnboundLintOffense, LintOffense, LintContext, LintSeverity, FullRuleConfig } from "../types.js"
-import type { ParseResult, ERBNode, ERBContentNode, HerbBackend } from "@herb-tools/core"
+import type { ParseResult, ERBNode, ERBContentNode, HerbBackend, Position } from "@herb-tools/core"
 import type { TemplateEngine } from "@herb-tools/config"
 
 const RUBY_OPENINGS = new Set(["<%", "<%-", "<%=", "<%=="])
@@ -139,12 +139,8 @@ class ERBNoTrailingCommentVisitor extends BaseRuleVisitor<ERBNoTrailingCommentAu
     return Array.from(this.lines[location.end.line - 1] ?? "").slice(location.end.column).join("")
   }
 
-  private commentLocation(contentStart: { line: number, column: number }, content: string, comment: TrailingComment): Location {
-    const lines = content.slice(0, comment.start).split("\n")
-    const line = contentStart.line + lines.length - 1
-    const column = lines.length === 1 ? contentStart.column + lines[0].length : lines[lines.length - 1].length
-
-    return Location.from(line, column, line, column + comment.end - comment.start)
+  private commentLocation(contentStart: Position, content: string, comment: TrailingComment): Location {
+    return locationFromContentRange(contentStart, content, comment.start, comment.end - comment.start)
   }
 
   private autofixContextFor(node: ERBContentNode, content: string, comment: TrailingComment, unsafe: boolean): ERBNoTrailingCommentAutofixContext | undefined {

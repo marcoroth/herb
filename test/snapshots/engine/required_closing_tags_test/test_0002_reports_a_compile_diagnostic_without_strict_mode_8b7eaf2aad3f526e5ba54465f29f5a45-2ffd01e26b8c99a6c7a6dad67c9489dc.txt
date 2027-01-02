@@ -1,0 +1,13 @@
+---
+source: "Engine::RequiredClosingTagsTest#test_0002_reports a compile diagnostic without strict mode"
+input: |2-
+<dl>
+  <dt><%= term %>
+</dl>
+options: {strict: false}
+---
+_buf = ::String.new; ::Herb::Engine::Runtime::Session.record_compile_diagnostics("terms.html.erb", [{ message: "Opening tag `<dt>` at (2:3) doesn't have a matching closing tag `</dt>`, which HTML requires here. Add it at (3:0).", severity: :warning, code: "MissingRequiredClosingTagWarning", origin: "Herb Parser", line: 2, column: 2, end_line: 2, end_column: 6 }].freeze); _buf << '<dl>
+  <dt>'.freeze; _buf << (term).to_s; _buf << '
+</dl>
+'.freeze;
+_buf.to_s
