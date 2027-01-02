@@ -6,6 +6,7 @@
 #include "../include/lib/hb_allocator.h"
 #include "../include/lib/hb_array.h"
 #include "../include/lib/hb_string.h"
+#include "../include/prism/prism_walk.h"
 #include "../include/visitor.h"
 
 #include <prism.h>
@@ -50,26 +51,49 @@ static bool is_variable_write(const pm_node_t* node) {
     case PM_LOCAL_VARIABLE_WRITE_NODE:
     case PM_LOCAL_VARIABLE_AND_WRITE_NODE:
     case PM_LOCAL_VARIABLE_OR_WRITE_NODE:
-    case PM_LOCAL_VARIABLE_OPERATOR_WRITE_NODE:
     case PM_INSTANCE_VARIABLE_WRITE_NODE:
     case PM_INSTANCE_VARIABLE_AND_WRITE_NODE:
     case PM_INSTANCE_VARIABLE_OR_WRITE_NODE:
-    case PM_INSTANCE_VARIABLE_OPERATOR_WRITE_NODE:
     case PM_CLASS_VARIABLE_WRITE_NODE:
     case PM_CLASS_VARIABLE_AND_WRITE_NODE:
     case PM_CLASS_VARIABLE_OR_WRITE_NODE:
-    case PM_CLASS_VARIABLE_OPERATOR_WRITE_NODE:
     case PM_GLOBAL_VARIABLE_WRITE_NODE:
     case PM_GLOBAL_VARIABLE_AND_WRITE_NODE:
     case PM_GLOBAL_VARIABLE_OR_WRITE_NODE:
-    case PM_GLOBAL_VARIABLE_OPERATOR_WRITE_NODE:
     case PM_CONSTANT_WRITE_NODE:
     case PM_CONSTANT_AND_WRITE_NODE:
     case PM_CONSTANT_OR_WRITE_NODE:
-    case PM_CONSTANT_OPERATOR_WRITE_NODE:
     case PM_MULTI_WRITE_NODE: return true;
     default: return false;
   }
+}
+
+static pm_visit_result_t stop_at_possible_output(const pm_node_t* node, void* data) {
+  (void) data;
+
+  switch (node->type) {
+    case PM_CALL_NODE:
+    case PM_CALL_AND_WRITE_NODE:
+    case PM_CALL_OR_WRITE_NODE:
+    case PM_CALL_OPERATOR_WRITE_NODE:
+    case PM_INDEX_AND_WRITE_NODE:
+    case PM_INDEX_OR_WRITE_NODE:
+    case PM_INDEX_OPERATOR_WRITE_NODE:
+    case PM_LOCAL_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_INSTANCE_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_CLASS_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_GLOBAL_VARIABLE_OPERATOR_WRITE_NODE:
+    case PM_CONSTANT_OPERATOR_WRITE_NODE:
+    case PM_CONSTANT_PATH_OPERATOR_WRITE_NODE:
+    case PM_SUPER_NODE:
+    case PM_FORWARDING_SUPER_NODE:
+    case PM_YIELD_NODE: return PM_VISIT_STOP;
+    default: return PM_VISIT_DESCEND;
+  }
+}
+
+static bool is_silent_assignment(const pm_node_t* node) {
+  return is_variable_write(node) && herb_prism_walk(node, stop_at_possible_output, NULL);
 }
 
 static bool erb_content_always_renders(const AST_ERB_CONTENT_NODE_T* node) {
@@ -82,7 +106,7 @@ static bool erb_content_always_renders(const AST_ERB_CONTENT_NODE_T* node) {
   if (!statements) { return false; }
 
   for (size_t index = 0; index < statements->body.size; index++) {
-    if (!is_variable_write(statements->body.nodes[index])) { return true; }
+    if (!is_silent_assignment(statements->body.nodes[index])) { return true; }
   }
 
   return false;
