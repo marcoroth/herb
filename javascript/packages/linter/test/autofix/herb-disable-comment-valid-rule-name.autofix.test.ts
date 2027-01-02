@@ -8,6 +8,10 @@ import { fixabilityFor } from "../../src/fixability.js"
 import { ERBRequireTrailingNewlineRule } from "../../src/rules/erb-require-trailing-newline.js"
 import { HerbDisableCommentValidRuleNameRule } from "../../src/rules/herb-disable-comment-valid-rule-name.js"
 
+class RenamedTwiceRule extends ERBRequireTrailingNewlineRule {
+  static formerNames = ["erb-requires-trailing-newline", "erb-require-trailing-newlines"]
+}
+
 describe("herb-disable-comment-valid-rule-name autofix", () => {
   beforeAll(async () => {
     await Herb.load()
@@ -18,6 +22,12 @@ describe("herb-disable-comment-valid-rule-name autofix", () => {
     const result = linter.autofix(source, { fileName: "test.html.erb" })
 
     return { source: result.source, fixed: result.fixed.length, unfixed: result.unfixed.length }
+  }
+
+  function renameOffenses(source: string) {
+    const linter = new Linter(Herb, [HerbDisableCommentValidRuleNameRule], undefined, [HerbDisableCommentValidRuleNameRule, RenamedTwiceRule])
+
+    return { linter, offenses: linter.lint(source).offenses }
   }
 
   test("replaces the former name of a renamed rule", () => {
@@ -31,10 +41,10 @@ describe("herb-disable-comment-valid-rule-name autofix", () => {
   test("keeps the other rules, the counts and the formatting", () => {
     expect(autofix(dedent`
       <%#herb:disable  html-img-require-alt 2,erb-requires-trailing-newline  3 , erb-requires-trailing-newline -%>
-      <p>🎉</p> <%# herb:disable erb-requires-trailing-newline all %>
+      <p>🎉</p> <%# herb:disable erb-requires-trailing-newline %>
     `).source).toBe(dedent`
       <%#herb:disable  html-img-require-alt 2,erb-require-trailing-newline  3 , erb-require-trailing-newline -%>
-      <p>🎉</p> <%# herb:disable erb-require-trailing-newline all %>
+      <p>🎉</p> <%# herb:disable erb-require-trailing-newline %>
     `)
   })
 
@@ -57,6 +67,36 @@ describe("herb-disable-comment-valid-rule-name autofix", () => {
       fixed: 3,
       unfixed: 0,
     })
+  })
+
+  test.each([
+    ["a later count has the current name", `<%# herb:disable erb-requires-trailing-newline all, erb-require-trailing-newline 0 %>`],
+    ["a later comment has a count for the current name", `<%# herb:disable erb-requires-trailing-newline all %>\n<%# herb:disable erb-require-trailing-newline 0 %>`],
+    ["an earlier count with a former name is used", `<%# herb:disable erb-require-trailing-newlines all, erb-requires-trailing-newline 0 %>`],
+  ])("is unsafe when it would change the count that is used because %s", (_description, source) => {
+    const { linter, offenses } = renameOffenses(source)
+    const offense = offenses.at(source.includes("newlines") ? 1 : 0)!
+
+    expect(linter.autofix(source, { fileName: "test.html.erb" }, [offense])).toEqual({ source, fixed: [], unfixed: [offense] })
+    expect(linter.autofix(source, { fileName: "test.html.erb" }, [offense], { includeUnsafe: true }).fixed).toEqual([offense])
+  })
+
+  test.each([
+    ["the current name has an earlier count", `<%# herb:disable erb-require-trailing-newline 0, erb-requires-trailing-newline all %>`, `<%# herb:disable erb-require-trailing-newline 0, erb-require-trailing-newline all %>`],
+    ["the current name has no count", `<%# herb:disable erb-requires-trailing-newline all, erb-require-trailing-newline %>`, `<%# herb:disable erb-require-trailing-newline all, erb-require-trailing-newline %>`],
+    ["the former name has no count", `<%# herb:disable erb-requires-trailing-newline, erb-require-trailing-newline 0 %>`, `<%# herb:disable erb-require-trailing-newline, erb-require-trailing-newline 0 %>`],
+  ])("is safe when %s", (_description, source, expected) => {
+    expect(autofix(source)).toEqual({ source: expected, fixed: 1, unfixed: 0 })
+  })
+
+  test("replaces a second count once the first one has the current name", () => {
+    const first = autofix(`<%# herb:disable erb-requires-trailing-newline 1, erb-requires-trailing-newline 2 %>`)
+    const second = autofix(first.source)
+
+    expect([first, second]).toEqual([
+      { source: `<%# herb:disable erb-require-trailing-newline 1, erb-requires-trailing-newline 2 %>`, fixed: 1, unfixed: 1 },
+      { source: `<%# herb:disable erb-require-trailing-newline 1, erb-require-trailing-newline 2 %>`, fixed: 1, unfixed: 0 },
+    ])
   })
 
   test("doesn't change unknown or retired rules", () => {

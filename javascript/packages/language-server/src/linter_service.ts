@@ -10,7 +10,7 @@ import { UserSettings } from "./user_settings"
 import { Capabilities } from "./capabilities"
 
 import { join } from "node:path"
-import { rules, ruleDocumentationUrl } from "@herb-tools/linter"
+import { configuredRuleName, currentRuleNamesFor, rules, ruleDocumentationUrl } from "@herb-tools/linter"
 import { loadCustomRules as loadCustomRulesFromFs } from "@herb-tools/linter/loader"
 import { customDefinitionDirectories, isConfigDocument, lintToDiagnosticSeverity, lintToDiagnosticTags } from "./utils"
 import { documentRange } from "@herb-tools/language-service"
@@ -67,6 +67,13 @@ export class LinterService {
 
   setConfig(config: Config): void {
     this.config = config
+  }
+
+  /**
+   * Returns the name a rule is configured under in `.herb.yml`, which can be a former name of the rule.
+   */
+  configuredRuleName(ruleName: string): string {
+    return configuredRuleName(ruleName, this.config?.linter?.rules ?? {}, currentRuleNamesFor(this.allRules))
   }
 
   /**

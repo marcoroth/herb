@@ -290,14 +290,16 @@ export class CodeActionProvider {
   }
 
   private createConfigDisableEdit(ruleName: string): WorkspaceEdit | null {
-    if (this.config?.isRuleDisabled(ruleName)) {
+    const configuredName = this.project.linterService.configuredRuleName(ruleName)
+
+    if (this.config?.isRuleDisabled(configuredName)) {
       return null
     }
 
     return this.createConfigMutationEdit({
       linter: {
         rules: {
-          [ruleName]: { enabled: false }
+          [configuredName]: { enabled: false }
         }
       }
     })

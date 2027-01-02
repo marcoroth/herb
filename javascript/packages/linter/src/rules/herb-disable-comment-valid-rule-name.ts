@@ -25,6 +25,7 @@ function ruleNamesIn(herbDisable: HerbDisableComment): HerbDisableRuleName[] {
 class HerbDisableCommentValidRuleNameVisitor extends HerbDisableCommentParsedVisitor<RenamedRuleAutofixContext> {
   private validRuleNames: Set<string> = new Set()
   private validRuleNamesList: string[] = []
+  private firstCounters: Map<string, RenamedRuleAutofixContext | "current"> = new Map()
 
   constructor(ruleName: string, validRuleNames: string[], context?: Partial<LintContext>) {
     super(ruleName, context)
@@ -36,23 +37,59 @@ class HerbDisableCommentValidRuleNameVisitor extends HerbDisableCommentParsedVis
   protected checkParsedHerbDisable(node: HerbDirectiveNode, _content: string, herbDisable: HerbDisableComment): void {
     ruleNamesIn(herbDisable).forEach((ruleDetail, ruleNameIndex) => {
       const { name } = ruleDetail
-      if (this.validRuleNames.has(name)) return
+      const isCounter = ruleNameIndex >= herbDisable.ruleNameDetails.length
+
+      if (this.validRuleNames.has(name)) {
+        if (isCounter) this.trackCurrentCounter(name)
+
+        return
+      }
 
       const location = this.createRuleNameLocation(node, ruleDetail)
       const currentName = this.context.currentRuleNames?.get(name)
 
       if (currentName) {
-        this.addOffense(`Rule \`${name}\` was renamed to \`${currentName}\`.`, location ?? node.location, {
+        const autofixContext: RenamedRuleAutofixContext = {
           node,
           nodeType: "AST_ERB_COMMENT_NODE",
           formerName: name,
           currentName,
           ruleNameIndex,
-        })
+        }
+
+        if (isCounter) this.trackFormerCounter(autofixContext)
+
+        this.addOffense(`Rule \`${name}\` was renamed to \`${currentName}\`.`, location ?? node.location, autofixContext)
       } else {
         this.addOffenseWithFallback(this.messageFor(name), location, node)
       }
     })
+  }
+
+  /**
+   * The first counter with the current name is used over every counter with a former name. Renaming
+   * a counter in front of it would change which one is used.
+   */
+  private trackCurrentCounter(currentName: string): void {
+    const firstCounter = this.firstCounters.get(currentName)
+    if (firstCounter === "current") return
+    if (firstCounter) firstCounter.unsafe = true
+
+    this.firstCounters.set(currentName, "current")
+  }
+
+  /**
+   * Without a counter for the current name, the first counter with a former name is used. Renaming
+   * a later one would make that one used instead.
+   */
+  private trackFormerCounter(autofixContext: RenamedRuleAutofixContext): void {
+    const firstCounter = this.firstCounters.get(autofixContext.currentName)
+
+    if (!firstCounter) {
+      this.firstCounters.set(autofixContext.currentName, autofixContext)
+    } else if (firstCounter !== "current") {
+      autofixContext.unsafe = true
+    }
   }
 
   private messageFor(name: string): string {
