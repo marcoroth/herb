@@ -285,7 +285,7 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
     const existing = callSites.get(declaration.file) ?? []
     const objectLocal = objectLocalPassedBy(node, name)
 
-    existing.push({ caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), ...placement, via: "render", location: callSiteLocation(node) })
+    existing.push({ ...placement, caller: file, locals: localsPassedBy(node), ...(objectLocal ? { objectLocal } : {}), via: "render", location: callSiteLocation(node) })
     callSites.set(declaration.file, existing)
   }
 
@@ -305,50 +305,49 @@ export function collectCallSites(herb: HerbBackend, partials: PartialIndex, file
   return { unresolved, isDocumentRoot, yields, roots: { ...roots, renders: rootRenders, resolved: rootsResolved } }
 }
 
-function addLayoutCallSites(files: string[], layoutYields: Map<string, YieldSite[]>, viewRoots: string[], callSites: Map<string, PartialCallSite[]>): void {
+function isLayoutFile(file: string, viewRoots: string[]): boolean {
+  return templateNameForRoots(file, viewRoots)?.startsWith(`${LAYOUTS_DIRECTORY}/`) ?? false
+}
+
+function layoutFor(file: string, layouts: Map<string, string[]>, viewRoots: string[]): string | null {
+  for (const candidate of layoutCandidatesForRoots(file, viewRoots)) {
+    const available = (layouts.get(candidate) ?? []).filter(layout => formatCompatible(layout, file))
+    const [layout] = available.sort((left, right) => compareForCaller(left, right, file, viewRoots))
+
+    if (layout && layout !== file) return layout
+  }
+
+  return null
+}
+
+export function layoutsByFile(files: string[], partials: PartialIndex): Map<string, string> {
+  const viewRoots = searchRootsFor(partials)
   const layouts = new Map<string, string[]>()
+  const assigned = new Map<string, string>()
 
   for (const file of files) {
     const name = templateNameForRoots(file, viewRoots)
 
-    if (name === null || !name.startsWith(`${LAYOUTS_DIRECTORY}/`)) {
-      continue
-    }
+    if (name === null || !isLayoutFile(file, viewRoots)) continue
 
     layouts.set(name, [...(layouts.get(name) ?? []), file])
   }
 
   for (const file of files) {
-    for (const candidate of layoutCandidatesForRoots(file, viewRoots)) {
-      const available = (layouts.get(candidate) ?? []).filter(layout => formatCompatible(layout, file))
+    const layout = layoutFor(file, layouts, viewRoots)
 
-      if (available.length === 0) {
-        continue
-      }
-
-      const [layout] = [...available].sort((left, right) => compareForCaller(left, right, file, viewRoots))
-
-      if (!layout || layout === file) {
-        continue
-      }
-
-      const existing = callSites.get(file) ?? []
-
-      for (const { placement, location } of layoutYields.get(layout) ?? []) {
-        existing.push({ caller: layout, locals: [], ...placement, via: "layout", location })
-      }
-
-      if (existing.length > 0) {
-        callSites.set(file, existing)
-      }
-
-      break
-    }
+    if (layout) assigned.set(file, layout)
   }
+
+  return assigned
+}
+
+function searchRootsFor(partials: PartialIndex): string[] {
+  return partials.viewRoots.length > 0 ? partials.viewRoots : ["."]
 }
 
 export async function buildRenderGraph(herb: HerbBackend, projectPath: string, partials: PartialIndex, options: RenderGraphOptions = {}): Promise<RenderGraph> {
-  const searchRoots = partials.viewRoots.length > 0 ? partials.viewRoots : ["."]
+  const searchRoots = searchRootsFor(partials)
   const discovered = await Promise.all(searchRoots.map(root => templatesIn(projectPath, root, options.include ?? [])))
   const files = [...new Set(discovered.flat())]
   const excluded = options.exclude?.length ? picomatch(options.exclude) : null
@@ -356,7 +355,6 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
   const documentRoots = new Set<string>()
   const roots = new Map<string, TemplateRoots>()
   const layoutYields = new Map<string, YieldSite[]>()
-  const scanned: string[] = []
 
   const unresolvedRenders = new Map<string, number>()
   const skippedFiles = new Set<string>()
@@ -383,27 +381,27 @@ export async function buildRenderGraph(herb: HerbBackend, projectPath: string, p
         unresolvedRenders.set(file, collected.unresolved)
       }
 
-      scanned.push(file)
-
       if (collected.isDocumentRoot) {
         documentRoots.add(file)
       }
 
       roots.set(file, collected.roots)
 
-      if (collected.yields.length > 0) {
-        layoutYields.set(file, collected.yields)
-      }
+      layoutYields.set(file, collected.yields)
     } catch {
       continue
     }
   }
 
+  const graph = new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles)
+
+  for (const [file, yields] of layoutYields) graph.setLayoutYields(file, yields)
+
   if (options.resolveLayouts !== false) {
-    addLayoutCallSites(scanned, layoutYields, searchRoots, callSites)
+    graph.assignLayouts(layoutsByFile(graph.templates, partials))
   }
 
-  return new RenderGraph(callSites, roots, documentRoots, unresolvedRenders, skippedFiles)
+  return graph
 }
 
 export function renderGraphFrom(data: SerializedRenderGraph | undefined): RenderGraph | undefined {

@@ -42,6 +42,8 @@ module Herb
         @document_roots = document_roots
         @unresolved_renders = unresolved_renders
         @skipped_files = skipped_files
+        @layouts_by_file = {} #: Hash[String, String]
+        @layout_yields = {} #: Hash[String, Array[PartialCallSite]]
         @contexts = {} #: Hash[String, PartialContext]
       end
 
@@ -83,6 +85,16 @@ module Herb
         remove_document_root(file) || roots_changed
       end
 
+      #: (String) -> bool
+      def template?(file)
+        @roots.key?(file)
+      end
+
+      #: () -> Array[String]
+      def templates
+        @roots.keys
+      end
+
       #: (String) -> Array[PartialCallSite]
       def callers_of(partial_file)
         @call_sites[partial_file] || []
@@ -118,34 +130,32 @@ module Herb
 
       #: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
       def replace_calls_from(caller, sites, unresolved = 0)
-        changed = replace_unresolved_from(caller, unresolved)
+        replace_matching_calls_from(caller, sites, unresolved) { true }
+      end
 
-        @call_sites.keys.each do |partial_file|
-          call_sites = @call_sites[partial_file]
-          remaining = call_sites.reject { |call_site| call_site.caller == caller }
+      #: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
+      def replace_render_calls_from(caller, sites, unresolved = 0)
+        replace_matching_calls_from(caller, sites, unresolved) { |call_site| !call_site.layout? }
+      end
 
-          next if remaining.size == call_sites.size
+      #: (String, Array[PartialCallSite]) -> bool
+      def set_layout_yields(layout, yields)
+        return false if (@layout_yields[layout] || []) == yields
 
-          changed = true
-
-          if remaining.any?
-            @call_sites[partial_file] = remaining
-          else
-            @call_sites.delete(partial_file)
-          end
+        if yields.any?
+          @layout_yields[layout] = yields
+        else
+          @layout_yields.delete(layout)
         end
 
-        sites.each do |partial_file, call_sites|
-          next if call_sites.empty?
+        replace_layout_calls_to(templates.select { |file| @layouts_by_file[file] == layout })
+      end
 
-          changed = true
+      #: (Hash[String, String]) -> bool
+      def assign_layouts(layouts_by_file)
+        @layouts_by_file = layouts_by_file
 
-          @call_sites[partial_file] = callers_of(partial_file) + call_sites
-        end
-
-        @contexts.clear if changed
-
-        changed
+        replace_layout_calls_to(templates)
       end
 
       #: (String) -> bool
@@ -205,6 +215,56 @@ module Herb
       end
 
       private
+
+      #: (Array[String]) -> bool
+      def replace_layout_calls_to(files)
+        changed = false
+
+        files.each do |file|
+          layout = @layouts_by_file[file]
+          yields = (layout && @layout_yields[layout]) || []
+          previous, kept = callers_of(file).partition(&:layout?)
+
+          next if previous == yields
+
+          changed = true
+
+          replace_callers_of(file, kept + yields)
+        end
+
+        @contexts.clear if changed
+
+        changed
+      end
+
+      #: (String, Hash[String, Array[PartialCallSite]], Integer) { (PartialCallSite) -> bool } -> bool
+      def replace_matching_calls_from(caller, sites, unresolved)
+        changed = replace_unresolved_from(caller, unresolved)
+
+        (@call_sites.keys | sites.keys).each do |file|
+          previous, kept = callers_of(file).partition { |call_site| call_site.caller == caller && yield(call_site) }
+          replacements = sites[file] || []
+
+          next if previous == replacements
+
+          changed = true
+
+          replace_callers_of(file, kept + replacements)
+        end
+
+        @contexts.clear if changed
+
+        changed
+      end
+
+      #: (String, Array[PartialCallSite]) -> void
+      def replace_callers_of(file, call_sites)
+        if call_sites.any?
+          @call_sites[file] = call_sites
+        else
+          @call_sites.delete(file)
+        end
+      end
 
       #: (String, Integer) -> bool
       def replace_unresolved_from(caller, unresolved)

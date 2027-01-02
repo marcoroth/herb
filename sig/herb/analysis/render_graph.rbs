@@ -35,6 +35,12 @@ module Herb
       # : (String) -> bool
       def remove_roots: (String) -> bool
 
+      # : (String) -> bool
+      def template?: (String) -> bool
+
+      # : () -> Array[String]
+      def templates: () -> Array[String]
+
       # : (String) -> Array[PartialCallSite]
       def callers_of: (String) -> Array[PartialCallSite]
 
@@ -52,6 +58,15 @@ module Herb
 
       # : (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
       def replace_calls_from: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
+
+      # : (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
+      def replace_render_calls_from: (String, Hash[String, Array[PartialCallSite]], ?Integer) -> bool
+
+      # : (String, Array[PartialCallSite]) -> bool
+      def set_layout_yields: (String, Array[PartialCallSite]) -> bool
+
+      # : (Hash[String, String]) -> bool
+      def assign_layouts: (Hash[String, String]) -> bool
 
       # : (String) -> bool
       def remove_calls_to: (String) -> bool
@@ -72,6 +87,15 @@ module Herb
       def to_h: () -> Hash[String, untyped]
 
       private
+
+      # : (Array[String]) -> bool
+      def replace_layout_calls_to: (Array[String]) -> bool
+
+      # : (String, Hash[String, Array[PartialCallSite]], Integer) { (PartialCallSite) -> bool } -> bool
+      def replace_matching_calls_from: (String, Hash[String, Array[PartialCallSite]], Integer) { (PartialCallSite) -> bool } -> bool
+
+      # : (String, Array[PartialCallSite]) -> void
+      def replace_callers_of: (String, Array[PartialCallSite]) -> void
 
       # : (String, Integer) -> bool
       def replace_unresolved_from: (String, Integer) -> bool

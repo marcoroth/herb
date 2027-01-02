@@ -120,26 +120,39 @@ module Herb
 
         return false unless contents
 
+        added = !graph.template?(file)
         sites = {} #: Hash[String, Array[RenderGraph::PartialCallSite]]
         collected = graph_builder.collect_call_sites(file, contents, sites)
 
-        calls_changed = graph.replace_calls_from(file, sites, collected.unresolved)
+        calls_changed = graph.replace_render_calls_from(file, sites, collected.unresolved)
         document_root_changed = collected.document_root ? graph.add_document_root(file) : graph.remove_document_root(file)
         roots_changed = graph.set_roots(file, collected.roots)
 
-        calls_changed || document_root_changed || roots_changed
+        yields_changed = graph.set_layout_yields(file, collected.yields.map { |site| site.call_site(file) })
+        layouts_changed = added && assign_layouts(graph, graph_builder)
+
+        calls_changed || document_root_changed || roots_changed || yields_changed || layouts_changed
+      end
+
+      #: (RenderGraph, RenderGraph::Builder) -> bool
+      def assign_layouts(graph, graph_builder)
+        graph.assign_layouts(graph_builder.layouts_by_file(graph.templates))
       end
 
       #: (String) -> bool
       def remove_call_sites(file)
         graph = @graph
+        graph_builder = builder
 
-        return false unless graph
+        return false unless graph && graph_builder
 
         roots_removed = graph.remove_roots(file)
         stopped_calling = graph.replace_calls_from(file, {})
+        calls_removed = graph.remove_calls_to(file)
 
-        graph.remove_calls_to(file) || stopped_calling || roots_removed
+        graph.set_layout_yields(file, [])
+
+        assign_layouts(graph, graph_builder) || calls_removed || stopped_calling || roots_removed
       end
 
       #: (String) -> String?

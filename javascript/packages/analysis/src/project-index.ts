@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url"
 
 import { isPartialPath, isTemplatePath } from "./partial-resolution"
 import { buildPartialIndex, declarationFromFile, declarationFromSource } from "./partial-index-builder"
-import { buildRenderGraph, collectCallSites } from "./render-graph-builder"
+import { buildRenderGraph, collectCallSites, layoutsByFile } from "./render-graph-builder"
 
 import type { HerbBackend } from "@herb-tools/core"
 import type { PartialIndex } from "./partial-index"
@@ -110,6 +110,7 @@ export class ProjectIndex {
     const file = this.templateFileFor(uri)
 
     if (!file || !this.sources.delete(file)) return false
+    if (this.read(join(this.root, file)) === null) return this.remove(uri)
 
     return this.recollectCallSites(file)
   }
@@ -189,12 +190,20 @@ export class ProjectIndex {
     const collected = this.callSitesIn(file, contents)
     if (!collected) return false
 
-    const callsChanged = this.callerIndex.replaceCallsFrom(file, collected.sites, collected.unresolved)
+    const added = !this.callerIndex.isTemplate(file)
+    const callsChanged = this.callerIndex.replaceRenderCallsFrom(file, collected.sites, collected.unresolved)
     const documentRootChanged = collected.isDocumentRoot ? this.callerIndex.addDocumentRoot(file) : this.callerIndex.removeDocumentRoot(file)
     const rootsChanged = this.callerIndex.setRoots(file, collected.roots)
-    const yieldsChanged = this.callerIndex.replaceLayoutYieldsFrom(file, collected.yields)
+    const yieldsChanged = this.callerIndex.setLayoutYields(file, collected.yields)
+    const layoutsChanged = added && this.assignLayouts()
 
-    return callsChanged || documentRootChanged || rootsChanged || yieldsChanged
+    return callsChanged || documentRootChanged || rootsChanged || yieldsChanged || layoutsChanged
+  }
+
+  private assignLayouts(): boolean {
+    if (!this.callerIndex || !this.partialIndex || !this.resolveLayouts) return false
+
+    return this.callerIndex.assignLayouts(layoutsByFile(this.callerIndex.templates, this.partialIndex))
   }
 
   private removePartial(uri: string): boolean {
@@ -217,9 +226,13 @@ export class ProjectIndex {
     }
 
     const rootsRemoved = this.callerIndex.removeRoots(file)
-    const stoppedCalling = this.callerIndex.removeCallsFrom(file)
+    const stoppedCalling = this.callerIndex.replaceCallsFrom(file, new Map())
 
-    return this.callerIndex.removeCallsTo(file) || stoppedCalling || rootsRemoved
+    const callsRemoved = this.callerIndex.removeCallsTo(file)
+
+    this.callerIndex.setLayoutYields(file, [])
+
+    return this.assignLayouts() || callsRemoved || stoppedCalling || rootsRemoved
   }
 
   private callSitesIn(file: string, source: string): { sites: Map<string, PartialCallSite[]>, unresolved: number, yields: YieldSite[], isDocumentRoot: boolean, roots: TemplateRoots } | null {
