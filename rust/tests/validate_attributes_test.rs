@@ -17,6 +17,7 @@ fn format_location(location: Location) -> String {
 
 fn serialize(warning: &AnyWarning) -> Value {
   let fields: Vec<(&str, Option<&str>)> = match warning {
+    AnyWarning::MissingRequiredClosingTagWarning(warning) => vec![("tag_name", Some(&warning.tag_name))],
     AnyWarning::UnknownAttributeWarning(warning) => vec![
       ("tag_name", Some(&warning.tag_name)),
       ("attribute_name", Some(&warning.attribute_name)),

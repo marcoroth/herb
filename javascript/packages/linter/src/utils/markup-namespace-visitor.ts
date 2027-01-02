@@ -1,9 +1,10 @@
-import { elementNamespace, getStaticAttributeValue, isHTMLOpenTagNode, markupContent } from "@herb-tools/core"
-import { ElementStackVisitor, isDetachedBlock } from "./rule-utils.js"
+import { elementNamespace, getStaticAttributeValue, getTagLocalName, markupContent } from "@herb-tools/core"
+import { ElementStackVisitor, getConditionalOpenTagBranches, getConditionalStatements, isDetachedBlock } from "./rule-utils.js"
 
 import type {
   ERBBlockNode,
   ERBOpenTagNode,
+  HTMLCloseTagNode,
   HTMLConditionalElementNode,
   HTMLConditionalOpenTagNode,
   HTMLElementNode,
@@ -60,13 +61,9 @@ export abstract class MarkupNamespaceVisitor<TAutofixContext extends BaseAutofix
   protected openTag: OpenTag | null = null
 
   private enclosingElements: EnclosingElement[] = []
-  private conditionalEncodings: (string | null)[] | null = null
 
   visitHTMLElementNode(node: HTMLElementNode): void {
-    const surrounding = this.enclosingElements
-
-    super.visitHTMLElementNode(node)
-    this.enclosingElements = surrounding
+    this.restoringEnclosingElements(() => super.visitHTMLElementNode(node))
   }
 
   /**
@@ -75,57 +72,73 @@ export abstract class MarkupNamespaceVisitor<TAutofixContext extends BaseAutofix
   visitHTMLConditionalElementNode(node: HTMLConditionalElementNode): void {
     const surrounding = this.enclosingElements
 
-    for (const statement of node.open_conditional?.statements ?? []) {
-      this.visit(statement)
+    this.restoringEnclosingElements(() => {
+      this.visitAll(node.open_conditional?.statements ?? [])
 
-      if (isHTMLOpenTagNode(statement)) this.enclosingElements = [...this.enclosingElements, enclosingElement(statement)]
-    }
-
-    this.enclosingElements = node.open_tag ? [...surrounding, enclosingElement(node.open_tag)] : surrounding
-    this.visitAll(node.body)
-
-    this.enclosingElements = surrounding
+      this.enclosingElements = node.open_tag ? [...surrounding, enclosingElement(node.open_tag)] : surrounding
+      this.visitAll(node.body)
+    })
   }
 
+  /**
+   * The tags inside a conditional open tag aren't paired to elements.
+   */
   visitHTMLConditionalOpenTagNode(node: HTMLConditionalOpenTagNode): void {
-    const encodings: (string | null)[] = []
+    for (const statements of getConditionalStatements(node)) {
+      this.restoringEnclosingElements(() => this.visitAll(statements))
+    }
 
-    this.conditionalEncodings = encodings
-    super.visitHTMLConditionalOpenTagNode(node)
-    this.conditionalEncodings = null
+    const encodings = new Set(getConditionalOpenTagBranches(node).map(({ openTag }) => getStaticAttributeValue(openTag, "encoding")))
 
-    this.enclosingElements = [...this.enclosingElements, { tagName: node.tag_name?.value ?? "", encodings: [...new Set(encodings)] }]
+    this.enclosingElements = [...this.enclosingElements, {
+      tagName: node.tag_name?.value ?? "",
+      encodings: encodings.size > 0 ? [...encodings] : [null],
+    }]
   }
 
   /**
    * The elements around a block like `content_for` aren't the ones its contents render in.
    */
   visitERBBlockNode(node: ERBBlockNode): void {
-    const surrounding = this.enclosingElements
+    this.restoringEnclosingElements(() => {
+      if (isDetachedBlock(node)) this.enclosingElements = []
 
-    if (isDetachedBlock(node)) this.enclosingElements = []
-    super.visitERBBlockNode(node)
-    this.enclosingElements = surrounding
+      super.visitERBBlockNode(node)
+    })
   }
 
   visitHTMLOpenTagNode(node: HTMLOpenTagNode): void {
     this.enterOpenTag(node, () => super.visitHTMLOpenTagNode(node))
+
+    this.enclosingElements = [...this.enclosingElements, enclosingElement(node)]
+  }
+
+  visitHTMLCloseTagNode(node: HTMLCloseTagNode): void {
+    const closing = getTagLocalName(node)
+    const index = this.enclosingElements.map(({ tagName }) => tagName.toLowerCase()).lastIndexOf(closing)
+
+    if (index !== -1) this.enclosingElements = this.enclosingElements.slice(0, index)
   }
 
   visitERBOpenTagNode(node: ERBOpenTagNode): void {
     this.enterOpenTag(node, () => super.visitERBOpenTagNode(node))
+
+    if (this.currentElement?.open_tag === node) this.enclosingElements = [...this.enclosingElements, enclosingElement(node)]
+  }
+
+  private restoringEnclosingElements(visitNodes: () => void): void {
+    const surrounding = this.enclosingElements
+
+    visitNodes()
+    this.enclosingElements = surrounding
   }
 
   private enterOpenTag(node: OpenTagNode, visitChildren: () => void): void {
     const tagName = node.tag_name?.value
-    const element = enclosingElement(node)
 
     this.openTag = tagName ? { node, tagName, namespaces: this.namespacesOf(tagName) } : null
     visitChildren()
     this.openTag = null
-
-    if (this.currentElement?.open_tag === node) this.enclosingElements = [...this.enclosingElements, element]
-    this.conditionalEncodings?.push(...element.encodings)
   }
 
   private namespacesOf(tagName: string): MarkupNamespace[] {

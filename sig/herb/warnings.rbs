@@ -45,6 +45,16 @@ module Herb
       def to_hash: () -> serialized_unkeyed_collection_warning
     end
 
+    class MissingRequiredClosingTagWarning < Warning
+      attr_reader tag_name: String
+
+      # : (String, Location?, String, String) -> void
+      def initialize: (String, Location?, String, String) -> void
+
+      # : () -> serialized_missing_required_closing_tag_warning
+      def to_hash: () -> serialized_missing_required_closing_tag_warning
+    end
+
     class UnknownAttributeWarning < Warning
       attr_reader tag_name: String
 
