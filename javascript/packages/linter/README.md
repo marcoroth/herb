@@ -933,6 +933,8 @@ You can override the `defaultConfig` getter to customize these defaults, as show
 
 The CLI only builds the partial index and render graph when an enabled rule declares that it needs them, or when an enabled custom rule declares neither flag. A rule that reads either one without declaring it raises an error as soon as it uses the index.
 
+Set `static formerNames = ["old-rule-name"]` when you rename a custom rule. The former name keeps working in `.herb.yml`, in `herb:disable` comments and with the `--only`, `--enable` and `--disable` flags, and the linter reports the new name.
+
 Custom rules are loaded automatically by default. Use `--no-custom-rules` to disable them.
 
 They are loaded from `.herb/rules/` in the project root. When you pass `--config-file`, the `.herb/rules/` folder next to that config file is loaded as well, so a config that lives in a subdirectory, such as a stricter setup for part of an app, can add its own custom rules on top of the project's. If both folders define a rule with the same name, the one next to the config file is used.

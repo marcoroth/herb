@@ -1,11 +1,10 @@
 import { Connection, TextEdit } from "vscode-languageserver/node"
 import { TextDocument } from "vscode-languageserver-textdocument"
 
-import { Herb } from "@herb-tools/node-wasm"
-import { Linter } from "@herb-tools/linter"
 import { Config } from "@herb-tools/config"
 
 import { getFullDocumentRange } from "@herb-tools/language-service"
+import { AutofixLinter } from "./autofix_linter"
 import { Project } from "./project"
 
 import type { ProjectIndex } from "@herb-tools/analysis/node"
@@ -13,22 +12,18 @@ import type { ProjectIndex } from "@herb-tools/analysis/node"
 export class AutofixService {
   private connection: Connection
   private project: Project
-  private linter: Linter
+  private autofixLinter: AutofixLinter
   private index?: ProjectIndex
 
   constructor(connection: Connection, project: Project, config?: Config, index?: ProjectIndex) {
     this.connection = connection
     this.project = project
     this.index = index
-    this.linter = this.buildLinter(config)
+    this.autofixLinter = new AutofixLinter(project, config)
   }
 
   setConfig(config: Config) {
-    this.linter = this.buildLinter(config)
-  }
-
-  private buildLinter(config?: Config) {
-    return Linter.from(Herb, config)
+    this.autofixLinter.setConfig(config)
   }
 
   private async lintContextFor(uri: string) {
@@ -48,15 +43,16 @@ export class AutofixService {
       const text = document.getText()
       const version = document.version
       const context = await this.lintContextFor(document.uri)
+      const linter = await this.autofixLinter.load()
 
       if (document.version !== version) return []
 
-      const lintResult = this.linter.lint(text, context)
+      const lintResult = linter.lint(text, context)
       const offensesToFix = lintResult.offenses
 
       if (offensesToFix.length === 0) return []
 
-      const autofixResult = this.linter.autofix(text, context, offensesToFix)
+      const autofixResult = linter.autofix(text, context, offensesToFix)
 
       if (autofixResult.source === text) return []
 

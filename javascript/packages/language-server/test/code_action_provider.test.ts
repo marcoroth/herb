@@ -1,3 +1,5 @@
+import dedent from "dedent"
+
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest"
 import { mkdirSync, writeFileSync, rmSync } from "fs"
 import { join } from "path"
@@ -11,10 +13,14 @@ import { Linter, rules } from "@herb-tools/linter"
 import { documentRange } from "@herb-tools/language-service"
 
 import { CodeActionProvider } from "../src/code_action_provider"
+import { LinterService } from "../src/linter_service"
 import { Project } from "../src/project"
+import { writeCustomRule } from "./helpers/custom_rule"
 
-import type { TextDocumentEdit, TextEdit } from "vscode-languageserver/node"
-import type { PersonalHerbSettings } from "../src/user_settings"
+import type { Connection, TextDocumentEdit, TextEdit } from "vscode-languageserver/node"
+import type { ProjectIndex } from "@herb-tools/analysis/node"
+import type { Capabilities } from "../src/capabilities"
+import type { PersonalHerbSettings, UserSettings } from "../src/user_settings"
 
 const RULE = "herb-config-framework-option"
 const URI = "file:///project/app/views/users/show.html.erb"
@@ -41,10 +47,23 @@ describe("CodeActionProvider", () => {
   }
 
   async function createService(settings: Partial<PersonalHerbSettings> = {}) {
-    const project = { root: projectPath, herbBackend: Herb, settingsFor: async () => settings } as unknown as Project
     const config = await Config.loadForEditor(projectPath, "0.10.3")
+    const project = { root: projectPath, herbBackend: Herb, settingsFor: async () => settings } as unknown as Project
+
+    Object.assign(project, { linterService: linterServiceFor(project, config) })
 
     return new CodeActionProvider(project, config)
+  }
+
+  function linterServiceFor(project: Project, config: Config) {
+    const connection = { console: { log() {}, warn() {}, error() {} } } as unknown as Connection
+    const userSettings = {} as UserSettings
+    const capabilities = {} as Capabilities
+    const linterService = new LinterService(connection, userSettings, capabilities, project, {} as ProjectIndex)
+
+    linterService.setConfig(config)
+
+    return linterService
   }
 
   function frameworkDiagnostic(message: string): Diagnostic {
@@ -361,6 +380,81 @@ describe("CodeActionProvider", () => {
     ])
   })
 
+  it("disables a renamed rule under the former name that is configured", async () => {
+    writeConfig(dedent`
+      version: 0.10.3
+      linter:
+        rules:
+          all:
+            enabled: false
+          erb-requires-trailing-newline:
+            enabled: true
+            severity: hint
+    ` + "\n")
+
+    const service = await createService()
+    const action = service.createCodeActions(URI, [disableDiagnostic("erb-require-trailing-newline")], "<div></div>").find(action => action.title === "Herb Linter: Disable `erb-require-trailing-newline` in `.herb.yml`")
+
+    expect(action && configEdit(action)).toBe(dedent`
+      version: 0.10.3
+      linter:
+        rules:
+          all:
+            enabled: false
+          erb-requires-trailing-newline:
+            enabled: false
+            severity: hint
+    ` + "\n")
+  })
+
+  it("keeps the options of a former name when it disables the rule", async () => {
+    writeConfig(dedent`
+      version: 0.10.3
+      linter:
+        rules:
+          erb-requires-trailing-newline:
+            severity: hint
+    ` + "\n")
+
+    const service = await createService()
+    const action = service.createCodeActions(URI, [disableDiagnostic("erb-require-trailing-newline")], "<div></div>").find(action => action.title === "Herb Linter: Disable `erb-require-trailing-newline` in `.herb.yml`")
+
+    expect(action && configEdit(action)).toBe(dedent`
+      version: 0.10.3
+      linter:
+        rules:
+          erb-requires-trailing-newline:
+            severity: hint
+            enabled: false
+    ` + "\n")
+  })
+
+  it("disables a renamed rule under its current name when both names are configured", async () => {
+    writeConfig(dedent`
+      version: 0.10.3
+      linter:
+        rules:
+          erb-requires-trailing-newline:
+            severity: hint
+          erb-require-trailing-newline:
+            severity: error
+    ` + "\n")
+
+    const service = await createService()
+    const action = service.createCodeActions(URI, [disableDiagnostic("erb-require-trailing-newline")], "<div></div>").find(action => action.title === "Herb Linter: Disable `erb-require-trailing-newline` in `.herb.yml`")
+
+    expect(action && configEdit(action)).toBe(dedent`
+      version: 0.10.3
+      linter:
+        rules:
+          erb-requires-trailing-newline:
+            severity: hint
+          erb-require-trailing-newline:
+            severity: error
+            enabled: false
+    ` + "\n")
+  })
+
   it("handles a long run of whitespace in an unclosed comment quickly", async () => {
     const service = await createService()
     const source = `<%#herb:disable${"\t".repeat(4000)}`
@@ -419,5 +513,23 @@ describe("CodeActionProvider", () => {
 
     expect(fix).toBeDefined()
     expect(fix?.edit?.changes?.[URI][0].newText).toBe("<div>\n\t<span>Hello</span>\n</div>\n")
+  })
+
+  it("keeps the disable comment of a custom rule that has the former name of a built-in rule", async () => {
+    const document = TextDocument.create(URI, "erb", 1, "<p></p> <%# herb:disable erb-requires-trailing-newline %>\n")
+
+    const params = {
+      textDocument: { uri: URI },
+      range: Range.create(0, 0, 0, 0),
+      context: { diagnostics: [] as Diagnostic[] }
+    } as CodeActionParams
+
+    const withoutCustomRule = await (await createService()).autofixCodeActions(params, document)
+
+    expect(withoutCustomRule.map(action => action.title)).toEqual(["Herb Linter: Fix all 1 autocorrectable offense"])
+
+    writeCustomRule(projectPath, "erb-requires-trailing-newline")
+
+    expect(await (await createService()).autofixCodeActions(params, document)).toEqual([])
   })
 })

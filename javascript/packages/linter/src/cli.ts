@@ -13,6 +13,7 @@ import { rules } from "./rules.js"
 import { loadCustomRules as loadCustomRulesFromDisk, customRuleDirectories, exitOnDeprecatedCustomRule } from "./loader.js"
 import { ArgumentParser } from "./cli/argument-parser.js"
 import { isStructuredFormat } from "./cli/output-format.js"
+import { configuredRuleName } from "./renamed-rules.js"
 import { replacementForRetiredRule } from "./retired-rules.js"
 import { FileProcessor } from "./cli/file-processor.js"
 import { OutputManager } from "./cli/output-manager.js"
@@ -218,12 +219,42 @@ export class CLI {
     this.exitWithError(messages.filter(Boolean).join("\n"), formatOption)
   }
 
-  private async warnAboutRetiredRules(config: Config, context: ProcessingContext, formatOption: FormatOption): Promise<void> {
+  /**
+   * Returns the given rule names with former names of renamed rules replaced by their current names
+   */
+  private async replaceFormerRuleNames(ruleNames: string[], flag: string, context: ProcessingContext, formatOption: FormatOption): Promise<string[]> {
+    const currentNames = await this.fileProcessor.currentRuleNames(context, formatOption)
+
+    if (!isStructuredFormat(formatOption)) {
+      for (const ruleName of ruleNames) {
+        const currentName = currentNames.get(ruleName)
+        if (!currentName) continue
+
+        console.error(`⚠️  Rule ${colorize(ruleName, "cyan")} passed to ${flag} was renamed to ${colorize(currentName, "cyan")}.`)
+      }
+    }
+
+    return [...new Set(ruleNames.map(ruleName => currentNames.get(ruleName) ?? ruleName))]
+  }
+
+  private async warnAboutOutdatedRuleNames(config: Config, context: ProcessingContext, formatOption: FormatOption): Promise<void> {
     if (isStructuredFormat(formatOption)) return
 
-    const retiredRules = Object.keys(config.linter?.rules ?? {}).filter(replacementForRetiredRule)
-    if (retiredRules.length === 0) return
+    const configuredRules = Object.keys(config.linter?.rules ?? {})
+    if (configuredRules.length === 0) return
 
+    const currentNames = await this.fileProcessor.currentRuleNames(context, formatOption)
+
+    for (const ruleName of configuredRules) {
+      const currentName = currentNames.get(ruleName)
+      if (!currentName) continue
+
+      const consequence = configuredRules.includes(currentName) ? " Its configuration is ignored, because the new name is configured too." : ""
+
+      console.error(`⚠️  Rule ${colorize(ruleName, "cyan")} in ${colorize(".herb.yml", "cyan")} was renamed to ${colorize(currentName, "cyan")}.${consequence}`)
+    }
+
+    const retiredRules = configuredRules.filter(replacementForRetiredRule)
     const unknownRules = await this.fileProcessor.findUnknownRules(retiredRules, context, formatOption, this.additionalRuleNames())
 
     for (const { name, replacement } of unknownRules) {
@@ -231,7 +262,7 @@ export class CLI {
     }
   }
 
-  private async setRulesEnabled(action: "enable" | "disable", ruleNames: string[], configFile: string | undefined, loadCustomRules: boolean, formatOption: FormatOption): Promise<never> {
+  private async setRulesEnabled(action: "enable" | "disable", requestedRules: string[], configFile: string | undefined, loadCustomRules: boolean, formatOption: FormatOption): Promise<never> {
     const enabling = action === "enable"
     const explicitConfigPath = configFile?.endsWith(Config.configPath) ? resolve(configFile) : undefined
 
@@ -243,6 +274,8 @@ export class CLI {
 
     const context: ProcessingContext = { projectPath: this.projectPath, configPath: targetPath, loadCustomRules }
 
+    const ruleNames = await this.replaceFormerRuleNames(requestedRules, `--${action}`, context, formatOption)
+
     await this.rejectUnknownRules(ruleNames, `--${action}`, context, formatOption, enabling ? async () => {
       const disabledRules = await this.fileProcessor.findDisabledRules(config, context, formatOption, this.additionalRuleNames())
 
@@ -253,15 +286,19 @@ export class CLI {
 
     const configPath = relative(process.cwd(), targetPath)
 
-    const mutation = enabling ? Config.enableRules(targetPath, ruleNames, version) : Config.disableRules(targetPath, ruleNames, version)
+    const currentNames = await this.fileProcessor.currentRuleNames(context, formatOption)
+    const configuredNames = ruleNames.map(ruleName => configuredRuleName(ruleName, config.linter?.rules ?? {}, currentNames))
+
+    const mutation = enabling ? Config.enableRules(targetPath, configuredNames, version) : Config.disableRules(targetPath, configuredNames, version)
     const result = await mutation.catch((error: Error) => {
       console.error(`\n✗ Could not update ${configPath}: ${error.message}\n`)
       process.exit(1)
     })
 
     const { aliasedTargets, created } = result
-    const changed = "enabled" in result ? result.enabled : result.disabled
-    const unchanged = "alreadyEnabled" in result ? result.alreadyEnabled : result.alreadyDisabled
+    const toCurrentName = (ruleName: string) => currentNames.get(ruleName) ?? ruleName
+    const changed = ("enabled" in result ? result.enabled : result.disabled).map(toCurrentName)
+    const unchanged = ("alreadyEnabled" in result ? result.alreadyEnabled : result.alreadyDisabled).map(toCurrentName)
     const verb = enabling ? "Enabled" : "Disabled"
 
     if (created) {
@@ -335,7 +372,7 @@ export class CLI {
     const startTime = Date.now()
     const startDate = new Date()
 
-    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only, allRules } = this.argumentParser.parse(process.argv)
+    const { patterns, configFile, formatOption, outputs, showTiming, theme, wrapLines, truncateLines, showFixDiff, useGitHubActions, fix, fixUnsafe, ignoreDisableComments, updateCounters, force, init, upgrade, enable, disable, disableFailing, loadCustomRules, crossFile, failLevel, logLevel, jobs, only: requestedRules, allRules } = this.argumentParser.parse(process.argv)
 
     this.outputs = outputs
     this.determineProjectPath(patterns)
@@ -524,8 +561,10 @@ export class CLI {
 
       const rulesMutation: Record<string, { enabled: boolean }> = {}
 
+      const currentNames = await this.fileProcessor.currentRuleNames(disableFailingContext, 'json')
+
       for (const ruleName of failingRules.keys()) {
-        rulesMutation[ruleName] = { enabled: false }
+        rulesMutation[configuredRuleName(ruleName, config.linter?.rules ?? {}, currentNames)] = { enabled: false }
       }
 
       await Config.mutateConfigFile(config.path, {
@@ -653,11 +692,14 @@ export class CLI {
         console.error()
       }
 
+      const ruleContext: ProcessingContext = { projectPath: this.projectPath, configPath: configFile, loadCustomRules }
+      const only = requestedRules && await this.replaceFormerRuleNames(requestedRules, "--only", ruleContext, formatOption)
+
       if (only) {
-        await this.rejectUnknownRules(only, "--only", { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
+        await this.rejectUnknownRules(only, "--only", ruleContext, formatOption)
       }
 
-      await this.warnAboutRetiredRules(config, { projectPath: this.projectPath, configPath: configFile, loadCustomRules }, formatOption)
+      await this.warnAboutOutdatedRuleNames(config, ruleContext, formatOption)
 
       const { files, explicitFiles } = await this.resolveFiles(patterns, config, force, formatOption)
 

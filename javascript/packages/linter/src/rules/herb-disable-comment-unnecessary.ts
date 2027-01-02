@@ -9,12 +9,14 @@ class HerbDisableCommentUnnecessaryVisitor extends HerbDisableCommentParsedVisit
   private ignoredOffensesByLine: Map<number, Set<string>>
   private validRuleNames: Set<string>
   private incompleteRuleNames: ReadonlySet<string>
+  private currentRuleNames: ReadonlyMap<string, string>
 
   constructor(ruleName: string, ignoredOffensesByLine: Map<number, Set<string>>, validRuleNames: string[], context?: Partial<LintContext>) {
     super(ruleName, context)
 
     this.ignoredOffensesByLine = ignoredOffensesByLine
-    this.validRuleNames = new Set([...validRuleNames, "all"])
+    this.currentRuleNames = context?.currentRuleNames ?? new Map()
+    this.validRuleNames = new Set([...validRuleNames, ...this.currentRuleNames.keys(), "all"])
     this.incompleteRuleNames = context?.incompleteRuleNames ?? new Set()
   }
 
@@ -36,7 +38,7 @@ class HerbDisableCommentUnnecessaryVisitor extends HerbDisableCommentParsedVisit
     }
 
     const unnecessaryRules = herbDisable.ruleNameDetails.filter(
-      detail => this.validRuleNames.has(detail.name) && !usedRuleNames.has(detail.name) && !this.incompleteRuleNames.has(detail.name)
+      detail => this.validRuleNames.has(detail.name) && !usedRuleNames.has(detail.name) && !this.incompleteRuleNames.has(this.currentRuleNames.get(detail.name) ?? detail.name)
     )
 
     if (unnecessaryRules.length === 0) return

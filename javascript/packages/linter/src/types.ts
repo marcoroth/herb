@@ -118,6 +118,8 @@ export const DEFAULT_ENVIRONMENT: Environment = "cli"
 export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
   static type = "parser" as const
   static ruleName: string
+  /** Names this rule had before. They keep working in `.herb.yml`, `herb:disable` comments and CLI flags. */
+  static formerNames: readonly string[] = []
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
   static introducedIn: RuleVersion
   /** The version in which this rule started being enabled by default. Falls back to `introducedIn`. */
@@ -205,6 +207,8 @@ export abstract class ParserRule<TAutofixContext extends BaseAutofixContext = Ba
 export abstract class LexerRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
   static type = "lexer" as const
   static ruleName: string
+  /** Names this rule had before. They keep working in `.herb.yml`, `herb:disable` comments and CLI flags. */
+  static formerNames: readonly string[] = []
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
   static introducedIn: RuleVersion
   /** The version in which this rule started being enabled by default. Falls back to `introducedIn`. */
@@ -270,6 +274,7 @@ export interface LexerRuleConstructor {
   type: "lexer"
   new (): LexerRule
   ruleName: string
+  formerNames?: readonly string[]
   introducedIn: RuleVersion
   defaultEnabledIn?: RuleVersion
   autocorrectable?: boolean
@@ -331,6 +336,8 @@ export interface HerbCounterDrift {
 export interface LintContext {
   fileName: string | undefined
   validRuleNames: string[] | undefined
+  /** The current names of renamed rules, by their former names */
+  currentRuleNames: ReadonlyMap<string, string> | undefined
   ignoredOffensesByLine: Map<number, Set<string>> | undefined
   ignoreDisableComments: boolean | undefined
   ignoreCounterComments: boolean | undefined
@@ -361,6 +368,7 @@ export interface ParkedRoot {
 export const DEFAULT_LINT_CONTEXT: LintContext = {
   fileName: undefined,
   validRuleNames: undefined,
+  currentRuleNames: undefined,
   ignoredOffensesByLine: undefined,
   ignoreDisableComments: undefined,
   counterDriftByRule: undefined,
@@ -382,6 +390,8 @@ export const DEFAULT_LINT_CONTEXT: LintContext = {
 export abstract class SourceRule<TAutofixContext extends BaseAutofixContext = BaseAutofixContext> {
   static type = "source" as const
   static ruleName: string
+  /** Names this rule had before. They keep working in `.herb.yml`, `herb:disable` comments and CLI flags. */
+  static formerNames: readonly string[] = []
   /** The version in which this rule was introduced. Used for version-gated rule filtering. */
   static introducedIn: RuleVersion
   /** The version in which this rule started being enabled by default. Falls back to `introducedIn`. */
@@ -447,6 +457,7 @@ export interface SourceRuleConstructor {
   type: "source"
   new (): SourceRule
   ruleName: string
+  formerNames?: readonly string[]
   introducedIn: RuleVersion
   defaultEnabledIn?: RuleVersion
   autocorrectable?: boolean
@@ -465,6 +476,7 @@ export interface SourceRuleConstructor {
 export type ParserRuleClass = (new () => ParserRule) & {
   type?: "parser"
   ruleName: string
+  formerNames?: readonly string[]
   introducedIn: RuleVersion
   defaultEnabledIn?: RuleVersion
   autocorrectable?: boolean

@@ -1,7 +1,8 @@
 import fs from "fs"
 import path from "path"
 
-import { ruleDocumentationUrl } from "@herb-tools/linter"
+import { rules, ruleDocumentationUrl } from "@herb-tools/linter"
+import { currentRuleNamesFor } from "../../javascript/packages/linter/src/renamed-rules.js"
 import { RETIRED_RULES } from "../../javascript/packages/linter/src/retired-rules.js"
 
 function redirectPage(ruleName: string): string {
@@ -23,13 +24,14 @@ function redirectPage(ruleName: string): string {
 `
 }
 
-// Function to write pages that redirect from retired linter rules to the rules that replace them
+// Function to write pages that redirect from the former names of linter rules to their current pages
 export function generateRuleRedirects(outDir: string) {
+  const redirects = new Map([...RETIRED_RULES, ...currentRuleNamesFor(rules)])
   const targetRulesDir = path.join(outDir, "linter/rules")
 
-  for (const [retiredRule, replacement] of RETIRED_RULES) {
-    fs.writeFileSync(path.join(targetRulesDir, `${retiredRule}.html`), redirectPage(replacement))
+  for (const [formerName, ruleName] of redirects) {
+    fs.writeFileSync(path.join(targetRulesDir, `${formerName}.html`), redirectPage(ruleName))
   }
 
-  return RETIRED_RULES.size
+  return redirects.size
 }

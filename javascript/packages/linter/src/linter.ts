@@ -9,10 +9,12 @@ import { characterCount, findNodeByLocation } from "./utils/rule-utils.js"
 import { parseHerbDisableLine } from "./herb-disable-comment-utils.js"
 import { hasLinterIgnoreDirective } from "./linter-ignore.js"
 import { ParseCache } from "./parse-cache.js"
+import { configWithCurrentNames, currentRuleNamesFor, rulesConfigWithCurrentNames } from "./renamed-rules.js"
 import { contextForRule } from "./cross-file-guard.js"
 import { domToAST, sourcePathsIn, domNodesIn } from "./browser/dom-to-ast.js"
 import { browserRules } from "./browser/rules.js"
 
+import type { CurrentRuleNames } from "./renamed-rules.js"
 import type { DOMNodeLike } from "./browser/dom-to-ast.js"
 
 import { ParserNoErrorsRule, hasTimeoutError } from "./rules/parser-no-errors.js"
@@ -83,6 +85,7 @@ export class Linter {
   public allRules: boolean = false
 
   protected allAvailableRules: RuleClass[]
+  protected currentRuleNames: CurrentRuleNames
   protected herb: HerbBackend
   protected parseCache: ParseCache
   protected offenses: LintOffense[]
@@ -126,9 +129,10 @@ export class Linter {
   constructor(herb: HerbBackend, rules?: RuleClass[], config?: Config, allAvailableRules?: RuleClass[]) {
     this.herb = herb
     this.parseCache = new ParseCache(herb, config?.parserOptions ?? {})
-    this.config = config
     this.rules = rules !== undefined ? rules : this.getDefaultRules()
     this.allAvailableRules = allAvailableRules !== undefined ? allAvailableRules : this.rules
+    this.currentRuleNames = currentRuleNamesFor(this.allAvailableRules)
+    this.config = config && configWithCurrentNames(config, this.currentRuleNames)
     this.offenses = []
   }
 
@@ -171,6 +175,9 @@ export class Linter {
    * When `options.all` is provided all of the above is bypassed and every available
    * rule is enabled, regardless of the user configuration.
    *
+   * Former names of renamed rules count as their current names, in the user
+   * configuration as well as in `options.only`.
+   *
    * @param allRules - All available rule classes to filter from
    * @param userRulesConfig - Optional user configuration for rules
    * @param configVersion - Optional version from the user's .herb.yml for version-gated filtering
@@ -183,7 +190,8 @@ export class Linter {
     configVersion?: string,
     options?: FilterRulesOptions
   ): FilterRulesResult {
-    const onlyRules = Linter.normalizeOnlyRules(options?.only)
+    const currentNames = currentRuleNamesFor(allRules)
+    const onlyRules = Linter.normalizeOnlyRules(options?.only)?.map(ruleName => currentNames.get(ruleName) ?? ruleName)
 
     if (onlyRules) {
       return {
@@ -208,12 +216,13 @@ export class Linter {
     let disabledByConfig = 0
     let notEnabledByDefault = 0
 
-    const allRulesDefault = userRulesConfig?.[ALL_RULES_KEY]?.enabled
+    const rulesConfig = userRulesConfig && rulesConfigWithCurrentNames(userRulesConfig, currentNames)
+    const allRulesDefault = rulesConfig?.[ALL_RULES_KEY]?.enabled
 
     for (const ruleClass of allRules) {
       const instance = new ruleClass()
       const defaultEnabled = allRulesDefault ?? instance.defaultConfig?.enabled ?? DEFAULT_RULE_CONFIG.enabled
-      const userRuleConfig = userRulesConfig?.[ruleClass.ruleName]
+      const userRuleConfig = rulesConfig?.[ruleClass.ruleName]
 
       if (userRuleConfig !== undefined) {
         if (userRuleConfig.enabled !== false) {
@@ -302,6 +311,20 @@ export class Linter {
 
   getRuleCount(): number {
     return this.rules.length
+  }
+
+  private currentRuleName(ruleName: string): string {
+    return this.currentRuleNames.get(ruleName) ?? ruleName
+  }
+
+  /**
+   * Whether a counter entry is used for its rule, given the name of the entry found so far.
+   * The first entry is used, unless it has a former name and this one has the current name.
+   */
+  private usesCounterEntry(entryName: string, usedName: string | undefined): boolean {
+    if (usedName === undefined) return true
+
+    return this.currentRuleNames.has(usedName) && !this.currentRuleNames.has(entryName)
   }
 
   protected findRuleClass(ruleName: string): RuleClass | undefined {
@@ -557,7 +580,9 @@ export class Linter {
     for (const line of enclosingTags?.disableLinesFor(start) ?? [start.line]) {
       const disabledRules = herbDisableCache.get(line) ?? []
 
-      if (disabledRules.includes(ruleName)) return { line, name: ruleName }
+      const name = disabledRules.find(disabledRule => this.currentRuleName(disabledRule) === ruleName)
+
+      if (name) return { line, name }
       if (disabledRules.includes("all")) return { line, name: "all" }
     }
 
@@ -608,7 +633,7 @@ export class Linter {
 
     if (!incomplete) {
       context.counterDriftByRule?.set(ruleName, {
-        ruleName,
+        ruleName: entry.ruleName,
         expected,
         actual,
         line: entry.line,
@@ -720,11 +745,13 @@ export class Linter {
           herbDisableCache.set(lineNumber, herbDisable.ruleNames)
 
           for (const entry of herbDisable.fileScopedEntries) {
-            if (herbCounterCache.has(entry.name)) continue
+            const currentName = this.currentRuleName(entry.name)
+
+            if (!this.usesCounterEntry(entry.name, herbCounterCache.get(currentName)?.ruleName)) continue
 
             const matchOffset = line.indexOf(herbDisable.match)
 
-            herbCounterCache.set(entry.name, {
+            herbCounterCache.set(currentName, {
               ruleName: entry.name,
               count: entry.count,
               line: lineNumber,
@@ -746,6 +773,7 @@ export class Linter {
     context = {
       ...context,
       validRuleNames: this.getAvailableRules().map(ruleClass => ruleClass.ruleName),
+      currentRuleNames: this.currentRuleNames,
       ignoredOffensesByLine,
       counterDriftByRule,
       incompleteRuleNames,
@@ -768,7 +796,7 @@ export class Linter {
       if (!availableRuleNames.has(ruleName)) continue
 
       counterDriftByRule.set(ruleName, {
-        ruleName,
+        ruleName: entry.ruleName,
         expected: entry.count,
         actual: 0,
         line: entry.line,
@@ -950,6 +978,7 @@ export class Linter {
     const fullContext: Partial<LintContext> = {
       ...context,
       validRuleNames: this.getAvailableRules().map(ruleClass => ruleClass.ruleName),
+      currentRuleNames: this.currentRuleNames,
       framework: context?.framework ?? this.config?.framework,
       templateEngine: context?.templateEngine ?? this.config?.templateEngine,
       environment: context?.environment ?? "browser",
@@ -1214,6 +1243,7 @@ export class Linter {
     const lines = segments.filter((_segment, index) => index % 2 === 0)
 
     interface ExistingEntry {
+      name: string
       line: number
       raw: string
       count: number
@@ -1228,10 +1258,14 @@ export class Linter {
 
       for (const entry of parsed.fileScopedEntries) {
         if (entry.count === "all") continue // `all` opts out of drift updates
-        if (!knownRuleNames.has(entry.name)) continue // unmeasurable — do not touch
-        if (existing.has(entry.name)) continue // duplicates handled by dedicated rule
 
-        existing.set(entry.name, {
+        const currentName = this.currentRuleName(entry.name)
+
+        if (!knownRuleNames.has(currentName)) continue // unmeasurable — do not touch
+        if (!this.usesCounterEntry(entry.name, existing.get(currentName)?.name)) continue // duplicates handled by dedicated rule
+
+        existing.set(currentName, {
+          name: entry.name,
           line: i + 1,
           raw: parsed.match,
           count: entry.count,
@@ -1268,7 +1302,7 @@ export class Linter {
       const actual = actualByRule.get(ruleName) || 0
 
       if (actual === 0) {
-        deleteOps.push({ line: current.line, ruleName, oldRaw: current.raw })
+        deleteOps.push({ line: current.line, ruleName: current.name, oldRaw: current.raw })
         deleted++
 
         continue
@@ -1276,7 +1310,7 @@ export class Linter {
 
       if (actual === current.count) continue
 
-      rewriteOps.push({ line: current.line, ruleName, count: actual })
+      rewriteOps.push({ line: current.line, ruleName: current.name, count: actual })
       rewritten++
     }
 
