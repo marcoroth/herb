@@ -2,6 +2,8 @@
 
 require_relative "../test_helper"
 
+require "yaml"
+
 module HTML
   class AttributesTest < Minitest::Spec
     test "find returns the attribute of the element" do
@@ -43,6 +45,31 @@ module HTML
     test "find marks experimental attributes" do
       assert_predicate Herb::HTML::Attributes.find("iframe", "credentialless"), :experimental?
       refute_predicate Herb::HTML::Attributes.find("iframe", "src"), :experimental?
+    end
+
+    YAML.load_file(File.expand_path("../fixtures/validate_attributes.yml", __dir__)).fetch("attributes").each do |example|
+      test "check_attribute: #{example.fetch("name")}" do
+        warning = Herb::HTML::Attributes.check_attribute(*example.values_at("tag_name", "attribute_name", "value"))
+
+        if example.fetch("warning")
+          assert_equal example.fetch("warning"), warning.to_hash.transform_keys(&:to_s)
+        else
+          assert_nil warning
+        end
+      end
+    end
+
+    test "check_attribute only takes strings" do
+      error = assert_raises(TypeError) { Herb::HTML::Attributes.check_attribute("td", "colspan", 2) }
+
+      assert_equal "wrong argument type Integer (expected String)", error.message
+    end
+
+    test "a checked attribute can be turned into a diagnostic" do
+      diagnostic = Herb::HTML::Attributes.check_attribute("td", "colspan", "two").to_diagnostic(template: "a.html.erb")
+
+      assert_nil diagnostic.location
+      assert_equal "`two` isn't a valid value for `colspan` on `<td>`. Use a whole number.", diagnostic.message
     end
 
     test "boolean_attribute? follows HTML and not Action View" do

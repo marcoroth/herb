@@ -13,6 +13,9 @@
 # browsers support them.
 
 value_types:
+  integer:
+    base: "number"
+
   url:
     base: "string"
     description: "a URL"
@@ -207,7 +210,7 @@ global_attributes:
   - name: "headingoffset"
     description: "Offset added to the levels of headings inside the element"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/headingoffset"
-    type: "number"
+    type: "integer"
 
   - name: "headingreset"
     description: "Whether heading offsets of ancestors are ignored"
@@ -335,7 +338,7 @@ global_attributes:
   - name: "tabindex"
     description: "Position in the keyboard navigation order"
     docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Global_attributes/tabindex"
-    type: "number"
+    type: "integer"
 
   - name: "title"
     description: "Advisory text, often shown as a tooltip"
@@ -409,17 +412,17 @@ aria_attributes:
   - name: "aria-colcount"
     description: "Total number of columns in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-colcount"
-    type: "number"
+    type: "integer"
 
   - name: "aria-colindex"
     description: "Column position of the element in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-colindex"
-    type: "number"
+    type: "integer"
 
   - name: "aria-colspan"
     description: "Number of columns a cell spans in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-colspan"
-    type: "number"
+    type: "integer"
 
   - name: "aria-controls"
     description: "Elements this element controls"
@@ -514,7 +517,7 @@ aria_attributes:
   - name: "aria-level"
     description: "Hierarchical level of the element"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-level"
-    type: "number"
+    type: "integer"
 
   - name: "aria-live"
     description: "How assistive technologies announce updates to the region"
@@ -556,7 +559,7 @@ aria_attributes:
   - name: "aria-posinset"
     description: "Position of the element in the current set"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-posinset"
-    type: "number"
+    type: "integer"
 
   - name: "aria-pressed"
     description: "Pressed state of a toggle button"
@@ -586,17 +589,17 @@ aria_attributes:
   - name: "aria-rowcount"
     description: "Total number of rows in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowcount"
-    type: "number"
+    type: "integer"
 
   - name: "aria-rowindex"
     description: "Row position of the element in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowindex"
-    type: "number"
+    type: "integer"
 
   - name: "aria-rowspan"
     description: "Number of rows a cell spans in a table or grid"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-rowspan"
-    type: "number"
+    type: "integer"
 
   - name: "aria-selected"
     description: "Selected state of the element"
@@ -606,7 +609,7 @@ aria_attributes:
   - name: "aria-setsize"
     description: "Number of items in the current set"
     docs: "https://developer.mozilla.org/docs/Web/Accessibility/ARIA/Reference/Attributes/aria-setsize"
-    type: "number"
+    type: "integer"
 
   - name: "aria-sort"
     description: "Sort direction of the table or grid column"
@@ -1126,7 +1129,7 @@ element_attributes:
     - name: "span"
       description: "Number of columns the element spans"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/col#span"
-      type: "number"
+      type: "integer"
 
     - name: "valign"
       description: "Vertical alignment"
@@ -1162,7 +1165,7 @@ element_attributes:
     - name: "span"
       description: "Number of columns the element spans"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/colgroup#span"
-      type: "number"
+      type: "integer"
 
     - name: "valign"
       description: "Vertical alignment"
@@ -1876,7 +1879,7 @@ element_attributes:
     - name: "maxlength"
       description: "Largest number of characters allowed"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#maxlength"
-      type: "number"
+      type: "integer"
 
     - name: "min"
       description: "Smallest allowed value"
@@ -1886,7 +1889,7 @@ element_attributes:
     - name: "minlength"
       description: "Smallest number of characters allowed"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#minlength"
-      type: "number"
+      type: "integer"
 
     - name: "multiple"
       description: "Whether more than one value is allowed"
@@ -1937,7 +1940,7 @@ element_attributes:
     - name: "size"
       description: "Width in characters"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/input#size"
-      type: "number"
+      type: "integer"
 
     - name: "src"
       description: "URL of the resource"
@@ -2024,7 +2027,7 @@ element_attributes:
     - name: "value"
       description: "Value of the element"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/li#value"
-      type: "number"
+      type: "integer"
 
   link:
     - name: "as"
@@ -2385,7 +2388,7 @@ element_attributes:
     - name: "start"
       description: "Number of the first item"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/ol#start"
-      type: "number"
+      type: "integer"
 
     - name: "type"
       description: "Kind of list marker"
@@ -2610,7 +2613,7 @@ element_attributes:
     - name: "size"
       description: "Number of visible options"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/select#size"
-      type: "number"
+      type: "integer"
 
   slot:
     - name: "name"
@@ -2832,7 +2835,7 @@ element_attributes:
     - name: "colspan"
       description: "Number of columns the cell spans"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#colspan"
-      type: "number"
+      type: "integer"
 
     - name: "headers"
       description: "IDs of the header cells for this cell"
@@ -2853,7 +2856,7 @@ element_attributes:
     - name: "rowspan"
       description: "Number of rows the cell spans"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/td#rowspan"
-      type: "number"
+      type: "integer"
 
     - name: "scope"
       description: "Cells the header cell applies to"
@@ -2921,7 +2924,7 @@ element_attributes:
     - name: "cols"
       description: "Width in average characters"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#cols"
-      type: "number"
+      type: "integer"
 
     - name: "dirname"
       description: "Name of the field that submits the text direction"
@@ -2941,12 +2944,12 @@ element_attributes:
     - name: "maxlength"
       description: "Largest number of characters allowed"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#maxlength"
-      type: "number"
+      type: "integer"
 
     - name: "minlength"
       description: "Smallest number of characters allowed"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#minlength"
-      type: "number"
+      type: "integer"
 
     - name: "name"
       description: "Name submitted with the form"
@@ -2971,7 +2974,7 @@ element_attributes:
     - name: "rows"
       description: "Number of visible text lines"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/textarea#rows"
-      type: "number"
+      type: "integer"
 
     - name: "wrap"
       description: "How text is wrapped on submission"
@@ -3059,7 +3062,7 @@ element_attributes:
     - name: "colspan"
       description: "Number of columns the cell spans"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#colspan"
-      type: "number"
+      type: "integer"
 
     - name: "headers"
       description: "IDs of the header cells for this cell"
@@ -3080,7 +3083,7 @@ element_attributes:
     - name: "rowspan"
       description: "Number of rows the cell spans"
       docs: "https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/th#rowspan"
-      type: "number"
+      type: "integer"
 
     - name: "scope"
       description: "Cells the header cell applies to"

@@ -1,0 +1,78 @@
+#include "include/warnings.h"
+
+#include <stdbool.h>
+#include <stddef.h>
+
+static void free_string(hb_string_T string, hb_allocator_T* allocator) {
+  if (!hb_string_is_empty(string)) { hb_allocator_dealloc(allocator, string.data); }
+}
+<%- parser_warnings.each do |warning| -%>
+
+void append_<%= warning.human %>(
+  hb_string_T message,
+  <%- warning.fields.each do |field| -%>
+  hb_string_T <%= field.name %>,
+  <%- end -%>
+  location_T location,
+  hb_array_T* warnings,
+  hb_allocator_T* allocator
+) {
+  <%= warning.struct_type %>* warning = hb_allocator_alloc(allocator, sizeof(<%= warning.struct_type %>));
+
+  if (!warning) { return; }
+
+  warning->base.type = <%= warning.type %>;
+  warning->base.location = location;
+  warning->base.message = hb_string_copy(message, allocator);
+  <%- warning.fields.each do |field| -%>
+  warning-><%= field.name %> = hb_string_copy(<%= field.name %>, allocator);
+  <%- end -%>
+
+  if (!hb_array_pointer_append(warnings, warning)) { warning_free(&warning->base, allocator); }
+}
+<%- end -%>
+
+bool warning_has_location(const WARNING_T* warning) {
+  return warning->location.start.line > 0;
+}
+
+hb_string_T warning_type_to_string(const WARNING_T* warning) {
+  switch (warning->type) {
+    <%- parser_warnings.each do |warning| -%>
+    case <%= warning.type %>: return hb_string("<%= warning.type %>");
+    <%- end -%>
+  }
+
+  return hb_string("Unknown warning_type_T");
+}
+
+void warning_free(WARNING_T* warning, hb_allocator_T* allocator) {
+  if (!warning) { return; }
+
+  switch (warning->type) {
+    <%- parser_warnings.each do |warning| -%>
+    case <%= warning.type %>: {
+      <%- if warning.fields.any? -%>
+      <%= warning.struct_type %>* typed = (<%= warning.struct_type %>*) warning;
+      <%- warning.fields.each do |field| -%>
+      free_string(typed-><%= field.name %>, allocator);
+      <%- end -%>
+      <%- end -%>
+      break;
+    }
+    <%- end -%>
+  }
+
+  free_string(warning->message, allocator);
+  hb_allocator_dealloc(allocator, warning);
+}
+
+void warnings_free(hb_array_T** warnings, hb_allocator_T* allocator) {
+  if (!warnings || !*warnings) { return; }
+
+  for (size_t i = 0; i < hb_array_size(*warnings); i++) {
+    warning_free(hb_array_pointer_get(*warnings, i), allocator);
+  }
+
+  hb_array_free(warnings);
+}

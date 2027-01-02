@@ -9,6 +9,7 @@ class OptInRequiresTest < Minitest::Spec
     "Herb::Project" => "herb/project",
     "Herb::Dependencies" => "herb/dependencies",
     "Herb::ParallelMap" => "herb/parallel_map",
+    "Herb::HTML::Attributes" => "herb/html/attributes",
     "Herb::HTML::Util" => "herb/html/util",
     "Herb::Engine" => "herb/engine",
     "Herb::Engine::Validators" => "herb/engine/validators",

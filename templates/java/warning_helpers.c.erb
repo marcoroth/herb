@@ -1,0 +1,69 @@
+#include "warning_helpers.h"
+#include "extension_helpers.h"
+
+#include "../../src/include/lib/hb_array.h"
+#include "../../src/include/warnings.h"
+
+#include <stddef.h>
+
+#define WARNING_LOCAL_REFERENCES 32
+<%- parser_warnings.each do |warning| -%>
+
+static jobject <%= warning.name %>FromCStruct(JNIEnv* env, const <%= warning.struct_type %>* warning) {
+  jclass warningClass = (*env)->FindClass(env, "org/herb/Warnings$<%= warning.name %>");
+  if (!warningClass) { return NULL; }
+
+  jmethodID constructor = (*env)->GetMethodID(
+      env,
+      warningClass,
+      "<init>",
+      "(Ljava/lang/String;Ljava/lang/String;Lorg/herb/Location;<%= "Ljava/lang/String;" * warning.fields.count %>)V"
+  );
+  if (!constructor) { return NULL; }
+
+  return (*env)->NewObject(
+      env,
+      warningClass,
+      constructor,
+      CreateStringFromHbString(env, warning_type_to_string(&warning->base)),
+      CreateStringFromHbString(env, warning->base.message),
+      CreateLocation(env, warning->base.location)<%= "," if warning.fields.any? %>
+      <%- warning.fields.each do |field| -%>
+      CreateStringFromHbString(env, warning-><%= field.name %>)<%= "," unless field == warning.fields.last %>
+      <%- end -%>
+  );
+}
+<%- end -%>
+
+static jobject WarningFromCStruct(JNIEnv* env, const WARNING_T* warning) {
+  if (!warning || (*env)->PushLocalFrame(env, WARNING_LOCAL_REFERENCES) != 0) { return NULL; }
+
+  jobject result = NULL;
+
+  switch (warning->type) {
+    <%- parser_warnings.each do |warning| -%>
+    case <%= warning.type %>: result = <%= warning.name %>FromCStruct(env, (const <%= warning.struct_type %>*) warning); break;
+    <%- end -%>
+  }
+
+  return (*env)->PopLocalFrame(env, result);
+}
+
+jobject WarningsArrayFromCArray(JNIEnv* env, const hb_array_T* array) {
+  jclass arrayListClass = (*env)->FindClass(env, "java/util/ArrayList");
+  jmethodID arrayListConstructor = (*env)->GetMethodID(env, arrayListClass, "<init>", "()V");
+  jmethodID addMethod = (*env)->GetMethodID(env, arrayListClass, "add", "(Ljava/lang/Object;)Z");
+  jobject javaList = (*env)->NewObject(env, arrayListClass, arrayListConstructor);
+
+  if (!array) { return javaList; }
+
+  for (size_t i = 0; i < hb_array_size(array); i++) {
+    jobject warning = WarningFromCStruct(env, hb_array_pointer_get(array, i));
+    if (!warning) { continue; }
+
+    (*env)->CallBooleanMethod(env, javaList, addMethod, warning);
+    (*env)->DeleteLocalRef(env, warning);
+  }
+
+  return javaList;
+}
