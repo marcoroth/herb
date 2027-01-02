@@ -1819,7 +1819,12 @@ static unmatched_close_tags_T* find_unmatched_close_tags(const hb_array_T* unmat
   return NULL;
 }
 
-static bool collect_close_tag_indices(hb_array_T* nodes, hb_array_T* close_tag_indices, hb_allocator_T* allocator) {
+static bool collect_close_tag_indices(
+  hb_array_T* nodes,
+  hb_array_T* close_tag_indices,
+  const parser_options_T* options,
+  hb_allocator_T* allocator
+) {
   size_t no_index = (size_t) -1;
 
   for (size_t i = 0; i < hb_array_size(nodes); i++) {
@@ -1831,6 +1836,11 @@ static bool collect_close_tag_indices(hb_array_T* nodes, hb_array_T* close_tag_i
   bool collected = true;
 
   for (size_t index = hb_array_size(nodes); index-- > 0;) {
+    if (parser_options_past_deadline(options)) {
+      collected = false;
+      break;
+    }
+
     AST_NODE_T* node = (AST_NODE_T*) hb_array_pointer_get(nodes, index);
     if (node == NULL) { continue; }
 
@@ -2217,7 +2227,7 @@ void match_tags_in_node_array(
   if (needs_element_building(nodes) || parser_options_past_deadline(options)) {
     hb_array_T close_tag_indices;
     hb_array_init(&close_tag_indices, sizeof(size_t), hb_array_size(nodes), allocator);
-    bool collected_all_indices = collect_close_tag_indices(nodes, &close_tag_indices, allocator);
+    bool collected_all_indices = collect_close_tag_indices(nodes, &close_tag_indices, options, allocator);
 
     hb_array_T* processed = hb_array_pointer_new(hb_array_size(nodes), allocator);
     parser_build_elements_in_range(
