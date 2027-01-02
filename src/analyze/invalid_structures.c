@@ -1,6 +1,7 @@
 #include "../include/analyze/invalid_structures.h"
 #include "../include/analyze/analyze.h"
 #include "../include/analyze/analyzed_ruby.h"
+#include "../include/analyze/attribute_values.h"
 #include "../include/analyze/helpers.h"
 #include "../include/ast/ast_nodes.h"
 #include "../include/errors.h"
@@ -15,6 +16,10 @@ bool detect_invalid_erb_structures(const AST_NODE_T* node, void* data) {
   invalid_erb_context_T* context = (invalid_erb_context_T*) data;
 
   if (node->type == AST_HTML_ATTRIBUTE_NAME_NODE) { return false; }
+
+  if (node->type == AST_HTML_ATTRIBUTE_NODE) {
+    check_possibly_empty_attribute_value((const AST_HTML_ATTRIBUTE_NODE_T*) node, context->options, context->allocator);
+  }
 
   bool is_begin_node = (node->type == AST_ERB_BEGIN_NODE);
   bool is_loop_node =

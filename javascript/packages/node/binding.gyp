@@ -36,6 +36,7 @@
         "./extension/libherb/analyze/analyze_helpers.c",
         "./extension/libherb/analyze/analyze.c",
         "./extension/libherb/analyze/analyzed_ruby.c",
+        "./extension/libherb/analyze/attribute_values.c",
         "./extension/libherb/analyze/builders.c",
         "./extension/libherb/analyze/conditional_elements.c",
         "./extension/libherb/analyze/conditional_open_tags.c",
